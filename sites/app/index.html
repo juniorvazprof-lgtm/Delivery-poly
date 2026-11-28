@@ -8,7 +8,10 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <meta property="og:title" content="Feira — A lista da casa, finalmente de todo mundo">
   <meta property="og:description" content="Organize a lista de compras e divida os gastos com quem mora com você.">
-  <meta property="og:image" content="og.svg">
+  <meta property="og:image" content="og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
   <link rel="stylesheet" href="style.css">
@@ -26,11 +29,6 @@
       "highPrice": "19.90",
       "priceCurrency": "BRL",
       "offerCount": "3"
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.9",
-      "ratingCount": "1234"
     }
   }
   </script>
@@ -96,7 +94,7 @@
 
   <header class="cabecalho">
     <div class="container cabecalho-inner">
-      <a href="#" class="logo" aria-label="Feira — página inicial">
+      <a href="./" class="logo" aria-label="Feira — página inicial">
         <img src="img/favicon.svg" alt="" width="32" height="32">
         <span>Feira</span>
       </a>
@@ -378,10 +376,10 @@
           </div>
           <div class="campo checkbox">
             <input type="checkbox" id="termos" name="termos" required>
-            <label for="termos">Li e aceito os <a href="#">termos de uso</a> e a <a href="#">política de privacidade</a> fictícios.</label>
+            <label for="termos">Li e aceito os <a href="termos.html">termos de uso</a> e a <a href="termos.html#privacidade">política de privacidade</a> fictícios.</label>
           </div>
           <button type="submit" class="botao botao-principal">Criar conta grátis</button>
-          <p id="mensagem-cadastro" class="mensagem-cadastro" aria-live="polite" role="status"></p>
+          <p id="mensagem-cadastro" class="mensagem-cadastro" role="status" aria-live="polite" tabindex="-1" hidden></p>
         </form>
       </div>
     </section>

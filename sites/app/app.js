@@ -11,7 +11,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     const nome = document.getElementById('nome').value.trim();
-    mensagem.textContent = `Demonstração: conta de ${nome} criada com sucesso (nenhum dado foi enviado).`;
+    mensagem.hidden = false;
+    mensagem.textContent = `Pronto, ${nome}! Esta é uma demonstração: nenhuma conta foi criada e nenhum dado foi enviado.`;
+    mensagem.focus();
     form.reset();
   });
 });

@@ -4,242 +4,348 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Estúdio Rascunho — Sites rápidos e acessíveis para pequenos negócios</title>
-  <meta name="description" content="Portfólio conceitual do Estúdio Rascunho: sites rápidos, acessíveis e com desempenho 100 no Lighthouse para pequenos negócios. Landing pages, institucionais, perfis no Google e mais.">
-  <meta property="og:title" content="Estúdio Rascunho — Sites rápidos e acessíveis para pequenos negócios">
-  <meta property="og:description" content="Quatro projetos conceituais com Lighthouse 100. Preços de lançamento acessíveis.">
+  <meta name="description" content="Portfólio do Estúdio Rascunho: sites para pequenos negócios. Trabalhos, processo, pacotes e contato.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://rascunho.invalid/">
-  <meta property="og:image" content="og.svg">
-  <meta property="og:image:type" content="image/svg+xml">
-  <meta name="theme-color" content="#EDEBE6">
+  <meta property="og:image" content="og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:title" content="Estúdio Rascunho — sites para pequenos negócios">
+  <meta property="og:description" content="Sites rápidos e acessíveis para pequenos negócios.">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "ProfessionalService",
-    "name": "Estúdio Rascunho",
-    "description": "Sites rápidos e acessíveis para pequenos negócios. Projetos conceituais com dados fictícios.",
-    "url": "https://rascunho.invalid/",
-    "telephone": "+5500900000009",
-    "email": "ola@rascunho.invalid",
-    "priceRange": "R$ 150 - R$ 1.400",
-    "makesOffer": [
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Landing page"
-        },
-        "price": "600",
-        "priceCurrency": "BRL",
-        "description": "Landing page de conversão para campanhas ou produto único."
-      },
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Site institucional"
-        },
-        "price": "1400",
-        "priceCurrency": "BRL",
-        "description": "Site com até 5 páginas, blog opcional e identidade visual básica."
-      },
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Perfil no Google (Google Business Profile)"
-        },
-        "price": "350",
-        "priceCurrency": "BRL",
-        "description": "Criação e otimização do perfil da empresa no Google."
-      },
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Gestão de Instagram"
-        },
-        "price": "600",
-        "priceCurrency": "BRL",
-        "description": "Planejamento, criação de conteúdo e relatórios mensais."
-      },
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Correção de WordPress"
-        },
-        "price": "150",
-        "priceCurrency": "BRL",
-        "description": "Diagnóstico e correção de problemas em sites WordPress."
-      }
-    ]
-  }
-  </script>
 </head>
 <body>
+  <script>
+    const CONTATO = { whatsapp: "5500900000009", whatsappExibicao: "(00) 90000-0009", email: "ola@rascunho.invalid" };
+    // TROQUE AQUI seus dados de contato
+  </script>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-
-  <header>
+  <header class="site-header">
     <div class="container header-inner">
-      <span class="brand">Estúdio Rascunho</span>
-      <nav aria-label="Navegação principal">
-        <ul>
-          <li><a href="#trabalhos">Trabalhos</a></li>
-          <li><a href="#precos">Preços</a></li>
-          <li><a href="#contato">Contato</a></li>
-        </ul>
+      <p class="brand">Estúdio Rascunho</p>
+      <nav class="nav" aria-label="Navegação principal">
+        <a href="#trabalhos">Trabalhos</a>
+        <a href="#como-trabalho">Como trabalho</a>
+        <a href="#pacotes">Pacotes</a>
+        <a href="#contato">Contato</a>
       </nav>
     </div>
   </header>
 
-  <main id="conteudo" class="container">
-    <section id="hero">
-      <h1>Sites rápidos e acessíveis para pequenos negócios</h1>
-      <p>Projetos leves, sem frameworks e com nota 100 no Lighthouse mobile.</p>
-      <a class="cta" href="https://wa.me/5500900000009">Pedir orçamento pelo WhatsApp</a>
-    </section>
-
-    <section id="trabalhos">
-      <h2>Trabalhos</h2>
-      <p class="note-conceitual">Projetos conceituais — nomes e dados fictícios.</p>
-      <ul class="projects">
-        <li class="project">
-          <figure>
-            <img src="img/restaurante.webp" alt="Captura de tela do site da lanchonete Brasa do Zé, com visual de letreiro pintado e cardápio em quadro de preços." width="390" height="760">
-            <figcaption>
-              <div class="name">Brasa do Zé</div>
-              <div class="niche">Lanchonete</div>
-              <p class="idea">Letreiro pintado de chapa de rua, cardápio em quadro de preços e pedido pelo WhatsApp.</p>
-              <span class="lighthouse-note">Performance 100 · Acessibilidade 100 · Boas práticas 100 · SEO 100</span>
-              <p><a href="../restaurante/">Ver o site</a></p>
-            </figcaption>
-          </figure>
-        </li>
-        <li class="project">
-          <figure>
-            <img src="img/clinica.webp" alt="Captura de tela do site da clínica de fisioterapia Movimento Pleno, com uma linha contínua atravessando a página." width="390" height="760" loading="lazy">
-            <figcaption>
-              <div class="name">Movimento Pleno</div>
-              <div class="niche">Clínica de fisioterapia</div>
-              <p class="idea">A linha contínua do movimento atravessando a página.</p>
-              <span class="lighthouse-note">Performance 100 · Acessibilidade 100 · Boas práticas 100 · SEO 100</span>
-              <p><a href="../clinica/">Ver o site</a></p>
-            </figcaption>
-          </figure>
-        </li>
-        <li class="project">
-          <figure>
-            <img src="img/advocacia.webp" alt="Captura de tela do site do escritório Exemplo & Modelo Advogados, com visual sóbrio de papel timbrado." width="390" height="760" loading="lazy">
-            <figcaption>
-              <div class="name">Exemplo & Modelo Advogados</div>
-              <div class="niche">Escritório de advocacia</div>
-              <p class="idea">Papel timbrado sóbrio, dentro das regras de publicidade da OAB.</p>
-              <span class="lighthouse-note">Performance 100 · Acessibilidade 100 · Boas práticas 100 · SEO 100</span>
-              <p><a href="../advocacia/">Ver o site</a></p>
-            </figcaption>
-          </figure>
-        </li>
-        <li class="project">
-          <figure>
-            <img src="img/app.webp" alt="Captura de tela da landing page do aplicativo Feira, com visual de nota fiscal de feira e itens riscados." width="390" height="760" loading="lazy">
-            <figcaption>
-              <div class="name">Feira</div>
-              <div class="niche">Landing page de app</div>
-              <p class="idea">Nota fiscal de feira com itens que se riscam sozinhos.</p>
-              <span class="lighthouse-note">Performance 100 · Acessibilidade 100 · Boas práticas 100 · SEO 100</span>
-              <p><a href="../app/">Ver o site</a></p>
-            </figcaption>
-          </figure>
-        </li>
-      </ul>
-    </section>
-
-    <section id="precos">
-      <h2>Preços de lançamento</h2>
-      <ul class="packages">
-        <li class="package">
-          <span class="package-name">Landing page</span>
-          <span class="price">R$ 600</span>
-          <span class="desc">Página única focada em conversão, ideal para campanhas ou produto único.</span>
-        </li>
-        <li class="package">
-          <span class="package-name">Site institucional</span>
-          <span class="price">R$ 1.400</span>
-          <span class="desc">Até 5 páginas, blog opcional e identidade visual básica inclusa.</span>
-        </li>
-        <li class="package">
-          <span class="package-name">Perfil no Google (Google Business Profile)</span>
-          <span class="price">R$ 350</span>
-          <span class="desc">Criação e otimização do perfil da empresa no Google, com verificação.</span>
-        </li>
-        <li class="package">
-          <span class="package-name">Gestão de Instagram</span>
-          <span class="price">R$ 600/mês</span>
-          <span class="desc">Planejamento, criação de conteúdo e relatórios mensais de desempenho.</span>
-        </li>
-        <li class="package">
-          <span class="package-name">Correção de WordPress</span>
-          <span class="price">a partir de R$ 150</span>
-          <span class="desc">Diagnóstico e correção de problemas, atualizações e melhorias pontuais.</span>
-        </li>
-      </ul>
-      <p class="price-note">Preços de lançamento, sujeitos a alteração.</p>
-    </section>
-
-    <section id="contato">
-      <h2>Contato</h2>
-      <div class="contact-info">
-        <a href="https://wa.me/5500900000009">WhatsApp: (00) 90000-0009</a>
-        <a href="mailto:ola@rascunho.invalid">ola@rascunho.invalid</a>
+  <main id="conteudo">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-text">
+          <h1>Sites rápidos e acessíveis para pequenos negócios</h1>
+          <p class="hero-sub">Trabalho sob medida para quem precisa de presença digital simples, bonita e que carrega num instante.</p>
+          <a class="cta" data-contato="whatsapp-link" href="https://wa.me/5500900000009">Pedir orçamento pelo WhatsApp</a>
+        </div>
+        <div class="hero-art" aria-label="Montagem de mockups dos sites do portfólio">
+          <div class="browser-frame desktop-1">
+            <div class="browser-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+            <img src="img/restaurante-desktop.webp" alt="Captura de tela do site Restaurante Brasa do Zé em desktop" width="640" height="400" loading="eager" fetchpriority="high">
+          </div>
+          <div class="browser-frame desktop-2">
+            <div class="browser-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+            <img src="img/clinica-desktop.webp" alt="Captura de tela do site Clínica Movimento Pleno em desktop" width="640" height="400" loading="eager">
+          </div>
+          <div class="phone-frame mobile-1">
+            <img src="img/advocacia-mobile.webp" alt="Captura de tela mobile do site Exemplo & Modelo Advogados" width="180" height="390" loading="eager">
+          </div>
+          <div class="phone-frame mobile-2">
+            <img src="img/app-mobile.webp" alt="Captura de tela mobile da landing page do aplicativo Feira" width="180" height="390" loading="eager">
+          </div>
+        </div>
       </div>
-      <form id="form-contato">
-        <div class="form-group">
-          <label for="nome">Nome</label>
-          <input type="text" id="nome" name="nome" required>
-        </div>
-        <div class="form-group">
-          <label for="contato">Contato (e-mail ou telefone)</label>
-          <input type="text" id="contato" name="contato" required>
-        </div>
-        <div class="form-group">
-          <label for="pacote">Pacote de interesse</label>
-          <select id="pacote" name="pacote">
-            <option value="">Selecione...</option>
-            <option value="Landing page">Landing page</option>
-            <option value="Site institucional">Site institucional</option>
-            <option value="Perfil no Google">Perfil no Google</option>
-            <option value="Gestão de Instagram">Gestão de Instagram</option>
-            <option value="Correção de WordPress">Correção de WordPress</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="mensagem">Mensagem</label>
-          <textarea id="mensagem" name="mensagem"></textarea>
-        </div>
-        <button type="submit">Enviar</button>
-      </form>
-      <p id="mensagem-demo" aria-live="polite"></p>
+    </section>
+
+    <section id="trabalhos" class="section trabalhos">
+      <div class="container">
+        <h2>Trabalhos</h2>
+        <p class="section-intro">Projetos conceituais, pensados para pequenos negócios.</p>
+        <ul class="work-list">
+          <li class="work-card">
+            <div class="work-thumbs">
+              <div class="browser-frame work-desktop">
+                <div class="browser-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+                <img src="img/restaurante-desktop.webp" alt="Captura de tela do site Restaurante Brasa do Zé em desktop" width="640" height="400" loading="lazy">
+              </div>
+              <div class="phone-frame work-mobile">
+                <img src="img/restaurante-mobile.webp" alt="Captura de tela mobile do site Restaurante Brasa do Zé" width="180" height="390" loading="lazy">
+              </div>
+            </div>
+            <div class="work-info">
+              <h3>Brasa do Zé</h3>
+              <p class="work-nicho">Lanchonete</p>
+              <p class="work-desc">Letreiro pintado de chapa de rua, cardápio em quadro de preços e pedido pelo WhatsApp.</p>
+              <p class="lighthouse">Lighthouse mobile: <abbr title="Performance">100</abbr> · <abbr title="Acessibilidade">100</abbr> · <abbr title="Boas práticas">100</abbr> · <abbr title="SEO">100</abbr></p>
+              <a class="work-link" href="../restaurante/">Ver o site</a>
+            </div>
+          </li>
+          <li class="work-card">
+            <div class="work-thumbs">
+              <div class="browser-frame work-desktop">
+                <div class="browser-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+                <img src="img/clinica-desktop.webp" alt="Captura de tela do site Clínica Movimento Pleno em desktop" width="640" height="400" loading="lazy">
+              </div>
+              <div class="phone-frame work-mobile">
+                <img src="img/clinica-mobile.webp" alt="Captura de tela mobile do site Clínica Movimento Pleno" width="180" height="390" loading="lazy">
+              </div>
+            </div>
+            <div class="work-info">
+              <h3>Movimento Pleno</h3>
+              <p class="work-nicho">Clínica de fisioterapia</p>
+              <p class="work-desc">A linha contínua do movimento como fio condutor.</p>
+              <p class="lighthouse">Lighthouse mobile: <abbr title="Performance">100</abbr> · <abbr title="Acessibilidade">100</abbr> · <abbr title="Boas práticas">100</abbr> · <abbr title="SEO">100</abbr></p>
+              <a class="work-link" href="../clinica/">Ver o site</a>
+            </div>
+          </li>
+          <li class="work-card">
+            <div class="work-thumbs">
+              <div class="browser-frame work-desktop">
+                <div class="browser-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+                <img src="img/advocacia-desktop.webp" alt="Captura de tela do site Exemplo & Modelo Advogados em desktop" width="640" height="400" loading="lazy">
+              </div>
+              <div class="phone-frame work-mobile">
+                <img src="img/advocacia-mobile.webp" alt="Captura de tela mobile do site Exemplo & Modelo Advogados" width="180" height="390" loading="lazy">
+              </div>
+            </div>
+            <div class="work-info">
+              <h3>Exemplo & Modelo Advogados</h3>
+              <p class="work-nicho">Escritório de advocacia</p>
+              <p class="work-desc">Papel timbrado sóbrio, dentro das regras de publicidade da OAB.</p>
+              <p class="lighthouse">Lighthouse mobile: <abbr title="Performance">100</abbr> · <abbr title="Acessibilidade">100</abbr> · <abbr title="Boas práticas">100</abbr> · <abbr title="SEO">100</abbr></p>
+              <a class="work-link" href="../advocacia/">Ver o site</a>
+            </div>
+          </li>
+          <li class="work-card">
+            <div class="work-thumbs">
+              <div class="browser-frame work-desktop">
+                <div class="browser-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+                <img src="img/app-desktop.webp" alt="Captura de tela da landing page do aplicativo Feira em desktop" width="640" height="400" loading="lazy">
+              </div>
+              <div class="phone-frame work-mobile">
+                <img src="img/app-mobile.webp" alt="Captura de tela mobile da landing page do aplicativo Feira" width="180" height="390" loading="lazy">
+              </div>
+            </div>
+            <div class="work-info">
+              <h3>Feira</h3>
+              <p class="work-nicho">Landing page de app</p>
+              <p class="work-desc">Nota fiscal de feira com itens que se riscam sozinhos.</p>
+              <p class="lighthouse">Lighthouse mobile: <abbr title="Performance">100</abbr> · <abbr title="Acessibilidade">100</abbr> · <abbr title="Boas práticas">100</abbr> · <abbr title="SEO">100</abbr></p>
+              <a class="work-link" href="../app/">Ver o site</a>
+            </div>
+          </li>
+        </ul>
+        <p class="nota-concebido">Projetos conceituais com dados fictícios.</p>
+      </div>
+    </section>
+
+    <section id="como-trabalho" class="section como-trabalho">
+      <div class="container">
+        <h2>Como trabalho</h2>
+        <ol class="etapas">
+          <li class="etapa">
+            <span class="numero">1</span>
+            <div>
+              <h3>Briefing</h3>
+              <p>Conversa de 30 minutos e questionário para entender seu negócio.</p>
+            </div>
+          </li>
+          <li class="etapa">
+            <span class="numero">2</span>
+            <div>
+              <h3>Prévia</h3>
+              <p>Primeira versão navegável do site para você ver no navegador.</p>
+            </div>
+          </li>
+          <li class="etapa">
+            <span class="numero">3</span>
+            <div>
+              <h3>Ajustes</h3>
+              <p>Até 2 rodadas de ajustes incluídas no valor.</p>
+            </div>
+          </li>
+          <li class="etapa">
+            <span class="numero">4</span>
+            <div>
+              <h3>Entrega</h3>
+              <p>Publicação, configuração de domínio e orientação de uso.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="pacotes" class="section pacotes">
+      <div class="container">
+        <h2>Pacotes com preços de lançamento</h2>
+        <dl class="pacotes-lista">
+          <div class="pacote">
+            <dt><span class="nome">Landing page</span> <span class="preco num">R$ 300</span></dt>
+            <dd>
+              <p class="prazo">Prazo: 5 dias úteis</p>
+              <p class="inclui">Inclui: página única, formulário/WhatsApp, SEO básico, publicação.</p>
+            </dd>
+          </div>
+          <div class="pacote">
+            <dt><span class="nome">Site até 5 páginas</span> <span class="preco num">R$ 700</span></dt>
+            <dd>
+              <p class="prazo">Prazo: 10 dias úteis</p>
+              <p class="inclui">Inclui: até 5 páginas, responsivo, SEO básico, mapa e WhatsApp, publicação.</p>
+            </dd>
+          </div>
+          <div class="pacote">
+            <dt><span class="nome">Google Meu Negócio</span> <span class="preco num">R$ 150</span></dt>
+            <dd>
+              <p class="prazo">Prazo: 3 dias úteis</p>
+              <p class="inclui">Inclui: criação ou revisão do perfil, fotos e horários, categorias e descrição.</p>
+            </dd>
+          </div>
+          <div class="pacote">
+            <dt><span class="nome">Instagram</span> <span class="preco num">R$ 350/mês</span> <span class="preco-note">nos 2 primeiros meses</span></dt>
+            <dd>
+              <p class="prazo">Início em 5 dias úteis</p>
+              <p class="inclui">Inclui: planejamento mensal, 12 posts, legendas, relatório simples. Valor de lançamento válido nos 2 primeiros meses.</p>
+            </dd>
+          </div>
+        </dl>
+        <p class="nota-pacotes">Preços de lançamento, sujeitos a alteração. Inclui até 2 rodadas de ajuste.</p>
+      </div>
+    </section>
+
+    <section id="contato" class="section contato">
+      <div class="container">
+        <h2>Contato</h2>
+        <p>Fale comigo pelos canais abaixo ou pelo formulário.</p>
+        <ul class="contato-links">
+          <li><a data-contato="whatsapp-link" href="https://wa.me/5500900000009"><span data-contato="whatsapp-texto">(00) 90000-0009</span> (WhatsApp)</a></li>
+          <li><a data-contato="email-link" href="mailto:ola@rascunho.invalid"><span data-contato="email-texto">ola@rascunho.invalid</span> (E-mail)</a></li>
+        </ul>
+        <form id="form-contato" class="form-contato" novalidate>
+          <div class="campo">
+            <label for="nome">Nome</label>
+            <input type="text" id="nome" name="nome" required autocomplete="name">
+          </div>
+          <div class="campo">
+            <label for="contato-campo">Contato (e-mail ou WhatsApp)</label>
+            <input type="text" id="contato-campo" name="contato" required autocomplete="email">
+          </div>
+          <div class="campo">
+            <label for="pacote">Pacote</label>
+            <select id="pacote" name="pacote" required>
+              <option value="">Selecione...</option>
+              <option>Landing page</option>
+              <option>Site até 5 páginas</option>
+              <option>Google Meu Negócio</option>
+              <option>Instagram</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="mensagem">Mensagem</label>
+            <textarea id="mensagem" name="mensagem" rows="4"></textarea>
+          </div>
+          <button type="submit" class="btn-submit">Enviar mensagem</button>
+        </form>
+        <div class="confirmation" id="confirmacao" role="status" hidden></div>
+      </div>
     </section>
   </main>
 
-  <footer>
+  <footer class="site-footer">
     <div class="container">
-      <span class="selo">Projeto conceitual — dados fictícios</span>
+      <p>Projeto conceitual — dados fictícios.</p>
     </div>
   </footer>
 
+  <script id="ld" type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ProfessionalService",
+    "name": "Estúdio Rascunho",
+    "description": "Sites rápidos e acessíveis para pequenos negócios",
+    "url": "https://rascunho.invalid",
+    "telephone": "+5500900000009",
+    "email": "ola@rascunho.invalid",
+    "makesOffer": [
+      {
+        "@type": "Offer",
+        "name": "Landing page",
+        "price": "300",
+        "priceCurrency": "BRL",
+        "description": "Página única, formulário/WhatsApp, SEO básico, publicação. Prazo 5 dias úteis."
+      },
+      {
+        "@type": "Offer",
+        "name": "Site até 5 páginas",
+        "price": "700",
+        "priceCurrency": "BRL",
+        "description": "Até 5 páginas, responsivo, SEO básico, mapa e WhatsApp, publicação. Prazo 10 dias úteis."
+      },
+      {
+        "@type": "Offer",
+        "name": "Google Meu Negócio",
+        "price": "150",
+        "priceCurrency": "BRL",
+        "description": "Criação ou revisão do perfil, fotos e horários, categorias e descrição. Prazo 3 dias úteis."
+      },
+      {
+        "@type": "Offer",
+        "name": "Instagram",
+        "price": "350",
+        "priceCurrency": "BRL",
+        "description": "Planejamento mensal, 12 posts, legendas, relatório simples. Valor de lançamento nos 2 primeiros meses.",
+        "priceSpecification": {
+          "@type": "UnitPriceSpecification",
+          "unitText": "mês",
+          "description": "valor de lançamento nos 2 primeiros meses"
+        }
+      }
+    ]
+  }
+  </script>
+
   <script>
-    document.getElementById('form-contato').addEventListener('submit', function(e) {
-      e.preventDefault();
-      var nome = document.getElementById('nome').value || 'visitante';
-      var pacote = document.getElementById('pacote').value || 'não selecionado';
-      var mensagem = document.getElementById('mensagem-demo');
-      mensagem.textContent = 'Demonstração: ' + nome + ', sua solicitação para ' + pacote + ' não foi enviada. Este é um portfólio conceitual.';
-      mensagem.setAttribute('role', 'status');
-    });
+    (function() {
+      var tel = CONTATO.whatsapp;
+      var telExibicao = CONTATO.whatsappExibicao;
+      var email = CONTATO.email;
+
+      document.querySelectorAll('[data-contato="whatsapp-link"]').forEach(function(el) {
+        el.href = 'https://wa.me/' + tel;
+      });
+      document.querySelectorAll('[data-contato="whatsapp-texto"]').forEach(function(el) {
+        el.textContent = telExibicao;
+      });
+      document.querySelectorAll('[data-contato="email-link"]').forEach(function(el) {
+        el.href = 'mailto:' + email;
+      });
+      document.querySelectorAll('[data-contato="email-texto"]').forEach(function(el) {
+        el.textContent = email;
+      });
+
+      var ld = document.getElementById('ld');
+      if (ld) {
+        try {
+          var data = JSON.parse(ld.textContent);
+          data.telephone = '+' + tel;
+          data.email = email;
+          ld.textContent = JSON.stringify(data);
+        } catch(e) { /* mantém estático */ }
+      }
+
+      var form = document.getElementById('form-contato');
+      var confirm = document.getElementById('confirmacao');
+      if (form && confirm) {
+        form.addEventListener('submit', function(e) {
+          e.preventDefault();
+          confirm.textContent = 'Mensagem recebida! Entrarei em contato em breve.';
+          confirm.hidden = false;
+          confirm.focus();
+        });
+      }
+    })();
   </script>
 </body>
 </html>

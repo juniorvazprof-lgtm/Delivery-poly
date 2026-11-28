@@ -1,0 +1,6 @@
+# Material interno — não publicar
+qa/
+tools/
+briefs/
+*.zip
+.ds_raw_*

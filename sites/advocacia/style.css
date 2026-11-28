@@ -399,3 +399,12 @@ section {
     scroll-behavior: smooth;
   }
 }
+
+/* ===== Revisão: área visual do hero ===== */
+.hero { border-bottom: 1px solid #D9D4CA; }
+.hero-arte { margin: 0; justify-self: center; width: min(100%, 220px); border: 1px solid #D9D4CA; }
+.hero-arte svg { display: block; width: 100%; height: auto; }
+@media (min-width: 48em) {
+  .hero-content { grid-column: 1 / 8; }
+  .hero-arte { grid-column: 9 / 13; width: 100%; align-self: center; }
+}

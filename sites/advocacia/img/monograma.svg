@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <rect width="48" height="48" fill="#FBFAF7"/>
-  <circle cx="24" cy="24" r="22" fill="none" stroke="#8A6D3B" stroke-width="2"/>
-  <text x="24" y="32" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="600" fill="#8A6D3B">E&amp;M</text>
+  <circle cx="24" cy="24" r="22.5" fill="#FBFAF7" stroke="#8A6D3B" stroke-width="1.5"/>
+  <circle cx="24" cy="24" r="19.5" fill="none" stroke="#8A6D3B" stroke-width="0.6"/>
+  <text x="24" y="28.6" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="13" font-weight="700" fill="#1C2431" letter-spacing="-0.3">E<tspan font-size="9" font-weight="400" fill="#8A6D3B" dx="0.6" dy="-0.6">&amp;</tspan><tspan dx="0.6" dy="0.6">M</tspan></text>
 </svg>

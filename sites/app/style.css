@@ -353,7 +353,7 @@ a {
 }
 
 .ticket-data {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--tinta);
   font-variant-numeric: tabular-nums;
 }
@@ -601,7 +601,7 @@ a {
 
 .tabela-planos .plano-periodo {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 400;
   opacity: 0.9;
 }
@@ -870,7 +870,7 @@ a {
   }
   .botao-pequeno {
     padding: 0.4rem 0.75rem;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
   .cabecalho-inner {
     gap: 0.25rem;
@@ -917,3 +917,8 @@ a {
     display: block;
   }
 }
+
+/* ===== Revisão ===== */
+.ticket-carimbo { position: static; display: block; width: max-content; margin: 0.75rem 0 0 auto; }
+.botao-principal { font-size: 1.125rem; min-height: 56px; padding: 0.9rem 1.75rem; }
+.mensagem-cadastro:not([hidden]) { margin-top: 1rem; padding: 1rem 1.25rem; background: var(--limao, #D7F25C); color: #12201A; border-left: 6px solid var(--verde); border-radius: 6px; }

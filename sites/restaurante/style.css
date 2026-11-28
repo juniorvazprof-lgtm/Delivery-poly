@@ -673,3 +673,17 @@ footer .selo {
 @media (max-width: 400px) {
   .item-cardapio img, .cardapio img { width: 48px; height: auto; }
 }
+
+/* ===== Revisão: hero compacto no mobile ===== */
+.demo-link { display: inline-flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 0.5rem 1rem; border: 2px dashed var(--carvao); border-radius: 6px; font-weight: 600; }
+.demo-link small { font-size: 0.875rem; font-weight: 400; }
+@media (max-width: 767px) {
+  .hero { padding: 1rem 1rem 1.5rem; }
+  .hero-content { gap: 0.5rem; flex-wrap: nowrap; flex-direction: column; }
+  .hero-burger { display: none; }
+  .hero-sign { padding: 1.25rem 1.25rem 1.5rem; transform: rotate(-1.5deg); box-shadow: 5px 5px 0 rgba(31,27,24,0.25); }
+  .hero-sign h1 { font-size: clamp(2.4rem, 12vw, 3rem); line-height: 1; }
+  .hero-sign .subtitle { font-size: 1.35rem; margin-bottom: 0.5rem; }
+  .hero-sign .endereco { font-size: 1rem; margin-bottom: 0.75rem; }
+  .btn-cta { padding: 0.75rem 1.25rem; font-size: 1.1rem; }
+}
