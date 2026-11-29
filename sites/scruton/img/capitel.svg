@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" width="240" height="320" fill="none" stroke="#1B1A17" stroke-width="1.4" stroke-linecap="round">
+  <!-- ábaco -->
+  <rect x="22" y="30" width="196" height="14"/>
+  <!-- equino com óvalos -->
+  <path d="M40 44 H200 V58 H40 Z"/>
+  <path d="M70 46 q8 10 16 0 M100 46 q8 10 16 0 M130 46 q8 10 16 0 M160 46 q8 10 16 0" stroke-width="1"/>
+  <!-- volutas -->
+  <path d="M40 58 C14 58 8 84 26 96 C40 105 56 94 52 80 C49 70 36 70 34 80 C33 86 40 89 44 85"/>
+  <path d="M200 58 C226 58 232 84 214 96 C200 105 184 94 188 80 C191 70 204 70 206 80 C207 86 200 89 196 85"/>
+  <path d="M54 66 H186" stroke-width="1"/>
+  <!-- astrágalo -->
+  <path d="M66 100 H174 M66 106 H174"/>
+  <!-- fuste com caneluras -->
+  <path d="M70 106 L74 300 M170 106 L166 300"/>
+  <path d="M88 108 L90 300 M104 108 L105 300 M120 108 V300 M136 108 L135 300 M152 108 L150 300" stroke-width="0.9" stroke="#9C7A3C"/>
+  <!-- linha de base -->
+  <path d="M30 300 H210" stroke="#9C7A3C" stroke-width="1.6"/>
+</svg>

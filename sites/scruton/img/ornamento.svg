@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 30" width="120" height="30" role="img" aria-label="Ornamento tipográfico">
+  <g fill="none" stroke="#9C7A3C" stroke-width="1.2" stroke-linecap="round">
+    <path d="M8 15 C20 5, 35 5, 60 15 C85 25, 100 25, 112 15" />
+    <circle cx="60" cy="15" r="3" fill="#9C7A3C" stroke="none"/>
+    <path d="M8 15 C20 25, 35 25, 60 15 C85 5, 100 5, 112 15" />
+  </g>
+</svg>
