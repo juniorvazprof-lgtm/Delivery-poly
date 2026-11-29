@@ -1,37 +1,9 @@
 /* ==== Fontes ==== */
-@font-face {
-  font-family: 'Instrument Serif';
-  src: url('fonts/instrument-serif.woff2') format('woff2');
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Instrument Serif';
-  src: url('fonts/instrument-serif-italic.woff2') format('woff2');
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Literata';
-  src: url('fonts/literata-400.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Literata';
-  src: url('fonts/literata-400-italic.woff2') format('woff2');
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Literata';
-  src: url('fonts/literata-600.woff2') format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
+@font-face { font-family: 'EB Garamond'; src: url('fonts/garamond-500.woff2') format('woff2'); font-weight: 400 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'EB Garamond'; src: url('fonts/garamond-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Source Serif 4'; src: url('fonts/sourceserif-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Source Serif 4'; src: url('fonts/sourceserif-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Source Serif 4'; src: url('fonts/sourceserif-600-normal.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
 
 /* ==== Variáveis ==== */
 :root {
@@ -46,8 +18,8 @@
   --hairline: rgba(27, 26, 23, 0.2);
   --hairline-escuro: rgba(234, 228, 216, 0.2);
   --borda-foco: 2px solid var(--ouro);
-  --fonte-display: 'Instrument Serif', Georgia, serif;
-  --fonte-texto: 'Literata', Georgia, serif;
+  --fonte-display: 'EB Garamond', Garamond, 'Times New Roman', serif;
+  --fonte-texto: 'Source Serif 4', Georgia, serif;
   --medida-texto: 66ch;
   --tamanho-texto: 1.1875rem;
   --escala-1: 1rem;
@@ -1168,3 +1140,17 @@ sup a { padding: 0 0.15em; }
 body.tema-escuro img[src$="capitel.svg"], body.tema-escuro img[src$="ornamento.svg"] { filter: invert(0.88) sepia(0.2); }
 @media (prefers-color-scheme: dark) { body:not(.tema-claro) img[src$="capitel.svg"] { filter: invert(0.88) sepia(0.2); } }
 .estrofe p, .poema-destaque .verso { font-family: var(--fonte-display); font-style: italic; font-size: 1.6rem; line-height: 1.55; }
+
+/* ===== Revisão: tom acadêmico e sóbrio ===== */
+body { font-size: 1.125rem; }
+h1, h2, h3, .site-name { font-weight: 500; letter-spacing: 0; }
+.site-name { font-size: clamp(2.25rem, 6vw, 3.5rem); }
+.estrofe p, .poema-destaque .verso { font-family: var(--fonte-texto); font-style: normal; font-size: 1.25rem; line-height: 1.75; }
+
+/* ===== Revisão: títulos longos e página de conto ===== */
+.artigo-cabecalho h1, .conto-artigo h1 { max-width: 28ch; font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.15; }
+.artigo-cabecalho .subtitulo, .artigo-cabecalho p { max-width: 66ch; }
+.conto-artigo { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; }
+.conto-texto p { max-width: 66ch; margin: 0 0 1.1em; line-height: 1.75; text-align: left; hyphens: auto; }
+.conto-texto > p:first-of-type::first-letter { float: left; font-family: var(--fonte-display); font-size: 3.6em; line-height: 0.85; padding: 0.06em 0.1em 0 0; color: var(--bordo); }
+.conto-artigo .ornamento { margin: 2.5rem auto; }

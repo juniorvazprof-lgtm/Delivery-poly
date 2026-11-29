@@ -7,4 +7,4 @@ Todas as ilustrações são SVG próprios, criados para este projeto. Nenhuma fo
 - Fraunces (Undercase Type), SIL Open Font License 1.1 — via @fontsource/fraunces, auto-hospedada em sites/clinica/fonts/.
 - Cormorant Garamond (Christian Thalmann), SIL Open Font License 1.1 — via @fontsource, auto-hospedada em sites/advocacia/fonts/.
 - Space Grotesk (Florian Karsten), SIL Open Font License 1.1 — via @fontsource, auto-hospedada em sites/app/fonts/.
-- Instrument Serif (Rodrigo Fuenzalida, Jordan Egstad) e Literata (TypeTogether), SIL Open Font License 1.1 — via @fontsource, auto-hospedadas em sites/scruton/fonts/.
+- EB Garamond (Georg Duffner, Octavio Pardo) e Source Serif 4 (Frank Grießhammer, Adobe), SIL Open Font License 1.1 — via @fontsource, auto-hospedadas em sites/scruton/fonts/.
