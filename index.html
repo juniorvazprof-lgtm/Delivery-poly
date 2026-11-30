@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#000000">
 <title>Timer de Voz</title>
 <style>
-  :root { --lime: #C6FF00; --bg: #000; }
+  :root { --lime: #C6FF00; --bg: #000;
+          --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
     height: 100%; background: var(--bg); overflow: hidden;
@@ -15,35 +16,34 @@
   }
   body {
     height: 100dvh; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 6vmin;
+    align-items: center; justify-content: center; gap: 5vmin;
+    padding-bottom: 88px; /* espaço da barra de timers */
   }
-  #wrap { position: relative; width: 80vmin; height: 80vmin; flex: none; }
-  #dial { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  /* ---------- anel principal ---------- */
+  #wrap { position: relative; width: min(80vmin, 58dvh); aspect-ratio: 1; flex: none; }
+  #wrap svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .track { fill: none; stroke: var(--lime); stroke-opacity: .16; }
+  .fill  { fill: none; stroke: var(--lime); }
+  #wrap { opacity: 0; transform: scale(.9); transition: opacity .35s, transform .45s cubic-bezier(.2,.8,.2,1); }
+  body.running #wrap, body.paused #wrap, body.alarm #wrap { opacity: 1; transform: none; }
+  #wrap.enter { animation: enter .55s cubic-bezier(.2,.8,.2,1); }
+  @keyframes enter { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
+  body.paused #wrap .fill { animation: blink 1.6s ease-in-out infinite; }
+  body.alarm #wrap svg { animation: flash .55s ease-in-out 2; }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+  @keyframes flash { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+
   #count {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    color: var(--lime); font: 300 clamp(15px, 4.6vmin, 24px)/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--lime); font: 300 clamp(15px, 4.6vmin, 24px)/1 var(--sans);
     font-variant-numeric: tabular-nums; letter-spacing: .06em;
     opacity: 0; transition: opacity .3s; pointer-events: none;
   }
   body.running #count { opacity: .85; }
   body.paused #count { opacity: .45; }
-  #ring {
-    fill: none; stroke: var(--lime); stroke-linecap: round;
-    opacity: 0; transition: opacity .25s;
-  }
-  body.running #ring { opacity: 1; }
-  body.paused #ring { opacity: 1; animation: blink 1.6s ease-in-out infinite; }
-  body.alarm #ring { opacity: 1; animation: flash .55s ease-in-out 2; }
-  @keyframes flash { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
-  body.nope #mic { animation: nope .5s ease-in-out 1; }
-  @keyframes nope { 0%,100% { opacity: 1; } 50% { opacity: .15; } }
-  #mic:focus-visible { box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--lime); }
-  @media (prefers-reduced-motion: reduce) {
-    body.listening #mic { animation: none; opacity: .5; }
-    body.paused #ring { animation: none; opacity: .4; }
-  }
-  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
 
+  /* ---------- microfone ---------- */
   #mic {
     width: 56px; height: 56px; border-radius: 50%;
     border: 1.5px solid var(--lime); background: transparent;
@@ -52,45 +52,106 @@
   }
   #mic svg { width: 26px; height: 26px; stroke: var(--lime); fill: none; stroke-width: 1.5;
              stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  #mic:focus-visible { box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--lime); }
   body.listening #mic { animation: pulse 1.1s ease-in-out infinite; }
   @keyframes pulse {
-    0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(198,255,0,.0); }
+    0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(198,255,0,0); }
     50% { opacity: .45; box-shadow: 0 0 18px 2px rgba(198,255,0,.45); }
   }
+  body.nope #mic { animation: nope .5s ease-in-out 1; }
+  @keyframes nope { 0%,100% { opacity: 1; } 50% { opacity: .15; } }
 
+  /* ---------- barra de timers ---------- */
+  #bar {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 88px;
+    padding: 0 16px calc(env(safe-area-inset-bottom) + 14px);
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  #bar::-webkit-scrollbar { display: none; }
+  .mini {
+    position: relative; width: 52px; height: 52px; flex: none; border: none; background: none;
+    cursor: pointer; outline: none; animation: dock .5s cubic-bezier(.2,.8,.2,1);
+  }
+  .mini svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .mini span {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--lime); font: 400 10px/1 var(--sans); font-variant-numeric: tabular-nums; opacity: .75;
+  }
+  .mini.paused .fill { opacity: .35; }
+  .mini.flash svg { animation: flash .55s ease-in-out 2; }
+  .mini.out { transition: opacity .3s, transform .3s; opacity: 0; transform: scale(.6); }
+  .mini:focus-visible { box-shadow: 0 0 0 2px var(--lime); border-radius: 50%; }
+  @keyframes dock { from { opacity: 0; transform: translateY(-46px) scale(1.8); } to { opacity: 1; transform: none; } }
+
+  /* ---------- entrada de texto (fallback) ---------- */
   #cmd {
-    position: fixed; left: 50%; bottom: 12dvh; transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%);
     width: min(80vw, 420px); background: #000; color: var(--lime);
     border: none; border-bottom: 1.5px solid var(--lime); outline: none;
-    font: 18px/1.4 system-ui, sans-serif; padding: 6px 2px; text-align: center;
+    font: 18px/1.4 var(--sans); padding: 6px 2px; text-align: center;
     caret-color: var(--lime); display: none; user-select: text; -webkit-user-select: text;
   }
   #cmd.show { display: block; }
+
+  /* ---------- tutorial ---------- */
+  #intro {
+    position: fixed; inset: 0; z-index: 10; background: #000;
+    display: none; align-items: center; justify-content: center; cursor: pointer;
+    transition: opacity .6s;
+  }
+  #intro.show { display: flex; }
+  #intro.bye { opacity: 0; }
+  .slide {
+    position: absolute; left: 50%; top: 50%; width: min(84vw, 460px);
+    transform: translate(-50%, calc(-50% + 18px)); opacity: 0; filter: blur(6px);
+    transition: opacity .7s ease, transform .9s cubic-bezier(.2,.8,.2,1), filter .7s ease;
+    text-align: center; color: #EDEDED; pointer-events: none;
+  }
+  .slide.on { opacity: 1; transform: translate(-50%, -50%); filter: none; }
+  .slide.off { opacity: 0; transform: translate(-50%, calc(-50% - 18px)); filter: blur(6px); }
+  .slide h2 {
+    font: 200 clamp(26px, 8vmin, 40px)/1.15 var(--sans); letter-spacing: -.01em; margin-bottom: 16px;
+  }
+  .slide h2 em { font-style: normal; color: var(--lime); }
+  .slide p { font: 300 clamp(15px, 4.2vmin, 18px)/1.55 var(--sans); color: #8A8A8A; }
+  .slide p q { color: #D6D6D6; quotes: "“" "”"; }
+  #introBar {
+    position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 40px);
+    width: 96px; height: 2px; transform: translateX(-50%); background: rgba(198,255,0,.16); overflow: hidden;
+    border-radius: 1px;
+  }
+  #introBar i { display: block; height: 100%; width: 0; background: var(--lime); transition: width .7s ease; }
+
+  @media (prefers-reduced-motion: reduce) {
+    body.listening #mic { animation: none; opacity: .5; }
+    body.paused #wrap .fill { animation: none; opacity: .4; }
+    .slide, #wrap, .mini { transition: opacity .3s; animation: none; filter: none !important; }
+  }
 </style>
 </head>
-<body>
+<body class="idle">
   <div id="wrap">
-    <svg id="dial" viewBox="0 0 200 200" aria-hidden="true">
-      <circle id="ring" cx="100" cy="100" r="88" pathLength="100" transform="rotate(-90 100 100)"/>
-    </svg>
-    <div id="count" aria-live="off"></div>
+    <svg viewBox="0 0 200 200" aria-hidden="true"></svg>
+    <div id="count"></div>
   </div>
   <button id="mic" aria-label="Microfone">
     <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M9 21h6"/></svg>
   </button>
+  <div id="bar"></div>
   <input id="cmd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+
+  <div id="intro" aria-live="polite">
+    <div class="slide"><h2>Um timer que <em>escuta</em>.</h2><p>Sem botões, sem números para digitar.</p></div>
+    <div class="slide"><h2>Toque no microfone<br>e fale.</h2><p><q>Timer de cinco minutos</q><br><q>Uma hora e quinze</q></p></div>
+    <div class="slide"><h2>Controle pela voz.</h2><p><q>Pausar</q>, <q>continuar</q>, <q>mais um minuto</q>, <q>cancelar</q>.</p></div>
+    <div class="slide"><h2>Vários ao mesmo tempo.</h2><p>Peça outro timer e o atual desce para a barra. Toque nele para trazê-lo de volta.</p></div>
+    <div class="slide"><h2>Pronto.</h2><p>Toque para começar.</p></div>
+    <div id="introBar"><i></i></div>
+  </div>
 
 <script>
 'use strict';
-
-/* =========================== ESTADO =========================== */
-const S = {
-  mode: 'idle',        // idle | running | paused | alarm
-  endAt: 0,            // timestamp de término (running)
-  total: 0,            // duração total em ms (base do anel)
-  remaining: 0,        // restante em ms (paused)
-  listening: false,
-};
 
 /* =========================== PARSER =========================== */
 // PARSER START
@@ -219,184 +280,232 @@ function runParserTests() {
 }
 // PARSER END
 
+/* =========================== ESTADO =========================== */
+const timers = [];      // { id, endAt, total, remaining, paused, done, ring, mini }
+let activeId = null;
+let seq = 0;
+let listening = false;
+const now = () => Date.now();
+const active = () => timers.find(t => t.id === activeId) || null;
+const remainingOf = t => t.done ? 0 : t.paused ? t.remaining : Math.max(0, t.endAt - now());
+const alarmOn = () => timers.some(t => t.done);
+
+/* ======================= ANEL SEGMENTADO ====================== */
+// Trilho apagado ("sombra") em segmentos; a parte acesa cobre o trilho no sentido horário.
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function buildRing(svg, segments) {
+  svg.textContent = '';
+  const id = 'm' + (++seq);
+  const mask = el('mask', { id }, el('defs', {}, svg));
+  const maskArc = el('circle', { cx: 100, cy: 100, fill: 'none', stroke: '#fff',
+    pathLength: 100, transform: 'rotate(-90 100 100)' }, mask);
+  const track = el('circle', { class: 'track', cx: 100, cy: 100, pathLength: 100, transform: 'rotate(-90 100 100)' }, svg);
+  const fill = el('circle', { class: 'fill', cx: 100, cy: 100, pathLength: 100,
+    transform: 'rotate(-90 100 100)', mask: `url(#${id})` }, svg);
+  const ring = { svg, maskArc, track, fill, segments, last: -1 };
+  return ring;
+}
+function sizeRing(ring, sw) {
+  const r = 100 - sw / 2 - 1;
+  const circ = 2 * Math.PI * r;
+  const gap = Math.min(3.2, circ / ring.segments * .28);           // vão em unidades reais
+  const period = 100 / ring.segments, g = gap / circ * 100, d = period - g;
+  [ring.track, ring.fill].forEach(c => {
+    c.setAttribute('r', r.toFixed(2)); c.setAttribute('stroke-width', sw.toFixed(2));
+    c.style.strokeDasharray = `${d.toFixed(4)} ${g.toFixed(4)}`;
+    c.style.strokeDashoffset = (-g / 2).toFixed(4);                 // vão centrado no topo
+  });
+  ring.maskArc.setAttribute('r', r.toFixed(2));
+  ring.maskArc.setAttribute('stroke-width', (sw + 4).toFixed(2));
+  ring.last = -1;
+}
+function setProgress(ring, f) {               // f = fração já decorrida (0..1)
+  f = Math.max(0, Math.min(1, f));
+  if (Math.abs(f - ring.last) < 0.00005) return;
+  ring.last = f;
+  ring.maskArc.style.strokeDasharray = `${(f * 100).toFixed(4)} 200`;
+  ring.maskArc.style.visibility = f <= 0 ? 'hidden' : 'visible';
+}
+
 /* ============================ VOZ ============================= */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recog = null;
 
-// Sem retorno falado: comando não entendido = microfone pisca uma vez
 function signalUnknown() {
   const b = document.body;
   b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope');
   setTimeout(() => b.classList.remove('nope'), 600);
 }
-
-function setListening(on) {
-  S.listening = on;
-  document.body.classList.toggle('listening', on);
-}
+function setListening(on) { listening = on; document.body.classList.toggle('listening', on); }
 
 function startListening() {
   if (!SR) { openTextInput(); return; }
-  if (S.listening) { try { recog && recog.abort(); } catch (e) {} setListening(false); return; }
+  if (listening) { try { recog && recog.abort(); } catch (e) {} setListening(false); return; }
   recog = new SR();
   recog.lang = 'pt-BR';
   recog.interimResults = false;
   recog.maxAlternatives = 3;
   recog.continuous = false;
-  let handled = false;
   recog.onresult = (ev) => {
-    handled = true;
     const res = ev.results[0];
-    // escolhe a primeira alternativa que o parser entenda
     let chosen = res[0].transcript;
     for (let i = 0; i < res.length; i++) {
-      if (parseCommand(res[i].transcript, { alarm: S.mode === 'alarm' }).type !== 'unknown') { chosen = res[i].transcript; break; }
+      if (parseCommand(res[i].transcript, { alarm: alarmOn() }).type !== 'unknown') { chosen = res[i].transcript; break; }
     }
     handleCommand(chosen);
   };
   recog.onerror = (ev) => {
     setListening(false);
     if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { openTextInput(); return; }
-    if (ev.error === 'no-match') { handled = true; signalUnknown(); }
+    if (ev.error === 'no-match') signalUnknown();
   };
-  recog.onend = () => { setListening(false); };
+  recog.onend = () => setListening(false);
   try { recog.start(); setListening(true); } catch (e) { setListening(false); }
 }
 
-/* =========================== TIMER ============================ */
-function remainingMs() {
-  if (S.mode === 'running') return Math.max(0, S.endAt - Date.now());
-  if (S.mode === 'paused') return S.remaining;
-  return 0;
-}
-
-function startTimer(sec) {
-  clearTimeout(alarmEndTimer);
-  S.total = sec * 1000;
-  S.endAt = Date.now() + S.total;
-  S.mode = 'running';
+/* =========================== TIMERS =========================== */
+function createTimer(sec) {
+  const t = { id: ++seq, total: sec * 1000, endAt: now() + sec * 1000, remaining: 0,
+              paused: false, done: false, mini: null, ring: null };
+  timers.push(t);
+  setActive(t.id, true);
   acquireWakeLock();
+}
+function setActive(id, fresh) {
+  activeId = id;
+  mainRing.last = -1;
+  renderBar();
+  const w = document.getElementById('wrap');
+  if (fresh || id !== null) { w.classList.remove('enter'); void w.offsetWidth; w.classList.add('enter'); }
   syncState();
 }
-
-function pauseTimer() {
-  if (S.mode !== 'running') return false;
-  S.remaining = remainingMs();
-  S.mode = 'paused';
-  syncState();
-  return true;
+function removeTimer(t) {
+  const i = timers.indexOf(t);
+  if (i >= 0) timers.splice(i, 1);
+  if (t.mini) { const m = t.mini; m.classList.add('out'); setTimeout(() => m.remove(), 300); t.mini = null; }
+  if (activeId === t.id) {
+    const next = timers.filter(x => !x.done).at(-1);
+    activeId = null; mainRing.last = -1;
+    if (next) setActive(next.id); else { renderBar(); syncState(); }
+  } else renderBar();
+  if (!timers.some(x => !x.done && !x.paused)) releaseWakeLock();
 }
-
-function resumeTimer() {
-  if (S.mode !== 'paused') return false;
-  S.endAt = Date.now() + S.remaining;
-  S.mode = 'running';
-  acquireWakeLock();
-  syncState();
-  return true;
+function pauseTimer(t) {
+  if (!t || t.paused || t.done) return false;
+  t.remaining = remainingOf(t); t.paused = true; syncState(); return true;
 }
-
-function cancelTimer() {
-  clearTimeout(alarmEndTimer);
-  S.mode = 'idle'; S.total = 0; S.remaining = 0;
-  releaseWakeLock();
-  syncState();
+function resumeTimer(t) {
+  if (!t || !t.paused) return false;
+  t.endAt = now() + t.remaining; t.paused = false; acquireWakeLock(); syncState(); return true;
 }
-
-function addTime(sec) {
+function addTime(t, sec) {
+  if (!t) { createTimer(sec); return; }
   const ms = sec * 1000;
-  if (S.mode === 'running') { S.endAt += ms; S.total += ms; }
-  else if (S.mode === 'paused') { S.remaining += ms; S.total += ms; }
-  else { startTimer(sec); return; }
-  // o anel se reajusta: fração = restante / total (nunca acima de 1)
-  if (remainingMs() > S.total) S.total = remainingMs();
+  if (t.paused) t.remaining += ms; else t.endAt += ms;
+  t.total += ms;
   syncState();
 }
-
-let alarmEndTimer = null;
-function finishTimer() {
-  S.mode = 'alarm';
-  S.total = 0;
-  releaseWakeLock();
-  syncState();
+function finishTimer(t) {
+  t.done = true;
   chime();
-  alarmEndTimer = setTimeout(endAlarm, 1150); // 2 piscadas de 0,55 s
+  if (t.id === activeId) {
+    syncState();
+    t.alarmTimer = setTimeout(() => removeTimer(t), 1150);   // 2 piscadas
+  } else if (t.mini) {
+    t.mini.classList.add('flash');
+    t.alarmTimer = setTimeout(() => removeTimer(t), 1150);
+  } else removeTimer(t);
 }
-function endAlarm() {
-  clearTimeout(alarmEndTimer);
-  if (S.mode === 'alarm') { S.mode = 'idle'; syncState(); }
-}
+function endAlarms() { timers.filter(t => t.done).forEach(t => { clearTimeout(t.alarmTimer); removeTimer(t); }); }
 
 function handleCommand(text) {
-  const cmd = parseCommand(text, { alarm: S.mode === 'alarm' });
+  const cmd = parseCommand(text, { alarm: alarmOn() });
+  const t = active();
   switch (cmd.type) {
-    case 'silence': endAlarm(); break;
-    case 'create': startTimer(cmd.seconds); break;
-    case 'add': addTime(cmd.seconds); break;
-    case 'pause': pauseTimer() || signalUnknown(); break;
-    case 'resume': resumeTimer() || signalUnknown(); break;
-    case 'cancel': if (S.mode === 'idle') signalUnknown(); else cancelTimer(); break;
-    case 'query': if (S.mode === 'idle') signalUnknown(); break; // o mostrador já responde
+    case 'silence': endAlarms(); break;
+    case 'create': createTimer(cmd.seconds); break;
+    case 'add': addTime(t, cmd.seconds); break;
+    case 'pause': pauseTimer(t) || signalUnknown(); break;
+    case 'resume': resumeTimer(t) || resumeTimer(timers.find(x => x.paused)) || signalUnknown(); break;
+    case 'cancel': if (t) removeTimer(t); else signalUnknown(); break;
+    case 'query': if (!t) signalUnknown(); break;     // o mostrador já responde
     default: signalUnknown();
   }
 }
 
 /* =========================== RENDER =========================== */
-const ring = document.getElementById('ring');
-const dial = document.getElementById('dial');
-
-function sizeRing() {
-  const px = dial.getBoundingClientRect().width || 1;
-  const strokePx = Math.max(18, Math.min(24, px * 0.07));
-  const sw = strokePx * 200 / px;
-  ring.setAttribute('stroke-width', sw.toFixed(2));
-  ring.setAttribute('r', (100 - sw / 2 - 1).toFixed(2));
-}
-
-function setFraction(f) {
-  f = Math.max(0, Math.min(1, f));
-  if (f <= 0.0005) { ring.style.visibility = 'hidden'; return; }
-  ring.style.visibility = 'visible';
-  // parte visível vai de (1-f) até 1: o vazio avança no sentido horário a partir do topo
-  ring.style.strokeDasharray = `${(f * 100).toFixed(4)} 200`;
-  ring.style.strokeDashoffset = `${(-(1 - f) * 100).toFixed(4)}`;
-}
-
+const wrapSvg = document.querySelector('#wrap svg');
+const mainRing = buildRing(wrapSvg, 60);
 const countEl = document.getElementById('count');
-let lastLabel = '';
+const bar = document.getElementById('bar');
+
+function sizeMain() {
+  const px = wrapSvg.getBoundingClientRect().width || 1;
+  const strokePx = Math.max(18, Math.min(24, px * 0.07));
+  sizeRing(mainRing, strokePx * 200 / px);
+}
 function fmt(ms) {
   const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
   const p = n => String(n).padStart(2, '0');
   return h ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`;
 }
-function setLabel(ms) {
-  const l = ms > 0 ? fmt(ms) : '';
-  if (l !== lastLabel) { countEl.textContent = l; lastLabel = l; }
-}
+function setText(node, txt) { if (node.textContent !== txt) node.textContent = txt; }
 
 function syncState() {
+  const t = active();
+  const mode = !t ? 'idle' : t.done ? 'alarm' : t.paused ? 'paused' : 'running';
   const b = document.body.classList;
-  ['idle', 'running', 'paused', 'alarm'].forEach(m => b.toggle(m, S.mode === m));
-  if (S.mode === 'alarm') { setFraction(1); setLabel(0); }
-  else if (S.mode === 'idle') { setFraction(0); setLabel(0); }
+  ['idle', 'running', 'paused', 'alarm'].forEach(m => b.toggle(m, m === mode));
+}
+
+function renderBar() {
+  const minis = timers.filter(t => t.id !== activeId);
+  timers.forEach(t => {
+    if (t.id === activeId && t.mini) { t.mini.remove(); t.mini = null; }
+  });
+  minis.forEach(t => {
+    if (!t.mini) {
+      const b = document.createElement('button');
+      b.className = 'mini'; b.setAttribute('aria-label', 'Timer');
+      const svg = el('svg', { viewBox: '0 0 200 200' }, b);
+      b.appendChild(document.createElement('span'));
+      t.ring = buildRing(svg, 30); sizeRing(t.ring, 22);
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (!t.done) setActive(t.id); });
+      t.mini = b;
+    }
+    bar.appendChild(t.mini);           // mantém a ordem de criação
+  });
 }
 
 function frame() {
-  if (S.mode === 'running') {
-    const r = remainingMs();
-    setFraction(S.total ? r / S.total : 0);
-    setLabel(r);
-    if (r <= 0) finishTimer();
-  } else if (S.mode === 'paused') {
-    setFraction(S.total ? S.remaining / S.total : 0);
-    setLabel(S.remaining);
+  const n = now();
+  for (const t of timers.slice()) {
+    if (!t.done && !t.paused && t.endAt - n <= 0) finishTimer(t);
+  }
+  const a = active();
+  if (a) {
+    const r = remainingOf(a);
+    setProgress(mainRing, a.done ? 1 : 1 - r / a.total);
+    setText(countEl, a.done ? '' : fmt(r));
+  } else { setProgress(mainRing, 0); setText(countEl, ''); }
+  for (const t of timers) {
+    if (!t.mini) continue;
+    const r = remainingOf(t);
+    setProgress(t.ring, t.done ? 1 : 1 - r / t.total);
+    setText(t.mini.lastChild, t.done ? '' : fmt(r));
+    t.mini.classList.toggle('paused', t.paused);
   }
   requestAnimationFrame(frame);
 }
 
 /* ============================ ÁUDIO =========================== */
 let actx = null;
-
 function unlockAudio() {
   try {
     if (!actx) {
@@ -409,8 +518,7 @@ function unlockAudio() {
     if (actx.state === 'suspended') actx.resume();
   } catch (e) {}
 }
-
-// Toque único, suave e curto (~2 s de decaimento). Sem vibração, sem repetição.
+// Toque único, suave e curto (~2 s). Sem vibração, sem repetição.
 function chime() {
   if (!actx) return;
   try {
@@ -440,8 +548,37 @@ async function acquireWakeLock() {
 }
 function releaseWakeLock() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && S.mode === 'running') acquireWakeLock();
+  if (document.visibilityState === 'visible' && timers.some(t => !t.done && !t.paused)) acquireWakeLock();
 });
+
+/* ========================== TUTORIAL ========================== */
+const INTRO_KEY = 'vt-intro-v1';
+function introSeen() { try { return localStorage.getItem(INTRO_KEY) === '1'; } catch (e) { return false; } }
+function runIntro(force) {
+  if (!force && introSeen()) return;
+  const box = document.getElementById('intro');
+  const slides = [...box.querySelectorAll('.slide')];
+  const prog = box.querySelector('#introBar i');
+  let i = -1, timer = null;
+  box.classList.remove('bye'); box.classList.add('show');
+  function go(n) {
+    clearTimeout(timer);
+    if (n >= slides.length) return close();
+    slides.forEach((s, k) => { s.classList.toggle('on', k === n); s.classList.toggle('off', k < n); });
+    prog.style.width = ((n + 1) / slides.length * 100) + '%';
+    i = n;
+    if (n < slides.length - 1) timer = setTimeout(() => go(n + 1), 3200);
+  }
+  function close() {
+    clearTimeout(timer);
+    try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) {}
+    box.classList.add('bye');
+    setTimeout(() => { box.classList.remove('show', 'bye'); slides.forEach(s => s.classList.remove('on', 'off')); }, 600);
+    box.onclick = null;
+  }
+  box.onclick = (e) => { e.stopPropagation(); unlockAudio(); go(i + 1); };
+  requestAnimationFrame(() => go(0));
+}
 
 /* ======================= ENTRADA / EVENTOS ==================== */
 const mic = document.getElementById('mic');
@@ -454,43 +591,37 @@ function openTextInput() {
   setTimeout(() => cmdInput.focus(), 30);
 }
 function closeTextInput() { cmdInput.classList.remove('show'); cmdInput.blur(); }
-
 cmdInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    const v = cmdInput.value.trim();
-    closeTextInput();
-    if (v) handleCommand(v);
-  } else if (e.key === 'Escape') closeTextInput();
+  if (e.key === 'Enter') { const v = cmdInput.value.trim(); closeTextInput(); if (v) handleCommand(v); }
+  else if (e.key === 'Escape') closeTextInput();
 });
 cmdInput.addEventListener('blur', () => setTimeout(closeTextInput, 150));
 
-mic.addEventListener('pointerdown', (e) => {
+mic.addEventListener('pointerdown', () => {
   unlockAudio();
   longPressed = false;
   clearTimeout(pressTimer);
   pressTimer = setTimeout(() => { longPressed = true; openTextInput(); }, 600);
 });
-['pointerup', 'pointerleave', 'pointercancel'].forEach(ev =>
-  mic.addEventListener(ev, () => clearTimeout(pressTimer)));
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => mic.addEventListener(ev, () => clearTimeout(pressTimer)));
 mic.addEventListener('contextmenu', e => e.preventDefault());
 mic.addEventListener('click', (e) => {
   e.stopPropagation();
   if (longPressed) { longPressed = false; return; }
   startListening();
 });
-
-// tocar em qualquer lugar silencia o alarme; primeiro toque desbloqueia o áudio
 document.addEventListener('pointerdown', (e) => {
   unlockAudio();
-  if (S.mode === 'alarm' && e.target !== mic && e.target !== cmdInput) endAlarm();
+  if (alarmOn() && !mic.contains(e.target) && e.target !== cmdInput) endAlarms();
 }, { passive: true });
 
-window.addEventListener('resize', sizeRing);
-
-sizeRing();
+window.addEventListener('resize', sizeMain);
+sizeMain();
 syncState();
 requestAnimationFrame(frame);
+runIntro();
 window.runParserTests = runParserTests;
+window.showIntro = () => runIntro(true);
 </script>
 </body>
 </html>
