@@ -33,6 +33,7 @@ exports.handler = async (event) => {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model: MODEL,
+        thinking: { type: "disabled" }, // resposta direta, sem raciocínio (mais rápido)
         temperature: 0.2,
         max_tokens: 150,
         messages: [
