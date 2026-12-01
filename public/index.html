@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a58ca">
+<title>Autoatendimento</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --azul:#0a58ca;--azul-esc:#063f94;--verde:#14853b;--vermelho:#c62828;--amarelo:#f5b301;
+  --texto:#111;--suave:#555;--borda:#cfd6e0;--fundo:#f4f6fa;--card:#fff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--fundo);color:var(--texto);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:22px;
+  overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;font-weight:700;min-height:64px;min-width:64px;border:0;border-radius:14px;
+  padding:0 24px;cursor:pointer;background:var(--azul);color:#fff}
+button:active{transform:scale(.97)}
+button.sec{background:#e3e8f0;color:var(--texto)}
+button.ok{background:var(--verde)}
+button.perigo{background:var(--vermelho)}
+button:disabled{opacity:.45}
+input,textarea{font:inherit;width:100%;min-height:64px;padding:12px 16px;border:2px solid var(--borda);
+  border-radius:12px;background:#fff;color:var(--texto);user-select:text;-webkit-user-select:text}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-weight:700;margin:14px 0 6px}
+.tela{position:fixed;inset:0;display:none;flex-direction:column}
+.tela.ativa{display:flex}
+header{height:84px;flex:none;display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;background:var(--azul);color:#fff}
+.logo{display:flex;align-items:center;gap:12px;font-size:30px;font-weight:800}
+.logo svg{width:52px;height:52px}
+/* Início */
+#t-inicio{align-items:center;justify-content:center;background:linear-gradient(160deg,#fff,#dce8ff);
+  text-align:center;cursor:pointer}
+#t-inicio header{position:absolute;top:0;left:0;right:0}
+#t-inicio h1{font-size:64px;margin:20px 0 10px}
+#t-inicio p{font-size:30px;color:var(--suave);margin:0}
+.pulso{width:200px;height:200px;border-radius:50%;background:var(--azul);display:grid;place-items:center;
+  animation:pulso 1.8s ease-in-out infinite;box-shadow:0 0 0 0 rgba(10,88,202,.5)}
+.pulso svg{width:110px;height:110px}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(10,88,202,.45);transform:scale(1)}
+  70%{box-shadow:0 0 0 50px rgba(10,88,202,0);transform:scale(1.06)}100%{transform:scale(1)}}
+/* Escaneamento */
+.corpo{flex:1;display:flex;min-height:0}
+.camwrap{width:60%;position:relative;background:#000}
+.camwrap video{width:100%;height:100%;object-fit:cover;display:block}
+.mira{position:absolute;inset:12% 15%;border:5px dashed rgba(255,255,255,.75);border-radius:24px;pointer-events:none}
+.status{position:absolute;left:16px;right:16px;bottom:16px;display:flex;gap:12px;align-items:center}
+.status .msg{flex:1;background:rgba(0,0,0,.72);color:#fff;padding:14px 18px;border-radius:14px;font-size:24px;font-weight:700}
+.status .msg.ok{background:rgba(20,133,59,.92)}
+.status .msg.erro{background:rgba(198,40,40,.92)}
+.status button{background:var(--amarelo);color:#111}
+.carrinho{width:40%;display:flex;flex-direction:column;background:var(--card);border-left:2px solid var(--borda)}
+.carrinho h2{margin:0;padding:16px 20px;font-size:28px;border-bottom:2px solid var(--borda)}
+.itens{flex:1;overflow-y:auto;padding:8px 12px}
+.vazio{color:var(--suave);text-align:center;margin-top:40px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid #e5e9ef}
+.item img{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#eee;flex:none}
+.item .info{flex:1;min-width:0}
+.item .nome{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .preco{color:var(--suave);font-size:20px}
+.item .qtd{font-size:26px;font-weight:800;min-width:36px;text-align:center}
+.item button{padding:0;width:64px;font-size:32px}
+.item button.x{background:#fde8e8;color:var(--vermelho);font-size:26px}
+.rodape{padding:14px 16px;border-top:2px solid var(--borda);display:grid;gap:12px}
+.total{display:flex;justify-content:space-between;font-size:34px;font-weight:800}
+.flash{animation:flash .6s}
+@keyframes flash{from{background:#d6f5df}to{background:transparent}}
+/* Pagamento / final */
+.centro{flex:1;display:flex;align-items:center;justify-content:center;gap:40px;padding:24px;text-align:center}
+.opcao{width:340px;height:300px;border-radius:24px;font-size:36px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:16px}
+.opcao svg{width:96px;height:96px}
+#qr{background:#fff;padding:16px;border-radius:16px;display:inline-block;border:2px solid var(--borda)}
+#simular-pago{position:absolute;right:0;bottom:0;opacity:.08;background:#888}
+.senha{font-size:200px;font-weight:900;color:var(--azul);line-height:1;margin:10px 0}
+/* Modais */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:24px}
+.modal.ativa{display:flex}
+.caixa{background:#fff;border-radius:24px;padding:28px;max-width:92vw;max-height:92vh;overflow:auto;width:720px}
+.caixa h2{margin:0 0 16px;font-size:34px}
+.botoes{display:flex;gap:16px;margin-top:20px;flex-wrap:wrap}
+.botoes button{flex:1}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.prod{background:#f3f6fb;border:2px solid var(--borda);border-radius:16px;padding:10px;color:var(--texto);
+  display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;height:auto}
+.prod img{width:140px;height:140px;object-fit:cover;border-radius:12px;background:#ddd}
+.prod span{font-weight:500;color:var(--suave)}
+#m-admin .caixa{width:1100px;height:92vh}
+.abas{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.abas button{padding:0 16px;font-size:20px}
+.abas button.on{background:var(--azul-esc)}
+.abas button:not(.on){background:#e3e8f0;color:var(--texto)}
+.lin{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid #e5e9ef}
+.lin img{width:72px;height:72px;object-fit:cover;border-radius:10px}
+.lin .info{flex:1;min-width:0}
+.lin small{display:block;color:var(--suave);font-size:18px}
+.camadmin{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.camadmin video{width:420px;height:315px;background:#000;border-radius:14px;object-fit:cover}
+.fotos{display:flex;gap:10px;flex-wrap:wrap}
+.fotos div{position:relative}
+.fotos img{width:128px;height:128px;object-fit:cover;border-radius:12px;border:2px solid var(--borda)}
+.fotos button{position:absolute;top:-10px;right:-10px;min-width:48px;min-height:48px;padding:0;border-radius:50%;background:var(--vermelho)}
+pre{background:#111;color:#9fe39f;padding:14px;border-radius:12px;white-space:pre-wrap;word-break:break-all;font-size:18px;user-select:text}
+.pin{font-size:48px;text-align:center;letter-spacing:20px}
+.teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.teclado button{font-size:34px;min-height:80px}
+.toast{position:fixed;left:50%;top:100px;transform:translateX(-50%);background:#111;color:#fff;padding:16px 28px;
+  border-radius:14px;z-index:99;display:none;font-weight:700}
+.carregando{display:inline-block;width:28px;height:28px;border:4px solid #fff;border-top-color:transparent;border-radius:50%;animation:gira 1s linear infinite;vertical-align:middle}
+@keyframes gira{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<template id="tpl-logo">
+  <div class="logo" data-logo>
+    <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#fff"/><path d="M120 150h50l40 190h170l40-140H190" fill="none" stroke="#0a58ca" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/><circle cx="230" cy="400" r="28" fill="#0a58ca"/><circle cx="360" cy="400" r="28" fill="#0a58ca"/></svg>
+    <span>Mercadinho</span>
+  </div>
+</template>
+
+<!-- TELA INICIAL -->
+<section id="t-inicio" class="tela ativa">
+  <header><div data-slot-logo></div><span></span></header>
+  <div class="pulso"><svg viewBox="0 0 24 24" fill="#fff"><path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6a1.5 1.5 0 0 0-3 0v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg></div>
+  <h1>Toque para começar</h1>
+  <p>Mostre o produto para a câmera e pronto!</p>
+</section>
+
+<!-- TELA ESCANEAMENTO -->
+<section id="t-scan" class="tela">
+  <header><div data-slot-logo></div><button class="sec" id="b-cancelar">Cancelar compra</button></header>
+  <div class="corpo">
+    <div class="camwrap">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="mira"></div>
+      <div class="status"><div class="msg" id="msg">Coloque um produto na frente da câmera</div>
+        <button id="b-escanear">Escanear</button></div>
+    </div>
+    <aside class="carrinho">
+      <h2>Seu carrinho</h2>
+      <div class="itens" id="itens"></div>
+      <div class="rodape">
+        <div class="total"><span>Total</span><span id="total">R$ 0,00</span></div>
+        <button class="sec" id="b-manual">+ Adicionar manualmente</button>
+        <button class="ok" id="b-pagar" disabled>Pagar</button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- TELA PAGAMENTO -->
+<section id="t-pag" class="tela">
+  <header><div data-slot-logo></div><button class="sec" id="b-voltar-pag">Voltar</button></header>
+  <div class="centro" id="pag-escolha">
+    <div>
+      <h1 style="font-size:46px;margin:0 0 30px">Total: <span id="pag-total"></span></h1>
+      <div style="display:flex;gap:40px;justify-content:center">
+        <button class="opcao" id="b-pix"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l4.2 4.2-2.1 2.1L12 6.2 9.9 8.3 7.8 6.2zM2 12l4.2-4.2 2.1 2.1L6.2 12l2.1 2.1-2.1 2.1zm20 0l-4.2 4.2-2.1-2.1 2.1-2.1-2.1-2.1 2.1-2.1zM12 22l-4.2-4.2 2.1-2.1 2.1 2.1 2.1-2.1 2.1 2.1zm0-12.5L14.5 12 12 14.5 9.5 12z"/></svg>Pix</button>
+        <button class="opcao" id="b-cartao"><svg viewBox="0 0 24 24" fill="#fff"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4v-6h16zm0-10H4V6h16z"/></svg>Cartão</button>
+      </div>
+    </div>
+  </div>
+  <div class="centro" id="pag-pix" style="display:none">
+    <div id="qr"></div>
+    <div style="max-width:460px;text-align:left">
+      <h1 style="font-size:44px;margin:0 0 12px">Pague com Pix</h1>
+      <p style="font-size:28px">Abra o app do seu banco e leia o QR Code.</p>
+      <p style="font-size:36px;font-weight:800" id="pix-total"></p>
+      <p style="color:var(--suave)">Aguardando pagamento <span class="carregando" style="border-color:var(--azul);border-top-color:transparent"></span></p>
+    </div>
+    <button id="simular-pago" title="simular pago">simular pago</button>
+  </div>
+  <div class="centro" id="pag-cartao" style="display:none">
+    <div>
+      <svg viewBox="0 0 24 24" width="160" height="160" fill="var(--azul)"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4v-6h16zm0-10H4V6h16z"/></svg>
+      <h1 style="font-size:44px" id="cartao-msg">Aproxime ou insira o cartão na maquininha</h1>
+      <button class="ok" id="b-cartao-ok" style="font-size:30px">Simular aprovação</button>
+    </div>
+  </div>
+</section>
+
+<!-- TELA FINAL -->
+<section id="t-fim" class="tela">
+  <header><div data-slot-logo></div><span></span></header>
+  <div class="centro"><div>
+    <h1 style="font-size:52px;margin:0">Pagamento aprovado! Obrigado.</h1>
+    <p style="font-size:30px;margin:20px 0 0">Sua senha é</p>
+    <div class="senha" id="senha">000</div>
+    <p style="color:var(--suave)">Voltando ao início em <b id="contagem">10</b> s</p>
+    <button id="b-fim" style="margin-top:10px">Concluir</button>
+  </div></div>
+</section>
+
+<!-- MODAL CONFIRMAR -->
+<div class="modal" id="m-confirmar"><div class="caixa" style="text-align:center">
+  <h2>É isto?</h2>
+  <img id="conf-img" style="width:220px;height:220px;object-fit:cover;border-radius:16px">
+  <p style="font-size:32px;font-weight:800;margin:10px 0" id="conf-nome"></p>
+  <div class="botoes"><button class="ok" id="conf-sim">Sim</button><button class="sec" id="conf-outro">Escolher outro</button></div>
+</div></div>
+
+<!-- MODAL MANUAL -->
+<div class="modal" id="m-manual"><div class="caixa" style="width:1000px">
+  <h2 id="manual-titulo">Escolha o produto</h2>
+  <div class="grade" id="grade"></div>
+  <div class="botoes"><button class="sec" id="manual-fechar">Fechar</button></div>
+</div></div>
+
+<!-- MODAL PIN -->
+<div class="modal" id="m-pin"><div class="caixa" style="width:440px">
+  <h2>Área do dono</h2>
+  <input class="pin" id="pin" type="password" inputmode="numeric" readonly>
+  <div class="teclado" id="teclado"></div>
+</div></div>
+
+<!-- MODAL ADMIN -->
+<div class="modal" id="m-admin"><div class="caixa">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h2>Administração</h2><button class="perigo" id="adm-sair">Sair</button>
+  </div>
+  <div class="abas" id="abas">
+    <button data-aba="produtos" class="on">Produtos</button>
+    <button data-aba="form">Novo produto</button>
+    <button data-aba="pedidos">Pedidos do dia</button>
+    <button data-aba="teste">Testar reconhecimento</button>
+    <button data-aba="dados">Catálogo (JSON)</button>
+  </div>
+  <div id="aba-produtos"></div>
+  <div id="aba-form" style="display:none">
+    <h3 id="form-titulo" style="margin:0">Novo produto</h3>
+    <label>Nome</label><input id="f-nome" maxlength="60">
+    <label>Preço (R$)</label><input id="f-preco" inputmode="decimal" placeholder="0,00">
+    <label>Fotos (1 a 3) — tire na hora</label>
+    <div class="camadmin">
+      <video id="video-adm" autoplay playsinline muted></video>
+      <div><button id="f-foto">📷 Tirar foto</button><p style="color:var(--suave);font-size:18px">Centralize o produto, com boa luz.</p>
+        <div class="fotos" id="f-fotos"></div></div>
+    </div>
+    <label>Descrição visual (gerada pela IA — revise)</label>
+    <textarea id="f-desc" placeholder="Toque em “Gerar descrição” depois de tirar as fotos"></textarea>
+    <div class="botoes">
+      <button class="sec" id="f-gerar">Gerar descrição</button>
+      <button class="ok" id="f-salvar">Salvar produto</button>
+    </div>
+  </div>
+  <div id="aba-pedidos" style="display:none"></div>
+  <div id="aba-teste" style="display:none">
+    <div class="camadmin"><video id="video-teste" autoplay playsinline muted></video>
+      <div style="flex:1"><button id="t-capturar">Capturar e reconhecer</button><img id="t-img" style="display:block;margin-top:12px;width:256px;border-radius:12px"></div></div>
+    <pre id="t-saida">—</pre>
+  </div>
+  <div id="aba-dados" style="display:none">
+    <div class="botoes">
+      <button id="d-exportar">Exportar JSON</button>
+      <button class="sec" id="d-importar">Importar JSON</button>
+      <button class="perigo" id="d-restaurar">Restaurar exemplos</button>
+    </div>
+    <input type="file" id="d-arquivo" accept="application/json,.json" style="display:none">
+    <p style="color:var(--suave)">O catálogo fica salvo neste tablet. Exporte para guardar uma cópia ou levar para outro aparelho.</p>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<canvas id="cv-mov" width="64" height="48" style="display:none"></canvas>
+<canvas id="cv-cap" style="display:none"></canvas>
+
+<script>
+"use strict";
+/* ========== Utilidades ========== */
+const $ = (s) => document.querySelector(s);
+const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hoje = () => new Date().toISOString().slice(0, 10);
+function toast(t, ms = 2500) { const el = $("#toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (el.style.display = "none"), ms); }
+function ler(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } }
+function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast("Memória cheia: não foi possível salvar"); return false; } }
+
+document.querySelectorAll("[data-slot-logo]").forEach((s) => s.replaceWith($("#tpl-logo").content.cloneNode(true)));
+
+/* ========== Catálogo ========== */
+function thumbSVG(cor, cor2, texto) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="${cor}"/><rect y="170" width="256" height="86" fill="${cor2}"/><text x="128" y="125" font-family="Arial" font-weight="bold" font-size="34" fill="#fff" text-anchor="middle">${texto}</text></svg>`;
+  return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
+}
+const EXEMPLOS = [
+  { id: "coca350", nome: "Coca-Cola lata 350 ml", preco: 5.5, descricao: "Lata cilíndrica vermelha de 350 ml com logotipo Coca-Cola em letras brancas cursivas e faixa branca ondulada.", fotos: [thumbSVG("#d00000", "#a00000", "Coca-Cola")] },
+  { id: "agua500", nome: "Água mineral 500 ml", preco: 3, descricao: "Garrafa plástica transparente de 500 ml com água incolor, tampa azul e rótulo azul e branco escrito Água Mineral.", fotos: [thumbSVG("#4aa3df", "#1f6fb2", "Água")] },
+  { id: "kitkat", nome: "Kit Kat 41,5 g", preco: 4.5, descricao: "Barra retangular de chocolate em embalagem vermelha com logotipo oval branco e vermelho escrito KitKat.", fotos: [thumbSVG("#e10a0a", "#ffffff", "KitKat")] },
+  { id: "doritos", nome: "Doritos 84 g", preco: 9.9, descricao: "Pacote metalizado de salgadinho vermelho e laranja com triângulos de nachos e logotipo Doritos em branco.", fotos: [thumbSVG("#e2231a", "#f7941d", "Doritos")] },
+  { id: "trident", nome: "Trident hortelã", preco: 3.5, descricao: "Pequena embalagem retangular achatada de chiclete, verde-clara e branca, com texto Trident em azul.", fotos: [thumbSVG("#2bb673", "#ffffff", "Trident")] },
+  { id: "delvalle", nome: "Suco Del Valle caixinha 200 ml", preco: 3.9, descricao: "Caixinha tetra pak pequena de 200 ml com canudo, cores laranja/verde, frutas desenhadas e logotipo Del Valle.", fotos: [thumbSVG("#f39200", "#3a8d2f", "Del Valle")] },
+];
+let catalogo = ler("catalogo", null);
+if (!Array.isArray(catalogo)) { catalogo = structuredClone(EXEMPLOS); gravar("catalogo", catalogo); }
+const salvarCatalogo = () => gravar("catalogo", catalogo);
+const prodPorId = (id) => catalogo.find((p) => p.id === id);
+
+/* ========== Telas e inatividade ========== */
+let telaAtual = "t-inicio";
+function mostrar(id) {
+  document.querySelectorAll(".tela").forEach((t) => t.classList.toggle("ativa", t.id === id));
+  telaAtual = id; tocarAtividade();
+}
+let timerInativo;
+function tocarAtividade() {
+  clearTimeout(timerInativo);
+  if (telaAtual === "t-scan" || telaAtual === "t-pag")
+    timerInativo = setTimeout(() => { if (!adminAberto()) reiniciar(); }, 60000);
+}
+["pointerdown", "keydown"].forEach((e) => document.addEventListener(e, tocarAtividade, true));
+function fecharModais() { document.querySelectorAll(".modal").forEach((m) => m.classList.remove("ativa")); }
+const adminAberto = () => $("#m-admin").classList.contains("ativa") || $("#m-pin").classList.contains("ativa");
+function reiniciar() { carrinho = []; renderCarrinho(); fecharModais(); pararAuto(); clearInterval(timerFim); mostrar("t-inicio"); }
+
+/* ========== Câmera ========== */
+let stream = null;
+async function ligarCamera() {
+  if (stream) return stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    ["#video", "#video-adm", "#video-teste"].forEach((s) => ($(s).srcObject = stream));
+    return stream;
+  } catch (e) {
+    setMsg("Não consegui abrir a câmera. Verifique a permissão.", "erro");
+    return null;
+  }
+}
+function capturar(video, tam = 512, q = 0.7) {
+  const w = video.videoWidth, h = video.videoHeight;
+  if (!w) return null;
+  const s = tam / Math.max(w, h);
+  const c = $("#cv-cap"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+  c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", q);
+}
+function miniatura(video) { // quadrado 256 px, recorte central
+  const w = video.videoWidth, h = video.videoHeight; if (!w) return null;
+  const l = Math.min(w, h), c = $("#cv-cap"); c.width = c.height = 256;
+  c.getContext("2d").drawImage(video, (w - l) / 2, (h - l) / 2, l, l, 0, 0, 256, 256);
+  return c.toDataURL("image/jpeg", 0.75);
+}
+
+/* ========== Detecção de movimento ========== */
+const ctxMov = $("#cv-mov").getContext("2d", { willReadFrequently: true });
+let quadroAnt = null, mudou = false, estavelDesde = 0, timerMov = null, ocupado = false;
+const LIMIAR_MOV = 14, LIMIAR_PARADO = 5;
+function iniciarAuto() {
+  pararAuto(); quadroAnt = null; mudou = false;
+  timerMov = setInterval(() => {
+    const v = $("#video");
+    if (!v.videoWidth || ocupado || document.querySelector(".modal.ativa") || telaAtual !== "t-scan") return;
+    ctxMov.drawImage(v, 0, 0, 64, 48);
+    const d = ctxMov.getImageData(0, 0, 64, 48).data, g = new Uint8Array(64 * 48);
+    for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * 3 + d[i * 4 + 1] * 6 + d[i * 4 + 2]) / 10;
+    if (quadroAnt) {
+      let soma = 0; for (let i = 0; i < g.length; i++) soma += Math.abs(g[i] - quadroAnt[i]);
+      const dif = soma / g.length, agora = performance.now();
+      if (dif > LIMIAR_MOV) { mudou = true; estavelDesde = agora; }
+      else if (dif > LIMIAR_PARADO) estavelDesde = agora;
+      else if (mudou && agora - estavelDesde >= 1000) { mudou = false; escanear(); }
+    }
+    quadroAnt = g;
+  }, 150);
+}
+function pararAuto() { clearInterval(timerMov); timerMov = null; }
+
+/* ========== Reconhecimento ========== */
+function catalogoParaIA() { return catalogo.map((p) => ({ id: p.id, nome: p.nome, descricao: p.descricao })); }
+async function chamarFunction(nome, corpo, ms = 15000) {
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(`/.netlify/functions/${nome}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo), signal: ctrl.signal });
+    let dado = null; try { dado = await r.json(); } catch { }
+    if (!r.ok || !dado) throw new Error(dado?.erro || `Erro ${r.status}`);
+    return dado;
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("A IA demorou para responder");
+    if (e instanceof TypeError) throw new Error("Sem conexão com o servidor");
+    throw e;
+  } finally { clearTimeout(t); }
+}
+function validarResposta(r) {
+  if (!r || typeof r !== "object") return null;
+  const id = typeof r.id === "string" && prodPorId(r.id) ? r.id : null;
+  const conf = Math.max(0, Math.min(1, Number(r.confianca) || 0));
+  const qtd = Math.max(1, Math.min(20, parseInt(r.quantidade, 10) || 1));
+  return { id, confianca: id ? conf : 0, quantidade: qtd };
+}
+function setMsg(t, tipo = "") { const m = $("#msg"); m.textContent = t; m.className = "msg " + tipo; }
+let ultimoAdd = { id: null, t: 0 };
+
+async function escanear() {
+  if (ocupado) return;
+  if (!catalogo.length) return setMsg("Catálogo vazio. Peça ajuda ao atendente.", "erro");
+  const img = capturar($("#video"));
+  if (!img) return setMsg("Câmera ainda carregando…");
+  ocupado = true; $("#b-escanear").disabled = true;
+  setMsg("Reconhecendo…");
+  try {
+    const r = validarResposta(await chamarFunction("reconhecer", { imagem: img, catalogo: catalogoParaIA() }));
+    if (!r) throw new Error("Resposta inválida da IA");
+    if (r.id && r.id === ultimoAdd.id && Date.now() - ultimoAdd.t < 3000) { setMsg("Coloque o próximo produto"); return; }
+    const p = r.id && prodPorId(r.id);
+    if (p && r.confianca >= 0.8) adicionar(p, r.quantidade);
+    else if (p && r.confianca >= 0.5) perguntar(p, r.quantidade);
+    else { setMsg("Não reconheci. Escolha na lista.", "erro"); abrirManual("Não reconheci — escolha o produto"); }
+  } catch (e) {
+    setMsg(`Ops! ${e.message}. Tente de novo ou adicione manualmente.`, "erro");
+  } finally {
+    ocupado = false; $("#b-escanear").disabled = false; quadroAnt = null;
+  }
+}
+function perguntar(p, qtd) {
+  $("#conf-img").src = p.fotos?.[0] || ""; $("#conf-nome").textContent = (qtd > 1 ? qtd + "× " : "") + p.nome;
+  $("#m-confirmar").classList.add("ativa");
+  $("#conf-sim").onclick = () => { $("#m-confirmar").classList.remove("ativa"); adicionar(p, qtd); };
+  $("#conf-outro").onclick = () => { $("#m-confirmar").classList.remove("ativa"); abrirManual(); };
+}
+function abrirManual(titulo = "Escolha o produto") {
+  $("#manual-titulo").textContent = titulo;
+  $("#grade").innerHTML = catalogo.map((p) => `<button class="prod" data-id="${esc(p.id)}"><img src="${esc(p.fotos?.[0] || "")}" alt="">${esc(p.nome)}<span>${brl(p.preco)}</span></button>`).join("");
+  $("#m-manual").classList.add("ativa");
+}
+$("#grade").onclick = (e) => { const b = e.target.closest(".prod"); if (!b) return; $("#m-manual").classList.remove("ativa"); adicionar(prodPorId(b.dataset.id), 1); };
+$("#manual-fechar").onclick = () => $("#m-manual").classList.remove("ativa");
+
+/* ========== Carrinho ========== */
+let carrinho = []; // {id, qtd}
+function adicionar(p, qtd = 1) {
+  if (!p) return;
+  const it = carrinho.find((i) => i.id === p.id);
+  if (it) it.qtd += qtd; else carrinho.push({ id: p.id, qtd });
+  ultimoAdd = { id: p.id, t: Date.now() };
+  setMsg(`✓ ${qtd > 1 ? qtd + "× " : ""}${p.nome} adicionado`, "ok");
+  renderCarrinho(p.id); tocarAtividade();
+}
+function totalCarrinho() { return carrinho.reduce((s, i) => s + (prodPorId(i.id)?.preco || 0) * i.qtd, 0); }
+function renderCarrinho(destaque) {
+  carrinho = carrinho.filter((i) => i.qtd > 0 && prodPorId(i.id));
+  const el = $("#itens");
+  el.innerHTML = carrinho.length ? carrinho.map((i) => {
+    const p = prodPorId(i.id);
+    return `<div class="item ${i.id === destaque ? "flash" : ""}" data-id="${esc(i.id)}"><img src="${esc(p.fotos?.[0] || "")}" alt="">
+      <div class="info"><div class="nome">${esc(p.nome)}</div><div class="preco">${brl(p.preco)} · ${brl(p.preco * i.qtd)}</div></div>
+      <button class="sec" data-a="-">−</button><span class="qtd">${i.qtd}</span><button class="sec" data-a="+">+</button><button class="x" data-a="x">✕</button></div>`;
+  }).join("") : `<p class="vazio">Nenhum item ainda.<br>Mostre um produto para a câmera.</p>`;
+  $("#total").textContent = brl(totalCarrinho());
+  $("#b-pagar").disabled = !carrinho.length;
+}
+$("#itens").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const it = carrinho.find((i) => i.id === b.closest(".item").dataset.id); if (!it) return;
+  if (b.dataset.a === "+") it.qtd++; else if (b.dataset.a === "-") it.qtd--; else it.qtd = 0;
+  renderCarrinho();
+};
+
+/* ========== Fluxo do cliente ========== */
+$("#t-inicio").onclick = async (e) => {
+  if (e.target.closest("[data-logo]")) return;
+  mostrar("t-scan"); renderCarrinho(); setMsg("Coloque um produto na frente da câmera");
+  if (await ligarCamera()) iniciarAuto();
+};
+$("#b-escanear").onclick = escanear;
+$("#b-manual").onclick = () => abrirManual();
+$("#b-cancelar").onclick = reiniciar;
+$("#b-pagar").onclick = () => {
+  pararAuto(); $("#pag-total").textContent = brl(totalCarrinho());
+  ["#pag-escolha", "#pag-pix", "#pag-cartao"].forEach((s, i) => ($(s).style.display = i ? "none" : "flex"));
+  mostrar("t-pag");
+};
+$("#b-voltar-pag").onclick = () => { clearTimeout(timerCartao); mostrar("t-scan"); iniciarAuto(); };
+$("#b-pix").onclick = () => {
+  $("#pag-escolha").style.display = "none"; $("#pag-pix").style.display = "flex";
+  $("#pix-total").textContent = brl(totalCarrinho());
+  const qr = $("#qr"); qr.innerHTML = "";
+  const payload = `PIX-SIMULADO|MERCADINHO|${totalCarrinho().toFixed(2)}|${Date.now()}`;
+  if (window.QRCode) new QRCode(qr, { text: payload, width: 320, height: 320 });
+  else qr.textContent = "QR Code indisponível (sem internet)";
+};
+$("#simular-pago").onclick = () => finalizar("pix");
+let timerCartao;
+$("#b-cartao").onclick = () => {
+  $("#pag-escolha").style.display = "none"; $("#pag-cartao").style.display = "flex";
+  $("#cartao-msg").textContent = "Aproxime ou insira o cartão na maquininha";
+};
+$("#b-cartao-ok").onclick = () => {
+  $("#cartao-msg").textContent = "Processando…";
+  timerCartao = setTimeout(() => finalizar("cartao"), 1500);
+};
+let timerFim;
+function finalizar(forma) {
+  const cont = ler("senhaDia", { dia: "", n: 0 });
+  if (cont.dia !== hoje()) { cont.dia = hoje(); cont.n = 0; }
+  cont.n++; gravar("senhaDia", cont);
+  const pedidos = ler("pedidos", []);
+  pedidos.push({ data: new Date().toISOString(), senha: cont.n, forma, total: totalCarrinho(),
+    itens: carrinho.map((i) => ({ nome: prodPorId(i.id).nome, qtd: i.qtd, preco: prodPorId(i.id).preco })) });
+  gravar("pedidos", pedidos.filter((p) => Date.now() - new Date(p.data) < 30 * 864e5));
+  $("#senha").textContent = String(cont.n).padStart(3, "0");
+  carrinho = []; renderCarrinho(); mostrar("t-fim");
+  let s = 10; $("#contagem").textContent = s;
+  clearInterval(timerFim);
+  timerFim = setInterval(() => { s--; $("#contagem").textContent = s; if (s <= 0) reiniciar(); }, 1000);
+}
+$("#b-fim").onclick = reiniciar;
+
+/* ========== Acesso admin: segurar logo 5 s + PIN ========== */
+let timerLogo;
+document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest("[data-logo]")) return;
+  timerLogo = setTimeout(abrirPin, 5000);
+});
+["pointerup", "pointercancel", "pointerleave"].forEach((ev) => document.addEventListener(ev, () => clearTimeout(timerLogo)));
+document.addEventListener("contextmenu", (e) => e.preventDefault());
+function abrirPin() { $("#pin").value = ""; $("#m-pin").classList.add("ativa"); }
+$("#teclado").innerHTML = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "✕", "0", "⌫"].map((k) => `<button class="sec">${k}</button>`).join("");
+$("#teclado").onclick = (e) => {
+  const k = e.target.closest("button")?.textContent; if (!k) return;
+  const pin = $("#pin");
+  if (k === "✕") return $("#m-pin").classList.remove("ativa");
+  if (k === "⌫") pin.value = pin.value.slice(0, -1); else pin.value += k;
+  if (pin.value.length === 4) {
+    if (pin.value === "1234") { $("#m-pin").classList.remove("ativa"); abrirAdmin(); }
+    else { toast("PIN incorreto"); pin.value = ""; }
+  }
+};
+
+/* ========== Admin ========== */
+async function abrirAdmin() { pararAuto(); $("#m-admin").classList.add("ativa"); aba("produtos"); await ligarCamera(); }
+$("#adm-sair").onclick = () => { $("#m-admin").classList.remove("ativa"); renderCarrinho(); if (telaAtual === "t-scan") iniciarAuto(); };
+$("#abas").onclick = (e) => { const b = e.target.closest("button"); if (b) { if (b.dataset.aba === "form") novoForm(); aba(b.dataset.aba); } };
+function aba(n) {
+  document.querySelectorAll("#abas button").forEach((b) => b.classList.toggle("on", b.dataset.aba === n));
+  ["produtos", "form", "pedidos", "teste", "dados"].forEach((a) => ($("#aba-" + a).style.display = a === n ? "block" : "none"));
+  if (n === "produtos") renderProdutosAdm();
+  if (n === "pedidos") renderPedidos();
+}
+function renderProdutosAdm() {
+  $("#aba-produtos").innerHTML = catalogo.length ? catalogo.map((p) => `<div class="lin" data-id="${esc(p.id)}"><img src="${esc(p.fotos?.[0] || "")}" alt="">
+    <div class="info"><b>${esc(p.nome)}</b> — ${brl(p.preco)}<small>${esc(p.descricao)}</small></div>
+    <button class="sec" data-a="ed">Editar</button><button class="perigo" data-a="del">Excluir</button></div>`).join("") : "<p>Nenhum produto. Use “Novo produto” ou “Restaurar exemplos”.</p>";
+}
+$("#aba-produtos").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const p = prodPorId(b.closest(".lin").dataset.id);
+  if (b.dataset.a === "del") { if (confirm(`Excluir "${p.nome}"?`)) { catalogo = catalogo.filter((x) => x !== p); salvarCatalogo(); renderProdutosAdm(); } }
+  else { novoForm(p); aba("form"); }
+};
+let editando = null, fotosForm = [];
+function novoForm(p = null) {
+  delete $("#f-desc").dataset.revisada; editando = p; fotosForm = p ? [...(p.fotos || [])] : [];
+  $("#form-titulo").textContent = p ? "Editar produto" : "Novo produto";
+  $("#f-nome").value = p?.nome || ""; $("#f-preco").value = p ? p.preco.toFixed(2).replace(".", ",") : "";
+  $("#f-desc").value = p?.descricao || ""; renderFotos();
+}
+function renderFotos() {
+  $("#f-fotos").innerHTML = fotosForm.map((f, i) => `<div><img src="${esc(f)}"><button data-i="${i}">✕</button></div>`).join("");
+  $("#f-foto").disabled = fotosForm.length >= 3;
+}
+$("#f-fotos").onclick = (e) => { const b = e.target.closest("button"); if (b) { fotosForm.splice(+b.dataset.i, 1); renderFotos(); } };
+$("#f-foto").onclick = () => { const f = miniatura($("#video-adm")); if (!f) return toast("Câmera não disponível"); fotosForm.push(f); renderFotos(); };
+async function gerarDescricao() {
+  const fotosReais = fotosForm.filter((f) => f.startsWith("data:image/jpeg"));
+  if (!fotosReais.length) { toast("Tire ao menos 1 foto"); return false; }
+  const b = $("#f-gerar"); b.disabled = true; b.innerHTML = 'Gerando… <span class="carregando"></span>';
+  try {
+    const r = await chamarFunction("descrever", { fotos: fotosReais, nome: $("#f-nome").value });
+    $("#f-desc").value = r.descricao; $("#f-desc").dataset.revisada = "1"; toast("Descrição gerada. Revise e salve."); return true;
+  } catch (e) { toast("Não foi possível gerar: " + e.message, 4000); return false; }
+  finally { b.disabled = false; b.textContent = "Gerar descrição"; }
+}
+$("#f-gerar").onclick = gerarDescricao;
+$("#f-salvar").onclick = async () => {
+  const nome = $("#f-nome").value.trim();
+  const pv = $("#f-preco").value.trim();
+  const preco = parseFloat(pv.includes(",") ? pv.replace(/\./g, "").replace(",", ".") : pv);
+  if (!nome) return toast("Informe o nome");
+  if (!(preco > 0)) return toast("Informe um preço válido");
+  if (!fotosForm.length) return toast("Tire de 1 a 3 fotos");
+  const desc = $("#f-desc").value.trim();
+  const fotosMudaram = !editando || JSON.stringify(fotosForm) !== JSON.stringify(editando.fotos);
+  if (!desc || (fotosMudaram && !$("#f-desc").dataset.revisada)) {
+    // Primeiro gera a descrição e pede revisão antes de confirmar
+    if (await gerarDescricao()) { $("#f-desc").dataset.revisada = "1"; $("#f-desc").focus(); toast("Revise a descrição e toque em Salvar de novo", 4000); }
+    else if (!desc) return;
+    else $("#f-desc").dataset.revisada = "1";
+    return;
+  }
+  delete $("#f-desc").dataset.revisada;
+  const dado = { nome, preco: Math.round(preco * 100) / 100, descricao: $("#f-desc").value.trim(), fotos: fotosForm.slice(0, 3) };
+  if (editando) Object.assign(editando, dado);
+  else catalogo.push({ id: "p" + Date.now().toString(36), ...dado });
+  if (salvarCatalogo()) { toast("Produto salvo"); aba("produtos"); }
+};
+$("#f-desc").addEventListener("input", (e) => (e.target.dataset.revisada = "1"));
+
+function renderPedidos() {
+  const ped = ler("pedidos", []).filter((p) => p.data.slice(0, 10) === hoje() || new Date(p.data).toDateString() === new Date().toDateString());
+  const total = ped.reduce((s, p) => s + p.total, 0);
+  $("#aba-pedidos").innerHTML = `<h3 style="font-size:32px;margin:0 0 10px">Hoje: ${ped.length} pedido(s) — ${brl(total)}</h3>` +
+    (ped.slice().reverse().map((p) => `<div class="lin"><div class="info"><b>Senha ${String(p.senha).padStart(3, "0")}</b> · ${new Date(p.data).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · ${p.forma === "pix" ? "Pix" : "Cartão"} · <b>${brl(p.total)}</b>
+      <small>${p.itens.map((i) => `${i.qtd}× ${esc(i.nome)}`).join(", ")}</small></div></div>`).join("") || "<p>Nenhum pedido hoje.</p>");
+}
+
+$("#t-capturar").onclick = async () => {
+  const img = capturar($("#video-teste")); if (!img) return toast("Câmera não disponível");
+  $("#t-img").src = img; $("#t-saida").textContent = "Consultando…";
+  const t0 = performance.now();
+  try {
+    const r = await chamarFunction("reconhecer", { imagem: img, catalogo: catalogoParaIA() });
+    const p = r.id && prodPorId(r.id);
+    $("#t-saida").textContent = `// ${Math.round(performance.now() - t0)} ms — ${p ? p.nome : "nenhum produto"}\n` +
+      `// resposta bruta do modelo:\n${r.bruto ?? ""}\n\n// validado:\n${JSON.stringify(validarResposta(r), null, 2)}`;
+  } catch (e) { $("#t-saida").textContent = "ERRO: " + e.message; }
+};
+
+$("#d-exportar").onclick = () => {
+  const blob = new Blob([JSON.stringify({ versao: 1, exportado: new Date().toISOString(), produtos: catalogo }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `catalogo-${hoje()}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("#d-importar").onclick = () => $("#d-arquivo").click();
+$("#d-arquivo").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); const lista = Array.isArray(d) ? d : d.produtos;
+    if (!Array.isArray(lista)) throw 0;
+    const ok = lista.filter((p) => p && p.id && p.nome && Number(p.preco) >= 0).map((p) => ({
+      id: String(p.id), nome: String(p.nome), preco: Number(p.preco), descricao: String(p.descricao || ""),
+      fotos: (Array.isArray(p.fotos) ? p.fotos : []).filter((x) => typeof x === "string" && x.startsWith("data:image/")).slice(0, 3) }));
+    if (!ok.length) throw 0;
+    if (!confirm(`Substituir o catálogo atual por ${ok.length} produto(s)?`)) return;
+    catalogo = ok; salvarCatalogo(); toast("Catálogo importado"); aba("produtos");
+  } catch { toast("Arquivo JSON inválido"); }
+};
+$("#d-restaurar").onclick = () => {
+  if (!confirm("Substituir o catálogo pelos 6 produtos de exemplo?")) return;
+  catalogo = structuredClone(EXEMPLOS); salvarCatalogo(); toast("Exemplos restaurados"); aba("produtos");
+};
+
+/* ========== PWA / tela cheia ========== */
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+document.addEventListener("pointerdown", () => {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {});
+}, { once: true });
+renderCarrinho();
+</script>
+</body>
+</html>
