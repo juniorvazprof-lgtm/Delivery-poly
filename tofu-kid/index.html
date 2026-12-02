@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Tofu Kid — Modelos</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;touch-action:none;font-family:system-ui,sans-serif}
+  canvas{display:block}
+  #ui{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+  #ui button{font:700 14px system-ui;padding:8px 14px;border:0;border-radius:20px;background:#0008;color:#fff}
+  #ui button.on{background:#FF3FA4}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="ui">
+  <button data-s="vila">Vila</button>
+  <button data-s="cidade">Cidade</button>
+  <button data-s="personagens">Personagens</button>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
