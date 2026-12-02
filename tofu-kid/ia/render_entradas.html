@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body style="margin:0"><script type="module">
+// Renderiza cada personagem de frente (3/4) em fundo branco: entrada limpa para o gerador 3D.
+import * as THREE from 'three';
+import * as Ch from '../js/models/characters.js';
+const nome = new URLSearchParams(location.search).get('p');
+const fab = { tofu: Ch.createTofuKid, oni: Ch.createOni, daruma: Ch.createDaruma, ninja: Ch.createOrigamiNinja, lanterna: Ch.createLanternGhost }[nome];
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(1024, 1024); document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color('#ffffff');
+s.add(new THREE.HemisphereLight('#fff', '#bbb', 2.2)); const d = new THREE.DirectionalLight('#fff', 1.2); d.position.set(2, 4, 5); s.add(d);
+const o = fab(); o.traverse(m => { if (m.material?.map && m.geometry?.type === 'PlaneGeometry' && m.rotation.x) m.visible = false; }); // sem sombra blob
+o.userData.update?.(0.3, 0); s.add(o); o.rotation.y = -0.45;
+const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), h = b.getSize(new THREE.Vector3()).length();
+const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 100); cam.position.set(c.x, c.y + h * 0.25, c.z + h * 1.9); cam.lookAt(c);
+r.render(s, cam); document.title = 'ok';
+</script></body></html>
