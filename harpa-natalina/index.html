@@ -4,118 +4,223 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Harpa Natalina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f4f1e8; --panel:#ffffff; --ink:#1d2a22; --muted:#55645a;
-  --pine:#1f5a3a; --pine2:#2f7a50; --gold:#c8961e; --red:#b3262e; --line:#d9d2bf;
-  --btn:#1f5a3a; --btnInk:#fff;
+  --bg:#f3efe4; --bg2:#e7f0e8; --glass:rgba(255,255,255,.62); --glassB:rgba(31,90,58,.16);
+  --ink:#14231a; --muted:#56665b; --pine:#1f6b44; --gold:#c8961e; --red:#c0303a; --ice:#3a8fb8;
+  --shadow:0 18px 50px -20px rgba(20,40,30,.35);
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0c1712; --panel:#13241b; --ink:#eef3ea; --muted:#a9b9ad;
-    --pine:#2f7a50; --pine2:#3d9a66; --gold:#e6b84a; --red:#d9434b; --line:#24402f;
-    --btn:#2f7a50; --btnInk:#fff; }
+  :root{ --bg:#050b12; --bg2:#0b1d17; --glass:rgba(18,34,28,.55); --glassB:rgba(230,184,74,.18);
+    --ink:#f1f5ee; --muted:#9fb3a6; --pine:#3fbf7a; --gold:#f2c14e; --red:#ff5a63; --ice:#8fdcff;
+    --shadow:0 20px 60px -20px rgba(0,0,0,.8); }
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
-header{padding:14px 16px 4px;text-align:center}
-h1{margin:0;font-size:clamp(1.5rem,4vw,2.4rem);color:var(--pine2);letter-spacing:.5px}
-h1 span{color:var(--red)} h1 b{color:var(--gold)}
-.sub{margin:4px auto 0;color:var(--muted);max-width:60ch;font-size:.95rem}
-main{max-width:1200px;margin:0 auto;padding:8px 12px 24px}
-.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:10px 0}
-button,select{font:inherit;font-size:.95rem;border-radius:999px;border:2px solid var(--pine);padding:8px 14px;cursor:pointer;background:var(--panel);color:var(--ink);max-width:100%}
-button.primary{background:var(--btn);color:var(--btnInk)}
-button.red{border-color:var(--red)}
-button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#1d1a10}
-label.sel{display:flex;align-items:center;gap:6px;font-size:.9rem;color:var(--muted)}
-#stageWrap{position:relative;width:100%;aspect-ratio:16/9;max-height:72vh;margin:0 auto;border-radius:18px;overflow:hidden;border:3px solid var(--gold);background:#06101f;touch-action:none}
+html,body{margin:0;color:var(--ink);font-family:Outfit,system-ui,sans-serif;overflow-x:hidden;min-height:100%}
+body{background:radial-gradient(1200px 600px at 10% -10%,color-mix(in srgb,var(--red) 18%,transparent),transparent 60%),
+  radial-gradient(900px 600px at 100% 0%,color-mix(in srgb,var(--pine) 25%,transparent),transparent 60%),
+  linear-gradient(180deg,var(--bg),var(--bg2));background-attachment:fixed}
+.aurora{position:fixed;inset:-20%;z-index:-1;filter:blur(80px);opacity:.35;pointer-events:none;
+  background:conic-gradient(from 0deg,var(--pine),var(--gold),var(--red),var(--ice),var(--pine));animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.aurora{animation:none}}
+.wrap{max-width:1280px;margin:0 auto;padding:clamp(12px,3vw,28px)}
+.glass{background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--glassB);box-shadow:var(--shadow)}
+header{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-bottom:18px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.3}}
+h1{font-family:Fraunces,serif;font-weight:800;font-size:clamp(2.1rem,6vw,4.4rem);line-height:.95;margin:.2em 0 .15em;letter-spacing:-.02em}
+h1 em{font-style:italic;background:linear-gradient(100deg,var(--gold),var(--red) 45%,var(--pine));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:0;color:var(--muted);max-width:56ch;font-size:clamp(.95rem,1.6vw,1.1rem)}
+.stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.stat{border-radius:18px;padding:10px 16px;min-width:92px;text-align:center}
+.stat b{display:block;font-family:Fraunces,serif;font-size:1.6rem;line-height:1;color:var(--gold)}
+.stat span{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+@media (max-width:760px){header{grid-template-columns:1fr}.stats{justify-content:flex-start}}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
+@media (max-width:980px){.layout{grid-template-columns:1fr}}
+#stageWrap{position:relative;width:100%;aspect-ratio:16/9;max-height:76vh;border-radius:28px;overflow:hidden;background:#06101f;touch-action:none;
+  box-shadow:0 0 0 1px rgba(242,193,78,.35),0 30px 80px -25px rgba(0,0,0,.7),0 0 60px -10px rgba(242,193,78,.25)}
 #stageWrap canvas,#stageWrap video{position:absolute;inset:0;width:100%;height:100%}
-#video{object-fit:cover;transform:scaleX(-1);opacity:0}
+#stage{cursor:crosshair}
+#video{object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .5s}
 #video.on{opacity:1}
-#scene{transition:opacity .4s}
-#hud{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
-.chip{background:rgba(6,16,31,.72);color:#fff;border:1px solid rgba(230,184,74,.6);border-radius:999px;padding:4px 10px;font-size:clamp(.72rem,1.6vw,.95rem);max-width:100%;overflow-wrap:anywhere}
-#msg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(92%,640px);background:rgba(6,16,31,.88);color:#fff;border:2px solid var(--red);border-radius:14px;padding:10px 14px;font-size:.95rem;text-align:center;display:none}
-#msg.show{display:block}
-#msg.info{border-color:var(--gold)}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--pine2);border-radius:14px;padding:12px 16px;overflow-wrap:anywhere}
-.card:nth-child(2){border-top-color:var(--gold)} .card:nth-child(3){border-top-color:var(--red)}
-.card h2{margin:4px 0 8px;font-size:1.1rem}
-.card ul{padding-left:1.2em;margin:0} .card li{margin:4px 0}
-footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 12px 20px}
+#scene{transition:opacity .5s}
+#hud{position:absolute;left:14px;top:14px;right:14px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.chip{background:rgba(6,14,26,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:6px 12px;font-size:clamp(.72rem,1.5vw,.92rem);font-weight:500;max-width:100%;overflow-wrap:anywhere}
+#hNote{font-family:Fraunces,serif;font-weight:800;color:#ffe27a;border-color:rgba(242,193,78,.5)}
+#combo{position:absolute;right:18px;bottom:18px;font-family:Fraunces,serif;font-weight:800;color:#fff;font-size:clamp(1.2rem,3.5vw,2.4rem);text-shadow:0 0 18px #ff4d5a;opacity:0;transition:opacity .3s,transform .2s;pointer-events:none}
+#combo.show{opacity:1}
+#roll{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;gap:6px;max-width:calc(100% - 28px);overflow:hidden;pointer-events:none}
+#roll.show{display:flex}
+#roll span{flex:none;padding:5px 10px;border-radius:12px;background:rgba(6,14,26,.55);color:#cfe;font-size:clamp(.7rem,1.4vw,.9rem);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px)}
+#roll span:first-child{background:linear-gradient(135deg,#f2c14e,#ff5a63);color:#1b0d05;font-weight:700;transform:scale(1.12);border:0}
+#roll span:nth-child(n+5){opacity:.5}
+#msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);width:min(88%,520px);background:rgba(6,14,26,.78);backdrop-filter:blur(14px);color:#fff;border:1px solid rgba(255,90,99,.6);border-radius:22px;padding:16px 20px;font-size:1rem;text-align:center;opacity:0;pointer-events:none;transition:.3s}
+#msg.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#msg.info{border-color:rgba(242,193,78,.6)}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at center,rgba(6,14,26,.35),rgba(6,14,26,.75));z-index:3;transition:opacity .5s}
+#start.hide{opacity:0;pointer-events:none}
+#start .box{text-align:center;color:#fff;padding:20px}
+#start h2{font-family:Fraunces,serif;font-size:clamp(1.4rem,4vw,2.6rem);margin:0 0 6px}
+#start p{margin:0 0 16px;opacity:.85}
+.big{display:inline-flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:16px;font-weight:600;font-size:.95rem;background:var(--glass);border:1px solid var(--glassB);transition:transform .15s,box-shadow .2s,background .2s;max-width:100%}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px -10px rgba(0,0,0,.4)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.primary{background:linear-gradient(135deg,var(--red),#e0573a);color:#fff;border:0;box-shadow:0 10px 30px -10px var(--red)}
+.btn.gold{background:linear-gradient(135deg,#f2c14e,#e09b2d);color:#1b0d05;border:0}
+.btn[aria-pressed="true"]{background:linear-gradient(135deg,var(--pine),#2a9b63);color:#fff;border-color:transparent;box-shadow:0 0 0 3px color-mix(in srgb,var(--pine) 35%,transparent)}
+#start .btn{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25)}
+#start .btn.primary{background:linear-gradient(135deg,#ff5a63,#e0573a);border:0}
+
+aside{display:flex;flex-direction:column;gap:14px}
+.panel{border-radius:24px;padding:16px}
+.panel h3{margin:0 0 10px;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid2 .btn{justify-content:center}
+.grid2 .wide{grid-column:span 2}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+.tile{border-radius:16px;padding:10px 6px;text-align:center;background:var(--glass);border:1px solid var(--glassB);transition:.2s;font-size:.82rem;font-weight:500}
+.tile b{display:block;font-size:1.5rem;margin-bottom:2px}
+.tile:hover{transform:translateY(-2px)}
+.tile.on{background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 40%,transparent),transparent);border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 40%,transparent)}
+.song{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border-radius:18px;padding:10px 12px;background:var(--glass);border:1px solid var(--glassB);margin-bottom:8px;transition:.2s}
+.song .ic{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;background:linear-gradient(135deg,var(--red),var(--gold))}
+.song small{display:block;color:var(--muted)}
+.song.on{border-color:var(--pine);box-shadow:0 0 0 2px color-mix(in srgb,var(--pine) 40%,transparent)}
+.keys{display:flex;gap:4px;margin-top:4px}
+.keys kbd{flex:1;text-align:center;font:600 .78rem Outfit;padding:8px 0;border-radius:8px;background:var(--glass);border:1px solid var(--glassB);border-bottom-width:3px;cursor:pointer}
+.keys kbd.hit{background:var(--gold);color:#1b0d05}
+.hidden{display:none}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:22px}
+.card{border-radius:26px;padding:20px 22px;overflow-wrap:anywhere;position:relative;overflow:hidden;transition:transform .25s}
+.card:hover{transform:translateY(-4px)}
+.card .n{position:absolute;right:16px;top:6px;font-family:Fraunces,serif;font-size:4rem;font-weight:800;opacity:.08}
+.card h2{font-family:Fraunces,serif;margin:0 0 10px;font-size:1.3rem}
+.card .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:1.4rem;margin-bottom:10px}
+.card:nth-child(1) .ico{background:color-mix(in srgb,var(--red) 22%,transparent)}
+.card:nth-child(2) .ico{background:color-mix(in srgb,var(--ice) 22%,transparent)}
+.card:nth-child(3) .ico{background:color-mix(in srgb,var(--pine) 22%,transparent)}
+.card ul{padding:0;margin:0;list-style:none}
+.card li{margin:8px 0;padding-left:22px;position:relative;color:var(--muted)}
+.card li b{color:var(--ink)}
+.card li::before{content:"✦";position:absolute;left:0;color:var(--gold)}
+.card.check li::before{content:"☐"}
+.card.check li.ok::before{content:"☑";color:var(--pine)}
+.card.check li{cursor:pointer}
+.card.check li.ok{text-decoration:line-through;opacity:.7}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:24px 12px}
 </style>
 </head>
 <body>
+<div class="aurora"></div>
+<div class="wrap">
 <header>
-  <h1>🎄 Harpa <span>Natalina</span> <b>de ar</b> ✨</h1>
-  <p class="sub">Desenhe cordas de luz no ar com uma pinça, solte para fixar e atravesse com o dedo para tocar. Corda curta = aguda, corda longa = grave.</p>
+  <div>
+    <span class="eyebrow"><i></i> Feira de Ciências · IA + Física do Som</span>
+    <h1>Harpa <em>Natalina</em><br>de ar</h1>
+    <p class="lead">Desenhe cordas de luz no ar com uma pinça, solte para fixar e atravesse com o dedo para tocar. Corda curta soa aguda; corda longa, grave.</p>
+  </div>
+  <div class="stats">
+    <div class="stat glass"><b id="stStr">6</b><span>cordas</span></div>
+    <div class="stat glass"><b id="stNotes">0</b><span>notas</span></div>
+    <div class="stat glass"><b id="stStars">☆☆☆</b><span>estrelas</span></div>
+  </div>
 </header>
-<main>
-  <div class="bar">
-    <button id="bBuild" class="primary">🎁 Montar harpa</button>
-    <button id="bCam">📷 Ligar a câmera</button>
-    <button id="bMouse" aria-pressed="false">🖱️ Modo mouse</button>
-    <button id="bLearn" aria-pressed="false">⭐ Aprender</button>
-    <button id="bClear" class="red">🧹 Apagar cordas</button>
-  </div>
-  <div class="bar">
-    <label class="sel">Timbre
-      <select id="sTimbre">
-        <option value="sinos">Sinos de Natal</option>
-        <option value="harpa">Harpa</option>
-        <option value="violao">Violão</option>
-        <option value="kalimba">Kalimba</option>
-        <option value="synth">Sintetizador</option>
-      </select></label>
-    <label class="sel">Música
-      <select id="sSong">
-        <option value="jingle">Jingle Bells</option>
-        <option value="noite">Noite Feliz</option>
-      </select></label>
-  </div>
 
+<div class="layout">
   <div id="stageWrap">
     <canvas id="scene"></canvas>
     <video id="video" playsinline muted></video>
     <canvas id="stage"></canvas>
-    <div id="hud"><span class="chip" id="hMode">Modo: mouse</span><span class="chip" id="hNote">Toque uma corda!</span></div>
+    <div id="hud"><span class="chip" id="hMode">Modo: mouse</span><span class="chip" id="hNote">♪ Toque uma corda</span></div>
+    <div id="roll"></div>
+    <div id="combo"></div>
     <div id="msg" role="status"></div>
+    <div id="start"><div class="box">
+      <h2>✨ Pronto para tocar?</h2>
+      <p>Escolha como quer jogar</p>
+      <div class="big">
+        <button class="btn primary" id="sCam">📷 Usar a câmera</button>
+        <button class="btn" id="sMouse">🖱️ Mouse / toque</button>
+      </div>
+    </div></div>
   </div>
 
-  <section class="cards">
-    <article class="card">
-      <h2>✋ Os gestos</h2>
-      <ul>
-        <li><b>Pinça</b> (polegar + indicador juntos): começa a desenhar uma corda luminosa no ar.</li>
-        <li><b>Soltar</b> a pinça: a corda fica presa no palco.</li>
-        <li><b>Dedilhar</b>: passe o dedo indicador atravessando a corda para tocar.</li>
-        <li>Corda <b>curta</b> = som <b>agudo</b>; corda <b>longa</b> = som <b>grave</b>, como numa harpa de verdade.</li>
-      </ul>
-    </article>
-    <article class="card">
-      <h2>🤖 Como a IA enxerga a mão</h2>
-      <ul>
-        <li>O <b>MediaPipe Hands</b> encontra a mão em cada quadro da câmera e marca <b>21 pontos</b>: o pulso e 4 articulações em cada dedo.</li>
-        <li>O ponto 4 é a ponta do polegar e o 8 é a ponta do indicador. Se ficam muito próximos (comparado ao tamanho da mão), é uma pinça.</li>
-        <li>O som é criado na hora pelo algoritmo <b>Karplus-Strong</b>, que imita a física de uma corda vibrando.</li>
-        <li>Tudo roda no navegador: o vídeo <b>nunca sai do aparelho</b>.</li>
-      </ul>
-    </article>
-    <article class="card">
-      <h2>📋 Checklist da feira</h2>
-      <ul>
-        <li>Testar câmera e som no notebook da feira (Chrome ou Edge).</li>
-        <li>Abrir a página uma vez com internet para carregar o MediaPipe.</li>
-        <li>Boa luz de frente para o visitante, sem janela atrás.</li>
-        <li>Mãos a 40–80 cm da câmera.</li>
-        <li>Projetor: tela cheia (F11) e caixa de som ligada.</li>
-        <li>Plano B: <b>Modo mouse</b> e teclas <b>1 a 9</b>.</li>
-      </ul>
-    </article>
-  </section>
-</main>
-<footer>Feito para a feira de ciências · Web Audio + MediaPipe Hands · Feliz Natal! 🎅</footer>
+  <aside>
+    <div class="panel glass">
+      <h3>Controles</h3>
+      <div class="grid2">
+        <button class="btn gold wide" id="bBuild">🎁 Montar harpa</button>
+        <button class="btn" id="bCam">📷 Câmera</button>
+        <button class="btn" id="bMouse" aria-pressed="true">🖱️ Mouse</button>
+        <button class="btn" id="bLearn" aria-pressed="false">⭐ Aprender</button>
+        <button class="btn" id="bClear">🧹 Apagar</button>
+      </div>
+    </div>
+    <div class="panel glass">
+      <h3>Timbre</h3>
+      <div class="tiles" id="tTimbre">
+        <button class="tile on" data-v="sinos"><b>🔔</b>Sinos</button>
+        <button class="tile" data-v="harpa"><b>🪕</b>Harpa</button>
+        <button class="tile" data-v="violao"><b>🎸</b>Violão</button>
+        <button class="tile" data-v="kalimba"><b>🎶</b>Kalimba</button>
+        <button class="tile" data-v="synth"><b>🎛️</b>Synth</button>
+      </div>
+      <select id="sTimbre" class="hidden"><option value="sinos">Sinos de Natal</option><option value="harpa">Harpa</option><option value="violao">Violão</option><option value="kalimba">Kalimba</option><option value="synth">Sintetizador</option></select>
+    </div>
+    <div class="panel glass">
+      <h3>Aprender</h3>
+      <button class="song on" data-v="jingle"><span class="ic">🛷</span><span><b>Jingle Bells</b><small>25 notas · 6 cordas</small></span></button>
+      <button class="song" data-v="noite"><span class="ic">🌟</span><span><b>Noite Feliz</b><small>23 notas · 9 cordas</small></span></button>
+      <select id="sSong" class="hidden"><option value="jingle">Jingle Bells</option><option value="noite">Noite Feliz</option></select>
+      <h3 style="margin-top:12px">Teclado</h3>
+      <div class="keys" id="keys"></div>
+    </div>
+  </aside>
+</div>
+
+<section class="cards">
+  <article class="card glass"><span class="n">01</span><div class="ico">✋</div>
+    <h2>Os gestos</h2>
+    <ul>
+      <li><b>Pinça</b> — polegar + indicador juntos começam a desenhar uma corda luminosa.</li>
+      <li><b>Soltar</b> — abra os dedos e a corda fica presa no palco.</li>
+      <li><b>Dedilhar</b> — atravesse a corda com o indicador para tocar.</li>
+      <li><b>Curta = aguda, longa = grave</b>, como numa harpa de verdade.</li>
+    </ul>
+  </article>
+  <article class="card glass"><span class="n">02</span><div class="ico">🤖</div>
+    <h2>Como a IA enxerga a mão</h2>
+    <ul>
+      <li>O <b>MediaPipe Hands</b> marca <b>21 pontos</b> por mão: o pulso e 4 articulações em cada dedo.</li>
+      <li>Ponto 4 = ponta do polegar, ponto 8 = ponta do indicador. Perto um do outro? É <b>pinça</b>.</li>
+      <li>O som nasce do algoritmo <b>Karplus-Strong</b>, que simula uma corda vibrando.</li>
+      <li>Tudo roda no navegador — o vídeo <b>nunca sai do aparelho</b>.</li>
+    </ul>
+  </article>
+  <article class="card glass check"><span class="n">03</span><div class="ico">📋</div>
+    <h2>Checklist da feira</h2>
+    <ul>
+      <li>Testar câmera e som no notebook da feira (Chrome/Edge).</li>
+      <li>Abrir uma vez com internet para baixar o MediaPipe.</li>
+      <li>Boa luz de frente, sem janela atrás.</li>
+      <li>Mãos a 40–80 cm da câmera.</li>
+      <li>Projetor em tela cheia (F11) e caixa de som ligada.</li>
+      <li>Plano B: <b>Modo mouse</b> e teclas <b>1 a 9</b>.</li>
+    </ul>
+  </article>
+</section>
+<footer>Web Audio · MediaPipe Hands · Feito com 🎄 para a feira de ciências</footer>
+</div>
 
 <script>
 (() => {
@@ -204,6 +309,34 @@ function addString(x1, y1, x2, y2, midi) {
   if (midi == null) midi = lengthToMidi(len);
   strings.push({ x1, y1, x2, y2, midi, amp: 0, phase: 0, glow: 0, c: strings.length % 4 });
   if (strings.length > 12) strings.shift();
+  syncPanel();
+}
+/* efeitos */
+let parts = [], pops = [], trail = [], totalNotes = 0, combo = 0;
+function burst(s, i) {
+  const n = reduced ? 6 : 26, col = COLORS[s.c];
+  for (let k = 0; k < n; k++) {
+    const u = Math.random(), a = Math.random() * 6.28, v = 1 + Math.random() * 4;
+    parts.push({ x: s.x1 + (s.x2 - s.x1) * u, y: s.y1 + (s.y2 - s.y1) * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 1, col, r: 1.5 + Math.random() * 2.5, star: Math.random() < .3 });
+  }
+  pops.push({ x: (s.x1 + s.x2) / 2, y: Math.max(H * .2, Math.min(s.y1, s.y2) - 10), t: noteName(s.midi), life: 1, col });
+}
+function drawFx() {
+  parts = parts.filter(p => (p.life -= .02) > 0);
+  parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .08; p.vx *= .98;
+    ctx.globalAlpha = p.life; ctx.fillStyle = p.col; ctx.shadowColor = p.col; ctx.shadowBlur = 8;
+    if (p.star) { ctx.font = `${10 + p.r * 3}px serif`; ctx.fillText('✦', p.x, p.y); } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); } });
+  pops = pops.filter(p => (p.life -= .012) > 0);
+  ctx.textAlign = 'center'; ctx.font = `800 ${Math.max(16, W / 32)}px Fraunces, serif`;
+  pops.forEach(p => { p.y -= .8; ctx.globalAlpha = p.life; ctx.fillStyle = '#fff'; ctx.shadowColor = p.col; ctx.shadowBlur = 20; ctx.fillText(p.t, p.x, p.y); });
+  trail = trail.filter(p => (p.life -= .05) > 0);
+  trail.forEach(p => { ctx.globalAlpha = p.life * .8; ctx.fillStyle = '#ffe9a8'; ctx.shadowColor = '#ffd34d'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(p.x, p.y, 3 * p.life + 1, 0, 7); ctx.fill(); });
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+}
+function syncPanel() {
+  const el = document.getElementById('stStr'); if (el) el.textContent = strings.length;
+  const keys = document.getElementById('keys'); if (!keys) return;
+  keys.innerHTML = strings.slice(0, 9).map((s, i) => `<kbd data-i="${i}" title="${noteName(s.midi)}">${i + 1}</kbd>`).join('');
 }
 function buildHarp(notes) {
   strings = [];
@@ -219,7 +352,9 @@ function pluck(i, vel = 1) {
   const s = strings[i]; if (!s) return;
   s.amp = Math.min(W, H) * 0.035 * vel; s.glow = 1;
   pluckSound(mtof(s.midi), vel);
-  $('hNote').textContent = '🎵 ' + noteName(s.midi);
+  $('hNote').textContent = '♪ ' + noteName(s.midi);
+  burst(s, i); totalNotes++; $('stNotes').textContent = totalNotes;
+  const k = document.querySelectorAll('#keys kbd')[i]; if (k) { k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 160); }
   learnHit(i);
 }
 function segCross(p1, p2, q1, q2) {
@@ -269,14 +404,15 @@ function targetIndex() {
 function learnHit(i) {
   if (!learn || learn.done) return;
   if (i === targetIndex()) {
-    learn.hits++; learn.pos++;
+    learn.hits++; learn.pos++; combo++;
+    const c = $('combo'); if (combo >= 3) { c.textContent = `🔥 ${combo}x combo!`; c.classList.add('show'); }
     if (learn.pos >= learn.song.notes.length) {
       learn.done = true;
       const acc = learn.hits / (learn.hits + learn.miss);
       const stars = acc >= .9 ? 3 : acc >= .7 ? 2 : 1;
       showMsg(`🎉 Você tocou "${learn.song.title}"! Precisão ${Math.round(acc * 100)}% — ${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}. Toque "Aprender" de novo para repetir.`, true);
     }
-  } else learn.miss++;
+  } else { learn.miss++; combo = 0; $('combo').classList.remove('show'); }
   updateHud();
 }
 function updateHud() {
@@ -290,6 +426,11 @@ function updateHud() {
     el.textContent = L.done ? `🎄 ${L.song.title}: concluída!` :
       `🎄 ${L.song.title} · nota ${L.pos + 1}/${tot}: ${noteName(N[L.song.notes[L.pos]])} · ${'⭐'.repeat(stars)}`;
   } else if (el) el.remove();
+  const roll = $('roll');
+  if (learn && !learn.done) { roll.classList.add('show'); roll.innerHTML = learn.song.notes.slice(learn.pos, learn.pos + 8).map(n => `<span>${noteName(N[n])}</span>`).join(''); }
+  else roll.classList.remove('show');
+  if (learn) { const t = learn.hits + learn.miss, acc = t ? learn.hits / t : 1, st = !t ? 0 : acc >= .9 ? 3 : acc >= .7 ? 2 : 1; $('stStars').textContent = '★'.repeat(st) + '☆'.repeat(3 - st); }
+  if (!learn || learn.done) { combo = 0; $('combo').classList.remove('show'); }
 }
 
 /* ---------- cenário natalino ---------- */
@@ -385,6 +526,7 @@ stage.addEventListener('pointerdown', e => {
   const p = pos(e); drag = { a: p, b: p, last: p, plucked: 0 };
 });
 stage.addEventListener('pointermove', e => {
+  if (mouseMode && !reduced) trail.push({ ...pos(e), life: 1 });
   if (!drag) return; const p = pos(e);
   drag.plucked += strumPath(drag.last, p, 'm'); drag.last = p; drag.b = p;
 });
@@ -427,7 +569,7 @@ async function startCam() {
   }
   video.srcObject = stream; await video.play();
   video.classList.add('on'); scene.style.opacity = .45;
-  camOn = true; setMouse(false); $('bCam').textContent = '📷 Desligar a câmera';
+  camOn = true; setMouse(false); $('bCam').textContent = '📷 Desligar'; $('bCam').setAttribute('aria-pressed', true);
   showMsg('✅ Câmera ligada! Faça uma pinça para desenhar uma corda.', true); updateHud();
   let busy = false;
   const loop = async () => {
@@ -440,7 +582,7 @@ async function startCam() {
 function stopCam() {
   camOn = false; if (stream) stream.getTracks().forEach(t => t.stop());
   video.classList.remove('on'); scene.style.opacity = 1; lastHands = [];
-  $('bCam').textContent = '📷 Ligar a câmera'; setMouse(true); updateHud();
+  $('bCam').textContent = '📷 Câmera'; $('bCam').setAttribute('aria-pressed', false); setMouse(true); updateHud();
 }
 function toStage(l) { return { x: (1 - l.x) * W, y: l.y * H }; } // espelhado
 function onHands(res) {
@@ -470,7 +612,7 @@ function setMouse(on) { mouseMode = on; $('bMouse').setAttribute('aria-pressed',
 $('bMouse').onclick = () => { audio(); if (camOn) stopCam(); setMouse(true); showMsg('🖱️ Modo mouse: arraste para desenhar uma corda; arraste atravessando cordas para tocar. Teclas 1–9 também tocam.', true); };
 $('bCam').onclick = () => camOn ? stopCam() : startCam();
 $('bBuild').onclick = () => { audio(); learn = null; $('bLearn').setAttribute('aria-pressed', false); buildHarp([N.C4, N.D4, N.E4, N.F4, N.G4, N.A4]); updateHud(); };
-$('bClear').onclick = () => { strings = []; learn = null; $('bLearn').setAttribute('aria-pressed', false); updateHud(); };
+$('bClear').onclick = () => { strings = []; syncPanel(); learn = null; $('bLearn').setAttribute('aria-pressed', false); updateHud(); };
 $('bLearn').onclick = () => {
   audio();
   if (learn && !learn.done) { learn = null; $('bLearn').setAttribute('aria-pressed', false); updateHud(); return; }
@@ -506,12 +648,26 @@ function frame(t) {
     if (st.drawing) drawLight(st.drawing.a.x, st.drawing.a.y, st.drawing.b.x, st.drawing.b.y, null, t, true);
     ctx.fillStyle = 'rgba(159,227,255,.8)';
     lm.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fill(); });
-    const tip = lm[8];
+    const tip = lm[8]; if (!reduced) trail.push({ x: tip.x, y: tip.y, life: 1 });
     ctx.fillStyle = st.pinch ? '#ffd34d' : '#ff4d5a';
     ctx.beginPath(); ctx.arc(tip.x, tip.y, 9, 0, 7); ctx.fill();
   });
+  drawFx();
   requestAnimationFrame(frame);
 }
+document.querySelectorAll('#tTimbre .tile').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tTimbre .tile').forEach(x => x.classList.toggle('on', x === b));
+  $('sTimbre').value = b.dataset.v; const s = strings[Math.floor(strings.length / 2)]; if (s) pluck(strings.indexOf(s), .7);
+});
+document.querySelectorAll('.song').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.song').forEach(x => x.classList.toggle('on', x === b));
+  $('sSong').value = b.dataset.v; audio(); $('bLearn').setAttribute('aria-pressed', true); startLearn(); $('start').classList.add('hide');
+});
+$('keys').onclick = e => { const k = e.target.closest('kbd'); if (k) pluck(+k.dataset.i); };
+document.querySelectorAll('.card.check li').forEach(li => li.onclick = () => li.classList.toggle('ok'));
+$('sCam').onclick = () => { $('start').classList.add('hide'); startCam(); };
+$('sMouse').onclick = () => { $('start').classList.add('hide'); audio(); setMouse(true); };
+['bBuild','bLearn','bCam','bMouse'].forEach(id => $(id).addEventListener('click', () => $('start').classList.add('hide')));
 buildHarp([N.C4, N.D4, N.E4, N.F4, N.G4, N.A4]);
 requestAnimationFrame(frame);
 })();
