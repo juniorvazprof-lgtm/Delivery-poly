@@ -83,11 +83,39 @@ Não há dimensão externa oficial publicada. Estimativa a partir do diâmetro x
 ## 7. O que ficou incerto
 
 - **Dimensões externas** (L x A x P) e massa: nenhuma fonte oficial; os valores da seção 2 são estimativas.
-- **Lados da distribuição e do câmbio, e posição do motor de partida**: deduzidos da convenção GM e das fotos; confirmar com foto do cofre.
-- **Inclinação** do motor no cofre.
+- ~~Lados da distribuição e do câmbio~~: confirmados pelas fotos (seção 8). Continua incerta só a posição do motor de partida.
+- **Inclinação**: as fotos indicam que é pequena (< ~10° para trás). O valor exato não foi medido.
 - **Eixo balanceador**: nenhuma fonte o cita, então o modelo fica sem ele.
 - **Comprimento da biela, distância entre cilindros, formato da cabeça do pistão**: estimados.
 - **Material da camisa** (provavelmente ferro fundido no bloco de alumínio): não confirmado.
 - Não encontrei vista explodida oficial pública nem catálogo Mahle/Sabó/Cofap com cotas. Os catálogos fecham o acesso aos PDFs por login.
 - Atenção: o **LDB/LE2 europeu (bloco de ferro, corrente, 73,4 x 78,6)** é de outra família. Não misturar com o CSS Prime brasileiro.
 - Contradição registrada: posts sobre o Onix mexicano falam em **corrente**; isso vale para o 1.2/1.3 de lá, não para o 1.0 brasileiro (correia banhada a óleo).
+
+## 8. Confirmação pelas fotos do usuário (valem para os periféricos)
+
+Fotos em `referencias/`: `cofre_frontal.jpg`, `cofre_lado_distribuicao.jpg` e `cofre_lado_cambio.jpg`.
+Orientação: as fotos foram tiradas da frente do carro. O lado esquerdo da imagem é o lado **direito do carro** (passageiro).
+
+| Item | O que as fotos mostram | Status |
+|---|---|---|
+| Montagem | Transversal, cabeçote quase vertical. Pela foto, a inclinação para trás é pequena (< ~10°) | confirmado (ângulo estimado) |
+| Distribuição | Lado **direito do carro** (passageiro): carcaça lisa de alumínio com etiqueta "MG3", coxim superior do motor preso ao para-lama, reservatório de expansão logo ao lado | **confirmado** |
+| Câmbio | Lado **esquerdo** (motorista), embaixo da bateria e da caixa de fusíveis | **confirmado** |
+| Admissão | **Na frente**, voltada ao radiador: coletor plástico preto com **3 dutos largos verticais** e duas nervuras horizontais. O plenum fica no alto e atrás, sobre o cabeçote; os dutos descem pela frente e entram no cabeçote | **confirmado** |
+| Corpo de borboleta | Ponta **esquerda** (motorista) do plenum, alimentada por mangueira sanfonada que vem da caixa do filtro de ar | confirmado |
+| Filtro de ar | Caixa preta grande à frente e à esquerda (motorista), ao lado da bateria; a tomada de ar desce até a frente do cofre | confirmado |
+| Escape | **Atrás**, voltado ao painel corta-fogo: a manta térmica aluminizada cobre a traseira do cabeçote e o painel. O coletor (integrado) não aparece por cima | **confirmado** |
+| Tampa de válvulas | Plástica preta, quase toda escondida sob o coletor. A tampa de óleo "dexos" fica no canto direito (lado da distribuição) | confirmado |
+| Filtro de óleo / alojamento | Copo cilíndrico preto, de cima, no canto traseiro direito, atrás da tampa de óleo | confirmado |
+| Bobinas | Individuais, sob o plenum, entre os dutos (conectores vistos pelo vão) | parcialmente visível |
+| Vareta de óleo | Alça amarela na frente do bloco, centro-direita, abaixo do coletor | confirmado |
+| Alternador | **Frente baixa, lado direito** (lado da distribuição): enrolamento de cobre visível abaixo da linha do coletor | **confirmado** |
+| Compressor do A/C | Lado direito, baixo; as linhas de A/C (tubo de alumínio e mangueira "GALAXY") cruzam a frente | confirmado pelas linhas |
+| Módulo/ECU | Bracket na frente central, sob o coletor (etiqueta 24501262) | confirmado |
+| Motor de partida | Não aparece nas fotos. Provavelmente atrás, no flange do câmbio | continua incerto |
+
+### Proporções tiradas das fotos (para o script)
+- O coletor de admissão ocupa cerca de 60% da largura do motor. Os 3 dutos têm a mesma largura e o mesmo espaçamento, alinhados aos cilindros.
+- A altura do topo do plenum até a vareta é parecida com a largura do coletor, o que sustenta a estimativa de altura total de ~620 mm.
+- O cabeçote e a carcaça da distribuição são estreitos (DOHC compacto). A tampa de válvulas fica abaixo do topo do coletor.
