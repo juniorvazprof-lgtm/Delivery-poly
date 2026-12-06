@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harpa Natalina</title>
+<style>
+:root{
+  --bg:#f4f1e8; --panel:#ffffff; --ink:#1d2a22; --muted:#55645a;
+  --pine:#1f5a3a; --pine2:#2f7a50; --gold:#c8961e; --red:#b3262e; --line:#d9d2bf;
+  --btn:#1f5a3a; --btnInk:#fff;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0c1712; --panel:#13241b; --ink:#eef3ea; --muted:#a9b9ad;
+    --pine:#2f7a50; --pine2:#3d9a66; --gold:#e6b84a; --red:#d9434b; --line:#24402f;
+    --btn:#2f7a50; --btnInk:#fff; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+header{padding:14px 16px 4px;text-align:center}
+h1{margin:0;font-size:clamp(1.5rem,4vw,2.4rem);color:var(--pine2);letter-spacing:.5px}
+h1 span{color:var(--red)} h1 b{color:var(--gold)}
+.sub{margin:4px auto 0;color:var(--muted);max-width:60ch;font-size:.95rem}
+main{max-width:1200px;margin:0 auto;padding:8px 12px 24px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:10px 0}
+button,select{font:inherit;font-size:.95rem;border-radius:999px;border:2px solid var(--pine);padding:8px 14px;cursor:pointer;background:var(--panel);color:var(--ink);max-width:100%}
+button.primary{background:var(--btn);color:var(--btnInk)}
+button.red{border-color:var(--red)}
+button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#1d1a10}
+label.sel{display:flex;align-items:center;gap:6px;font-size:.9rem;color:var(--muted)}
+#stageWrap{position:relative;width:100%;aspect-ratio:16/9;max-height:72vh;margin:0 auto;border-radius:18px;overflow:hidden;border:3px solid var(--gold);background:#06101f;touch-action:none}
+#stageWrap canvas,#stageWrap video{position:absolute;inset:0;width:100%;height:100%}
+#video{object-fit:cover;transform:scaleX(-1);opacity:0}
+#video.on{opacity:1}
+#scene{transition:opacity .4s}
+#hud{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.chip{background:rgba(6,16,31,.72);color:#fff;border:1px solid rgba(230,184,74,.6);border-radius:999px;padding:4px 10px;font-size:clamp(.72rem,1.6vw,.95rem);max-width:100%;overflow-wrap:anywhere}
+#msg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(92%,640px);background:rgba(6,16,31,.88);color:#fff;border:2px solid var(--red);border-radius:14px;padding:10px 14px;font-size:.95rem;text-align:center;display:none}
+#msg.show{display:block}
+#msg.info{border-color:var(--gold)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--pine2);border-radius:14px;padding:12px 16px;overflow-wrap:anywhere}
+.card:nth-child(2){border-top-color:var(--gold)} .card:nth-child(3){border-top-color:var(--red)}
+.card h2{margin:4px 0 8px;font-size:1.1rem}
+.card ul{padding-left:1.2em;margin:0} .card li{margin:4px 0}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 12px 20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎄 Harpa <span>Natalina</span> <b>de ar</b> ✨</h1>
+  <p class="sub">Desenhe cordas de luz no ar com uma pinça, solte para fixar e atravesse com o dedo para tocar. Corda curta = aguda, corda longa = grave.</p>
+</header>
+<main>
+  <div class="bar">
+    <button id="bBuild" class="primary">🎁 Montar harpa</button>
+    <button id="bCam">📷 Ligar a câmera</button>
+    <button id="bMouse" aria-pressed="false">🖱️ Modo mouse</button>
+    <button id="bLearn" aria-pressed="false">⭐ Aprender</button>
+    <button id="bClear" class="red">🧹 Apagar cordas</button>
+  </div>
+  <div class="bar">
+    <label class="sel">Timbre
+      <select id="sTimbre">
+        <option value="sinos">Sinos de Natal</option>
+        <option value="harpa">Harpa</option>
+        <option value="violao">Violão</option>
+        <option value="kalimba">Kalimba</option>
+        <option value="synth">Sintetizador</option>
+      </select></label>
+    <label class="sel">Música
+      <select id="sSong">
+        <option value="jingle">Jingle Bells</option>
+        <option value="noite">Noite Feliz</option>
+      </select></label>
+  </div>
+
+  <div id="stageWrap">
+    <canvas id="scene"></canvas>
+    <video id="video" playsinline muted></video>
+    <canvas id="stage"></canvas>
+    <div id="hud"><span class="chip" id="hMode">Modo: mouse</span><span class="chip" id="hNote">Toque uma corda!</span></div>
+    <div id="msg" role="status"></div>
+  </div>
+
+  <section class="cards">
+    <article class="card">
+      <h2>✋ Os gestos</h2>
+      <ul>
+        <li><b>Pinça</b> (polegar + indicador juntos): começa a desenhar uma corda luminosa no ar.</li>
+        <li><b>Soltar</b> a pinça: a corda fica presa no palco.</li>
+        <li><b>Dedilhar</b>: passe o dedo indicador atravessando a corda para tocar.</li>
+        <li>Corda <b>curta</b> = som <b>agudo</b>; corda <b>longa</b> = som <b>grave</b>, como numa harpa de verdade.</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h2>🤖 Como a IA enxerga a mão</h2>
+      <ul>
+        <li>O <b>MediaPipe Hands</b> encontra a mão em cada quadro da câmera e marca <b>21 pontos</b>: o pulso e 4 articulações em cada dedo.</li>
+        <li>O ponto 4 é a ponta do polegar e o 8 é a ponta do indicador. Se ficam muito próximos (comparado ao tamanho da mão), é uma pinça.</li>
+        <li>O som é criado na hora pelo algoritmo <b>Karplus-Strong</b>, que imita a física de uma corda vibrando.</li>
+        <li>Tudo roda no navegador: o vídeo <b>nunca sai do aparelho</b>.</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h2>📋 Checklist da feira</h2>
+      <ul>
+        <li>Testar câmera e som no notebook da feira (Chrome ou Edge).</li>
+        <li>Abrir a página uma vez com internet para carregar o MediaPipe.</li>
+        <li>Boa luz de frente para o visitante, sem janela atrás.</li>
+        <li>Mãos a 40–80 cm da câmera.</li>
+        <li>Projetor: tela cheia (F11) e caixa de som ligada.</li>
+        <li>Plano B: <b>Modo mouse</b> e teclas <b>1 a 9</b>.</li>
+      </ul>
+    </article>
+  </section>
+</main>
+<footer>Feito para a feira de ciências · Web Audio + MediaPipe Hands · Feliz Natal! 🎅</footer>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const wrap = $('stageWrap'), scene = $('scene'), stage = $('stage'), video = $('video');
+const sc = scene.getContext('2d'), ctx = stage.getContext('2d');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W = 0, H = 0, DPR = 1;
+
+/* ---------- notas ---------- */
+const NAMES = ['Dó','Dó#','Ré','Ré#','Mi','Fá','Fá#','Sol','Sol#','Lá','Lá#','Si'];
+const noteName = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const C4 = 60;
+const N = { C4:60, D4:62, E4:64, F4:65, G4:67, A4:69, B4:71, C5:72, D5:74 };
+function lengthToMidi(len) {
+  const diag = Math.hypot(W, H);
+  const r = Math.min(1, Math.max(0, (len - 40) / (diag * 0.7)));
+  const raw = 84 - r * 36; // curta: Dó6, longa: Dó3
+  let best = 60, bd = 99;
+  for (let m = 48; m <= 84; m++) if (MAJOR.includes(m % 12) && Math.abs(m - raw) < bd) { bd = Math.abs(m - raw); best = m; }
+  return best;
+}
+
+/* ---------- áudio ---------- */
+let ac = null, master = null;
+function audio() {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createDynamicsCompressor(); master.connect(ac.destination);
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+const TIMBRES = {
+  sinos:   { decay: .996, bright: .6, dur: 2.6, bell: 1,  gain: .5 },
+  harpa:   { decay: .997, bright: .45, dur: 2.4, bell: 0, gain: .7 },
+  violao:  { decay: .994, bright: .8, dur: 2.0, bell: 0,  gain: .7 },
+  kalimba: { decay: .990, bright: .25, dur: 1.4, bell: .5, gain: .6 },
+  synth:   { decay: .998, bright: 1,  dur: 2.0, bell: 0, saw: true, gain: .45 }
+};
+function pluckSound(freq, vel = 1) {
+  const a = audio(), t = TIMBRES[$('sTimbre').value];
+  const sr = a.sampleRate, len = Math.floor(sr * t.dur);
+  const buf = a.createBuffer(1, len, sr), d = buf.getChannelData(0);
+  const P = Math.max(2, Math.round(sr / freq));
+  const ring = new Float32Array(P);
+  let prev = 0;
+  for (let i = 0; i < P; i++) {
+    let x = t.saw ? (2 * i / P - 1) : (Math.random() * 2 - 1);
+    prev = prev + t.bright * (x - prev); // filtro do ataque (brilho)
+    ring[i] = prev;
+  }
+  // Karplus-Strong: linha de atraso + média de amostras vizinhas
+  let idx = 0;
+  for (let i = 0; i < len; i++) {
+    const nxt = (idx + 1) % P;
+    const v = ring[idx];
+    d[i] = v;
+    ring[idx] = t.decay * 0.5 * (v + ring[nxt]);
+    idx = nxt;
+  }
+  const now = a.currentTime;
+  const src = a.createBufferSource(); src.buffer = buf;
+  const g = a.createGain(); g.gain.value = t.gain * vel;
+  src.connect(g); g.connect(master); src.start(now);
+  if (t.saw) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(4000, now); f.frequency.exponentialRampToValueAtTime(600, now + 1.5); g.disconnect(); g.connect(f); f.connect(master); }
+  if (t.bell) { // parciais inarmônicos de sino
+    [[1, .5], [2.76, .25], [5.4, .12], [8.93, .06]].forEach(([k, amp]) => {
+      const o = a.createOscillator(), og = a.createGain();
+      o.frequency.value = freq * (k === 1 ? 2 : k); o.type = 'sine';
+      og.gain.setValueAtTime(0.0001, now);
+      og.gain.exponentialRampToValueAtTime(amp * .35 * t.bell * vel, now + .005);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + t.dur * (1.2 / k + .2));
+      o.connect(og); og.connect(master); o.start(now); o.stop(now + t.dur + .5);
+    });
+  }
+}
+
+/* ---------- cordas ---------- */
+const COLORS = ['#ffd34d', '#ff4d5a', '#4dff88', '#9fe3ff'];
+let strings = [];
+function addString(x1, y1, x2, y2, midi) {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  if (midi == null) midi = lengthToMidi(len);
+  strings.push({ x1, y1, x2, y2, midi, amp: 0, phase: 0, glow: 0, c: strings.length % 4 });
+  if (strings.length > 12) strings.shift();
+}
+function buildHarp(notes) {
+  strings = [];
+  const n = notes.length, margin = W * 0.1, gap = (W - 2 * margin) / (n - 1 || 1);
+  notes.forEach((m, i) => {
+    const x = margin + gap * i;
+    const h = H * (0.72 - 0.4 * i / Math.max(1, n - 1)); // mais aguda = mais curta
+    const yb = H * 0.86;
+    addString(x, yb - h, x, yb, m);
+  });
+}
+function pluck(i, vel = 1) {
+  const s = strings[i]; if (!s) return;
+  s.amp = Math.min(W, H) * 0.035 * vel; s.glow = 1;
+  pluckSound(mtof(s.midi), vel);
+  $('hNote').textContent = '🎵 ' + noteName(s.midi);
+  learnHit(i);
+}
+function segCross(p1, p2, q1, q2) {
+  const d = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const d1 = d(q1, q2, p1), d2 = d(q1, q2, p2), d3 = d(p1, p2, q1), d4 = d(p1, p2, q2);
+  return (d1 * d2 < 0) && (d3 * d4 < 0);
+}
+const lastPluck = new Map();
+function strumPath(a, b, who) {
+  if (!a || !b) return 0;
+  let n = 0; const now = performance.now();
+  strings.forEach((s, i) => {
+    if (segCross(a, b, { x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 })) {
+      const k = who + ':' + i;
+      if (now - (lastPluck.get(k) || 0) > 140) {
+        lastPluck.set(k, now);
+        const speed = Math.hypot(b.x - a.x, b.y - a.y);
+        pluck(i, Math.min(1, 0.45 + speed / 60)); n++;
+      }
+    }
+  });
+  return n;
+}
+
+/* ---------- modo aprender ---------- */
+const SONGS = {
+  jingle: { title: 'Jingle Bells', harp: [N.C4, N.D4, N.E4, N.F4, N.G4, N.A4],
+    notes: ['E4','E4','E4', 'E4','E4','E4', 'E4','G4','C4','D4','E4',
+            'F4','F4','F4','F4','F4','E4','E4','E4', 'E4','D4','D4','E4','D4','G4'] },
+  noite: { title: 'Noite Feliz', harp: [N.C4, N.D4, N.E4, N.F4, N.G4, N.A4, N.B4, N.C5, N.D5],
+    notes: ['G4','A4','G4','E4', 'G4','A4','G4','E4', 'D5','D5','B4', 'C5','C5','G4',
+            'A4','A4','C5','B4','A4', 'G4','A4','G4','E4'] }
+};
+let learn = null; // {song, pos, hits, miss}
+function currentSong() { return SONGS[$('sSong').value]; }
+function startLearn() {
+  const s = currentSong();
+  buildHarp(s.harp);
+  learn = { song: s, pos: 0, hits: 0, miss: 0, done: false };
+  updateHud();
+}
+function targetIndex() {
+  if (!learn || learn.done) return -1;
+  const m = N[learn.song.notes[learn.pos]];
+  return strings.findIndex(s => s.midi === m);
+}
+function learnHit(i) {
+  if (!learn || learn.done) return;
+  if (i === targetIndex()) {
+    learn.hits++; learn.pos++;
+    if (learn.pos >= learn.song.notes.length) {
+      learn.done = true;
+      const acc = learn.hits / (learn.hits + learn.miss);
+      const stars = acc >= .9 ? 3 : acc >= .7 ? 2 : 1;
+      showMsg(`🎉 Você tocou "${learn.song.title}"! Precisão ${Math.round(acc * 100)}% — ${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}. Toque "Aprender" de novo para repetir.`, true);
+    }
+  } else learn.miss++;
+  updateHud();
+}
+function updateHud() {
+  const mode = camOn ? 'câmera' : 'mouse';
+  $('hMode').textContent = 'Modo: ' + mode + (learn ? ' · Aprender' : '');
+  let el = $('hLearn');
+  if (learn) {
+    if (!el) { el = document.createElement('span'); el.className = 'chip'; el.id = 'hLearn'; $('hud').appendChild(el); }
+    const L = learn, tot = L.song.notes.length, acc = L.hits + L.miss ? L.hits / (L.hits + L.miss) : 1;
+    const stars = acc >= .9 ? 3 : acc >= .7 ? 2 : 1;
+    el.textContent = L.done ? `🎄 ${L.song.title}: concluída!` :
+      `🎄 ${L.song.title} · nota ${L.pos + 1}/${tot}: ${noteName(N[L.song.notes[L.pos]])} · ${'⭐'.repeat(stars)}`;
+  } else if (el) el.remove();
+}
+
+/* ---------- cenário natalino ---------- */
+let flakes = [], skyStars = [];
+function initScene() {
+  const count = Math.max(50, Math.min(140, Math.round(W * H / 9000)));
+  flakes = Array.from({ length: count }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.6, v: .3 + Math.random() * .9, s: Math.random() * 6 }));
+  skyStars = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.random() * H * .6, r: Math.random() * 1.3 + .3, t: Math.random() * 6 }));
+}
+function tree(x, base, h) {
+  sc.fillStyle = '#4a2c17'; sc.fillRect(x - h * .05, base - h * .12, h * .1, h * .12);
+  for (let k = 0; k < 3; k++) {
+    const y0 = base - h * .1 - k * h * .26, w = h * (.42 - k * .1);
+    sc.fillStyle = k % 2 ? '#1f5a3a' : '#17482e';
+    sc.beginPath(); sc.moveTo(x - w, y0); sc.lineTo(x + w, y0); sc.lineTo(x, y0 - h * .42); sc.closePath(); sc.fill();
+    sc.fillStyle = 'rgba(255,255,255,.85)';
+    sc.beginPath(); sc.moveTo(x - w * .5, y0 - h * .21); sc.lineTo(x, y0 - h * .42); sc.lineTo(x + w * .5, y0 - h * .21); sc.lineTo(x, y0 - h * .3); sc.closePath(); sc.fill();
+  }
+}
+function drawScene(t) {
+  const g = sc.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#040a1c'); g.addColorStop(.7, '#10264a'); g.addColorStop(1, '#1c3a5e');
+  sc.fillStyle = g; sc.fillRect(0, 0, W, H);
+  skyStars.forEach(s => { sc.globalAlpha = reduced ? .8 : .5 + .5 * Math.sin(t / 700 + s.t); sc.fillStyle = '#fff'; sc.fillRect(s.x, s.y, s.r, s.r); });
+  sc.globalAlpha = 1;
+  // lua
+  const mr = Math.min(W, H) * .06;
+  sc.fillStyle = '#fbf3d0'; sc.beginPath(); sc.arc(W * .84, H * .16, mr, 0, 7); sc.fill();
+  sc.fillStyle = '#0a1630'; sc.beginPath(); sc.arc(W * .84 + mr * .45, H * .16 - mr * .2, mr * .9, 0, 7); sc.fill();
+  // estrela de Belém
+  const bx = W * .5, by = H * .1, br = Math.min(W, H) * .035 * (reduced ? 1 : 1 + .12 * Math.sin(t / 400));
+  const rg = sc.createRadialGradient(bx, by, 0, bx, by, br * 4);
+  rg.addColorStop(0, 'rgba(255,230,150,.7)'); rg.addColorStop(1, 'rgba(255,230,150,0)');
+  sc.fillStyle = rg; sc.beginPath(); sc.arc(bx, by, br * 4, 0, 7); sc.fill();
+  sc.fillStyle = '#ffe27a'; sc.beginPath();
+  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 - Math.PI / 2, r = i % 2 ? br * .3 : (i % 4 ? br : br * 1.6); sc.lineTo(bx + Math.cos(a) * r, by + Math.sin(a) * r); }
+  sc.fill();
+  // neve no chão
+  sc.fillStyle = '#e8f1ff'; sc.beginPath(); sc.moveTo(0, H);
+  for (let x = 0; x <= W; x += W / 20) sc.lineTo(x, H * .9 + Math.sin(x / W * 9) * H * .015);
+  sc.lineTo(W, H); sc.fill();
+  // pinheiros
+  const th = H * .42;
+  tree(W * .05, H * .93, th); tree(W * .14, H * .95, th * .75);
+  tree(W * .95, H * .93, th); tree(W * .86, H * .95, th * .75);
+  // flocos
+  sc.fillStyle = '#fff';
+  flakes.forEach(f => {
+    if (!reduced) { f.y += f.v; f.x += Math.sin(t / 1000 + f.s) * .3; if (f.y > H) { f.y = -4; f.x = Math.random() * W; } }
+    sc.beginPath(); sc.arc(f.x, f.y, f.r, 0, 7); sc.fill();
+  });
+}
+
+/* ---------- desenho das cordas ---------- */
+function drawLight(x1, y1, x2, y2, s, t, preview) {
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+  const off = s ? s.amp * Math.sin(s.phase) : 0;
+  const mx = (x1 + x2) / 2 + nx * off * 2, my = (y1 + y2) / 2 + ny * off * 2;
+  const pt = u => ({ x: (1 - u) * (1 - u) * x1 + 2 * (1 - u) * u * mx + u * u * x2, y: (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * my + u * u * y2 });
+  const target = s && s.target;
+  ctx.lineWidth = Math.max(2, W / 500);
+  ctx.strokeStyle = target ? '#fff7c2' : preview ? 'rgba(255,255,255,.6)' : '#2a3b2f';
+  if (preview) ctx.setLineDash([8, 8]);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke(); ctx.setLineDash([]);
+  const nb = Math.max(3, Math.round(len / 26)), br = Math.max(3, W / 230);
+  for (let i = 1; i < nb; i++) {
+    const p = pt(i / nb), col = COLORS[(i + (s ? s.c : 0)) % 4];
+    const tw = reduced ? 1 : .75 + .25 * Math.sin(t / 250 + i);
+    ctx.shadowColor = col; ctx.shadowBlur = br * (2 + 4 * ((s ? s.glow : 0) + (target ? .8 : 0))) * tw;
+    ctx.fillStyle = col; ctx.globalAlpha = preview ? .6 : 1;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, br * .75, br, Math.atan2(dy, dx), 0, 7); ctx.fill();
+  }
+  ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  [[x1, y1, '#e6b84a'], [x2, y2, '#d9434b']].forEach(([x, y, c]) => {
+    const r = br * 1.8, gr = ctx.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(.3, c); gr.addColorStop(1, '#3a1a10');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  });
+  if (s) {
+    ctx.fillStyle = target ? '#ffe27a' : '#fff'; ctx.font = `bold ${Math.max(11, W / 70)}px system-ui`;
+    ctx.textAlign = 'center';
+    const lx = x2, ly = Math.min(H - 6, y2 + br * 4.5);
+    ctx.fillText(noteName(s.midi), lx, ly);
+  }
+}
+
+/* ---------- entrada: mouse / toque ---------- */
+let mouseMode = true, drag = null;
+function pos(e) { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+stage.addEventListener('pointerdown', e => {
+  if (!mouseMode) return; audio(); stage.setPointerCapture(e.pointerId);
+  const p = pos(e); drag = { a: p, b: p, last: p, plucked: 0 };
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag) return; const p = pos(e);
+  drag.plucked += strumPath(drag.last, p, 'm'); drag.last = p; drag.b = p;
+});
+const endDrag = () => {
+  if (!drag) return;
+  const { a, b, plucked } = drag;
+  if (!plucked && Math.hypot(b.x - a.x, b.y - a.y) > 40) { addString(a.x, a.y, b.x, b.y); pluck(strings.length - 1, .8); }
+  drag = null;
+};
+stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', () => drag = null);
+addEventListener('keydown', e => {
+  if (/^[1-9]$/.test(e.key) && !(e.target instanceof HTMLSelectElement)) { pluck(+e.key - 1); }
+});
+
+/* ---------- câmera + MediaPipe ---------- */
+let camOn = false, hands = null, stream = null, handState = [{}, {}], lastHands = [];
+function showMsg(t, info) { const m = $('msg'); m.textContent = t; m.className = 'show' + (info ? ' info' : ''); if (info) setTimeout(() => m.className === 'show info' && (m.className = ''), 7000); }
+function loadScript(src) { return new Promise((ok, err) => { const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = err; document.head.appendChild(s); }); }
+async function startCam() {
+  audio();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showMsg('⚠️ Este navegador não oferece câmera aqui. Use Chrome ou Edge (página em https ou localhost) — ou continue no Modo mouse.'); return;
+  }
+  showMsg('⏳ Carregando a IA de mãos (MediaPipe)… na primeira vez precisa de internet.', true);
+  try {
+    if (!window.Hands) await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js');
+    hands = new Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}` });
+    hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: .6, minTrackingConfidence: .5 });
+    hands.onResults(onHands);
+  } catch (e) {
+    showMsg('⚠️ Não consegui baixar o MediaPipe. Verifique a internet e recarregue a página, ou use o Modo mouse.'); return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 960, height: 540, facingMode: 'user' }, audio: false });
+  } catch (e) {
+    const blocked = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    showMsg(blocked ? '🚫 A câmera foi bloqueada. Clique no ícone de câmera na barra de endereço, permita o acesso e recarregue — ou use o Modo mouse.'
+                    : '📷 Nenhuma câmera encontrada. Conecte a câmera e recarregue a página — ou use o Modo mouse.');
+    return;
+  }
+  video.srcObject = stream; await video.play();
+  video.classList.add('on'); scene.style.opacity = .45;
+  camOn = true; setMouse(false); $('bCam').textContent = '📷 Desligar a câmera';
+  showMsg('✅ Câmera ligada! Faça uma pinça para desenhar uma corda.', true); updateHud();
+  let busy = false;
+  const loop = async () => {
+    if (!camOn) return;
+    if (!busy && video.readyState >= 2) { busy = true; try { await hands.send({ image: video }); } catch (e) {} busy = false; }
+    requestAnimationFrame(loop);
+  };
+  loop();
+}
+function stopCam() {
+  camOn = false; if (stream) stream.getTracks().forEach(t => t.stop());
+  video.classList.remove('on'); scene.style.opacity = 1; lastHands = [];
+  $('bCam').textContent = '📷 Ligar a câmera'; setMouse(true); updateHud();
+}
+function toStage(l) { return { x: (1 - l.x) * W, y: l.y * H }; } // espelhado
+function onHands(res) {
+  const list = res.multiHandLandmarks || [];
+  lastHands = list.map(lm => lm.map(toStage));
+  for (let h = 0; h < 2; h++) {
+    const st = handState[h], lm = lastHands[h];
+    if (!lm) { if (st.drawing) finishDraw(st); st.tip = null; continue; }
+    const size = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y) || 1;
+    const pd = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y) / size;
+    const mid = { x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 };
+    if (!st.pinch && pd < .32) { st.pinch = true; st.drawing = { a: mid, b: mid }; }
+    else if (st.pinch && pd > .5) { st.pinch = false; finishDraw(st); }
+    if (st.pinch && st.drawing) st.drawing.b = mid;
+    const tip = lm[8];
+    if (!st.pinch && st.tip) strumPath(st.tip, tip, 'h' + h);
+    st.tip = tip;
+  }
+}
+function finishDraw(st) {
+  const d = st.drawing; st.drawing = null;
+  if (d && Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y) > 50) { addString(d.a.x, d.a.y, d.b.x, d.b.y); pluck(strings.length - 1, .8); }
+}
+
+/* ---------- botões ---------- */
+function setMouse(on) { mouseMode = on; $('bMouse').setAttribute('aria-pressed', on); updateHud(); }
+$('bMouse').onclick = () => { audio(); if (camOn) stopCam(); setMouse(true); showMsg('🖱️ Modo mouse: arraste para desenhar uma corda; arraste atravessando cordas para tocar. Teclas 1–9 também tocam.', true); };
+$('bCam').onclick = () => camOn ? stopCam() : startCam();
+$('bBuild').onclick = () => { audio(); learn = null; $('bLearn').setAttribute('aria-pressed', false); buildHarp([N.C4, N.D4, N.E4, N.F4, N.G4, N.A4]); updateHud(); };
+$('bClear').onclick = () => { strings = []; learn = null; $('bLearn').setAttribute('aria-pressed', false); updateHud(); };
+$('bLearn').onclick = () => {
+  audio();
+  if (learn && !learn.done) { learn = null; $('bLearn').setAttribute('aria-pressed', false); updateHud(); return; }
+  $('bLearn').setAttribute('aria-pressed', true); startLearn();
+  showMsg('⭐ Toque a corda que está brilhando! Acertos seguidos rendem estrelas.', true);
+};
+$('sSong').onchange = () => { if (learn) startLearn(); };
+
+/* ---------- tamanho + laço ---------- */
+function resize() {
+  const r = wrap.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio || 1);
+  const oldW = W, oldH = H;
+  W = r.width; H = r.height;
+  [scene, stage].forEach(c => { c.width = W * DPR; c.height = H * DPR; c.getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0); });
+  if (oldW && oldH) strings.forEach(s => { s.x1 *= W / oldW; s.x2 *= W / oldW; s.y1 *= H / oldH; s.y2 *= H / oldH; });
+  initScene();
+}
+addEventListener('resize', resize); resize();
+
+function frame(t) {
+  drawScene(t);
+  ctx.clearRect(0, 0, W, H);
+  const ti = targetIndex();
+  strings.forEach((s, i) => {
+    s.target = i === ti;
+    s.phase += reduced ? 0 : .9; s.amp *= .93; s.glow *= .95;
+    drawLight(s.x1, s.y1, s.x2, s.y2, s, t);
+  });
+  if (drag && Math.hypot(drag.b.x - drag.a.x, drag.b.y - drag.a.y) > 10 && !drag.plucked) drawLight(drag.a.x, drag.a.y, drag.b.x, drag.b.y, null, t, true);
+  // mãos
+  lastHands.forEach((lm, h) => {
+    const st = handState[h];
+    if (st.drawing) drawLight(st.drawing.a.x, st.drawing.a.y, st.drawing.b.x, st.drawing.b.y, null, t, true);
+    ctx.fillStyle = 'rgba(159,227,255,.8)';
+    lm.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fill(); });
+    const tip = lm[8];
+    ctx.fillStyle = st.pinch ? '#ffd34d' : '#ff4d5a';
+    ctx.beginPath(); ctx.arc(tip.x, tip.y, 9, 0, 7); ctx.fill();
+  });
+  requestAnimationFrame(frame);
+}
+buildHarp([N.C4, N.D4, N.E4, N.F4, N.G4, N.A4]);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
