@@ -123,7 +123,7 @@ new ResizeObserver(resize).observe(stage);
 // ---------- Modelo ----------
 let lumi = null, mouth = null, eyes = [], head = [];
 const idx = (m, n) => m.morphTargetDictionary?.[n];
-new GLTFLoader().load('lumi.glb', g => {
+new GLTFLoader().load('lumi.json', g => {
  lumi = g.scene; scene.add(lumi);
  lumi.traverse(o => {
   if (!o.isMesh) return;
