@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personagem de IA ao vivo</title>
+<meta name="claude:search" content="Página de apresentação de um personagem de IA que conversa com o público. Mostra um mascote animado com chat digitado em que ele responde e fala em voz alta, o fluxo ouvir-pensar-falar e uma comparação de custos entre caminhos. Parece uma landing page de projeto escolar ou de feira de ciências.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: amigável, de feira de ciências, claro e direto
+   IDEA: um estande de feira — o mascote no balcão conversando com quem passa
+   PICTURE: mascote robô grande que pisca e mexe a boca ao falar, com chat ao lado
+   COLOUR and TYPE: teal profundo dominante, creme-claro de apoio, coral de destaque; Fredoka + Nunito
+   LAYOUT: palco com mascote e chat, depois fluxo em 4 passos, custos e próximos passos */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4fbfa,#071c1d);--ink:light-dark(#0b2a2c,#e3f4f2);--mut:light-dark(#4b6b6c,#9bbcba);
+ --deep:light-dark(#0f5d5e,#0c3a3c);--card:light-dark(#ffffff,#0f2b2d);--line:light-dark(#cfe5e2,#1f4547);
+ --acc:#ff6b4a;--teal:#19b3a6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:18px}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.stage{background:var(--deep);color:#eafaf7}
+.stage .lead{color:#b9e4de;max-width:60ch;margin:10px 0 26px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:stretch}
+.bot{background:radial-gradient(circle at 50% 40%,#1c8a86,#0a3f40 70%);border-radius:28px;display:flex;align-items:center;justify-content:center;padding:20px;min-height:340px}
+.bot svg{width:min(100%,330px);height:auto}
+#mouth{transition:ry .07s}
+.chat{background:var(--card);color:var(--ink);border-radius:28px;display:flex;flex-direction:column;padding:16px;min-height:340px}
+.log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px;max-height:330px}
+.msg{padding:10px 14px;border-radius:18px;max-width:85%}
+.msg.a{background:light-dark(#e3f5f2,#163c3e);align-self:flex-start;border-bottom-left-radius:6px}
+.msg.u{background:var(--acc);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips button{font:inherit;font-size:14px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:8px 12px;min-height:40px;cursor:pointer}
+form{display:flex;gap:8px}
+input{flex:1;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.send{font:inherit;font-weight:700;border:0;border-radius:14px;padding:0 18px;min-height:48px;background:var(--acc);color:#fff;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.opts{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);margin-top:8px;gap:8px;flex-wrap:wrap}
+.opts label{display:flex;gap:6px;align-items:center}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.step h3{font-size:20px;margin:8px 0 6px}
+.step p{margin:0;color:var(--mut);font-size:15px}
+.ico{width:44px;height:44px;border-radius:12px;background:var(--teal);display:grid;place-items:center}
+.ico svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.note{margin-top:16px;color:var(--mut);font-size:15px}
+.rows{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.5em;gap:14px;align-items:center}
+.row b{font-family:Fredoka,sans-serif;font-weight:500}
+.row small{display:block;color:var(--mut)}
+.bar{height:22px;background:light-dark(#e6efee,#16393b);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);border-radius:8px}
+.row.hi .bar i{background:var(--acc)}
+.val{text-align:right;white-space:nowrap;font-weight:700}
+.next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.next div{border-top:4px solid var(--teal);padding-top:12px}
+.next div:last-child{border-color:var(--acc)}
+.next p{margin:6px 0 0;color:var(--mut)}
+footer{font-size:13px;color:var(--mut);text-align:center;padding:24px 16px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.next{grid-template-columns:1fr}}
+@media(max-width:600px){.flow{grid-template-columns:1fr}.row{grid-template-columns:1fr 6.5em}.row .bar{grid-column:1/-1;grid-row:2}.bot{min-height:260px}}
+@media(prefers-reduced-motion:reduce){#mouth{transition:none}}
+</style>
+</head>
+<body>
+<section class="band stage">
+ <div class="wrap">
+  <h1>Conheça a Lumi, nossa personagem de IA</h1>
+  <p class="lead">Ela ouve perguntas, pensa e responde em voz alta, com rosto animado. Esta é a apresentação: converse digitando e ouça a resposta.</p>
+  <div class="grid">
+   <div class="bot" aria-label="Lumi, mascote robô">
+    <svg viewBox="0 0 240 260">
+     <line x1="120" y1="30" x2="120" y2="8" stroke="#bff3ec" stroke-width="5" stroke-linecap="round"/>
+     <circle id="ant" cx="120" cy="8" r="9" fill="#ff6b4a"/>
+     <rect x="30" y="30" width="180" height="160" rx="56" fill="#e9fbf8"/>
+     <rect x="30" y="150" width="180" height="40" rx="20" fill="#cdeee9"/>
+     <rect x="50" y="52" width="140" height="104" rx="40" fill="#0b3536"/>
+     <g id="eyes">
+      <ellipse cx="92" cy="98" rx="14" ry="16" fill="#5ff2df"/>
+      <ellipse cx="148" cy="98" rx="14" ry="16" fill="#5ff2df"/>
+      <circle cx="97" cy="92" r="4" fill="#fff"/><circle cx="153" cy="92" r="4" fill="#fff"/>
+     </g>
+     <circle cx="68" cy="128" r="8" fill="#ff6b4a" opacity=".55"/>
+     <circle cx="172" cy="128" r="8" fill="#ff6b4a" opacity=".55"/>
+     <ellipse id="mouth" cx="120" cy="134" rx="18" ry="3" fill="#5ff2df"/>
+     <rect x="20" y="86" width="14" height="44" rx="7" fill="#19b3a6"/>
+     <rect x="206" y="86" width="14" height="44" rx="7" fill="#19b3a6"/>
+     <path d="M70 196 h100 a30 30 0 0 1 30 30 v34 h-160 v-34 a30 30 0 0 1 30 -30z" fill="#19b3a6"/>
+     <circle cx="120" cy="226" r="11" fill="#ff6b4a"/>
+    </svg>
+   </div>
+   <div class="chat">
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <form id="f"><input id="q" placeholder="Pergunte algo para a Lumi…" autocomplete="off" aria-label="Sua pergunta"><button class="send">Enviar</button></form>
+    <div class="opts"><label><input type="checkbox" id="voice" checked style="width:18px;height:18px"> Falar em voz alta</label><span>Você está conversando com uma IA (demo)</span></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Como ela funciona</h2>
+  <div class="flow" id="flow"></div>
+  <p class="note">Tudo acontece em streaming: enquanto ela ainda pensa na segunda frase, já está falando a primeira. A meta é começar a responder em menos de 1 segundo.</p>
+ </div>
+</section>
+
+<section class="band" style="background:light-dark(#e8f6f4,#0a2627)">
+ <div class="wrap">
+  <h2>Quanto custa 1.000 minutos de conversa por mês</h2>
+  <div class="rows" id="cost"></div>
+  <p class="note">Valores aproximados em dólar (dez/2026), a partir do guia do projeto. Confirme nas páginas dos serviços antes de assinar.</p>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Próximos passos</h2>
+  <div class="next">
+   <div><h3>1. Personagem 3D</h3><p>Criar a Lumi no VRoid Studio (gratuito) e exportar em VRM.</p></div>
+   <div><h3>2. Cérebro de verdade</h3><p>Ligar as respostas ao DeepSeek por um backend gratuito na Cloudflare, com a chave guardada no servidor.</p></div>
+   <div><h3>3. Voz e QR code</h3><p>Publicar no Cloudflare Pages com microfone ativo e um QR code para o público conversar pelo celular.</p></div>
+  </div>
+ </div>
+</section>
+<footer>Protótipo de apresentação · nesta demo as respostas vêm de uma base de perguntas fixas, sem envio de dados.</footer>
+
+<script>
+{
+const KB=[
+ [['ola','oi','bom dia','boa tarde','boa noite'],'Olá! Eu sou a Lumi. Pode perguntar o que quiser sobre o projeto.'],
+ [['quem e voce','seu nome','quem é'],'Sou a Lumi, uma personagem de inteligência artificial feita para responder perguntas ao vivo.'],
+ [['como funciona','funciona','como voce'],'Eu ouço sua voz, transformo em texto, penso na resposta e falo de volta. Tudo em pedaços, ao mesmo tempo, para ser rápido.'],
+ [['custa','preco','preço','custo','barato'],'No caminho mais barato, com personagem 3D no navegador, mil minutos de conversa saem por cerca de um dólar.'],
+ [['celular','mobile','telefone'],'Funciono no celular sim! É só abrir a página pelo QR code e tocar em falar.'],
+ [['pensa','cerebro','cérebro','deepseek','modelo'],'Meu cérebro vai ser um modelo de linguagem rápido, como o DeepSeek. Nesta demonstração uso respostas prontas.'],
+ [['seguro','dados','privacidade','lgpd'],'Eu aviso que sou uma IA, não guardo sua voz e o projeto segue a LGPD.'],
+ [['feira','escola','aula'],'Fui pensada para feiras e aulas: o público conversa comigo pelo próprio celular.'],
+ [['tchau','obrigado','obrigada','valeu'],'Obrigada pela conversa! Volte quando quiser.']
+];
+const FALL='Ainda não sei responder isso, mas posso anotar sua pergunta para a equipe.';
+const CHIPS=['Quem é você?','Como funciona?','Quanto custa?','Funciona no celular?'];
+const STEPS=[
+ ['Captura','Microfone do celular ou notebook, com cancelamento de eco.','<path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'],
+ ['Ouvir','A fala vira texto em tempo real e ela percebe quando você parou.','<path d="M3 12h2l2-6 4 12 3-9 2 3h5"/>'],
+ ['Pensar','Um modelo de linguagem rápido cria a resposta a partir da base do projeto.','<circle cx="12" cy="12" r="8"/><path d="M9 10h.01M15 10h.01M9 15c2 1.5 4 1.5 6 0"/>'],
+ ['Falar + rosto','A voz sai frase a frase e a boca do personagem acompanha o áudio.','<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9a4 4 0 0 1 0 6"/>']
+];
+const COST=[
+ ['Personagem 3D no navegador','DeepSeek + voz do navegador',1,'≈ US$ 1',true],
+ ['Híbrido com rosto realista','Simli + Deepgram + LLM + Cartesia',75,'US$ 60–75'],
+ ['Serviço pronto','Tavus, HeyGen ou Anam',397,'US$ 160–397']
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+
+$('flow').innerHTML=STEPS.map(s=>`<div class="step"><div class="ico"><svg viewBox="0 0 24 24">${s[2]}</svg></div><h3>${s[0]}</h3><p>${s[1]}</p></div>`).join('');
+const max=Math.max(...COST.map(c=>c[2]));
+$('cost').innerHTML=COST.map(c=>`<div class="row${c[4]?' hi':''}"><div><b>${c[0]}</b><small>${c[1]}</small></div><div class="bar"><i style="width:${Math.max(1.5,c[2]/max*100)}%"></i></div><div class="val">${c[3]}</div></div>`).join('');
+$('chips').innerHTML=CHIPS.map(c=>`<button type="button">${c}</button>`).join('');
+
+const mouth=$('mouth');let anim=null;
+const lips=on=>{clearInterval(anim);if(on&&!matchMedia('(prefers-reduced-motion: reduce)').matches)anim=setInterval(()=>mouth.setAttribute('ry',4+Math.random()*12),95);else mouth.setAttribute('ry',3)};
+setInterval(()=>{const e=$('eyes');e.style.transformOrigin='120px 98px';e.style.transform='scaleY(.1)';setTimeout(()=>e.style.transform='',140)},3600);
+
+function add(who,t){const d=document.createElement('div');d.className='msg '+who;d.textContent=t;$('log').appendChild(d);$('log').scrollTop=1e6}
+function reply(q){const n=norm(q);for(const[k,a]of KB)if(k.some(w=>n.includes(norm(w))))return a;return FALL}
+function say(t){
+ const done=()=>lips(false);
+ if(!$('voice').checked||!('speechSynthesis' in window)){lips(true);setTimeout(done,Math.min(6000,t.length*55));return}
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';
+  const v=speechSynthesis.getVoices().find(x=>x.lang.startsWith('pt'));if(v)u.voice=v;
+  u.onstart=()=>lips(true);u.onend=done;u.onerror=done;speechSynthesis.speak(u);
+  setTimeout(()=>{if(!speechSynthesis.speaking)lips(true),setTimeout(done,Math.min(6000,t.length*55))},400);
+ }catch(e){lips(true);setTimeout(done,3000)}
+}
+function ask(q){q=q.trim();if(!q)return;add('u',q);const a=reply(q);setTimeout(()=>{add('a',a);say(a)},350)}
+$('f').addEventListener('submit',e=>{e.preventDefault();ask($('q').value);$('q').value=''});
+$('chips').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')ask(e.target.textContent)});
+add('a','Oi! Eu sou a Lumi. Toque numa pergunta abaixo ou escreva a sua.');
+}
+</script>
+</body>
+</html>
