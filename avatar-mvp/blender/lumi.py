@@ -108,6 +108,21 @@ for v in mo.data:
     dz = v.co.z - 2.1
     v.co.z = 2.1 + dz * 5.0 - (0.04 if dz < 0 else 0)
     v.co.x *= 0.85
+# Boca em "O" (vogais o/u): estreita e redonda
+mso = mouth.shape_key_add(name="mouth_o", from_mix=False)
+for v in mso.data:
+    v.co.x *= 0.5
+    v.co.z = 2.1 + (v.co.z - 2.1) * 4.0
+# Sorriso: cantos sobem, centro desce levemente
+msm = mouth.shape_key_add(name="smile", from_mix=False)
+for v in msm.data:
+    x = v.co.x / 0.2
+    v.co.z += 0.07 * x * x - 0.02
+    v.co.x *= 1.15
+
+# Nomes legíveis no GLB (mesh = objeto)
+for o in bpy.data.objects:
+    if o.type == "MESH": o.data.name = o.name
 
 # Bochechas
 for x in (-0.6, 0.6):
