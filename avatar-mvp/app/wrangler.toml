@@ -1,0 +1,8 @@
+name = "lumi-ia"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-01"
+
+[vars]
+DEEPSEEK_MODEL = "deepseek-flash"
+# DEEPSEEK_API_KEY é secret: configure no painel (Settings > Variables and Secrets)
+# ou com:  npx wrangler pages secret put DEEPSEEK_API_KEY

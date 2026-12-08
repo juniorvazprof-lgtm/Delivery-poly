@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Converse com a Lumi</title>
+<meta name="theme-color" content="#0a3f40">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#0a3f40;--ink:#eafaf7;--mut:#9fd2cb;--card:rgba(5,30,31,.78);--acc:#ff6b4a;--teal:#19b3a6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--deep);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden}
+.app{position:relative;height:100dvh;max-width:640px;margin:0 auto;display:flex;flex-direction:column;
+ padding:env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 12px)}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;font-size:13px;color:var(--mut);gap:8px}
+header b{font:600 20px Fredoka,sans-serif;color:var(--ink)}
+.stage{position:relative;flex:1;min-height:0;border-radius:28px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#1c8a86,#0a3f40 72%)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#cdeee9;font-weight:700;text-align:center;padding:20px}
+.status{position:absolute;top:12px;left:12px;background:var(--card);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700}
+.status.live{background:var(--acc)}
+.log{max-height:28vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:10px 2px}
+.msg{padding:9px 13px;border-radius:16px;max-width:88%;font-size:16px}
+.msg.a{background:#134b4c;align-self:flex-start;border-bottom-left-radius:6px}
+.msg.u{background:var(--acc);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
+.msg.e{background:#5b1d1d;align-self:center;font-size:14px}
+.bar{display:flex;gap:8px;align-items:center}
+#talk{flex:1;font:700 19px Nunito,sans-serif;border:0;border-radius:18px;min-height:60px;background:var(--teal);color:#04201d;cursor:pointer}
+#talk.live{background:var(--acc);color:#fff}
+#talk:disabled{opacity:.5}
+.ico{width:60px;min-height:60px;border-radius:18px;border:1px solid #1f5b5c;background:transparent;color:var(--ink);font-size:20px;cursor:pointer}
+form{display:none;gap:8px;margin-top:8px}
+form.show{display:flex}
+input{flex:1;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid #1f5b5c;background:#06292a;color:var(--ink)}
+.send{font:inherit;font-weight:700;border:0;border-radius:14px;padding:0 16px;background:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid #5ff2df;outline-offset:2px}
+.foot{font-size:11px;color:var(--mut);text-align:center;margin-top:8px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="app">
+ <header><b>Lumi</b><span id="net">online</span></header>
+ <div class="stage" id="stage">
+  <div class="load" id="load">Carregando a Lumi…</div>
+  <div class="status" id="status">Toque em Falar</div>
+ </div>
+ <div class="log" id="log" aria-live="polite"></div>
+ <div class="bar">
+  <button id="talk">🎤 Falar</button>
+  <button class="ico" id="kbd" aria-label="Digitar pergunta">⌨️</button>
+ </div>
+ <form id="f"><input id="q" placeholder="Digite sua pergunta…" autocomplete="off" aria-label="Pergunta"><button class="send">Enviar</button></form>
+ <div class="foot">Você está conversando com uma inteligência artificial. A transcrição da voz é feita pelo navegador; este site não grava áudio.</div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+{
+const $ = id => document.getElementById(id);
+const API = '/api/chat';
+const MAX_SESSION_MS = 5 * 60 * 1000;
+const GREETING = 'Oi! Eu sou a Lumi. Toque em falar e me faça uma pergunta.';
+
+// ================= Cena 3D =================
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+cam.position.set(1.4, 2.4, 9.5);
+const ctl = new OrbitControls(cam, renderer.domElement);
+ctl.target.set(0, 1.8, 0); ctl.enablePan = false; ctl.enableDamping = true;
+ctl.minDistance = 5; ctl.maxDistance = 14; ctl.maxPolarAngle = Math.PI * 0.55;
+scene.add(new THREE.HemisphereLight(0xe8fffb, 0x0a3f40, 1.4));
+const L = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); scene.add(l); };
+L(0xffffff, 2.2, -3, 5, 4); L(0xff9a80, 1.4, 2, 4, -4); L(0xbff3ec, .8, 4, 2, 3);
+const sh = new THREE.Mesh(new THREE.CircleGeometry(1.3, 48), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .22 }));
+sh.rotation.x = -Math.PI / 2; sh.position.y = .005; scene.add(sh);
+const resize = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+new ResizeObserver(resize).observe(stage);
+
+let lumi = null, mouth = null, eyes = [];
+const idx = (m, n) => m.morphTargetDictionary?.[n];
+new GLTFLoader().load('lumi.glb', g => {
+  lumi = g.scene; scene.add(lumi);
+  lumi.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.material?.emissiveIntensity > 1.5) o.material.emissiveIntensity = 1.3;
+    if (o.morphTargetDictionary && 'mouth_open' in o.morphTargetDictionary) mouth = o;
+    if (o.morphTargetDictionary && 'blink' in o.morphTargetDictionary) eyes.push(o);
+  });
+  $('load').remove();
+}, null, () => { $('load').textContent = 'Não consegui carregar o modelo 3D. A conversa funciona mesmo assim.'; });
+
+// ================= Boca (visemas pelo texto) =================
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const vis = ch => 'ae'.includes(ch) ? [1, 0] : ch === 'i' ? [.55, 0] : 'ou'.includes(ch) ? [.35, .9] : 'mpb'.includes(ch) ? [0, 0] : /[a-z]/.test(ch) ? [.25, 0] : [0, 0];
+let lip = { text: '', on: false, char: 0, t: 0, cps: 14 };
+const cur = { open: 0, o: 0, smile: .35 };
+
+// ================= Voz (TTS) em fila, frase a frase =================
+let queue = [], speakingNow = false, ttsOK = 'speechSynthesis' in window;
+const voice = () => { const v = speechSynthesis.getVoices(); return v.find(x => x.lang === 'pt-BR') || v.find(x => x.lang.startsWith('pt')); };
+function enqueue(sentence) { sentence = sentence.trim(); if (sentence) { queue.push(sentence); pump(); } }
+function pump() {
+  if (speakingNow || !queue.length) { if (!speakingNow && !queue.length && !streaming) idle(); return; }
+  const s = queue.shift(); speakingNow = true;
+  lip = { text: norm(s), on: true, char: 0, t: performance.now(), cps: 14 * 1.05 };
+  setStatus('Falando…', true);
+  const done = () => { speakingNow = false; lip.on = false; pump(); };
+  if (!ttsOK) { setTimeout(done, s.length / lip.cps * 1000 + 150); return; }
+  const u = new SpeechSynthesisUtterance(s);
+  u.lang = 'pt-BR'; u.rate = 1.05; const v = voice(); if (v) u.voice = v;
+  u.onstart = () => { lip.char = 0; lip.t = performance.now(); };
+  u.onboundary = e => { lip.char = e.charIndex; lip.t = performance.now(); };
+  u.onend = done; u.onerror = done;
+  speechSynthesis.speak(u);
+}
+function shutUp() { queue = []; speakingNow = false; lip.on = false; try { speechSynthesis.cancel(); } catch {} }
+
+// ================= Conversa com o backend (streaming) =================
+const history = [];
+let streaming = false, ctrl = null;
+async function ask(text) {
+  text = text.trim(); if (!text) return;
+  shutUp(); ctrl?.abort();
+  add('u', text); history.push({ role: 'user', content: text });
+  setStatus('Pensando…'); streaming = true;
+  const bubble = add('a', '…');
+  let full = '', pending = '';
+  ctrl = new AbortController();
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history }), signal: ctrl.signal });
+    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n'); buf = lines.pop();
+      for (const ln of lines) {
+        if (!ln.startsWith('data:')) continue;
+        const d = ln.slice(5).trim(); if (d === '[DONE]') continue;
+        let delta = ''; try { delta = JSON.parse(d).choices?.[0]?.delta?.content || ''; } catch {}
+        if (!delta) continue;
+        full += delta; pending += delta; bubble.textContent = full;
+        // fala cada frase assim que ela termina
+        let m; while ((m = pending.match(/^(.+?[.!?…])(\s+|$)/s)) && m[2] !== '' ) { enqueue(m[1]); pending = pending.slice(m[0].length); }
+      }
+      $('log').scrollTop = 1e6;
+    }
+    enqueue(pending);
+    history.push({ role: 'assistant', content: full });
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    bubble.remove(); add('e', 'Não consegui responder agora. Verifique a internet e tente de novo.');
+    history.pop();
+  } finally { streaming = false; pump(); }
+}
+
+// ================= Microfone (STT do navegador) =================
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, sessionStart = 0, wake = null, unlocked = false;
+async function unlock() {
+  if (unlocked) return; unlocked = true;
+  try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {}
+  try { wake = await navigator.wakeLock?.request('screen'); } catch {}
+  sessionStart = Date.now();
+}
+function listen() {
+  if (!SR) { add('e', 'Este navegador não reconhece voz. Use o teclado ⌨️ ou abra no Chrome (Android) ou Safari (iPhone).'); showKbd(); return; }
+  shutUp(); ctrl?.abort();          // tocar em Falar interrompe a Lumi (barge-in)
+  rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false;
+  let finalText = '';
+  rec.onstart = () => { listening = true; $('talk').classList.add('live'); $('talk').textContent = '● Ouvindo… toque para enviar'; setStatus('Ouvindo…', true); };
+  rec.onresult = e => { let t = ''; for (const r of e.results) t += r[0].transcript; finalText = t; setStatus('… ' + t.slice(-40), true); };
+  rec.onerror = e => { if (e.error === 'not-allowed') add('e', 'Permita o uso do microfone para conversar por voz.'); };
+  rec.onend = () => { listening = false; $('talk').classList.remove('live'); $('talk').textContent = '🎤 Falar'; if (finalText.trim()) ask(finalText); else idle(); };
+  try { rec.start(); } catch {}
+}
+$('talk').addEventListener('click', async () => {
+  await unlock();
+  if (Date.now() - sessionStart > MAX_SESSION_MS) { add('e', 'Sessão encerrada por tempo. Recarregue a página para conversar de novo.'); $('talk').disabled = true; return; }
+  if (listening) rec.stop(); else listen();
+});
+
+// ================= Teclado =================
+const showKbd = () => { $('f').classList.add('show'); $('q').focus(); };
+$('kbd').addEventListener('click', () => { unlock(); $('f').classList.toggle('show'); if ($('f').classList.contains('show')) $('q').focus(); });
+$('f').addEventListener('submit', e => { e.preventDefault(); ask($('q').value); $('q').value = ''; });
+
+// ================= Interface =================
+function add(who, t) { const d = document.createElement('div'); d.className = 'msg ' + who; d.textContent = t; $('log').appendChild(d); $('log').scrollTop = 1e6; return d; }
+function setStatus(t, live) { $('status').textContent = t; $('status').classList.toggle('live', !!live); }
+function idle() { if (!listening && !streaming && !speakingNow) setStatus('Toque em Falar'); }
+const net = () => { const c = navigator.connection; $('net').textContent = navigator.onLine ? (c?.effectiveType ? 'rede ' + c.effectiveType : 'online') : 'sem internet'; };
+net(); addEventListener('online', net); addEventListener('offline', net); navigator.connection?.addEventListener?.('change', net);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { shutUp(); rec?.abort(); wake?.release?.(); wake = null; unlocked = false; } });
+add('a', GREETING);
+if (ttsOK) speechSynthesis.getVoices();
+
+// ================= Loop de animação =================
+const clock = new THREE.Clock(); let blinkT = 0, nextBlink = 1.5;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function frame() {
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  let to = [0, 0];
+  if (lip.on) { const c = Math.floor(lip.char + (performance.now() - lip.t) / 1000 * lip.cps); if (c < lip.text.length) to = vis(lip.text[c]); }
+  const k = 1 - Math.exp(-dt * 22);
+  cur.open += (to[0] - cur.open) * k; cur.o += (to[1] - cur.o) * k;
+  cur.smile += ((lip.on ? .15 : listening ? .6 : .35) - cur.smile) * (1 - Math.exp(-dt * 6));
+  if (mouth) { const m = mouth.morphTargetInfluences; m[idx(mouth, 'mouth_open')] = cur.open * (1 - cur.o * .6); m[idx(mouth, 'mouth_o')] = cur.o; m[idx(mouth, 'smile')] = cur.smile * (1 - cur.open); }
+  blinkT += dt; let b = 0;
+  if (blinkT > nextBlink) { const p = (blinkT - nextBlink) / .16; b = p < 1 ? Math.sin(p * Math.PI) : 0; if (p >= 1) { blinkT = 0; nextBlink = 2 + Math.random() * 3.5; } }
+  eyes.forEach(e => e.morphTargetInfluences[idx(e, 'blink')] = b);
+  if (lumi && !reduce) { const a = lip.on ? 1 : .4; lumi.rotation.y = Math.sin(t * .6) * .06 * a; lumi.position.y = Math.sin(t * 1.6) * .02; lumi.rotation.x = listening ? .04 : 0; }
+  ctl.update(); renderer.render(scene, cam); requestAnimationFrame(frame);
+})();
+resize();
+}
+</script>
+</body>
+</html>
