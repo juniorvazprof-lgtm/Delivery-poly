@@ -5,54 +5,67 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Converse com a Lumi</title>
 <meta name="theme-color" content="#0a3f40">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--deep:#0a3f40;--ink:#eafaf7;--mut:#9fd2cb;--card:rgba(5,30,31,.78);--acc:#ff6b4a;--teal:#19b3a6}
+:root{--ink:#eafaf7;--mut:#9fd2cb;--acc:#ff6b4a;--teal:#19b3a6;--glow:#5ff2df}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--deep);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden}
-.app{position:relative;height:100dvh;max-width:640px;margin:0 auto;display:flex;flex-direction:column;
- padding:env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 12px)}
-header{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;font-size:13px;color:var(--mut);gap:8px}
-header b{font:600 20px Fredoka,sans-serif;color:var(--ink)}
-.stage{position:relative;flex:1;min-height:0;border-radius:28px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#1c8a86,#0a3f40 72%)}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.load{position:absolute;inset:0;display:grid;place-items:center;color:#cdeee9;font-weight:700;text-align:center;padding:20px}
-.status{position:absolute;top:12px;left:12px;background:var(--card);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700}
-.status.live{background:var(--acc)}
-.log{max-height:28vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:10px 2px}
-.msg{padding:9px 13px;border-radius:16px;max-width:88%;font-size:16px}
-.msg.a{background:#134b4c;align-self:flex-start;border-bottom-left-radius:6px}
-.msg.u{background:var(--acc);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
-.msg.e{background:#5b1d1d;align-self:center;font-size:14px}
-.bar{display:flex;gap:8px;align-items:center}
-#talk{flex:1;font:700 19px Nunito,sans-serif;border:0;border-radius:18px;min-height:60px;background:var(--teal);color:#04201d;cursor:pointer}
-#talk.live{background:var(--acc);color:#fff}
-#talk:disabled{opacity:.5}
-.ico{width:60px;min-height:60px;border-radius:18px;border:1px solid #1f5b5c;background:transparent;color:var(--ink);font-size:20px;cursor:pointer}
-form{display:none;gap:8px;margin-top:8px}
-form.show{display:flex}
-input{flex:1;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid #1f5b5c;background:#06292a;color:var(--ink)}
-.send{font:inherit;font-weight:700;border:0;border-radius:14px;padding:0 16px;background:var(--acc);color:#fff}
-button:focus-visible,input:focus-visible{outline:3px solid #5ff2df;outline-offset:2px}
-.foot{font-size:11px;color:var(--mut);text-align:center;margin-top:8px}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:17px/1.45 Nunito,system-ui,sans-serif;
+ background:radial-gradient(120% 80% at 50% 30%,#1c8a86 0%,#0d4f50 45%,#062b2c 100%)}
+#stage{position:fixed;inset:0}
+#stage canvas{width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;
+ padding:calc(env(safe-area-inset-top) + 14px) 18px 0;pointer-events:none}
+.top b{font:600 22px Fredoka,sans-serif;letter-spacing:.3px}
+.tag{font-size:12px;color:var(--mut);background:rgba(0,0,0,.22);padding:5px 10px;border-radius:99px}
+.load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mut);font-weight:700}
+.dock{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:18px;
+ padding:0 20px calc(env(safe-area-inset-bottom) + 26px)}
+#sub{min-height:3em;max-width:560px;text-align:center;font-size:19px;font-weight:700;
+ text-shadow:0 2px 12px rgba(0,0,0,.45);transition:opacity .35s,transform .35s;opacity:0;transform:translateY(6px)}
+#sub.show{opacity:1;transform:none}
+#sub.user{color:var(--mut);font-weight:600;font-style:italic}
+.ctrl{position:relative;display:flex;align-items:center;justify-content:center;width:100%;max-width:420px}
+#talk{position:relative;width:92px;height:92px;border-radius:50%;border:0;cursor:pointer;
+ background:var(--teal);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 -4px 0 rgba(0,0,0,.15);display:grid;place-items:center;transition:transform .15s,background .2s}
+#talk:active{transform:scale(.94)}
+#talk svg{width:38px;height:38px;fill:#04201d}
+#talk::before{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid transparent}
+body[data-s=listening] #talk{background:var(--acc)}
+body[data-s=listening] #talk svg{fill:#fff}
+body[data-s=listening] #talk::before{border-color:var(--acc);animation:pulse 1.2s infinite}
+body[data-s=thinking] #talk::before{border-color:var(--glow) transparent transparent transparent;animation:spin .8s linear infinite}
+body[data-s=speaking] #talk::before{border-color:rgba(95,242,223,.6);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{transform:scale(.95);opacity:1}100%{transform:scale(1.25);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+#hint{position:absolute;top:100%;margin-top:8px;font-size:13px;color:var(--mut)}
+#kbd{position:absolute;right:0;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.18);
+ background:rgba(0,0,0,.2);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+#kbd svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+form{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;
+ transform:translateY(160%);transition:transform .25s}
+form.show{transform:none}
+input{flex:1;font:inherit;font-size:16px;padding:14px 16px;border-radius:16px;border:0;background:#f2fbfa;color:#0b2a2c}
+.send{font:inherit;border:0;border-radius:16px;padding:0 18px;background:var(--acc);color:#fff}
+body.typing .ctrl{visibility:hidden}
+button:focus-visible,input:focus-visible{outline:3px solid var(--glow);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#talk::before{animation:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
-<body>
-<div class="app">
- <header><b>Lumi</b><span id="net">online</span></header>
- <div class="stage" id="stage">
-  <div class="load" id="load">Carregando a Lumi…</div>
-  <div class="status" id="status">Toque em Falar</div>
+<body data-s="idle">
+<div id="stage"></div>
+<div class="load" id="load">Carregando a Lumi…</div>
+<div class="top"><b>Lumi</b><span class="tag">inteligência artificial</span></div>
+
+<div class="dock">
+ <div id="sub" aria-live="polite"></div>
+ <div class="ctrl">
+  <button id="talk" aria-label="Falar com a Lumi"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg></button>
+  <button id="kbd" aria-label="Digitar"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
+  <span id="hint">Toque para falar</span>
  </div>
- <div class="log" id="log" aria-live="polite"></div>
- <div class="bar">
-  <button id="talk">🎤 Falar</button>
-  <button class="ico" id="kbd" aria-label="Digitar pergunta">⌨️</button>
- </div>
- <form id="f"><input id="q" placeholder="Digite sua pergunta…" autocomplete="off" aria-label="Pergunta"><button class="send">Enviar</button></form>
- <div class="foot">Você está conversando com uma inteligência artificial. A transcrição da voz é feita pelo navegador; este site não grava áudio.</div>
 </div>
+<form id="f"><input id="q" placeholder="Escreva para a Lumi…" autocomplete="off" aria-label="Pergunta"><button class="send">Enviar</button></form>
 
 <script type="module">
 import * as THREE from 'three';
@@ -60,9 +73,19 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 {
 const $ = id => document.getElementById(id);
-const API = '/api/chat';
 const MAX_SESSION_MS = 5 * 60 * 1000;
-const GREETING = 'Oi! Eu sou a Lumi. Toque em falar e me faça uma pergunta.';
+const HINT = { idle: 'Toque para falar', listening: 'Ouvindo… toque para enviar', thinking: 'Pensando…', speaking: 'Toque para interromper' };
+let state = 'idle';
+const setState = s => { state = s; document.body.dataset.s = s; $('hint').textContent = HINT[s]; };
+
+// ================= Legenda: uma frase por vez =================
+let subTimer = null;
+function subtitle(text, user = false, hold = 0) {
+  const el = $('sub'); clearTimeout(subTimer);
+  el.classList.remove('show');
+  setTimeout(() => { el.textContent = text; el.classList.toggle('user', user); if (text) el.classList.add('show'); }, 120);
+  if (hold) subTimer = setTimeout(() => el.classList.remove('show'), hold);
+}
 
 // ================= Cena 3D =================
 const stage = $('stage');
@@ -70,20 +93,27 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-stage.prepend(renderer.domElement);
+stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-cam.position.set(1.4, 2.4, 9.5);
 const ctl = new OrbitControls(cam, renderer.domElement);
-ctl.target.set(0, 1.8, 0); ctl.enablePan = false; ctl.enableDamping = true;
-ctl.minDistance = 5; ctl.maxDistance = 14; ctl.maxPolarAngle = Math.PI * 0.55;
+ctl.enablePan = false; ctl.enableZoom = false; ctl.enableDamping = true;
+ctl.minPolarAngle = Math.PI * .35; ctl.maxPolarAngle = Math.PI * .55;
 scene.add(new THREE.HemisphereLight(0xe8fffb, 0x0a3f40, 1.4));
 const L = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); scene.add(l); };
 L(0xffffff, 2.2, -3, 5, 4); L(0xff9a80, 1.4, 2, 4, -4); L(0xbff3ec, .8, 4, 2, 3);
-const sh = new THREE.Mesh(new THREE.CircleGeometry(1.3, 48), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .22 }));
+const sh = new THREE.Mesh(new THREE.CircleGeometry(1.2, 48), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .25 }));
 sh.rotation.x = -Math.PI / 2; sh.position.y = .005; scene.add(sh);
-const resize = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
-new ResizeObserver(resize).observe(stage);
+function resize() {
+  const w = innerWidth, h = innerHeight, a = w / h;
+  renderer.setSize(w, h); cam.aspect = a;
+  // robô ocupa o centro e sobe um pouco para deixar espaço para legenda e botão
+  const dist = a < 0.75 ? 11.5 : 9;
+  ctl.target.set(0, a < 0.75 ? 1.25 : 1.55, 0);
+  cam.position.set(0.9, 2.3, dist);
+  cam.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
 
 let lumi = null, mouth = null, eyes = [];
 const idx = (m, n) => m.morphTargetDictionary?.[n];
@@ -96,47 +126,90 @@ new GLTFLoader().load('lumi.glb', g => {
     if (o.morphTargetDictionary && 'blink' in o.morphTargetDictionary) eyes.push(o);
   });
   $('load').remove();
-}, null, () => { $('load').textContent = 'Não consegui carregar o modelo 3D. A conversa funciona mesmo assim.'; });
+}, null, () => { $('load').textContent = 'Não consegui carregar o 3D, mas dá para conversar.'; });
 
-// ================= Boca (visemas pelo texto) =================
+// ================= Áudio: voz em nuvem (/api/tts) com fallback para o navegador =================
+let actx = null, analyser = null, ampBuf = null, current = null;
+let cloudTTS = true;                 // vira false se /api/tts não estiver configurado
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const vis = ch => 'ae'.includes(ch) ? [1, 0] : ch === 'i' ? [.55, 0] : 'ou'.includes(ch) ? [.35, .9] : 'mpb'.includes(ch) ? [0, 0] : /[a-z]/.test(ch) ? [.25, 0] : [0, 0];
-let lip = { text: '', on: false, char: 0, t: 0, cps: 14 };
-const cur = { open: 0, o: 0, smile: .35 };
+let lip = { mode: 'none', text: '', char: 0, t: 0, cps: 15 };
 
-// ================= Voz (TTS) em fila, frase a frase =================
-let queue = [], speakingNow = false, ttsOK = 'speechSynthesis' in window;
-const voice = () => { const v = speechSynthesis.getVoices(); return v.find(x => x.lang === 'pt-BR') || v.find(x => x.lang.startsWith('pt')); };
-function enqueue(sentence) { sentence = sentence.trim(); if (sentence) { queue.push(sentence); pump(); } }
-function pump() {
-  if (speakingNow || !queue.length) { if (!speakingNow && !queue.length && !streaming) idle(); return; }
-  const s = queue.shift(); speakingNow = true;
-  lip = { text: norm(s), on: true, char: 0, t: performance.now(), cps: 14 * 1.05 };
-  setStatus('Falando…', true);
-  const done = () => { speakingNow = false; lip.on = false; pump(); };
-  if (!ttsOK) { setTimeout(done, s.length / lip.cps * 1000 + 150); return; }
-  const u = new SpeechSynthesisUtterance(s);
-  u.lang = 'pt-BR'; u.rate = 1.05; const v = voice(); if (v) u.voice = v;
-  u.onstart = () => { lip.char = 0; lip.t = performance.now(); };
-  u.onboundary = e => { lip.char = e.charIndex; lip.t = performance.now(); };
-  u.onend = done; u.onerror = done;
-  speechSynthesis.speak(u);
+function ensureAudio() {
+  if (actx) { actx.resume?.(); return; }
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = actx.createAnalyser(); analyser.fftSize = 1024; ampBuf = new Float32Array(analyser.fftSize);
+  analyser.connect(actx.destination);
 }
-function shutUp() { queue = []; speakingNow = false; lip.on = false; try { speechSynthesis.cancel(); } catch {} }
+async function fetchTTS(text, signal) {
+  if (!cloudTTS) return null;
+  try {
+    const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal });
+    if (r.status === 501) { cloudTTS = false; return null; }
+    if (!r.ok) return null;
+    return await actx.decodeAudioData(await r.arrayBuffer());
+  } catch (e) { if (e.name === 'AbortError') throw e; return null; }
+}
+function playBuffer(buf) {
+  return new Promise(res => {
+    const src = actx.createBufferSource(); src.buffer = buf; src.connect(analyser);
+    current = { stop: () => { try { src.stop(); } catch {} res(); } };
+    lip.mode = 'audio';
+    src.onended = () => { lip.mode = 'none'; current = null; res(); };
+    src.start();
+  });
+}
+function playBrowser(text) {
+  return new Promise(res => {
+    const done = () => { lip.mode = 'none'; current = null; res(); };
+    lip = { mode: 'text', text: norm(text), char: 0, t: performance.now(), cps: 15 };
+    if (!('speechSynthesis' in window)) { setTimeout(done, text.length / 15 * 1000); return; }
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; u.rate = 1.05;
+    const v = speechSynthesis.getVoices(); const pv = v.find(x => x.lang === 'pt-BR') || v.find(x => x.lang.startsWith('pt')); if (pv) u.voice = pv;
+    u.onstart = () => { lip.char = 0; lip.t = performance.now(); };
+    u.onboundary = e => { lip.char = e.charIndex; lip.t = performance.now(); };
+    u.onend = done; u.onerror = done;
+    current = { stop: () => { speechSynthesis.cancel(); done(); } };
+    speechSynthesis.speak(u);
+  });
+}
 
-// ================= Conversa com o backend (streaming) =================
-const history = [];
-let streaming = false, ctrl = null;
+// Fila: cada frase é sintetizada assim que chega (em paralelo) e tocada em ordem
+let q = [], playing = false, turnId = 0, aborter = null;
+function enqueue(sentence) {
+  sentence = sentence.trim(); if (!sentence) return;
+  const id = turnId;
+  const item = { text: sentence, audio: fetchTTS(sentence, aborter?.signal).catch(() => null) };
+  q.push(item); if (!playing) drain(id);
+}
+async function drain(id) {
+  playing = true;
+  while (q.length && id === turnId) {
+    const it = q.shift();
+    const buf = await it.audio;
+    if (id !== turnId) break;
+    setState('speaking'); subtitle(it.text);
+    if (buf) await playBuffer(buf); else await playBrowser(it.text);
+  }
+  playing = false;
+  if (id === turnId && !streaming) { setState('idle'); subtitle($('sub').textContent, false, 2500); }
+}
+function interrupt() {
+  turnId++; q = []; aborter?.abort(); aborter = null;
+  current?.stop(); try { speechSynthesis.cancel(); } catch {}
+  lip.mode = 'none'; playing = false; streaming = false;
+}
+
+// ================= Conversa (DeepSeek em streaming) =================
+const history = []; let streaming = false;
 async function ask(text) {
   text = text.trim(); if (!text) return;
-  shutUp(); ctrl?.abort();
-  add('u', text); history.push({ role: 'user', content: text });
-  setStatus('Pensando…'); streaming = true;
-  const bubble = add('a', '…');
+  interrupt(); const id = turnId; aborter = new AbortController();
+  subtitle(text, true); history.push({ role: 'user', content: text });
+  setState('thinking'); streaming = true;
   let full = '', pending = '';
-  ctrl = new AbortController();
   try {
-    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history }), signal: ctrl.signal });
+    const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history }), signal: aborter.signal });
     if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
     for (;;) {
@@ -148,80 +221,92 @@ async function ask(text) {
         const d = ln.slice(5).trim(); if (d === '[DONE]') continue;
         let delta = ''; try { delta = JSON.parse(d).choices?.[0]?.delta?.content || ''; } catch {}
         if (!delta) continue;
-        full += delta; pending += delta; bubble.textContent = full;
-        // fala cada frase assim que ela termina
-        let m; while ((m = pending.match(/^(.+?[.!?…])(\s+|$)/s)) && m[2] !== '' ) { enqueue(m[1]); pending = pending.slice(m[0].length); }
+        full += delta; pending += delta;
+        let m; while ((m = pending.match(/^(.+?[.!?…])\s+/s))) { enqueue(m[1]); pending = pending.slice(m[0].length); }
       }
-      $('log').scrollTop = 1e6;
     }
-    enqueue(pending);
+    if (id !== turnId) return;
+    streaming = false; enqueue(pending);
     history.push({ role: 'assistant', content: full });
+    if (!q.length && !playing) setState('idle');
   } catch (e) {
-    if (e.name === 'AbortError') return;
-    bubble.remove(); add('e', 'Não consegui responder agora. Verifique a internet e tente de novo.');
-    history.pop();
-  } finally { streaming = false; pump(); }
+    if (e.name === 'AbortError' || id !== turnId) return;
+    streaming = false; history.pop(); setState('idle');
+    subtitle('Não consegui responder agora. Tente de novo.', false, 4000);
+  }
 }
 
-// ================= Microfone (STT do navegador) =================
+// ================= Microfone =================
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, listening = false, sessionStart = 0, wake = null, unlocked = false;
+let rec = null, sessionStart = 0, wake = null;
 async function unlock() {
-  if (unlocked) return; unlocked = true;
+  ensureAudio();
   try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {}
-  try { wake = await navigator.wakeLock?.request('screen'); } catch {}
-  sessionStart = Date.now();
+  if (!sessionStart) sessionStart = Date.now();
+  if (!wake) try { wake = await navigator.wakeLock?.request('screen'); } catch {}
 }
 function listen() {
-  if (!SR) { add('e', 'Este navegador não reconhece voz. Use o teclado ⌨️ ou abra no Chrome (Android) ou Safari (iPhone).'); showKbd(); return; }
-  shutUp(); ctrl?.abort();          // tocar em Falar interrompe a Lumi (barge-in)
+  if (!SR) { openKbd(); subtitle('Seu navegador não reconhece voz. Escreva sua pergunta.', false, 4000); return; }
   rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false;
-  let finalText = '';
-  rec.onstart = () => { listening = true; $('talk').classList.add('live'); $('talk').textContent = '● Ouvindo… toque para enviar'; setStatus('Ouvindo…', true); };
-  rec.onresult = e => { let t = ''; for (const r of e.results) t += r[0].transcript; finalText = t; setStatus('… ' + t.slice(-40), true); };
-  rec.onerror = e => { if (e.error === 'not-allowed') add('e', 'Permita o uso do microfone para conversar por voz.'); };
-  rec.onend = () => { listening = false; $('talk').classList.remove('live'); $('talk').textContent = '🎤 Falar'; if (finalText.trim()) ask(finalText); else idle(); };
-  try { rec.start(); } catch {}
+  let said = '';
+  rec.onstart = () => setState('listening');
+  rec.onresult = e => { said = [...e.results].map(r => r[0].transcript).join(''); subtitle(said, true); };
+  rec.onerror = e => { if (e.error === 'not-allowed') subtitle('Permita o microfone para conversar por voz.', false, 4000); };
+  rec.onend = () => { rec = null; if (said.trim()) ask(said); else setState('idle'); };
+  try { rec.start(); } catch { setState('idle'); }
 }
 $('talk').addEventListener('click', async () => {
   await unlock();
-  if (Date.now() - sessionStart > MAX_SESSION_MS) { add('e', 'Sessão encerrada por tempo. Recarregue a página para conversar de novo.'); $('talk').disabled = true; return; }
-  if (listening) rec.stop(); else listen();
+  if (Date.now() - sessionStart > MAX_SESSION_MS) { subtitle('Sessão encerrada. Recarregue a página para conversar de novo.'); return; }
+  if (state === 'listening') { rec?.stop(); return; }
+  if (state === 'speaking' || state === 'thinking') { interrupt(); setState('idle'); }
+  listen();
 });
 
 // ================= Teclado =================
-const showKbd = () => { $('f').classList.add('show'); $('q').focus(); };
-$('kbd').addEventListener('click', () => { unlock(); $('f').classList.toggle('show'); if ($('f').classList.contains('show')) $('q').focus(); });
-$('f').addEventListener('submit', e => { e.preventDefault(); ask($('q').value); $('q').value = ''; });
+const openKbd = () => { document.body.classList.add('typing'); $('f').classList.add('show'); $('q').focus(); };
+const closeKbd = () => { document.body.classList.remove('typing'); $('f').classList.remove('show'); $('q').blur(); };
+$('kbd').addEventListener('click', () => { unlock(); openKbd(); });
+$('f').addEventListener('submit', e => { e.preventDefault(); const t = $('q').value; $('q').value = ''; closeKbd(); ask(t); });
+$('q').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('q')) closeKbd(); }, 150));
 
-// ================= Interface =================
-function add(who, t) { const d = document.createElement('div'); d.className = 'msg ' + who; d.textContent = t; $('log').appendChild(d); $('log').scrollTop = 1e6; return d; }
-function setStatus(t, live) { $('status').textContent = t; $('status').classList.toggle('live', !!live); }
-function idle() { if (!listening && !streaming && !speakingNow) setStatus('Toque em Falar'); }
-const net = () => { const c = navigator.connection; $('net').textContent = navigator.onLine ? (c?.effectiveType ? 'rede ' + c.effectiveType : 'online') : 'sem internet'; };
-net(); addEventListener('online', net); addEventListener('offline', net); navigator.connection?.addEventListener?.('change', net);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { shutUp(); rec?.abort(); wake?.release?.(); wake = null; unlocked = false; } });
-add('a', GREETING);
-if (ttsOK) speechSynthesis.getVoices();
+document.addEventListener('visibilitychange', () => { if (document.hidden) { interrupt(); rec?.abort(); setState('idle'); wake?.release?.(); wake = null; } });
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
+setTimeout(() => subtitle('Oi! Eu sou a Lumi. Toque no botão e fale comigo.', false, 6000), 600);
 
-// ================= Loop de animação =================
+// ================= Animação =================
 const clock = new THREE.Clock(); let blinkT = 0, nextBlink = 1.5;
+const cur = { open: 0, o: 0, smile: .35 };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 (function frame() {
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
   let to = [0, 0];
-  if (lip.on) { const c = Math.floor(lip.char + (performance.now() - lip.t) / 1000 * lip.cps); if (c < lip.text.length) to = vis(lip.text[c]); }
-  const k = 1 - Math.exp(-dt * 22);
+  if (lip.mode === 'audio' && analyser) {
+    analyser.getFloatTimeDomainData(ampBuf);
+    let s = 0; for (let i = 0; i < ampBuf.length; i++) s += ampBuf[i] * ampBuf[i];
+    const rms = Math.sqrt(s / ampBuf.length);
+    const open = Math.min(1, Math.max(0, (rms - 0.015) * 9));
+    to = [open, open > .5 ? .25 + .25 * Math.sin(t * 9) : 0];
+  } else if (lip.mode === 'text') {
+    const c = Math.floor(lip.char + (performance.now() - lip.t) / 1000 * lip.cps);
+    if (c < lip.text.length) to = vis(lip.text[c]);
+  }
+  const k = 1 - Math.exp(-dt * 24);
   cur.open += (to[0] - cur.open) * k; cur.o += (to[1] - cur.o) * k;
-  cur.smile += ((lip.on ? .15 : listening ? .6 : .35) - cur.smile) * (1 - Math.exp(-dt * 6));
+  const wantSmile = state === 'speaking' ? .15 : state === 'listening' ? .7 : .4;
+  cur.smile += (wantSmile - cur.smile) * (1 - Math.exp(-dt * 6));
   if (mouth) { const m = mouth.morphTargetInfluences; m[idx(mouth, 'mouth_open')] = cur.open * (1 - cur.o * .6); m[idx(mouth, 'mouth_o')] = cur.o; m[idx(mouth, 'smile')] = cur.smile * (1 - cur.open); }
   blinkT += dt; let b = 0;
   if (blinkT > nextBlink) { const p = (blinkT - nextBlink) / .16; b = p < 1 ? Math.sin(p * Math.PI) : 0; if (p >= 1) { blinkT = 0; nextBlink = 2 + Math.random() * 3.5; } }
   eyes.forEach(e => e.morphTargetInfluences[idx(e, 'blink')] = b);
-  if (lumi && !reduce) { const a = lip.on ? 1 : .4; lumi.rotation.y = Math.sin(t * .6) * .06 * a; lumi.position.y = Math.sin(t * 1.6) * .02; lumi.rotation.x = listening ? .04 : 0; }
+  if (lumi && !reduce) {
+    const a = state === 'speaking' ? 1 : .45;
+    lumi.rotation.y = Math.sin(t * .6) * .07 * a;
+    lumi.rotation.z = state === 'listening' ? Math.sin(t * 2) * .02 + .03 : Math.sin(t * .8) * .01;
+    lumi.position.y = Math.sin(t * 1.6) * .025 + (state === 'thinking' ? .04 : 0);
+  }
   ctl.update(); renderer.render(scene, cam); requestAnimationFrame(frame);
 })();
-resize();
 }
 </script>
 </body>

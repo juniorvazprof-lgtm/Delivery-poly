@@ -40,6 +40,17 @@ npx wrangler pages dev
 ```
 Microfone exige HTTPS ou localhost.
 
+## Voz realista (opcional, recomendado)
+A página chama `POST /api/tts` (`functions/api/tts.js`). Configure **um** provedor como secret no painel e faça *Retry deployment*.
+Sem nenhum, ela continua usando a voz do navegador.
+
+| Provedor | Secrets | Observação |
+|---|---|---|
+| ElevenLabs (mais realista) | `ELEVENLABS_API_KEY`, opcional `ELEVENLABS_VOICE_ID` | Modelo `eleven_flash_v2_5`. Escolha uma voz feminina na Voice Library e copie o ID. |
+| Azure Speech (tem cota gratuita mensal) | `AZURE_TTS_KEY`, `AZURE_TTS_REGION` (ex.: `brazilsouth`), opcional `AZURE_TTS_VOICE` | Padrão `pt-BR-FranciscaNeural`; teste também `pt-BR-ThalitaMultilingualNeural`. |
+
+Com voz em nuvem a boca segue o **volume real do áudio**.
+
 ## Ajustes comuns
 - **Persona/base de conhecimento:** constante `PERSONA` em `functions/api/chat.js` (ou variável `PERSONA` no painel).
 - **Modelo:** variável `DEEPSEEK_MODEL` (padrão `deepseek-flash`). Raciocínio desligado para responder mais rápido.
