@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MVP Avatar IA - Teste Mobile</title>
+<style>
+  :root { --bg:#0b1a2e; --card:#12243d; --acc:#14b8a6; --txt:#e6eef7; --mut:#8aa0b8; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt);
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .app { display:flex; flex-direction:column; height:100dvh; max-width:520px; margin:0 auto;
+    padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 0; font-size:13px; color:var(--mut); }
+  .badge { background:#1e3a5f; padding:4px 10px; border-radius:99px; }
+  .stage { flex:1; display:flex; align-items:center; justify-content:center; min-height:0; }
+  svg { width:min(70vw,300px); height:auto; }
+  #mouth { transition: ry .06s; }
+  .status { text-align:center; font-size:15px; color:var(--acc); min-height:22px; }
+  .caption { background:var(--card); border-radius:14px; padding:12px 14px; margin:10px 0;
+    min-height:84px; max-height:24vh; overflow:auto; font-size:17px; line-height:1.4; }
+  .caption .u { color:var(--mut); font-size:14px; }
+  .metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; font-size:12px; color:var(--mut); text-align:center; }
+  .metrics b { display:block; font-size:18px; color:var(--txt); }
+  .controls { display:flex; gap:10px; padding:12px 0 16px; }
+  button { border:0; border-radius:16px; font-size:18px; font-weight:600; padding:18px; color:#04201d; background:var(--acc); }
+  #talk { flex:1; }
+  #talk.live { background:#ef4444; color:#fff; }
+  #end { background:#334155; color:var(--txt); }
+  .ai-note { text-align:center; font-size:11px; color:var(--mut); }
+  textarea { width:100%; height:90px; background:var(--card); color:var(--txt); border:1px solid #1e3a5f; border-radius:10px; padding:8px; }
+  details { font-size:13px; color:var(--mut); margin-bottom:6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span class="badge" id="mode">Modo demo</span>
+    <span id="net">rede: ?</span>
+  </header>
+
+  <div class="stage">
+    <svg viewBox="0 0 200 220" aria-label="Avatar">
+      <ellipse cx="100" cy="110" rx="78" ry="95" fill="#1e3a5f"/>
+      <ellipse cx="100" cy="115" rx="66" ry="82" fill="#2dd4bf" opacity=".18"/>
+      <g id="eyes">
+        <ellipse cx="72" cy="95" rx="11" ry="11" fill="#e6eef7"/>
+        <ellipse cx="128" cy="95" rx="11" ry="11" fill="#e6eef7"/>
+        <circle cx="72" cy="96" r="5" fill="#0b1a2e"/>
+        <circle cx="128" cy="96" r="5" fill="#0b1a2e"/>
+      </g>
+      <ellipse id="mouth" cx="100" cy="155" rx="24" ry="3" fill="#0b1a2e"/>
+    </svg>
+  </div>
+
+  <div class="status" id="status">Toque em "Falar" para começar</div>
+  <div class="caption" id="caption"></div>
+
+  <div class="metrics">
+    <div><b id="mStt">–</b>fim da fala→texto</div>
+    <div><b id="mFirst">–</b>1ª palavra</div>
+    <div><b id="mSess">0:00</b>sessão (máx 5:00)</div>
+  </div>
+
+  <details>
+    <summary>Base de conhecimento (editar)</summary>
+    <textarea id="kb"></textarea>
+  </details>
+
+  <div class="controls">
+    <button id="talk">🎤 Falar</button>
+    <button id="end">Encerrar</button>
+  </div>
+  <div class="ai-note">Você está conversando com uma IA. Nenhum áudio é gravado ou enviado neste modo demo.</div>
+</div>
+
+<script>
+// ---------- Config ----------
+const MAX_SESSION_S = 300;
+const DEFAULT_KB = `ola|oi|bom dia|boa tarde => Olá! Sou a assistente virtual do projeto. Pode perguntar o que quiser.
+quem e voce|seu nome => Sou um avatar de inteligência artificial criado para responder perguntas ao vivo.
+como funciona|funciona => Eu ouço sua fala, transformo em texto, penso na resposta e falo de volta, tudo em streaming.
+preco|custa|custo => No caminho híbrido, o custo fica entre cinco e catorze centavos de dólar por minuto.
+tchau|obrigado|valeu => Obrigada pela conversa! Até a próxima.`;
+const FALLBACK = "Não sei responder isso ainda, mas posso anotar sua pergunta para a equipe.";
+
+// ---------- Estado ----------
+const $ = id => document.getElementById(id);
+const kbEl = $('kb'); kbEl.value = localStorage.getItem('kb') || DEFAULT_KB;
+kbEl.oninput = () => localStorage.setItem('kb', kbEl.value);
+let rec = null, listening = false, speaking = false, sessStart = null, sessTimer = null, wakeLock = null;
+let tSpeechEnd = 0, tAnswerStart = 0;
+
+// ---------- Rede ----------
+function showNet() {
+  const c = navigator.connection;
+  $('net').textContent = 'rede: ' + (c ? (c.effectiveType || '?') + (c.downlink ? ' · ' + c.downlink + 'Mbps' : '') : (navigator.onLine ? 'online' : 'offline'));
+}
+showNet(); navigator.connection && navigator.connection.addEventListener('change', showNet);
+addEventListener('online', showNet); addEventListener('offline', showNet);
+
+// ---------- "LLM" demo (palavras-chave) ----------
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function answer(q) {
+  const nq = norm(q);
+  for (const line of kbEl.value.split('\n')) {
+    const [keys, ans] = line.split('=>');
+    if (!ans) continue;
+    if (keys.split('|').some(k => k.trim() && nq.includes(norm(k.trim())))) return ans.trim();
+  }
+  return FALLBACK;
+}
+
+// ---------- Avatar ----------
+let mouthAnim = null;
+function mouth(open) { $('mouth').setAttribute('ry', open); }
+function startLips() {
+  stopLips();
+  mouthAnim = setInterval(() => mouth(4 + Math.random() * 14), 90);
+}
+function stopLips() { clearInterval(mouthAnim); mouthAnim = null; mouth(3); }
+setInterval(() => { // piscar
+  const e = $('eyes'); e.style.transform = 'scaleY(0.1)'; e.style.transformOrigin = '100px 95px';
+  setTimeout(() => e.style.transform = '', 140);
+}, 3800);
+
+// ---------- Fala (TTS) com interrupção ----------
+function ptVoice() {
+  const v = speechSynthesis.getVoices();
+  return v.find(x => x.lang === 'pt-BR') || v.find(x => x.lang.startsWith('pt'));
+}
+function speak(text) {
+  speechSynthesis.cancel();
+  const sentences = text.match(/[^.!?]+[.!?]?/g) || [text]; // frase a frase
+  speaking = true;
+  sentences.forEach((s, i) => {
+    const u = new SpeechSynthesisUtterance(s.trim());
+    u.lang = 'pt-BR'; const v = ptVoice(); if (v) u.voice = v;
+    u.rate = 1.05;
+    if (i === 0) u.onstart = () => {
+      tAnswerStart = performance.now();
+      $('mFirst').textContent = Math.round(tAnswerStart - tSpeechEnd) + 'ms';
+      startLips(); setStatus('Falando… (fale por cima para interromper)');
+    };
+    u.onboundary = () => mouth(6 + Math.random() * 14);
+    if (i === sentences.length - 1) u.onend = () => { speaking = false; stopLips(); if (listening) setStatus('Ouvindo…'); };
+    speechSynthesis.speak(u);
+  });
+}
+function bargeIn() {
+  if (speaking) { speechSynthesis.cancel(); speaking = false; stopLips(); }
+}
+
+// ---------- Escuta (STT) ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function setStatus(t) { $('status').textContent = t; }
+function addCaption(who, text) {
+  const c = $('caption');
+  c.innerHTML = (who === 'u' ? `<div class="u">Você: ${text}</div>` : `<div>${text}</div>`) + c.innerHTML;
+}
+
+function startListening() {
+  if (!SR) { setStatus('Este navegador não tem reconhecimento de voz. Use Chrome (Android) ou Safari (iOS 14.5+).'); return; }
+  rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = true;
+  let lastInterim = 0;
+  rec.onresult = ev => {
+    const r = ev.results[ev.results.length - 1];
+    const text = r[0].transcript.trim();
+    bargeIn(); // usuário falou: IA cala
+    if (!r.isFinal) { lastInterim = performance.now(); setStatus('… ' + text); return; }
+    tSpeechEnd = lastInterim || performance.now();
+    $('mStt').textContent = Math.round(performance.now() - tSpeechEnd) + 'ms';
+    if (!text) return;
+    addCaption('u', text);
+    setStatus('Pensando…');
+    const a = answer(text);
+    addCaption('a', a);
+    speak(a);
+  };
+  rec.onerror = e => setStatus('Erro no microfone: ' + e.error);
+  rec.onend = () => { if (listening) try { rec.start(); } catch (_) {} }; // iOS/Android encerram sozinhos
+  rec.start();
+}
+
+// ---------- Sessão ----------
+async function startSession() {
+  // 1 toque libera áudio (iOS) e pede microfone com cancelamento de eco
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    s.getTracks().forEach(t => t.stop());
+  } catch (e) { setStatus('Permita o microfone (precisa de HTTPS).'); return; }
+  speechSynthesis.speak(new SpeechSynthesisUtterance('')); // destrava áudio no iOS
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (_) {}
+  listening = true; sessStart = Date.now();
+  $('talk').classList.add('live'); $('talk').textContent = '⏸ Pausar';
+  sessTimer = setInterval(() => {
+    const s = Math.floor((Date.now() - sessStart) / 1000);
+    $('mSess').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    if (s >= MAX_SESSION_S) endSession('Tempo máximo atingido.');
+  }, 500);
+  startListening();
+  setStatus('Ouvindo…');
+  speak('Olá! Pode fazer sua pergunta.');
+  tSpeechEnd = performance.now();
+}
+function endSession(msg) {
+  listening = false; rec && rec.stop(); bargeIn();
+  clearInterval(sessTimer); wakeLock && wakeLock.release(); wakeLock = null;
+  $('talk').classList.remove('live'); $('talk').textContent = '🎤 Falar';
+  setStatus(msg || 'Sessão encerrada.');
+}
+$('talk').onclick = () => listening ? endSession('Pausado.') : startSession();
+$('end').onclick = () => { endSession(); $('caption').innerHTML = ''; $('mSess').textContent = '0:00'; };
+document.addEventListener('visibilitychange', () => { if (document.hidden && listening) endSession('Encerrado ao sair da página.'); });
+</script>
+</body>
+</html>
