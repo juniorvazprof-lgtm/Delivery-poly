@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1b1f3b">
+<title>Pula Pula Robô</title>
+<style>
+  html,body{margin:0;height:100%;background:#1b1f3b;overflow:hidden;touch-action:manipulation;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+  canvas{display:block;width:100vw;height:100vh;height:100dvh}
+  #ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;text-align:center;padding:24px;pointer-events:none}
+  #ui h1{margin:0;font-size:clamp(28px,8vw,56px);letter-spacing:1px;text-shadow:0 4px 0 #0006}
+  #ui p{margin:0;font-size:clamp(15px,4vw,20px);opacity:.9}
+  #ui .btn{pointer-events:auto;background:#ffb703;color:#1b1f3b;border:0;border-radius:999px;
+    padding:14px 34px;font-size:clamp(18px,5vw,24px);font-weight:800;box-shadow:0 5px 0 #c77f00;cursor:pointer}
+  #ui .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c77f00}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1 id="title">Pula Pula Robô</h1>
+  <p id="msg">Toque na tela ou aperte ESPAÇO para pular</p>
+  <button class="btn" id="play">JOGAR</button>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const ui=document.getElementById('ui'),titleEl=document.getElementById('title'),
+      msgEl=document.getElementById('msg'),playBtn=document.getElementById('play');
+let W,H,S,groundY,dpr;
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  S=Math.min(W,H*1.4)/600;               // escala do mundo
+  groundY=H*0.78;
+}
+addEventListener('resize',resize);resize();
+
+// ---------- estado ----------
+let state='menu',score=0,best=+localStorage.getItem('ppr_best')||0,speed,t=0,spawnT=0;
+const player={x:0,y:0,vy:0,onGround:true,blink:0};
+let obstacles=[],clouds=[],stars=[],particles=[];
+for(let i=0;i<5;i++)clouds.push({x:Math.random()*W,y:Math.random()*H*0.4+20,s:0.6+Math.random()*0.8});
+for(let i=0;i<40;i++)stars.push({x:Math.random(),y:Math.random()*0.6,r:Math.random()*1.5+0.5});
+
+function reset(){
+  score=0;speed=6;obstacles=[];particles=[];spawnT=60;
+  player.y=0;player.vy=0;player.onGround=true;
+}
+function jump(){
+  if(state!=='play'){start();return;}
+  if(player.onGround){
+    player.vy=17;player.onGround=false;
+    for(let i=0;i<8;i++)particles.push({x:player.x,y:0,vx:(Math.random()-.5)*4,vy:Math.random()*3,life:25});
+  }
+}
+function start(){reset();state='play';ui.classList.add('hidden');}
+function gameOver(){
+  state='over';
+  if(score>best){best=Math.floor(score);localStorage.setItem('ppr_best',best);}
+  titleEl.textContent='Fim de jogo!';
+  msgEl.textContent=`Pontos: ${Math.floor(score)}  ·  Recorde: ${best}`;
+  playBtn.textContent='DE NOVO';
+  ui.classList.remove('hidden');
+  if(navigator.vibrate)navigator.vibrate(150);
+}
+
+// ---------- entrada ----------
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump();}});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
+playBtn.addEventListener('click',e=>{e.stopPropagation();start();});
+
+// ---------- obstáculos ----------
+function spawn(){
+  const r=Math.random();
+  if(score>300&&r<0.25) obstacles.push({type:'bird',x:W/S+40,w:44,h:30,y:70+Math.random()*40,f:0});
+  else if(r<0.6) obstacles.push({type:'cone',x:W/S+40,w:30,h:46,y:0});
+  else obstacles.push({type:'box',x:W/S+40,w:40+(Math.random()<.4?40:0),h:40,y:0});
+}
+
+// ---------- desenho ----------
+function rr(x,y,w,h,r,fill){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();}
+// coordenadas do mundo: x em unidades/S, y = altura acima do chão
+const wx=x=>x*S, wy=y=>groundY-y*S;
+
+function drawPlayer(){
+  const px=player.x, py=player.y, run=player.onGround?Math.sin(t*0.4):0;
+  ctx.save();ctx.translate(wx(px),wy(py));ctx.scale(S,S);
+  // sombra
+  ctx.restore();
+  ctx.fillStyle='#0004';ctx.beginPath();
+  ctx.ellipse(wx(px+22),groundY+4,Math.max(8,22-py*0.12)*S,5*S,0,0,7);ctx.fill();
+  ctx.save();ctx.translate(wx(px),wy(py));ctx.scale(S,S);
+  // pernas
+  ctx.fillStyle='#3a86ff';
+  ctx.fillRect(10,-14+run*3,8,14-run*3);ctx.fillRect(26,-14-run*3,8,14+run*3);
+  // corpo
+  rr(2,-52,40,40,12,'#ffb703');
+  rr(10,-40,24,14,5,'#fb8500');
+  // cabeça
+  rr(6,-82,34,30,10,'#8ecae6');
+  rr(11,-76,24,16,6,'#1b1f3b');
+  // olhos
+  const bl=player.blink>0?1:6;
+  ctx.fillStyle='#9ef01a';ctx.fillRect(16,-71+(6-bl)/2,5,bl);ctx.fillRect(27,-71+(6-bl)/2,5,bl);
+  // antena
+  ctx.strokeStyle='#8ecae6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(23,-82);ctx.lineTo(23,-92);ctx.stroke();
+  ctx.fillStyle='#ff006e';ctx.beginPath();ctx.arc(23,-95,4+Math.sin(t*0.2),0,7);ctx.fill();
+  // braço
+  ctx.fillStyle='#fb8500';ctx.save();ctx.translate(40,-44);ctx.rotate(player.onGround?run*0.5:-1.2);
+  rr(-3,0,7,18,3,'#fb8500');ctx.restore();
+  ctx.restore();
+}
+function drawObstacle(o){
+  ctx.save();ctx.translate(wx(o.x),wy(o.y));ctx.scale(S,S);
+  if(o.type==='cone'){
+    ctx.fillStyle='#ff5d3d';ctx.beginPath();ctx.moveTo(15,-o.h);ctx.lineTo(30,0);ctx.lineTo(0,0);ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillRect(7,-26,16,6);ctx.fillRect(4,-12,22,5);
+    rr(-4,-4,38,6,2,'#c2381c');
+  }else if(o.type==='box'){
+    for(let i=0;i<o.w;i+=40){rr(i,-40,38,40,4,'#a0522d');
+      ctx.strokeStyle='#6b3410';ctx.lineWidth=3;ctx.strokeRect(i+5,-35,28,30);
+      ctx.beginPath();ctx.moveTo(i+5,-35);ctx.lineTo(i+33,-5);ctx.stroke();}
+  }else{ // drone
+    const f=Math.sin(t*0.8)*4;
+    rr(6,-22,32,16,7,'#e63946');
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(14,-14,4,0,7);ctx.fill();
+    ctx.fillStyle='#1b1f3b';ctx.beginPath();ctx.arc(13,-14,2,0,7);ctx.fill();
+    ctx.fillStyle='#ccc';ctx.fillRect(0,-28,44,3);
+    ctx.fillStyle='#fff8';ctx.fillRect(-4-f,-31,18+f*2,2);ctx.fillRect(30-f,-31,18+f*2,2);
+  }
+  ctx.restore();
+}
+function drawBg(){
+  const g=ctx.createLinearGradient(0,0,0,groundY);
+  g.addColorStop(0,'#1b1f3b');g.addColorStop(1,'#4a4e8f');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff';
+  stars.forEach(s=>{ctx.globalAlpha=.4+.4*Math.sin(t*0.05+s.x*50);ctx.fillRect(s.x*W,s.y*groundY,s.r,s.r);});
+  ctx.globalAlpha=1;
+  // lua
+  ctx.fillStyle='#ffe8a3';ctx.beginPath();ctx.arc(W*0.82,H*0.16,30*S,0,7);ctx.fill();
+  // nuvens
+  ctx.fillStyle='#ffffff22';
+  clouds.forEach(c=>{const r=26*S*c.s;ctx.beginPath();ctx.arc(c.x,c.y,r,0,7);ctx.arc(c.x+r,c.y-r*.4,r*1.1,0,7);ctx.arc(c.x+r*2,c.y,r*.9,0,7);ctx.fill();});
+  // montanhas
+  ctx.fillStyle='#2b2f5e';ctx.beginPath();ctx.moveTo(0,groundY);
+  const off=(t*speed*0.15*S)%(W);
+  for(let x=-off;x<W*2;x+=160*S){ctx.lineTo(x+80*S,groundY-90*S);ctx.lineTo(x+160*S,groundY);}
+  ctx.fill();
+  // chão
+  ctx.fillStyle='#2ec4b6';ctx.fillRect(0,groundY,W,6*S);
+  ctx.fillStyle='#1e7f76';ctx.fillRect(0,groundY+6*S,W,H-groundY);
+  ctx.fillStyle='#16625b';
+  const go=(t*speed*S)%(60*S);
+  for(let x=-go;x<W;x+=60*S)ctx.fillRect(x,groundY+20*S,24*S,4*S);
+}
+
+// ---------- loop ----------
+let last=performance.now();
+function loop(now){
+  const dt=Math.min((now-last)/16.67,3);last=now;t+=dt;
+  player.x=60;
+  if(Math.random()<0.005)player.blink=8;if(player.blink>0)player.blink-=dt;
+  clouds.forEach(c=>{c.x-=0.3*c.s*dt;if(c.x<-120*S)c.x=W+60;});
+
+  if(state==='play'){
+    speed+=0.0025*dt;score+=speed*0.1*dt;
+    player.vy-=0.85*dt;player.y+=player.vy*dt;
+    if(player.y<=0){player.y=0;player.vy=0;player.onGround=true;}
+    spawnT-=dt;
+    if(spawnT<=0){spawn();spawnT=(55+Math.random()*60)*(6/speed)+25;}
+    obstacles.forEach(o=>o.x-=speed*dt);
+    obstacles=obstacles.filter(o=>o.x>-100);
+    // colisão (hitbox reduzida)
+    const p={x:player.x+8,y:player.y,w:28,h:78};
+    for(const o of obstacles){
+      const oy=o.type==='bird'?o.y:0, ox=o.x+4, ow=o.w-8, oh=o.h-6;
+      if(p.x<ox+ow&&p.x+p.w>ox&&p.y<oy+oh&&p.y+p.h>oy){gameOver();break;}
+    }
+  }
+  particles.forEach(q=>{q.x+=q.vx;q.y+=q.vy;q.vy-=0.2;q.life-=dt;});
+  particles=particles.filter(q=>q.life>0&&q.y>-5);
+
+  drawBg();
+  obstacles.forEach(drawObstacle);
+  ctx.fillStyle='#ffffffaa';
+  particles.forEach(q=>ctx.fillRect(wx(q.x+20),wy(q.y),4*S,4*S));
+  drawPlayer();
+  // placar
+  ctx.fillStyle='#fff';ctx.font=`800 ${Math.max(16,22*S)}px system-ui`;ctx.textAlign='right';
+  ctx.fillText(String(Math.floor(score)).padStart(5,'0'),W-16,34*Math.max(1,S));
+  ctx.fillStyle='#ffffff88';ctx.font=`600 ${Math.max(12,14*S)}px system-ui`;
+  ctx.fillText('REC '+String(best).padStart(5,'0'),W-16,56*Math.max(1,S));
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
