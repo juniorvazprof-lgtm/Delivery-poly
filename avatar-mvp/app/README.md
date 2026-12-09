@@ -1,4 +1,22 @@
-# Lumi – personagem de IA ao vivo (Cloudflare Pages)
+# Lumi – totem do Mundo da IA (3º ano B) · Cloudflare Pages
+
+## v3 – totem no notebook
+- Tela deitada: robô à esquerda, lista de perguntas à direita (fixas + 3 sugestões da IA a cada resposta).
+- Câmera com detecção de rostos (MediaPipe, roda no notebook; nada é gravado ou enviado) numa mini-tela com caixas e contagem.
+- Ao perceber 1 pessoa ou um grupo, a Lumi saúda com uma piada e convida para a sala; despede-se quando saem; chama quem passa de tempos em tempos.
+- Personalidade engraçada com jogos rápidos. Botão inicial "Iniciar a Lumi" (libera áudio/câmera), F11 para tela cheia, barra de espaço para falar.
+
+### O que a turma edita (sem mexer no código)
+| Arquivo | O quê |
+|---|---|
+| `functions/_lib/kb.js` | **Base de conhecimento da sala** (onde fica, horário, projetos, perguntas oficiais). Linhas com `[PREENCHER]` são ignoradas. |
+| `functions/_lib/persona.js` | Personalidade, jogos e limites da Lumi. |
+| `public/falas.js` | Saudações, piadas de chamada, despedidas, botões fixos e tempos da detecção. |
+
+Arquivos de terceiros incluídos: `public/vendor/mediapipe/` (MediaPipe Tasks Vision 0.10.21, Apache-2.0) e `public/models/blaze_face_short_range.tflite` (modelo de detecção de rostos do Google, Apache-2.0).
+
+---
+
 
 Robô 3D que ouve pelo microfone, responde com o DeepSeek e fala com a boca animada. Feito para abrir no celular via QR code.
 

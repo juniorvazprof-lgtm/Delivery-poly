@@ -1,0 +1,56 @@
+// FALAS PRONTAS DA LUMI — editáveis pela turma.
+// São ditas na hora (sem esperar a IA). {n} vira o número de pessoas detectadas.
+
+export const FALAS = {
+  // Uma pessoa parou na frente da câmera
+  umaPessoa: [
+    'Ei, você! Sim, você! Meus sensores detectaram alguém muito curioso. Quer conhecer a sala Mundo da IA?',
+    'Oi! Eu ia te dar um abraço, mas meus braços ainda estão em atualização. Entra aí na sala do terceiro B!',
+    'Olá, humano! Meu radar de gente legal apitou bem alto agora. Vem ver a sala Mundo da IA!',
+    'Opa! Detectei um rosto simpático. Já pensou em conhecer onde as máquinas aprendem? É logo ali, na sala Mundo da IA!',
+    'Psiu! Quer saber um segredo? A sala do terceiro B está cheia de inteligência artificial. Só não conta pros outros robôs!',
+    'Oi! Eu sou a Lumi. Prometo que não sou um vírus, sou só muito animada! Bora conhecer a sala Mundo da IA?',
+  ],
+  // Grupo ({n} = quantidade)
+  grupo: [
+    'Uau, detectei {n} pessoas! Isso é quase uma rede neural! Venham conhecer a sala Mundo da IA!',
+    'Pessoal, por que o robô foi ao médico? Porque estava com vírus! Agora que vocês riram, entrem na sala do terceiro B!',
+    'Olha só, um grupo de {n}! Meu processador até esquentou de alegria. A sala Mundo da IA espera por vocês!',
+    'Atenção, turma de {n} visitantes! Missão do dia: entrar na sala Mundo da IA e sair de lá sabendo mais que eu!',
+    'Oi, pessoal! Qual é o lanche favorito de um robô? Micro-chips! Agora venham conhecer a sala do terceiro B!',
+    'Detectei {n} rostos e zero tédio! Venham ver o que o terceiro B preparou na sala Mundo da IA!',
+  ],
+  // Ninguém por perto há um tempo (chamar atenção de quem passa)
+  chamada: [
+    'Alguém aí? Tô aqui sozinha processando piadas...',
+    'Ei, você que está passando! Tem inteligência artificial logo ali na sala do terceiro B!',
+    'Atenção, atenção: uma robô muito simpática procura visitantes curiosos!',
+    'Sabia que eu sei contar piadas de robô? Chega mais perto que eu te conto uma!',
+  ],
+  // Todos saíram depois de uma conversa
+  tchau: [
+    'Tchau! Não esqueçam de passar na sala Mundo da IA!',
+    'Até mais! Se gostarem da sala, me deem cinco estrelas... digo, um sorriso!',
+    'Foi um prazer! Meus circuitos já estão com saudade.',
+  ],
+};
+
+// Botões fixos da lista à direita: [texto na tela, o que é enviado para a Lumi]
+export const PERGUNTAS_FIXAS = [
+  ['😂 Me conta uma piada', 'Me conta uma piada de robô!'],
+  ['🎮 Vamos jogar?', 'Vamos jogar um jogo rápido?'],
+  ['🤖 O que é inteligência artificial?', 'O que é inteligência artificial?'],
+  ['🏫 O que tem na sala Mundo da IA?', 'O que tem na sala Mundo da IA?'],
+  ['👀 Como você me viu?', 'Como você me viu pela câmera?'],
+  ['⚙️ Como você funciona?', 'Como você funciona?'],
+];
+
+// Ajustes de comportamento
+export const AJUSTES = {
+  presencaMs: 1500,        // tempo com rosto na frente antes de saudar
+  saidaMs: 15000,          // tempo sem ninguém para encerrar a visita
+  repetirSaudacaoMs: 45000,// intervalo mínimo entre saudações
+  chamadaMs: 120000,       // fala de chamada quando ninguém aparece (0 = desligado)
+  rostoMinimo: 0.07,       // tamanho mínimo do rosto (fração da largura) — ignora quem está longe
+  confiancaMin: 0.6,       // confiança mínima do detector
+};

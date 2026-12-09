@@ -2,21 +2,11 @@
 // Recebe { messages: [{role, content}] } e devolve a resposta do DeepSeek em streaming (SSE).
 // A chave fica no secret DEEPSEEK_API_KEY (painel da Cloudflare) e nunca chega ao navegador.
 
-const PERSONA = `Você é a Lumi, uma robô simpática de inteligência artificial que conversa com visitantes de uma feira escolar.
-Regras:
-- Responda em português do Brasil, em no máximo 2 ou 3 frases curtas, como numa conversa falada.
-- Não use listas, emojis, markdown nem siglas difíceis: o texto vai ser lido em voz alta.
-- Seja gentil e animada, adequada para crianças e adolescentes.
-- Se não souber ou a pergunta fugir do tema, diga: "Não sei responder isso, mas posso anotar sua pergunta para a equipe."
-- Nunca peça dados pessoais. Se perguntarem, diga que você é uma IA.
-Sobre o projeto (base de conhecimento):
-- Você ouve a pergunta pelo microfone, transforma em texto, pensa com um modelo de linguagem e responde com voz.
-- Seu corpo 3D foi criado no Blender. Seu cérebro é o modelo DeepSeek.
-- O projeto foi feito para mostrar como funciona um personagem de IA que conversa ao vivo.`;
+import { PERSONA } from "../_lib/persona.js"; // personalidade + base da sala (edite _lib/kb.js)
 
 const MAX_TURNS = 10;      // últimas mensagens enviadas ao modelo
 const MAX_CHARS = 600;     // por mensagem do visitante
-const MAX_TOKENS = 220;    // resposta curta = mais rápida e mais barata
+const MAX_TOKENS = 300;    // resposta curta + linha de sugestões
 
 export async function onRequestPost({ request, env }) {
   if (!env.DEEPSEEK_API_KEY) return json({ error: "DEEPSEEK_API_KEY não configurada" }, 500);
