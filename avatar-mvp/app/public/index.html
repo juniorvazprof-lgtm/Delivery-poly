@@ -328,7 +328,6 @@ $('f').addEventListener('submit', e => { e.preventDefault(); const t = $('q').va
 const video = document.createElement('video'); video.muted = true; video.playsInline = true;
 const cv = $('camCv'), cx = cv.getContext('2d');
 let detector = null, faces = [];
-const visit = { active: false, talked: false, seenSince: 0, lastSeen: 0, lastGreet: 0 };
 async function startCamera() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
@@ -355,7 +354,7 @@ function camLoop() {
           .map(d => ({ b: d.boundingBox, s: d.categories?.[0]?.score || 0 }))
           .filter(f => f.s >= AJUSTES.confiancaMin && f.b.width / video.videoWidth >= AJUSTES.rostoMinimo);
       } catch {}
-      presence(faces.length);
+      presence();
     }
     drawPreview();
   }
@@ -368,9 +367,9 @@ function drawPreview() {
   cx.lineWidth = 3; cx.font = '700 13px Nunito, sans-serif';
   faces.forEach((f, i) => {
     const x = W - (f.b.originX + f.b.width) * sx, y = f.b.originY * sy, w = f.b.width * sx, h = f.b.height * sy;
-    const col = i % 2 ? '#ff6b4a' : '#5ff2df';
+    const col = f.t && !f.t.greeted ? '#ffd24a' : i % 2 ? '#ff6b4a' : '#5ff2df';
     cx.strokeStyle = col; cx.beginPath(); cx.roundRect(x, y, w, h, 8); cx.stroke();
-    const label = `rosto ${Math.round(f.s * 100)}%`, tw = cx.measureText(label).width + 10;
+    const novo = f.t && !f.t.greeted, label = novo ? `pessoa nova ${Math.round(f.s * 100)}%` : `rosto ${Math.round(f.s * 100)}%`, tw = cx.measureText(label).width + 10;
     cx.fillStyle = col; cx.fillRect(x, Math.max(0, y - 18), tw, 18);
     cx.fillStyle = '#04201d'; cx.fillText(label, x + 5, Math.max(13, y - 5));
   });
@@ -378,28 +377,57 @@ function drawPreview() {
 }
 $('camToggle').addEventListener('click', () => { const c = $('cam').classList.toggle('hide'); $('camToggle').textContent = c ? 'mostrar' : 'ocultar'; });
 
-// ================= Lógica de presença: saudar, despedir, chamar =================
-function presence(n) {
+// ================= Lógica de presença =================
+// Cada rosto vira uma "trilha" (sem identificar a pessoa): seguimos a posição dele de um quadro
+// para o outro. Trilha nova que fica parada um tempo = pessoa que acabou de chegar.
+let tracks = [], nextTrack = 1;
+const visit = { active: false, talked: false, lastGreet: 0, emptySince: 0 };
+const bags = {};
+function draw(list) { // sorteio sem repetir até usar todas as frases da lista
+  const k = list; if (!bags[k] || !bags[k].length) bags[k] = [...list].sort(() => Math.random() - .5);
+  return bags[k].pop();
+}
+function updateTracks(now) {
+  const vw = video.videoWidth || 640, used = new Set();
+  faces.forEach(f => {
+    const cxF = (f.b.originX + f.b.width / 2) / vw, cyF = (f.b.originY + f.b.height / 2) / vw, wF = f.b.width / vw;
+    let best = null, bd = Infinity;
+    tracks.forEach(t => { if (used.has(t)) return; const d = Math.hypot(t.cx - cxF, t.cy - cyF); if (d < bd) { bd = d; best = t; } });
+    if (best && bd < Math.max(.08, best.w * 1.2)) { Object.assign(best, { cx: cxF, cy: cyF, w: wF, lastSeen: now }); used.add(best); f.t = best; }
+    else { const t = { id: nextTrack++, cx: cxF, cy: cyF, w: wF, firstSeen: now, lastSeen: now, greeted: false }; tracks.push(t); used.add(t); f.t = t; }
+  });
+  tracks = tracks.filter(t => now - t.lastSeen < AJUSTES.perdaRostoMs);
+}
+function presence() {
   const now = Date.now();
-  if (n > 0) {
-    if (!visit.seenSince) visit.seenSince = now;
-    visit.lastSeen = now;
-    const stable = now - visit.seenSince >= AJUSTES.presencaMs;
-    if (stable && !visit.active && state === 'idle' && now - visit.lastGreet > AJUSTES.repetirSaudacaoMs) {
-      visit.active = true; visit.talked = false; visit.lastGreet = now;
-      sayCanned(n === 1 ? pick(FALAS.umaPessoa) : pick(FALAS.grupo).replaceAll('{n}', n));
-    } else if (stable && !visit.active) {
-      visit.active = true; // já saudado há pouco: considera a visita em andamento
+  updateTracks(now);
+  const present = tracks.filter(t => now - t.lastSeen < 400);
+  if (present.length) {
+    visit.emptySince = 0;
+    if (!visit.active) { visit.active = true; visit.talked = false; }
+    const novos = present.filter(t => !t.greeted && now - t.firstSeen >= AJUSTES.presencaMs);
+    // chegou enquanto a Lumi estava ocupada há muito tempo: não saudar atrasado
+    novos.filter(t => now - t.firstSeen > AJUSTES.esperaMaxMs).forEach(t => t.greeted = true);
+    const pend = novos.filter(t => !t.greeted);
+    if (pend.length && state === 'idle' && now - visit.lastGreet >= AJUSTES.intervaloSaudacaoMs) {
+      const antigos = present.length - pend.length, n = pend.length, recente = now - visit.lastGreet < AJUSTES.frasesCurtasMs;
+      let fala;
+      if (antigos > 0) fala = draw(FALAS.chegouMais);                // alguém se juntou à conversa
+      else if (recente) fala = draw(n === 1 ? FALAS.curtaUma : FALAS.curtaGrupo); // muitas chegadas seguidas
+      else fala = n === 1 ? draw(FALAS.umaPessoa) : draw(FALAS.grupo);
+      pend.forEach(t => t.greeted = true); visit.lastGreet = now;
+      const h = new Date().getHours();
+      sayCanned(fala.replaceAll('{n}', n).replaceAll('{saudacao}', h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'));
     }
   } else {
-    visit.seenSince = 0;
-    if (visit.active && now - visit.lastSeen > AJUSTES.saidaMs) {
+    if (!visit.emptySince) visit.emptySince = now;
+    if (visit.active && now - visit.emptySince > AJUSTES.saidaMs) {
       visit.active = false;
-      if (visit.talked && state === 'idle') sayCanned(pick(FALAS.tchau));
+      if (visit.talked && state === 'idle') sayCanned(draw(FALAS.tchau));
       history = []; setSuggestions([]); // nova visita, nova conversa
     }
     if (AJUSTES.chamadaMs && !visit.active && state === 'idle' && now - lastSpeech > AJUSTES.chamadaMs) {
-      lastSpeech = now; sayCanned(pick(FALAS.chamada));
+      lastSpeech = now; sayCanned(draw(FALAS.chamada));
     }
   }
 }

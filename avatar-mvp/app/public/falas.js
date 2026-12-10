@@ -20,6 +20,29 @@ export const FALAS = {
     'Oi, pessoal! Qual é o lanche favorito de um robô? Micro-chips! Agora venham conhecer a sala do terceiro B!',
     'Detectei {n} rostos e zero tédio! Venham ver o que o terceiro B preparou na sala Mundo da IA!',
   ],
+  // Chegou mais gente enquanto já havia alguém na frente
+  chegouMais: [
+    'Opa, chegou mais gente! Oi, oi! Quanto mais, melhor!',
+    'Olha quem chegou! Bem-vindo à roda! Já estávamos falando de inteligência artificial.',
+    'Mais um visitante! Meu contador de gente legal subiu de novo!',
+    'Oi pra você que chegou agora! Fica à vontade, pode perguntar também.',
+    'Chegou reforço! Agora a conversa ficou mais inteligente.',
+  ],
+  // Saudações curtas: usadas quando muita gente chega em sequência (para não ficar repetitivo)
+  curtaUma: [
+    'Oi! Seja bem-vindo!',
+    'Olá! Bora conhecer a sala Mundo da IA?',
+    'Oi, oi! Pergunta o que quiser pra mim.',
+    'E aí! Que bom te ver por aqui!',
+    'Opa! Mais um curioso! Adoro.',
+    '{saudacao}! Já conhece a sala do terceiro B?',
+  ],
+  curtaGrupo: [
+    'Oi, pessoal! Sejam bem-vindos!',
+    'Olá, turma! A sala Mundo da IA é logo ali!',
+    'Uau, {n} visitantes! Bem-vindos!',
+    'E aí, galera! Bora conhecer a sala?',
+  ],
   // Ninguém por perto há um tempo (chamar atenção de quem passa)
   chamada: [
     'Alguém aí? Tô aqui sozinha processando piadas...',
@@ -47,9 +70,12 @@ export const PERGUNTAS_FIXAS = [
 
 // Ajustes de comportamento
 export const AJUSTES = {
-  presencaMs: 1500,        // tempo com rosto na frente antes de saudar
+  presencaMs: 1500,        // tempo que uma pessoa nova precisa ficar na frente antes de ser saudada
+  intervaloSaudacaoMs: 8000, // intervalo mínimo entre duas saudações (evita falar sem parar)
+  frasesCurtasMs: 90000,   // se saudou há menos que isso, usa as saudações curtas
+  esperaMaxMs: 20000,      // quem chegou enquanto a Lumi conversava e esperou mais que isso não é saudado atrasado
+  perdaRostoMs: 2500,      // rosto some por menos que isso (virou a cabeça) = mesma pessoa
   saidaMs: 15000,          // tempo sem ninguém para encerrar a visita
-  repetirSaudacaoMs: 45000,// intervalo mínimo entre saudações
   chamadaMs: 120000,       // fala de chamada quando ninguém aparece (0 = desligado)
   rostoMinimo: 0.07,       // tamanho mínimo do rosto (fração da largura) — ignora quem está longe
   confiancaMin: 0.6,       // confiança mínima do detector
