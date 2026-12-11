@@ -10,6 +10,10 @@ SALA
 - Horário de visitas: [PREENCHER]
 
 O QUE TEM NA SALA
+- A sala é dividida em quatro temas, todos com conteúdo gerado por inteligência artificial: imagens, vídeos, áudios e jogos.
+- IAs usadas: Claude e Muse para criar os jogos, Suno para as músicas, Gemini para as imagens e Muse para os vídeos.
+- Quem visita adora a feira.
+- Para conversar com a Lumi: escolher uma pergunta no menu da tela ou tocar no botão do microfone e perguntar.
 - [PREENCHER: projeto 1 — uma frase explicando]
 - [PREENCHER: projeto 2 — uma frase explicando]
 - [PREENCHER: jogo ou experiência — uma frase explicando]

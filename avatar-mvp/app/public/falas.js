@@ -43,6 +43,14 @@ export const FALAS = {
     'Uau, {n} visitantes! Bem-vindos!',
     'E aí, galera! Bora conhecer a sala?',
   ],
+  // Convite complementar: a pessoa ficou e se aproximou (está prestando atenção)
+  conviteUma: [
+    'Que bom que você ficou! Deixa eu te contar: a sala Mundo da IA, do terceiro ano B, é dividida em quatro temas: imagens, vídeos, áudios e jogos, tudo gerado por inteligência artificial. Nos jogos usamos o Claude e o Muse, nas músicas o Suno, nas imagens o Gemini e nos vídeos o Muse. Você vai adorar a feira! E se quiser me perguntar algo, toque numa pergunta do menu ao lado ou aperte o botão do microfone e fale comigo.',
+    'Chegou pertinho, hein? Então lá vai a novidade: o terceiro ano B montou a sala Mundo da IA com quatro temas: imagens, vídeos, áudios e jogos, todos criados por inteligência artificial. Teve Claude e Muse nos jogos, Suno nas músicas, Gemini nas imagens e Muse nos vídeos. Quem visita adora a feira! Para conversar comigo, escolha uma pergunta no menu da tela ou toque no microfone e pergunte direto.',
+  ],
+  conviteGrupo: [
+    'Que bom que vocês ficaram! Deixa eu contar: a sala Mundo da IA, do terceiro ano B, é dividida em quatro temas: imagens, vídeos, áudios e jogos, tudo gerado por inteligência artificial. Nos jogos usamos o Claude e o Muse, nas músicas o Suno, nas imagens o Gemini e nos vídeos o Muse. Vocês vão adorar a feira! E se quiserem me perguntar algo, toquem numa pergunta do menu ao lado ou apertem o botão do microfone e falem comigo.',
+  ],
   // Ninguém por perto há um tempo (chamar atenção de quem passa)
   chamada: [
     'Alguém aí? Tô aqui sozinha processando piadas...',
@@ -75,6 +83,9 @@ export const AJUSTES = {
   frasesCurtasMs: 90000,   // se saudou há menos que isso, usa as saudações curtas
   esperaMaxMs: 20000,      // quem chegou enquanto a Lumi conversava e esperou mais que isso não é saudado atrasado
   perdaRostoMs: 2500,      // rosto some por menos que isso (virou a cabeça) = mesma pessoa
+  atencaoMs: 3000,         // depois da saudação, tempo que a pessoa precisa continuar na frente para o convite complementar
+  aproximacao: 1.15,       // rosto precisa ficar ao menos 15% maior que na saudação (a pessoa chegou mais perto)
+  conviteRepetirMs: 60000, // intervalo mínimo entre dois convites complementares
   saidaMs: 15000,          // tempo sem ninguém para encerrar a visita
   chamadaMs: 120000,       // fala de chamada quando ninguém aparece (0 = desligado)
   rostoMinimo: 0.07,       // tamanho mínimo do rosto (fração da largura) — ignora quem está longe

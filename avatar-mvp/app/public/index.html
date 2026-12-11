@@ -381,7 +381,7 @@ $('camToggle').addEventListener('click', () => { const c = $('cam').classList.to
 // Cada rosto vira uma "trilha" (sem identificar a pessoa): seguimos a posição dele de um quadro
 // para o outro. Trilha nova que fica parada um tempo = pessoa que acabou de chegar.
 let tracks = [], nextTrack = 1;
-const visit = { active: false, talked: false, lastGreet: 0, emptySince: 0 };
+const visit = { active: false, talked: false, lastGreet: 0, emptySince: 0, lastInvite: 0 };
 const bags = {};
 function draw(list) { // sorteio sem repetir até usar todas as frases da lista
   const k = list; if (!bags[k] || !bags[k].length) bags[k] = [...list].sort(() => Math.random() - .5);
@@ -393,7 +393,7 @@ function updateTracks(now) {
     const cxF = (f.b.originX + f.b.width / 2) / vw, cyF = (f.b.originY + f.b.height / 2) / vw, wF = f.b.width / vw;
     let best = null, bd = Infinity;
     tracks.forEach(t => { if (used.has(t)) return; const d = Math.hypot(t.cx - cxF, t.cy - cyF); if (d < bd) { bd = d; best = t; } });
-    if (best && bd < Math.max(.08, best.w * 1.2)) { Object.assign(best, { cx: cxF, cy: cyF, w: wF, lastSeen: now }); used.add(best); f.t = best; }
+    if (best && bd < Math.max(.08, best.w * 1.2)) { Object.assign(best, { cx: cxF, cy: cyF, w: best.w * .7 + wF * .3, lastSeen: now }); used.add(best); f.t = best; }
     else { const t = { id: nextTrack++, cx: cxF, cy: cyF, w: wF, firstSeen: now, lastSeen: now, greeted: false }; tracks.push(t); used.add(t); f.t = t; }
   });
   tracks = tracks.filter(t => now - t.lastSeen < AJUSTES.perdaRostoMs);
@@ -415,9 +415,15 @@ function presence() {
       if (antigos > 0) fala = draw(FALAS.chegouMais);                // alguém se juntou à conversa
       else if (recente) fala = draw(n === 1 ? FALAS.curtaUma : FALAS.curtaGrupo); // muitas chegadas seguidas
       else fala = n === 1 ? draw(FALAS.umaPessoa) : draw(FALAS.grupo);
-      pend.forEach(t => t.greeted = true); visit.lastGreet = now;
+      pend.forEach(t => { t.greeted = true; t.greetedAt = now; t.wGreet = t.w; }); visit.lastGreet = now;
       const h = new Date().getHours();
       sayCanned(fala.replaceAll('{n}', n).replaceAll('{saudacao}', h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'));
+    }
+    // Convite complementar: continuou na frente e chegou mais perto = está prestando atenção
+    const atento = present.find(t => t.greetedAt && !t.invited && now - t.greetedAt >= AJUSTES.atencaoMs && t.w >= t.wGreet * AJUSTES.aproximacao);
+    if (atento && state === 'idle' && now - visit.lastInvite >= AJUSTES.conviteRepetirMs) {
+      present.forEach(t => t.invited = true); visit.lastInvite = now;
+      sayCanned(draw(present.length > 1 ? FALAS.conviteGrupo : FALAS.conviteUma));
     }
   } else {
     if (!visit.emptySince) visit.emptySince = now;
