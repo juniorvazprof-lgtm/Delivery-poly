@@ -131,4 +131,13 @@ window.__bootDone=function(){ok=true;var b=document.getElementById('boot');if(b)
  <p hidden></p>
 </div>
 
-<script src="three.js"></script><script>__boot(8)</script><script src="modelos.js"></script><script>__boot(17)</script><script src="modelos3d.js"></script><script>__boot(25)</script><script src="carregar3d.js"></script><script>__boot(34)</script><script src="paisagem.js"></script><script>__boot(43)</script><script src="abrigo.js"></script><script>__boot(51)</script><script src="noite.js"></script><script>__boot(60)</script><script src="oficina.js"></script><script>__boot(69)</script><script src="animacao.js"></script><script>__boot(77)</script><script src="interface.js"></script><script>__boot(86)</script><script src="vale.js"></script><script>__boot(95)</script></body></html>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/","@dgreenheck/ez-tree":"./vendor/ez-tree/ez-tree.es.js"}}</script>
+<script>
+// Carrega os scripts clássicos do jogo em ordem, depois que THREE existir.
+window.__carregarJogo=function(){if(__carregarJogo.feito)return;__carregarJogo.feito=1;__boot(8)
+var l=[['modelos.js',17],['modelos3d.js',25],['carregar3d.js',34],['paisagem.js',43],['abrigo.js',51],['noite.js',60],['oficina.js',69],['animacao.js',77],['interface.js',86],['vale.js',95]]
+l.forEach(function(e){var s=document.createElement('script');s.src=e[0];s.async=false;s.onload=function(){__boot(e[1])};document.body.appendChild(s)})}
+// Sem CORS (ex.: iframe sandbox sem allow-same-origin) o módulo é bloqueado: usa o pacote clássico.
+window.__semModulo=function(){var s=document.createElement('script');s.src='vendor/pacote-classico.js';s.onload=function(){__carregarJogo()};s.onerror=function(){dispatchEvent(new ErrorEvent('error',{message:'Falha ao carregar three.js (vendor/)'}))};document.body.appendChild(s)}
+</script>
+<script type="module" src="inicio.js" onerror="__semModulo()"></script></body></html>

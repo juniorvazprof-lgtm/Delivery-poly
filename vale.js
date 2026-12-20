@@ -9,7 +9,7 @@ const hemi=add(new T.HemisphereLight(0xc3dfff,0x787a98,1.73))
 const sun=add(new T.DirectionalLight(0xffeddd,1.32))
 sun.position.set(-16,26,6)
 R.shadowMap.enabled=true
-R.shadowMap.type=T.PCFSoftShadowMap
+R.shadowMap.type=T.PCFShadowMap
 R.shadowMap.autoUpdate=false
 R.shadowMap.needsUpdate=true
 sun.castShadow=true
@@ -169,9 +169,9 @@ onpointerup=onpointercancel=e=>{if(e.pointerId===joy){joy=null;ax=az=0;$('knob')
 function valid(Xw,Zw){
  if(game)return hypot(Xw,Zw)<32&&hypot(Xw,Zw-1.8)>.68&&!(game.shelter&&abs(Xw)<1.44&&Zw<.14&&Zw>-3.52&&(abs(Xw)>.83||Zw<-3.02))&&!trees.some(([a,b],i)=>!(game.cut[i]>=3)&&hypot(Xw-a,Zw-b)<.49)
  let x=Xw/1.5,z=Zw/1.5,a=abs(x);return hypot(Xw,Zw)<32&&!(Xw>2.12&&Xw<4.1&&abs(Zw-5.24)<.8)&&!(a<3.8&&(abs(z+3)<.38||abs(z-3)<.39&&a>.48||a>3.15&&abs(z)<3.4||a>1.63&&abs(z)<1.62||a<1.16&&z<-1.51&&z>-3||abs(a-3.22)<.35&&abs(z-3.65)<.36))&&!trees.some(([b,c])=>hypot(Xw-b,Zw-c)<.49)}
-let clock=new T.Clock()
+let clock=new T.Timer();clock.connect?.(document)
 function frame(){
- requestAnimationFrame(frame);let dt=min(clock.getDelta(),.05);t+=dt
+ requestAnimationFrame(frame);clock.update();let dt=min(clock.getDelta(),.05);t+=dt
  if(!running||book||job||falling){ax=az=0;keys={}}
  let x=ax+(keys.KeyD||0)-(keys.KeyA||0),z=az+(keys.KeyS||0)-(keys.KeyW||0),k=dt*2.68/max(1,hypot(x,z)),dx=(x*cos(yaw)+z*sin(yaw))*k,dz=(z*cos(yaw)-x*sin(yaw))*k
  if(!valid(X+dx,Z))dx=0;X+=dx;if(!valid(X,Z+dz))dz=0;Z+=dz
