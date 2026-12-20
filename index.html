@@ -1,0 +1,134 @@
+<!doctype html><html lang="pt-BR"><head><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0b1522"><title>Inverno • Refúgio</title><meta name="claude:search" content="Jogo 3D de sobrevivência no inverno em primeira pessoa, inspirado em The Forest. O jogador corta pinheiros, coleta pedras, fabrica itens num caderno de campo e monta abrigo e fogueira para sobreviver até o amanhecer. Floresta nevada com HUD de anéis de status, bússola e controles de toque.">
+<link rel="stylesheet" href="interface.css"></head><body>
+<div id="boot"><b>Inverno</b><span id="bootmsg">Carregando o vale…</span><i><em id="bootbar"></em></i></div>
+<style>#boot{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0b1522;color:#eef5fb;font:600 15px system-ui,sans-serif}#boot b{font:500 44px Georgia,serif}#boot i{width:180px;height:3px;background:#ffffff22;border-radius:3px;overflow:hidden}#boot em{display:block;height:100%;width:8%;background:#ffc27a;transition:width .3s}#erro{position:fixed;left:8px;right:8px;bottom:8px;z-index:100;padding:10px 12px;border-radius:8px;background:#3b0d0d;color:#fff;font:13px/1.35 monospace;white-space:pre-wrap;max-height:40%;overflow:auto}</style>
+<script>
+(function(){var n=0,ok=false;window.__boot=function(k,m){var b=document.getElementById('bootbar');if(b)b.style.width=Math.min(100,k)+'%';if(m)document.getElementById('bootmsg').textContent=m}
+function show(msg){var e=document.getElementById('erro');if(!e){e=document.createElement('div');e.id='erro';document.body.appendChild(e)}if(n++<6)e.textContent+=(e.textContent?'\n':'')+'Erro: '+msg;var m=document.getElementById('bootmsg');if(m&&!ok)m.textContent='Não foi possível iniciar — veja o erro abaixo'}
+window.addEventListener('error',function(ev){show((ev.message||'')+(ev.filename?' ('+ev.filename.split('/').pop()+':'+ev.lineno+')':''))});
+window.addEventListener('unhandledrejection',function(ev){show(String(ev.reason&&ev.reason.message||ev.reason))});
+window.__bootDone=function(){ok=true;var b=document.getElementById('boot');if(b)b.remove()}})()
+</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-heat" viewBox="0 0 24 24"><path d="M12 3a2.2 2.2 0 0 0-2.2 2.2v8.3a4.3 4.3 0 1 0 4.4 0V5.2A2.2 2.2 0 0 0 12 3z"/><path d="M12 9.5v6.3"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/></symbol>
+<symbol id="i-health" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/><path d="M7.6 12.2h2.6l1.2-2.2 1.8 4 1.1-1.8h2.2"/></symbol>
+<symbol id="i-food" viewBox="0 0 24 24"><path d="M4 11.5h16a8 8 0 0 1-16 0z"/><path d="M9 4.5c-1 1.2 1 2.2 0 3.6M13 4c-1 1.3 1 2.4 0 4"/><path d="M8 19.5h8"/></symbol>
+<symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3.5s-6 6.8-6 11a6 6 0 0 0 12 0c0-4.2-6-11-6-11z"/><path d="M9.2 15.3a2.9 2.9 0 0 0 2.6 2.6"/></symbol>
+<symbol id="i-energy" viewBox="0 0 24 24"><path d="M13.2 3 5.5 13.4h5.6L10.4 21l8.1-10.6h-5.7z"/></symbol>
+<symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 21a6.2 6.2 0 0 0 6.2-6.2c0-4.3-3.6-6.3-3.3-10.8-3 1.4-4.6 4.2-4.3 7.1-1.5-.8-2.1-2.1-2.2-3.5-1.6 1.6-2.6 3.8-2.6 7.2A6.2 6.2 0 0 0 12 21z"/><path d="M12 21a2.6 2.6 0 0 1-2.6-2.6c0-1.7 1.4-2.5 1.9-4.1 1.6 1 3.3 2.2 3.3 4.1A2.6 2.6 0 0 1 12 21z"/></symbol>
+<symbol id="i-wood" viewBox="0 0 24 24"><ellipse cx="6.5" cy="12" rx="3" ry="5"/><path d="M6.5 7h11a3 5 0 0 1 0 10h-11"/><ellipse cx="6.5" cy="12" rx="1.1" ry="2"/></symbol>
+<symbol id="i-logs" viewBox="0 0 24 24"><path d="m4 19 7-12.5 2.5 1.3L7 20z"/><path d="m11 19 6.5-12 2.5 1.4L14 20z"/><path d="M3 20.5h18"/></symbol>
+<symbol id="i-branch" viewBox="0 0 24 24"><path d="M4 20 19 5"/><path d="M9.5 14.5 7 9.5M13 11l4.5 1.5M15.5 8.5l-1-4"/></symbol>
+<symbol id="i-fiber" viewBox="0 0 24 24"><path d="M12 21V9M12 21c-1.5-5-4.5-8-7-9.5M12 21c1.3-5.3 4.3-8.6 7-10M12 14c-.8-3.2-2.6-6.4-4.3-8.5M12 14c.9-3.6 2.7-6.6 4.4-8.8"/></symbol>
+<symbol id="i-rock" viewBox="0 0 24 24"><path d="M3.5 18.5 6 10l5-4.5 6.2 2 3.3 7.3-2.4 3.7z"/><path d="m6 10 4.2 3 3.3-.6 3.7-4.9M10.2 13l-1.4 5.5"/></symbol>
+<symbol id="i-rope" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.6"/><path d="M12 20c2.4 0 3.4 1 5.5 1"/></symbol>
+<symbol id="i-tinder" viewBox="0 0 24 24"><path d="M4 18.5c3-2 13-2 16 0M5.5 16c2.8-1.4 10.2-1.4 13 0"/><path d="m12 3 .9 3.3L16 7.4l-3.1 1L12 12l-.9-3.6L8 7.4l3.1-1.1z"/></symbol>
+<symbol id="i-shelter" viewBox="0 0 24 24"><path d="M2.5 20 12 4l9.5 16z"/><path d="M12 4v16M9 20l3-5 3 5"/></symbol>
+<symbol id="i-pit" viewBox="0 0 24 24"><path d="M12 15.5c2.2 0 3.4-1.4 3.4-3.2 0-2.3-2-3.3-1.8-5.8-1.6.8-2.6 2.3-2.4 3.9-.8-.4-1.2-1.1-1.2-1.9-.9.9-1.4 2-1.4 3.8 0 1.8 1.2 3.2 3.4 3.2z"/><path d="M3 18.5c0-1.3 1.2-1.8 2.4-1.5.4-1 2-1.3 2.8-.4.9-.7 2.5-.6 3.1.4.9-.8 2.6-.7 3.2.3.9-.8 2.6-.6 3 .5 1.4-.3 2.5.3 2.5 1.6"/><path d="M3 18.5h18"/></symbol>
+<symbol id="i-sharp" viewBox="0 0 24 24"><path d="M14.5 6.5 4 20"/><path d="M12.5 4.2c2.6-1.6 6.8-.7 7.6 2.2-1.9-.8-3.6-.2-4.6 1.4z"/><path d="m17 13 1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></symbol>
+<symbol id="i-mat" viewBox="0 0 24 24"><rect x="3" y="12" width="18" height="6" rx="1.5"/><path d="M6.5 12V18M10 12v6M13.5 12v6M17 12v6"/><path d="M5 12c0-2.5 2-4 4-4h6c2 0 4 1.5 4 4"/></symbol>
+<symbol id="i-axe" viewBox="0 0 24 24"><path d="M14 7.5 4.5 20"/><path d="M12.2 5.2c2.5-2 6.8-1.6 8.3 1.1-2 .2-3.5 1.3-4.1 3.3z"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13M6 9h3.5M6 12h3.5M14.5 9H18"/></symbol>
+<symbol id="i-eat" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2"/><path d="M5 11h14M8 4h8l1 3H7z"/><path d="M10 15h4"/></symbol>
+<symbol id="i-melt" viewBox="0 0 24 24"><path d="M5 10h14l-1.3 8.2a2 2 0 0 1-2 1.8H8.3a2 2 0 0 1-2-1.8z"/><path d="M3 10h18M9 4.5l.6 2M12 3.5v3M15 4.5l-.6 2"/></symbol>
+<symbol id="i-sleep" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/><path d="M15 4h3.5L15 8h3.5"/></symbol>
+<symbol id="i-wake" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 4.5v2M5.5 7l1.4 1.4M18.5 7l-1.4 1.4M3.5 13h2M18.5 13h2M4 19.5h16"/></symbol>
+<symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.8a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8c0 4-2.5 6.5-6 6.5-2.6 0-4.1-1.3-5.4-3.4L3.8 14a1.5 1.5 0 0 1 2.4-1.7L8 14.5"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
+<symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="m9.5 4.5 2.5 2 2.5-2M9.5 19.5l2.5-2 2.5 2M4.5 11l3 1-2 2.6M19.5 13l-3-1 2-2.6M4.5 13l3-1-2-2.6M19.5 11l-3 1 2 2.6"/></symbol>
+<symbol id="i-torch" viewBox="0 0 24 24"><path d="m10.5 11.5 1 9.5h1l1-9.5z"/><path d="M9.5 11.5h5"/><path d="M12 10.5c2 0 3-1.3 3-2.9 0-2-1.8-2.9-1.6-5.1-1.4.7-2.3 2-2.1 3.4-.7-.4-1.1-1-1.1-1.7-.8.8-1.2 1.8-1.2 3.4 0 1.6 1 2.9 3 2.9z"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="11" width="13" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-6.2 6.5-11a6.5 6.5 0 0 0-13 0c0 4.8 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+<symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 2.5 6 10h3l-4 5.5h4L5 20.5h14l-4-5h4l-4-5.5h3z"/><path d="M12 20.5V23"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6.5 9v11h11V9"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></symbol>
+<symbol id="i-pack" viewBox="0 0 24 24"><path d="M7 8a5 5 0 0 1 10 0v11a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19z"/><path d="M10 4.5a2 2 0 0 1 4 0M9.5 13h5v4h-5z"/></symbol>
+<symbol id="i-skull" viewBox="0 0 24 24"><path d="M12 3.5a7.5 7.5 0 0 0-5 13.1V20h10v-3.4A7.5 7.5 0 0 0 12 3.5z"/><circle cx="9.3" cy="11.5" r="1.6"/><circle cx="14.7" cy="11.5" r="1.6"/><path d="M10.5 20v-2.5M13.5 20v-2.5"/></symbol>
+<symbol id="i-window" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</defs></svg>
+
+<canvas id="frost" aria-hidden="true"></canvas>
+<div id="veil"></div><div id="hurt"></div>
+
+<section id="hud" hidden>
+ <button hidden id="janela" class="prompt"><svg><use href="#i-window"/></svg><span>Abrir janela</span></button>
+
+ <div id="survival" hidden>
+  <div id="panel">
+   <div class="clock"><b id="time">14:00</b><span id="dawn">amanhecer em 16h</span><i id="dayline"><em></em><u></u></i></div>
+   <div id="vitals"></div>
+   <div id="firechip" class="out" title="Fogueira"><svg><use href="#i-fire"/></svg><small>fogueira</small><b>—</b></div>
+   <div id="torchchip" hidden title="Tocha"><svg><use href="#i-torch"/></svg><small>tocha</small><b>—</b></div>
+   <div id="stats" hidden></div><div id="needs" hidden></div>
+  </div>
+
+  <div id="compass"><div id="ticks"></div><div id="needle"></div></div>
+  <div id="mission"><b id="goal"></b><div id="target"></div></div>
+
+  <div id="crosshair"><i></i></div>
+  <div id="focus" hidden><svg><use href="#i-axe"/></svg><span></span></div>
+
+  <div id="bagline"></div>
+
+  <div id="actions">
+   <button id="make" class="round" aria-label="Caderno de fabricação"><svg><use href="#i-book"/></svg><span>Caderno</span></button>
+   <button id="eat" class="round" aria-label="Comer"><svg><use href="#i-eat"/></svg><span>Comer</span><sup>0</sup></button>
+   <button id="drink" class="round" aria-label="Derreter neve"><svg><use href="#i-melt"/></svg><span>Água</span></button>
+   <button id="sleep" class="round" aria-label="Descansar"><svg><use href="#i-sleep"/></svg><span>Dormir</span></button>
+   <button id="doit" class="main"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle class="fill" cx="50" cy="50" r="46"/></svg><svg class="ico"><use href="#i-hand"/></svg><span class="label">Ação</span></button>
+  </div>
+ </div>
+
+ <nav>
+  <button id="clima" class="icon" aria-label="Clima"><svg><use href="#i-snow"/></svg><span>Neve</span></button>
+  <button id="sound" class="icon" aria-label="Som"><svg><use href="#i-sound"/></svg></button>
+  <button id="pause" class="icon" aria-label="Pausar"><svg><use href="#i-pause"/></svg></button>
+ </nav>
+
+ <div id="pad"><div id="knob"></div></div>
+ <div id="hint"><span><b>Arraste</b> à direita para olhar</span><span><b>Joystick</b> para andar</span></div>
+</section>
+
+<section id="work" hidden>
+ <div class="book">
+  <div class="page left">
+   <header><small>Caderno de campo</small><h2>Receitas</h2></header>
+   <div id="stock"></div>
+   <div id="list"></div>
+   <div class="pager"><button id="upPage" aria-label="Receitas anteriores"><svg><use href="#i-up"/></svg></button><button id="downPage" aria-label="Mais receitas"><svg><use href="#i-down"/></svg></button></div>
+  </div>
+  <div class="page right" id="detail"></div>
+  <button id="back" class="icon close" aria-label="Voltar ao vale"><svg><use href="#i-close"/></svg></button>
+ </div>
+</section>
+
+<div id="menu">
+ <div class="brand">
+  <small>Vale do Norte · Primeira noite</small>
+  <h1>Inverno</h1>
+ </div>
+ <p class="banner"><svg><use href="#i-snow"/></svg><span id="notice"></span></p>
+ <div id="choose">
+  <p class="lede">Chegue às <b>06h</b> no abrigo com a fogueira acesa.</p>
+  <div id="levels">
+   <button data-level="0"><svg><use href="#i-shelter"/></svg><strong>Campista</strong><em>Barraca e comida</em><i class="lvl"><b class="on"></b><b></b><b></b></i></button>
+   <button data-level="1"><svg><use href="#i-pack"/></svg><strong>Explorador</strong><em>Só comida</em><i class="lvl"><b class="on"></b><b class="on"></b><b></b></i></button>
+   <button data-level="2"><svg><use href="#i-skull"/></svg><strong>Sobrevivente</strong><em>Sem provisões</em><i class="lvl"><b class="on"></b><b class="on"></b><b class="on"></b></i></button>
+  </div>
+  <div class="row"><button id="resume" class="primary"><svg><use href="#i-play"/></svg>Retomar partida</button><button id="visit" class="ghost"><svg><use href="#i-eye"/></svg>Contemplação</button></div>
+ </div>
+ <div class="row paused"><button id="start" class="primary"><svg><use href="#i-play"/></svg><span>Explorar o vale</span></button><button hidden id="home" class="ghost"><svg><use href="#i-home"/></svg>Menu inicial</button></div>
+ <div class="row settings"><button id="quality" class="chip"><svg><use href="#i-gauge"/></svg><span>Equilibrado</span></button><a href="creditos.html" target="_blank">Créditos de áudio</a></div>
+ <p hidden></p>
+</div>
+
+<script src="three.js"></script><script>__boot(8)</script><script src="modelos.js"></script><script>__boot(17)</script><script src="modelos3d.js"></script><script>__boot(25)</script><script src="carregar3d.js"></script><script>__boot(34)</script><script src="paisagem.js"></script><script>__boot(43)</script><script src="abrigo.js"></script><script>__boot(51)</script><script src="noite.js"></script><script>__boot(60)</script><script src="oficina.js"></script><script>__boot(69)</script><script src="animacao.js"></script><script>__boot(77)</script><script src="interface.js"></script><script>__boot(86)</script><script src="vale.js"></script><script>__boot(95)</script></body></html>
