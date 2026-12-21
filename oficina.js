@@ -57,7 +57,7 @@ function craft(i){
  for(let [n,v] of Object.entries(cost))game[n]-=v
  if(key==='torch'){game.torch=2.2;tell('Tocha acesa');return}
  if(names[key])game[key]+=key==='logs'?3:1
- else game[key]=true
+ else{game[key]=true;R.shadowMap.needsUpdate=true}
  tell(label+' · concluído');burst(.23,800,.2)
  })
 }
@@ -68,7 +68,7 @@ function act(){
  if(drop>=0){
  const id=drop
  const [px,pz]=trees[id];aim={yaw:Math.atan2(X-px,Z-pz),pitch:-Math.atan2(1.2,hypot(px-X,pz-Z))}
- begin('pick',1.5,null,()=>{g.drops[id]=false;g.wood+=4;g.branch+=5;g.fiber+=5;tell('+4 toras · +5 galhos · +5 fibras')},'wood')
+ begin('pick',1.5,null,()=>{g.drops[id]=false;R.shadowMap.needsUpdate=true;g.wood+=4;g.branch+=5;g.fiber+=5;tell('+4 toras · +5 galhos · +5 fibras')},'wood')
  }else if(focusTree>=0){
  const id=focusTree,[x,z,k]=trees[id],dx=x-X,dz=z-Z,r=hypot(dx,dz)||1
  aim={yaw:Math.atan2(-dx,-dz),pitch:-Math.atan2(.43,r)}
@@ -81,13 +81,13 @@ function act(){
  o.userData={age:0,vel:new V(sin(i)*2-dx/r,1+i%4,cos(i)*2-dz/r)}
  })
  if(hits>=(g.sharp?2:3)){
- g.cut[id]=3;falling={id,x:dx/r,z:dz/r,u:0};burst(.56,220,1.2)
+ g.cut[id]=3;R.shadowMap.needsUpdate=true;falling={id,x:dx/r,z:dz/r,u:0};burst(.56,220,1.2)
  }
  },null)
  if(job)job.alt=alt
  }else if(rockId>=0){
  let i=rockId,rp=kit.rocks[i].position;aim={yaw:Math.atan2(X-rp.x,Z-rp.z),pitch:-Math.atan2(1.3,hypot(rp.x-X,rp.z-Z))}
- begin('pick',1.3,null,()=>{g.gathered[i]=true;g.rock+=5;tell('+5 pedras')},'rock')
+ begin('pick',1.3,null,()=>{g.gathered[i]=true;R.shadowMap.needsUpdate=true;g.rock+=5;tell('+5 pedras')},'rock')
  }else if(field()&&g.pit&&g.logs&&g.fuel<11&&(g.fuel||g.tinder)){
  aim={yaw:Math.atan2(X,Z-1.8),pitch:-Math.atan2(1.3,hypot(X,Z-1.8))}
  const blow=!g.fuel

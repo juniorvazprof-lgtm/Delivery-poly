@@ -24,16 +24,16 @@ onresize=size;size()
 S.background=new T.Color(0xc5d7ea);S.fog=new T.FogExp2(0xb9cfe4,.034)
 const hemi=add(new T.HemisphereLight(0xc3dfff,0x787a98,1.73))
 const sun=add(new T.DirectionalLight(0xffeddd,1.32))
-sun.position.set(-16,26,6)
+sun.position.set(-32,52,12)
 R.shadowMap.enabled=true
 R.shadowMap.type=T.PCFShadowMap
 R.shadowMap.autoUpdate=false
 R.shadowMap.needsUpdate=true
 sun.castShadow=true
-sun.shadow.mapSize.set(1024,1024)
-Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:56})
+sun.shadow.mapSize.set(2048,2048)
+Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:8,far:118})
 sun.shadow.camera.updateProjectionMatrix()
-sun.shadow.normalBias=.027
+sun.shadow.normalBias=.05
 sun.shadow.bias=-.00045
 
 function light(x,y,z,p){let l=add(new T.PointLight(0xff9236,p,7,1.7));l.position.set(x,y,z);return l}
@@ -56,7 +56,7 @@ for(let i=0;i<1900&&trees.length<295;i++){
  if(hypot(x,z)<10||z>0&&z<21&&abs(x-z*.29)<4||trees.some(([a,b])=>hypot(a-x,b-z)<3.15))continue
  trees.push([x,z,.62+rand()*1.1,rand()*6.28])
 }
-let batches=[];const dome=luzDeInverno()
+const dome=luzDeInverno()
 for(let [group,parts] of Object.entries(modelos))for(let [n,[pos,ix]] of Object.entries(parts)){
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals()
  let m=colors[n]?lam(colors[n],{side:T.DoubleSide}):new T.MeshBasicMaterial({toneMapped:false,color:n=='brasa'?0xa3280a:0xffcf78})
@@ -65,41 +65,8 @@ for(let [group,parts] of Object.entries(modelos))for(let [n,[pos,ix]] of Object.
  for(let i=0;i<p.count;i++)uv.push((abs(a.getX(i))>.7?p.getZ(i):p.getX(i))*.43,(abs(a.getY(i))>.7?p.getZ(i):p.getY(i))*.75)
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));m.map=n=='pedra'?stone:n=='manta'?cloth:wood
  m=new T.MeshStandardMaterial({map:m.map,color:m.color,bumpMap:m.map,bumpScale:n=='pedra'?.026:.009,roughness:.88,side:T.DoubleSide})}
- if(group=='Abrigo'){g.scale(1.5,1,1.5);let obj=mesh(g,m);obj.castShadow=true;obj.receiveShadow=true}
- else {let batch=add(new T.InstancedMesh(g,m,trees.length))
- batches.push(batch);batch.frustumCulled=false}
+ g.scale(1.5,1,1.5);let obj=mesh(g,m);obj.castShadow=true;obj.receiveShadow=true
 }
-function instances(geo,mat){
- let b=add(new T.InstancedMesh(geo,mat,trees.length))
- b.frustumCulled=false;batches.push(b)
-}
-let trunk=new T.CylinderGeometry(.038,.192,8.35,12).translate(0,4.12,0)
-instances(trunk,lam(0x553c30,{map:wood}))
-let pos=[],uv=[],ix=[],shade=[]
-for(let j=0;j<124;j++){
- let f=j/124,a=j*2.39996+rand()*.38,r=(.2+1.97*(1-f)**.76)*(.72+.36*rand()),h=1.63+f*6.76+rand()*.31
- let b=rand()*.4-.18,w=r*(.29+.17*rand()),k=j%4
- for(let tilt of [-.76,.76]){
- let start=pos.length/3
- for(let i=0;i<=3;i++){
- let t=i/3,l=r*t,angle=a+t*b,y=h+r*(.13*t-.59*t*t)+f*t*.34
- for(let s of [-1,1]){
- let width=s*w
- pos.push(l*cos(angle)-width*sin(angle),y+width*tilt,l*sin(angle)+width*cos(angle))
- uv.push(((k%2)+.02+.96*(s+1)/2)/2,((k>>1)+.018+.964*t)/2)
- let v=.44+t*.54;shade.push(v,v,v)
- }
- let o=start+i*2
- if(i)ix.push(o-2,o-1,o,o,o-1,o+1)
- }
- }
-}
-let needles=new T.BufferGeometry()
-for(let [key,arr,n] of [['position',pos,3],['color',shade,3],['uv',uv,2]])needles.setAttribute(key,new T.Float32BufferAttribute(arr,n))
-needles.setIndex(ix)
-let branch=new T.TextureLoader().load('ramo.webp');branch.colorSpace=T.SRGBColorSpace
-instances(needles,new T.MeshBasicMaterial({map:branch,side:T.DoubleSide,vertexColors:true,alphaTest:.37,alphaToCoverage:true}))
-
 glazing();let tongues=[]
 const blaze=texture(c=>{
  let g=c.createLinearGradient(0,128,0,0)
@@ -125,31 +92,21 @@ for(let sign of [-1,1]){
  trim.position.set(3.825*sign,.723,1.43+i*.052)
  }
 }
-const foliage=batches.pop(),levels=[foliage]
-for(let step of [2,4]){
- let g=new T.BufferGeometry(),indices=[]
- g.attributes={...needles.attributes}
- for(let j=0;j<124;j+=step) indices.push(...ix.slice(j*36,j*36+(step==4?18:36)))
- g.setIndex(indices)
- let b=add(new T.InstancedMesh(g,foliage.material,trees.length));b.frustumCulled=false;levels.push(b)
-}
 const cabin=S.children.slice(cabinStart).filter(o=>!o.isInstancedMesh&&o!==dome)
-const camp=makeCamp()
+const camp=makeCamp();let pinheiros
 let ground=new T.PlaneGeometry(120,120,220,220).rotateX(-Math.PI/2),p=ground.attributes.position,cols=[]
 for(let i=0;i<p.count;i++){
- let x=p.getX(i),z=p.getZ(i),y=hill(x,z),d=5,shadow=0
- for(let [a,b,k] of trees){
+ let x=p.getX(i),z=p.getZ(i),y=hill(x,z),d=5
+ for(let [a,b] of trees){
   let dx=x-a,dz=z-b
   if(abs(dx)>10||abs(dz)>6)continue
   d=min(d,Math.sqrt(dx*dx+dz*dz))
-  let along=(.936*dx-.351*dz)/k,across=(.351*dx+.936*dz)/k
-  if(along>0&&along<6)shadow=max(shadow,.29*sin(along*.5236)*Math.exp(-across*across*.76))
  }
  let edge=max(abs(x)-5.3,abs(z)-4.62)
  if(edge>0&&abs(x)>1)y+=.19*Math.exp(-edge*edge*1.5)*(.8+.2*sin(z*5+x))
  if(hypot(x,z)>6)y+=.052*sin(x*2.5+sin(z))*cos(z*1.7)+.07*Math.exp(-d*d)
  let shade=(.96-.43*Math.exp(-d*d*.34)-.22*Math.exp(-1*max(0,max(abs(x)-3.5,abs(z)-3))**2*.55))*(.97+.03*sin(x*3+z))
- shade*=1-shadow;cols.push(shade*.84,shade*.93,shade);p.setY(i,y)}
+ cols.push(shade*.84,shade*.93,shade);p.setY(i,y)}
 ground.setAttribute('color',new T.Float32BufferAttribute(cols,3));ground.computeVertexNormals()
 mesh(ground,floresta()).receiveShadow=true
 const ridge=new T.PlaneGeometry(1,1,320,21),verts=ridge.attributes.position
@@ -213,22 +170,7 @@ function frame(){
   wind.setTargetAtTime(muted?0:(inside?.14+.61*air:.76)*gust*(.46+weather*.46),ctx.currentTime,.16)
   crackle.setTargetAtTime(muted?0:game?(game.fuel?.92/(1+.35*hypot(X,Z-1.8)):0):(inside?.98:.095)/(1+.24*hypot(X,Z+2.48)),ctx.currentTime,.21)
  }
- dome.position.copy(C.position);let visible=0,counts=[0,0,0]
- let reach=[26,36,52][q]-max(0,weather-1)*9
- for(let [treeIndex,[a,b,k,r]] of trees.entries()){
- if(game&&game.cut[treeIndex]>=3&&falling?.id!==treeIndex)continue
- let vx=a-X,vz=b-Z,d=hypot(vx,vz)
- if(d>reach||d>6&&-vx*sin(yaw)-vz*cos(yaw)<-4)continue
- let matrix=new T.Matrix4().makeRotationY(r).scale(new V(k,k,k)).setPosition(a,hill(a,b)-.18,b)
- matrix.multiply(new T.Matrix4().makeRotationZ(.064*sin(r*7)))
- fell(treeIndex,matrix)
- for(let batch of batches)batch.setMatrixAt(visible,matrix)
- let level=d<10+q*2?0:d<19+q*4?1:2
- matrix.multiply(new T.Matrix4().makeScale(.94+.165*sin(r*4),1,.94+.12*cos(r*7)))
- levels[level].setMatrixAt(counts[level]++,matrix)
- visible++}
- for(let batch of batches){batch.count=visible;batch.instanceMatrix.needsUpdate=true}
- levels.forEach((o,i)=>{o.count=counts[i];o.instanceMatrix.needsUpdate=true})
+ dome.position.copy(C.position);desenharPinheiros()
  tongues.forEach((o,i)=>o.scale.y=.45+.22*sin(t*9+i)+random()*.19)
  let count=Math.floor((1050+2850*weather)*(q?1:.62));flakes.setDrawRange(0,count)
  for(let i=0;i<count*3;i+=3){

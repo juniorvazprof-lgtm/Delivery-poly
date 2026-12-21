@@ -64,11 +64,12 @@ function makeCamp(){
  let l=block(pit,new T.CylinderGeometry(.084,.09,.82,9),timber,0,.17+i*.048,0);l.rotation.z=1.57;l.rotation.y=i*1.4
  let f=block(flames,new T.PlaneGeometry(.45,.92).translate(0,.42,0),new T.MeshBasicMaterial({map:blaze,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),.17*sin(i*2),.28,.12*cos(i));f.rotation.y=i*1.25
  }
- const lamp=new T.PointLight(0xff872f,12,8,1.65);lamp.position.y=.86;pit.add(lamp) // fora de flames: ligar/desligar luz recompila os materiais
+ const lamp=new T.PointLight(0xff872f,12,26,1.5);lamp.position.y=.86;pit.add(lamp) // fora de flames: ligar/desligar luz recompila os materiais
  // machado modelado no Blender (blender_modelar.py): origem na mão, cabo em +Y, gume para -Z
  for(const n of ['axe_handle','axe_head','axe_wedge'])axe.add(mesh3d(n))
  const wrap=mesh3d('axe_wrap');wrap.visible=false;axe.add(wrap)
  axe.position.set(.27,-.245,-.45);axe.scale.setScalar(.86)
+ sombrear(hut);sombrear(pit)
  return {hut,pit,flames,axe,lamp,wrap}
 }
 function startRun(g){
@@ -90,7 +91,7 @@ function cycle(dt,dist){
  camp.axe.visible=!!g;camp.pit.visible=!!g;camp.hut.visible=!!g?.shelter
  effects(dt,dist)
  if(!g){
-  dome.material.color.setScalar(1);foliage.material.color.setScalar(1);S.fog.color.set(0xb9cfe4);sun.intensity=1.32;hemi.intensity=1.73;return
+  dome.material.color.setScalar(1);S.fog.color.set(0xb9cfe4);sun.intensity=1.32;hemi.intensity=1.73;return
  }
  let d=hypot(X,Z-1.8),near=d<3.65,cover=near&&g.shelter
  if(dist||!cover||g.fuel<=0)fast=false
@@ -103,10 +104,9 @@ function cycle(dt,dist){
  }
  let day=max(.075,min(1,(18.8-g.h)/3.2)) 
  if(g.h>28)day=.075+.39*(g.h-28)
- dome.material.color.setScalar(day);foliage.material.color.setScalar(.1+.9*day) // agulhas não recebem luz: escurecem com o dia
- sun.intensity=1.32*day;hemi.intensity=.21+day*1.52
+ dome.material.color.setScalar(day);sun.intensity=1.32*day;hemi.intensity=.21+day*1.52
  S.fog.color.set(0xb9cfe4).multiplyScalar(day)
- camp.flames.visible=g.fuel>0;camp.lamp.intensity=g.fuel>0?13+sin(t*17)*1.4:0
+ camp.flames.visible=g.fuel>0;camp.lamp.intensity=g.fuel>0?17+sin(t*17)*1.8:0
  camp.flames.scale.y=.95+.1*sin(t*12)
  guidePlayer(g,near)
  if(g.end&&running){

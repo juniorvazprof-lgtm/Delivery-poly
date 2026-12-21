@@ -4,7 +4,7 @@ function floresta(){
  const normal=load('cristais.webp'), bark=load('casca.jpg'),bn=load('cascaN.webp')
  bark.repeat.set(1,4);bn.repeat.copy(bark.repeat)
  const barkMat=new T.MeshStandardMaterial({color:0x766050,map:bark,normalMap:bn,roughness:.94})
- batches[0].material=barkMat
+ pinheiros=plantarPinheiros(barkMat)
  const neve=new T.MeshStandardMaterial({color:0xdce9f4,normalMap:normal,roughness:.84})
  function spread(g,m,list){
   let o=add(new T.InstancedMesh(g,m,list.length))
@@ -56,11 +56,11 @@ function floresta(){
   v.setXYZ(i,a.x,a.y,a.z)
  }
  shape.computeVertexNormals()
- spread(shape,new T.MeshStandardMaterial({color:0x575960,map:stone,bumpMap:stone,bumpScale:.05}),pedras)
+ spread(shape,new T.MeshStandardMaterial({color:0x575960,map:stone,bumpMap:stone,bumpScale:.05}),pedras).castShadow=true
  let soft=new T.SphereGeometry(1,9,6)
  spread(soft,neve,capas.concat(bases,drifts))
  spread(new T.CylinderGeometry(.22,1,1,4,1,true),lam(0x493c32),gravetos)
- spread(new T.CylinderGeometry(.46,1,1,12),barkMat,fustes)
+ spread(new T.CylinderGeometry(.46,1,1,12),barkMat,fustes).castShadow=true
  // Cristais em escala métrica e rugosidade da neve
  let surf=normal.clone();surf.repeat.set(31,31);surf.needsUpdate=true
  return new T.MeshStandardMaterial({color:0xf3faff,vertexColors:true,normalMap:surf,normalScale:new T.Vector2(.54,.54),roughness:.78})

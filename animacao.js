@@ -114,7 +114,7 @@ function makeKit(){
  let piles=new Map(),rocks=[]
  for(let i=0;i<8;i++){
   let a=(i+.5)*.785,r=4.9,x=r*sin(a),z=r*cos(a)+1.8
-  let st=meshAt(group,new T.DodecahedronGeometry(.32),new T.MeshStandardMaterial({color:0x666264,map:stone,roughness:.9}),x,.14,z);st.scale.y=.73;rocks.push(st)
+  let st=meshAt(group,new T.DodecahedronGeometry(.32),new T.MeshStandardMaterial({color:0x666264,map:stone,roughness:.9}),x,.14,z);st.scale.y=.73;rocks.push(sombrear(st))
  }
  const chips=Array.from({length:22},(_,i)=>meshAt(group,new T.BoxGeometry(.036,.024,.098),i%3?lam(0xdbac70):lam(0xe2eeff)))
  const puffs=Array.from({length:16},()=>{const s=new T.Sprite(new T.SpriteMaterial({map:radial,color:0xf4f9ff,transparent:true,opacity:0,depthWrite:false}));group.add(s);s.userData.age=9;return s})
@@ -177,7 +177,7 @@ function effects(dt,dist){
  }
  for(let [id,v] of Object.entries(g.drops)){
   if(!v||K.piles.has(id))continue
-  let p=K.pile.clone(),[x,z]=trees[id];p.position.set(x,hill(x,z),z);p.rotation.y=(+id*1.7)%3;K.group.add(p);K.piles.set(id,p)
+  let p=K.pile.clone(),[x,z]=trees[id];p.position.set(x,hill(x,z),z);p.rotation.y=(+id*1.7)%3;K.group.add(p);K.piles.set(id,sombrear(p));R.shadowMap.needsUpdate=true
  }
  K.piles.forEach((p,id)=>p.visible=!!g.drops[id])
  K.rocks.forEach((o,i)=>o.visible=!g.gathered[i])
