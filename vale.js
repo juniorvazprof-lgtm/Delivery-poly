@@ -2,7 +2,24 @@ const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(65,1,.045,155),R=new T.Web
 document.body.prepend(R.domElement)
 const $=id=>document.getElementById(id),add=o=>(S.add(o),o),mesh=(g,m)=>add(new T.Mesh(g,m)),lam=(color,opt={})=>new T.MeshLambertMaterial({color,...opt}),{sin,cos,random,abs,min,max,hypot}=Math
 let q=1
-function size(){C.aspect=max(innerWidth,innerHeight)/min(innerWidth,innerHeight);C.updateProjectionMatrix();R.setPixelRatio(min(devicePixelRatio,Math.sqrt([490000,970000,1760000][q]/(innerWidth*innerHeight))));R.setSize(max(innerWidth,innerHeight),min(innerWidth,innerHeight))}
+// Qualidade automática: sobe ou desce um degrau conforme os quadros por segundo.
+// Cada degrau é [nível de detalhe, fração da resolução].
+const degraus=[[0,.5],[0,.72],[0,1],[1,1],[2,1]]
+const auto={on:true,i:3,teto:4,dts:[],tempo:0,espera:2,bons:0}
+function usarDegrau(i){auto.i=i;q=degraus[i][0];auto.dts=[];auto.tempo=0;auto.bons=0;auto.espera=1.5;size()}
+function medirQuadro(dt){
+ if(!auto.on||!running||book||dt>.5)return
+ if(auto.espera>0){auto.espera-=dt;return}
+ auto.dts.push(dt);auto.tempo+=dt
+ if(auto.tempo<2.5||auto.dts.length<12)return
+ // mediana: um engasgo isolado não derruba a qualidade
+ const fps=1/auto.dts.sort((a,b)=>a-b)[auto.dts.length>>1]
+ auto.dts=[];auto.tempo=0
+ if(fps<27&&auto.i>0){auto.teto=auto.i-1;usarDegrau(auto.i-1)} // não volta ao degrau que travou
+ else if(fps>54&&auto.i<auto.teto){if(++auto.bons>=3)usarDegrau(auto.i+1)}
+ else auto.bons=0
+}
+function size(){C.aspect=max(innerWidth,innerHeight)/min(innerWidth,innerHeight);C.updateProjectionMatrix();R.setPixelRatio(min(devicePixelRatio,Math.sqrt([490000,970000,1760000][q]*(auto.on?degraus[auto.i][1]:1)/(innerWidth*innerHeight))));R.setSize(max(innerWidth,innerHeight),min(innerWidth,innerHeight))}
 onresize=size;size()
 S.background=new T.Color(0xc5d7ea);S.fog=new T.FogExp2(0xb9cfe4,.034)
 const hemi=add(new T.HemisphereLight(0xc3dfff,0x787a98,1.73))
@@ -155,7 +172,11 @@ let X=4,Z=16,yaw=.335,pitch=.075,keys={},ax=0,az=0,joy,look,lx,ly,walk=0,t=0,wea
 function reset(){joy=look=null;ax=az=0;keys={};$('knob').style.transform=''}
 function play(b){if(!b&&book)bag(false);running=b;reset();$('hud').hidden=!b;$('menu').hidden=b;if(b){landscape();if(!game)ui.clear();try{audio()}catch{ctx=null;muted=true}$('hint').hidden=false;setTimeout(()=>$('hint').hidden=true,4200)}else{save();$('start').hidden=false;$('home').hidden=false;ctx?.suspend();$('start').lastChild.textContent='Continuar'}}
 $('start').onclick=()=>play(true);$('pause').onclick=()=>play(false)
-$('quality').onclick=()=>{q=(q+1)%3;$('quality').lastChild.textContent=['Leve','Equilibrado','Alto'][q];size()}
+$('quality').onclick=()=>{
+ if(auto.on){auto.on=false;q=0}else if(q<2)q++;else auto.on=true
+ $('quality').lastChild.textContent=auto.on?'Automático':['Leve','Equilibrado','Alto'][q]
+ if(auto.on){auto.teto=4;usarDegrau(3)}else size()
+}
 function climaTexto(){$('clima').lastChild.textContent=['Neve leve','Neve','Nevasca'][mode]}
 $('clima').onclick=()=>{mode=(mode+1)%3;climaTexto()}
 $('sound').onclick=()=>{muted=!muted;$('sound').querySelector('use').setAttribute('href',muted?'#i-mute':'#i-sound')}
@@ -163,19 +184,20 @@ onkeydown=e=>{if(book){if(e.code==="Escape")bag(false);return}if(e.code==="KeyQ"
 onblur=()=>{if(running)play(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)play(false)})
 const px=e=>innerHeight>innerWidth?e.clientY:e.clientX,py=e=>innerHeight>innerWidth?innerWidth-e.clientX:e.clientY
-onpointerdown=e=>{if(book||job||falling||!running||e.target.closest('button'))return
+onpointerdown=e=>{if(book||!running||e.target.closest('button'))return
  if(e.target.closest('#pad')){joy=e.pointerId;onpointermove(e)}else{look=e.pointerId;lx=px(e);ly=py(e)}}
 onpointermove=e=>{if(e.pointerId===joy){let r=$('pad').getBoundingClientRect(),x=px(e)-(innerHeight>innerWidth?r.y:r.x)-54,z=py(e)-(innerHeight>innerWidth?innerWidth-r.right:r.y)-54,d=max(36,hypot(x,z));ax=x/d;az=z/d;$('knob').style.transform='translate('+ax*35+'px,'+az*35+'px)'}
- if(e.pointerId===look){yaw-=(px(e)-lx)*.005;pitch=max(-1.42,min(1.42,pitch-(py(e)-ly)*.005));lx=px(e);ly=py(e)}}
+ if(e.pointerId===look){if(!job&&!falling){yaw-=(px(e)-lx)*.005;pitch=max(-1.42,min(1.42,pitch-(py(e)-ly)*.005))}lx=px(e);ly=py(e)}}
 onpointerup=onpointercancel=e=>{if(e.pointerId===joy){joy=null;ax=az=0;$('knob').style.transform=''}if(e.pointerId===look)look=null}
 function valid(Xw,Zw){
  if(game)return hypot(Xw,Zw)<32&&hypot(Xw,Zw-1.8)>.68&&!(game.shelter&&abs(Xw)<1.44&&Zw<.14&&Zw>-3.52&&(abs(Xw)>.83||Zw<-3.02))&&!trees.some(([a,b],i)=>!(game.cut[i]>=3)&&hypot(Xw-a,Zw-b)<.49)
  let x=Xw/1.5,z=Zw/1.5,a=abs(x);return hypot(Xw,Zw)<32&&!(Xw>2.12&&Xw<4.1&&abs(Zw-5.24)<.8)&&!(a<3.8&&(abs(z+3)<.38||abs(z-3)<.39&&a>.48||a>3.15&&abs(z)<3.4||a>1.63&&abs(z)<1.62||a<1.16&&z<-1.51&&z>-3||abs(a-3.22)<.35&&abs(z-3.65)<.36))&&!trees.some(([b,c])=>hypot(Xw-b,Zw-c)<.49)}
 let clock=new T.Timer();clock.connect?.(document)
 function frame(){
- requestAnimationFrame(frame);clock.update();let dt=min(clock.getDelta(),.05);t+=dt
- if(!running||book||job||falling){ax=az=0;keys={}}
- let x=ax+(keys.KeyD||0)-(keys.KeyA||0),z=az+(keys.KeyS||0)-(keys.KeyW||0),k=dt*2.68/max(1,hypot(x,z)),dx=(x*cos(yaw)+z*sin(yaw))*k,dz=(z*cos(yaw)-x*sin(yaw))*k
+ requestAnimationFrame(frame);clock.update();medirQuadro(clock.getDelta());let dt=min(clock.getDelta(),.05);t+=dt
+ // durante uma ação o corpo para, mas o joystick continua seguro e o passo volta sozinho
+ const parado=!running||book||job||falling
+ let x=parado?0:ax+(keys.KeyD||0)-(keys.KeyA||0),z=parado?0:az+(keys.KeyS||0)-(keys.KeyW||0),k=dt*2.68/max(1,hypot(x,z)),dx=(x*cos(yaw)+z*sin(yaw))*k,dz=(z*cos(yaw)-x*sin(yaw))*k
  if(!valid(X+dx,Z))dx=0;X+=dx;if(!valid(X,Z+dz))dz=0;Z+=dz
  let inside=!game&&abs(X)<5.23&&abs(Z)<4.55,dist=hypot(dx,dz)
  cycle(dt,dist);walk+=dist

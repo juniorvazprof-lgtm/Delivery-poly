@@ -19,9 +19,30 @@ function advance(g,h,near,cover,storm,moving){
  g.food=cap(g.food-h*(5.6+moving*2));g.water=cap(g.water-h*8)
  g.energy=cap(g.energy+h*(cover&&!moving?9:-3-moving*5))
  g.health=cap(g.health-h*((g.heat<12?34:0)+(!g.food?6:0)+(!g.energy?6:0)+(!g.water?12:0)))
+ // corpo aquecido, alimentado e hidratado se recupera; mais rápido no abrigo
+ if(g.health>0&&g.heat>50&&g.food>35&&g.water>35&&g.energy>15)g.health=cap(g.health+h*(cover?5:2.5))
  g.h=Math.min(30,g.h+h)
  if(!g.health)g.end='Você não resistiu ao frio e à exaustão'
  else if(g.h>=30)g.end=g.shelter&&g.fuel>.001&&near?'Você sobreviveu à primeira noite!':'Faltou um abrigo com fogo aceso ao amanhecer'
+}
+// ---- sono: acorda quando algo fica crítico enquanto você dorme ----
+const alarmes=[
+ ['health',30,'Você acordou fraco: sua saúde está baixa'],
+ ['heat',35,'Você acordou com frio'],
+ ['fuel',.75,'Você acordou: o fogo está acabando'],
+ ['water',25,'Você acordou com sede'],
+ ['food',20,'Você acordou com fome']
+]
+let vigia=[]
+function dormir(){
+ if(!game||job||falling)return
+ // o que já está crítico não impede de dormir; só o que piorar durante o sono acorda
+ vigia=alarmes.filter(([k,v])=>game[k]>=v);fast=true
+}
+function vigiarSono(g){
+ if(!fast||g.end)return
+ const a=vigia.find(([k,v])=>g[k]<v)
+ if(a){fast=false;tell(a[2],5);save()}
 }
 function makeCamp(){
  const hut=add(new T.Group()),pit=add(new T.Group()),flames=new T.Group(),axe=new T.Group()
@@ -77,6 +98,7 @@ function cycle(dt,dist){
   let delta=dt*(fast?.4:1/28)
   mode=g.h<17?1:g.h<24?2:1
   advance(g,delta,near,cover,mode,dist>.001?1:0)
+  vigiarSono(g)
   elapsed+=dt;if(elapsed>3){save();elapsed=0}
  }
  let day=max(.075,min(1,(18.8-g.h)/3.2)) 
@@ -129,6 +151,6 @@ function setup(){
  $('doit').onclick=act
  $('eat').onclick=()=>{if(game.rations&&!job)begin("eat",1,null,()=>{game.rations--;game.food=100})}
  $('drink').onclick=()=>{if(!job)begin("drink",1.5,null,()=>{game.water=100})}
- $('sleep').onclick=()=>fast=true
+ $('sleep').onclick=dormir
  window.addEventListener('pagehide',save)
 }

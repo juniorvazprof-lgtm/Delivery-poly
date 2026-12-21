@@ -41,7 +41,7 @@ function bag(show){
 }
 function begin(type,time,hit,done,item){
  if(job||!running||!game||book||falling)return
- fast=false;reset();job={type,time,hit,done,u:0,item}
+ fast=false;job={type,time,hit,done,u:0,item}
 }
 function craft(i){
  const r=recipes[i]
@@ -61,7 +61,7 @@ function craft(i){
  tell(label+' · concluído');burst(.23,800,.2)
  })
 }
-function tell(msg){feedback=msg;ttl=2.5}
+function tell(msg,tempo=2.5){feedback=msg;ttl=tempo}
 function act(){
  const g=game;if(!running||!g||job||book||falling)return
  if(fast){fast=false;return}
