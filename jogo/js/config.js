@@ -3,10 +3,14 @@
 export const PRESETS = {
   ajustado: { velNoel: 3.6, velCarvoeiro: 1.8, larguraVisivel: 11.5, cotas: [30, 50, 60, 75, 90, 100, 125],
     vidas: [15, 15, 15, 18, 20, 24, 24], maxPoderes: 4, imunidadeGelo: 1.5,
-    saltos: 0, teto: 120, lotes: 25, cerco: true, reforco: 14, minimos: [24, 34, 46, 58, 70, 82, 95], danoContato: 4, custoNivel: (n) => Math.round(1.4 * n * n + 1.6) },
+    saltos: 0, teto: 120, lotes: 25, cerco: true, reforco: 14, minimos: [24, 34, 46, 58, 70, 82, 95], danoContato: 4,
+    // Um tipo novo por onda, da 2 à 7. O primeiro de cada tipo chega sozinho, com aviso.
+    especiais: [null, { biscoito: 8 }, { maldito: 6, biscoito: 5 }, { artilheiro: 5, maldito: 4, biscoito: 5 }, { rato: 5, artilheiro: 3, maldito: 4, biscoito: 5 },
+      { guardiao: 4, rato: 4, artilheiro: 3, maldito: 4, biscoito: 5 }, { corvo: 6, guardiao: 3, rato: 4, artilheiro: 3, maldito: 4, biscoito: 5 }],
+    custoNivel: (n) => Math.round(1.4 * n * n + 1.6) },
   gdd: { velNoel: 4.5, velCarvoeiro: 1.6, larguraVisivel: 18, cotas: [15, 24, 30, 38, 48, 56, 68],
     vidas: [20, 20, 20, 20, 20, 20, 20], maxPoderes: 6, imunidadeGelo: 0,
-    saltos: 2, teto: 60, lotes: 10, cerco: false, reforco: 0, minimos: null, danoContato: 8, custoNivel: (n) => 2 * n + 1 },
+    saltos: 2, teto: 60, lotes: 10, cerco: false, reforco: 0, minimos: null, danoContato: 8, especiais: null, custoNivel: (n) => 2 * n + 1 },
 };
 
 export const REGRAS = {
@@ -25,7 +29,7 @@ export const REGRAS = {
   graus: 3, sorteios: 2, curaReserva: 20, sinosReserva: 25, sinosAbate: 2,
 };
 
-// Portões da cerca, no centro de cada lado.
+// Portões, no centro de cada lado do cordão de luzes.
 export const PORTOES = { n: [0, -16], s: [0, 16], l: [12, 0], o: [-12, 0] };
 
 // Etapa A: só Carvoeiros. Tanques e chefe entram na etapa C.

@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PODERES, PRESETS, REGRAS as R } from "../jogo/js/config.js";
+import { ATAQUES, TIPOS, totalAvisos } from "../jogo/js/inimigos.js";
 import { avanca, criaJogo, elegiveis, escolhe, lotesDaOnda, podeSortear, sorteiaDeNovo } from "../jogo/js/sim.js";
 
 const PARADO = { x: 0, z: 0 };
@@ -10,7 +11,7 @@ const novo = (o = {}) => criaJogo({ sorte: () => .5, preset: "gdd", ...o }); // 
 function vazio(posicoes, o) {
   const j = novo(o);
   j.lote = 0;
-  posicoes.forEach(([x, z], i) => j.inimigos.push({ id: 100 + i, x, z, ax: x, az: z, vida: 1000, vel: 0, rumo: 0, golpe: 0, idade: 0, gelo: 0, imune: 0 }));
+  posicoes.forEach(([x, z], i) => j.inimigos.push({ tipo: "carvoeiro", estado: "anda", te: 0, aviso: null, id: 100 + i, x, z, ax: x, az: z, vida: 1000, vel: 0, rumo: 0, golpe: 0, idade: 0, gelo: 0, imune: 0 }));
   return j;
 }
 function roda(j, s, ent = PARADO) {
@@ -222,4 +223,107 @@ test("ajustado: Geada congela já no primeiro impacto e depois há 1,5 s de resi
   const g = [];
   for (let i = 0; i < 300; i++) if (roda(j, 1 / 60).some((e) => e.tipo === "gelo")) g.push(j.t);
   assert.ok(g.length >= 2 && g[1] - g[0] >= 2, g.join());
+});
+
+// ---- inimigos do guia de campo
+/** Praça só com um especial em (x, z); Noel na origem, sem atirar. */
+function duelo(tipo, x, z, extra) {
+  const j = vazio([[x, z]], { preset: "ajustado" });
+  j.cfg = { ...j.cfg, teto: 0, especiais: null };
+  j.noel.tiro = 1e9;
+  Object.assign(j.inimigos[0], { tipo, vel: TIPOS[tipo].vel, estado: tipo === "maldito" ? "dorme" : "anda" }, extra);
+  return [j, j.inimigos[0]];
+}
+const ate = (j, cond, ent = PARADO, limite = 20) => { const ev = []; for (let i = 0; i < limite * 60 && !cond(); i++) ev.push(...roda(j, 1 / 60, ent)); assert.ok(cond(), "não aconteceu"); return ev; };
+
+test("Biscoito avisa por 0,55 s, corre reto e mais rápido que Noel", () => {
+  const [j, e] = duelo("biscoito", 6, 0);
+  ate(j, () => e.estado === "prepara");
+  const t = j.t;
+  ate(j, () => e.estado === "corre");
+  assert.ok(j.t - t > .5);
+  const rumo = e.rumo;
+  j.noel.z = 8;
+  roda(j, .5);
+  assert.equal(e.rumo, rumo);
+  assert.ok(ATAQUES.biscoito.vel > PRESETS.ajustado.velNoel);
+});
+test("Presente dorme até Noel chegar, avisa e morde só quem ficou no círculo", () => {
+  const [longe, a] = duelo("maldito", 4, 0);
+  roda(longe, 3);
+  assert.deepEqual([a.estado, a.x, longe.noel.vida], ["dorme", 4, 100]);
+  const [j, e] = duelo("maldito", 1.5, 0);
+  ate(j, () => e.estado === "treme");
+  assert.equal(j.noel.vida, 100);
+  ate(j, () => e.estado === "descansa");
+  assert.equal(j.noel.vida, 90);
+  const [k, f] = duelo("maldito", 2.2, 0);
+  ate(k, () => f.estado === "treme");
+  ate(k, () => f.estado === "descansa", { x: -1, z: 0 });
+  assert.equal(k.noel.vida, 100);
+});
+test("Artilheiro acerta quem fica parado e erra quem anda de lado", () => {
+  const [j] = duelo("artilheiro", 6, 0);
+  ate(j, () => j.noel.vida < 100);
+  assert.equal(j.noel.vida, 94);
+  const [k, e] = duelo("artilheiro", 6, 0);
+  ate(k, () => e.estado === "mira");
+  ate(k, () => k.neves.length > 0, { x: 0, z: 1 });
+  ate(k, () => k.neves.length === 0, { x: 0, z: 1 });
+  assert.equal(k.noel.vida, 100);
+});
+test("Rato segue a faixa marcada, freia no fim e a esquiva atravessa a investida", () => {
+  const [j, e] = duelo("rato", 7, 0);
+  ate(j, () => e.estado === "prepara");
+  const { x } = e, faixa = e.aviso;
+  j.noel.z = 5;
+  ate(j, () => e.estado === "freia");
+  assert.ok(Math.abs(x - e.x - faixa.comp) < .5 && Math.abs(e.z) < .1 && !e.aviso);
+  assert.equal(j.noel.vida, 100);
+  const [k, f] = duelo("rato", 5, 0);
+  ate(k, () => f.estado === "corre" && f.x < 1.6);
+  avanca(k, { x: 1, z: 0, esquiva: true });
+  roda(k, .25, { x: 1, z: 0 });
+  assert.equal(k.noel.vida, 100);
+});
+test("Guardião bloqueia pela frente, protege quem está atrás e cai pelas costas", () => {
+  const [j, e] = duelo("guardiao", 3, 0, { rumo: -Math.PI / 2 });
+  j.inimigos.push({ ...e, id: 200, tipo: "carvoeiro", x: 4.2, vel: 0 });
+  e.vel = 0; j.noel.tiro = 0;
+  const ev = roda(j, .7);
+  assert.ok(ev.some((v) => v.tipo === "bloqueio") && !ev.some((v) => v.tipo === "impacto"));
+  const [k, f] = duelo("guardiao", 3, 0, { rumo: Math.PI / 2, vel: 0 });
+  k.noel.tiro = 0;
+  assert.ok(ate(k, () => f.vida < 1000).some((v) => v.tipo === "impacto"));
+});
+test("Corvo marca o círculo, a bomba explode em 1,15 s e poupa quem saiu", () => {
+  const [j] = duelo("corvo", 3, 0);
+  ate(j, () => j.bombas.length === 1);
+  const t = j.t;
+  ate(j, () => j.noel.vida < 100);
+  assert.ok(Math.abs(j.t - t - 1.15) < .05);
+  assert.equal(j.noel.vida, 88);
+  const [k] = duelo("corvo", 3, 0);
+  ate(k, () => k.bombas.length === 1);
+  ate(k, () => k.bombas.length === 0, { x: 1, z: 0 });
+  assert.equal(k.noel.vida, 100);
+});
+test("há no máximo quatro avisos no chão e o gelo cancela o ataque", () => {
+  const [j, e] = duelo("rato", 5, 0);
+  for (let i = 1; i < 8; i++) j.inimigos.push({ ...e, id: 300 + i, x: Math.cos(i) * 5, z: Math.sin(i) * 5 });
+  let max = 0;
+  for (let i = 0; i < 300; i++) { roda(j, 1 / 60); max = Math.max(max, totalAvisos(j)); }
+  assert.equal(max, 4);
+  const [k, f] = duelo("rato", 5, 0);
+  ate(k, () => f.estado === "prepara");
+  k.poderes.geada = 1; k.noel.tiro = 0;
+  ate(k, () => f.gelo > 0);
+  assert.deepEqual([f.aviso, f.estado], [null, "descansa"]);
+});
+test("cada tipo estreia na sua onda, sozinho, e o GDD original não recebe nenhum", () => {
+  const estreia = {}, j = novo({ preset: "ajustado", sorte: Math.random });
+  while (!j.fim) { if (j.escolha) escolhe(j, 0); j.noel.vida = 100; avanca(j, { x: Math.cos(j.t), z: Math.sin(j.t) }); for (const e of j.eventos.splice(0)) if (e.tipo === "novo") estreia[e.id] = j.onda + 1; }
+  assert.deepEqual(estreia, { biscoito: 2, maldito: 3, artilheiro: 4, rato: 5, guardiao: 6, corvo: 7 });
+  const g = novo();
+  while (!g.fim) { if (g.escolha) escolhe(g, 0); g.noel.vida = 100; avanca(g, PARADO); g.eventos.length = 0; assert.ok(g.inimigos.every((e) => e.tipo === "carvoeiro")); }
 });

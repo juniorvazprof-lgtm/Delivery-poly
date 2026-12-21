@@ -1,4 +1,5 @@
 import { ONDAS, PODERES, REGRAS as R } from "./config.js";
+import { TIPOS } from "./inimigos.js";
 import { avanca, criaJogo, escolhe, podeSortear, sinosDaNoite, sorteiaDeNovo } from "./sim.js";
 import { criaControles } from "./controles.js";
 import { carrega } from "./modelos.js";
@@ -13,15 +14,22 @@ const salva = () => { try { localStorage.setItem(GUARDA, JSON.stringify(pref)); 
 
 const FICHAS = {
   noel: ["Papai Noel", "Herói. Pernas, tronco, braços e elástico são peças separadas."],
-  carvoeiro: ["Carvoeiro", "Perseguidor. É o único inimigo desta etapa."],
+  carvoeiro: ["Carvoeiro", "A massa da horda. Persegue em linha reta."],
+  biscoito: ["Biscoito Furioso", "Entra na onda 2. Inclina o corpo e dispara em linha reta. Mude de direção quando ele acelerar."],
+  maldito: ["Presente Maldito", "Entra na onda 3. Finge ser enfeite e morde quem chega perto. O estilingue acerta de longe."],
+  artilheiro: ["Artilheiro de Neve", "Entra na onda 4. Para, mira e atira. Ande de lado enquanto ele mira."],
+  rato: ["Rato de Corda", "Entra na onda 5. Abaixa a lança e desliza pela faixa marcada. Ataque durante a freada."],
+  guardiao: ["Guardião da Pinha", "Entra na onda 6. O escudo barra bolas pela frente e protege quem vem atrás. Dê a volta."],
+  corvo: ["Corvo Mecânico", "Entra na onda 7. Solta uma bola explosiva no círculo marcado."],
   quebra_nozes: ["Quebra-nozes", "Tanque com martelo. Entra em jogo na etapa C."],
   cervo: ["Cervo Sombrio", "Chefe da oitava onda. Entra em jogo na etapa C."],
   elfo: ["Elfo", "Ajudante da oficina. Entra em jogo na etapa D."],
   casa: ["Casa", "Borda da praça."], serraria: ["Serraria", "Borda da praça."], capela: ["Capela", "Borda da praça."],
   arvore: ["Árvore da oficina", "Vai receber as melhorias na etapa D."], pinheiro: ["Pinheiro", "Repetido na mata em volta da praça."],
-  lampiao: ["Lampião", "Marca os quatro portões."], cerca: ["Cerca", "Limite físico da arena."], boneco: ["Boneco de neve", "Enfeite."],
+  lampiao: ["Lampião", "Marca os quatro portões, com guirlanda e laço."], poste: ["Poste de luzes", "Segura o cordão que delimita a arena."],
+  bengala: ["Bengala doce", "Enfeite."], pilha: ["Pilha de presentes", "Enfeite. Fica sempre fora da arena."], fogueira: ["Fogueira", "Enfeite."], estrelao: ["Estrela iluminada", "Enfeite."], sinos: ["Arco de sinos", "Enfeite."], boneco: ["Boneco de neve", "Enfeite."],
   treno: ["Trenó", "Enfeite por enquanto. Parte na vitória, na etapa C."], bancada: ["Bancada", "Posto de trabalho dos elfos."],
-  presente: ["Presente", "Enfeite."], bode: ["Bode de palha", "Enfeite."],
+  presente: ["Presente", "Enfeite, só fora da arena. Dentro dela, desconfie."], bode: ["Bode de palha", "Enfeite."],
   geada: ["Geada", "A bola congela o alvo."], estilhacos: ["Estilhaços", "A bola solta cacos ao quebrar."], eco: ["Eco", "Repete o tiro 1 s depois."],
   mola: ["Mola", "Dá saltos extras à bola."], pavio: ["Pavio curto", "Encurta a espera entre tiros."], ima: ["Ímã", "Puxa cristais de mais longe."],
   gelo: ["Bloco de gelo", "Envolve os inimigos congelados."],
@@ -49,7 +57,7 @@ function inicia(carga = false) {
   controles.mexeu = false;
   $("dica").hidden = false;
   vai("jogo");
-  aviso(carga ? `${jogo.cfg.teto} Carvoeiros por 1 minuto` : "Onda 1");
+  aviso(carga ? `${jogo.cfg.teto} inimigos por 1 minuto` : "Onda 1");
   $("toque").focus?.();
 }
 function pausa() {
@@ -70,9 +78,10 @@ function acaba() {
   const venceu = jogo.fim === "vitoria";
   if (!jogo.carga) { pref.recorde = Math.max(pref.recorde, jogo.t); salva(); }
   $("fim-titulo").textContent = jogo.carga ? "Teste concluído" : venceu ? "A praça resistiu" : "Noel caiu";
-  $("fim-texto").textContent = jogo.carga ? `Resultado com ${jogo.cfg.teto} Carvoeiros em cena o tempo todo.`
+  $("fim-texto").textContent = jogo.carga ? `Resultado com ${jogo.cfg.teto} inimigos em cena o tempo todo.`
     : venceu ? "Você chegou aos 5:50. É aqui que o Cervo Sombrio entra, na etapa C."
-      : `Os Carvoeiros alcançaram Noel na onda ${jogo.onda + 1}.`;
+      : jogo.causa === "carvoeiro" || !jogo.causa ? `Os Carvoeiros alcançaram Noel na onda ${jogo.onda + 1}.`
+        : `${TIPOS[jogo.causa].nome} derrubou Noel na onda ${jogo.onda + 1}. ${TIPOS[jogo.causa].dica}.`;
   const ord = [...quadros].sort((a, b) => a - b), media = 1000 / (ord.reduce((a, b) => a + b, 0) / (ord.length || 1));
   const bons = Math.round(ord.filter((q) => q <= 34).length / (ord.length || 1) * 1000) / 10;
   const linhas = [["Tempo", tempo(jogo.t)], ["Abates", jogo.abates], ["Melhor combo", jogo.melhorCombo], ["Nível", jogo.noel.nivel], ["Sinos da noite", sinosDaNoite(jogo)],
@@ -132,7 +141,11 @@ function numero(e, classe) {
   void n.offsetWidth; // reinicia a animação
   n.className = "sobe " + classe;
 }
-function aviso(t) { $("aviso").textContent = t; $("aviso").classList.add("on"); avisoT = 1.8; }
+function aviso(t, dica) {
+  $("aviso").textContent = t;
+  if (dica) $("aviso").appendChild(document.createElement("small")).textContent = dica;
+  $("aviso").classList.add("on"); avisoT = dica ? 3.4 : 1.8;
+}
 const antes = {};
 function escreve(id, v) { if (antes[id] !== v) { antes[id] = v; $(id).textContent = v; } }
 function painel(dt) {
@@ -142,7 +155,7 @@ function painel(dt) {
   escreve("nivel", `Nv. ${n.nivel}`);
   escreve("onda", jogo.carga ? "Teste" : `Onda ${jogo.onda + 1}/${ONDAS.length}`);
   $("barra-vida").style.transform = `scaleX(${n.vida / R.vida})`;
-  $("barra-xp").style.transform = `scaleX(${n.xp / (2 * n.nivel + 1)})`;
+  $("barra-xp").style.transform = `scaleX(${Math.min(1, n.xp / jogo.cfg.custoNivel(n.nivel))})`;
   $("esquiva").style.setProperty("--r", 1 - n.recarga / R.esquivaRecarga);
   $("esquiva").classList.toggle("pronta", n.recarga <= 0);
   escreve("combo", jogo.combo > 2 ? `${jogo.combo} seguidos` : "");
@@ -162,6 +175,7 @@ function eventos() {
     if (e.tipo === "impacto") numero(e, e.critico ? "critico" : e.caco ? "caco" : e.eco ? "eco" : "");
     if (e.tipo === "dano") { numero(e, "dano"); $("clarao").classList.remove("on"); void $("clarao").offsetWidth; $("clarao").classList.add("on"); }
     if (e.tipo === "onda") aviso(`Onda ${e.onda + 1}`);
+    if (e.tipo === "novo" && !jogo.carga) aviso(TIPOS[e.id].nome, TIPOS[e.id].dica);
     if (e.tipo === "sinos") aviso(`+${e.valor} sinos`);
   }
   jogo.eventos.length = 0;

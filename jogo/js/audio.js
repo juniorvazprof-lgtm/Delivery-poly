@@ -48,6 +48,14 @@ const SONS = {
   esquiva: () => sopro(1100, .22, .35),
   dano: () => { nota(190, 70, .22, .4, "sawtooth"); sopro(300, .15, .3); },
   onda: () => [784, 988].forEach((f, i) => nota(f, f, .6, .16, "sine", i * .16)),
+  novo: () => [330, 262, 311].forEach((f, i) => nota(f, f, .3, .16, "sawtooth", i * .12)),
+  bloqueio: () => { nota(300, 210, .1, .2, "square"); sopro(2600, .05, .15); },
+  mordida: () => { nota(240, 90, .12, .3, "square"); sopro(900, .08, .3); },
+  canhao: () => { nota(130, 50, .18, .35, "triangle"); sopro(700, .16, .3); },
+  neve: () => sopro(3200, .1, .1),
+  corrida: () => { nota(500, 1400, .25, .12, "sawtooth"); sopro(4200, .3, .12); },
+  solta: () => nota(1200, 380, 1, .1),
+  explode: () => { nota(110, 35, .35, .45, "triangle"); sopro(350, .3, .45); },
   fim: (e) => (e.fim === "vitoria" ? [784, 988, 1175, 1568] : [392, 330, 262]).forEach((f, i) => nota(f, f, .6, .18, "triangle", i * .16)),
 };
 export function toca(e) {

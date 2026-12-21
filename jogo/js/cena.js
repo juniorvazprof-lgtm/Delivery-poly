@@ -2,9 +2,14 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { MAT, monta } from "./modelos.js";
 import { REGRAS as R } from "./config.js";
+import { ATAQUES, TIPOS } from "./inimigos.js";
 import { intervaloTiro } from "./sim.js";
 
 const ELEV = 54 * Math.PI / 180, MAX_ESTILHACOS = 160, MAX_TRACOS = 32, MAX_CRISTAIS = 260;
+const RESTOS = {
+  carvoeiro: ["#2d2733", "#4a4152", "#b81f2d"], biscoito: ["#c4783a", "#a9612b", "#fff0dc"], maldito: ["#c8283a", "#f2b62c", "#ffffff"], artilheiro: ["#ffffff", "#dfe4ff", "#2f4a94"],
+  rato: ["#8b8696", "#c8283a", "#f2b62c"], guardiao: ["#8d5230", "#2f7f56", "#a0603a"], corvo: ["#443c4f", "#2c2634", "#f2b62c"],
+};
 const reduzMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const mistura = (a, b, k) => a + (b - a) * k;
 const giraAte = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
@@ -81,8 +86,27 @@ export function criaCena(canvas, modelos) {
   ];
   const lampadas = [[-2.7, -16.9, 0], [2.7, -16.9, Math.PI], [-2.7, 16.9, 0], [2.7, 16.9, Math.PI], [12.9, -2.7, G], [12.9, 2.7, -G], [-12.9, -2.7, G], [-12.9, 2.7, -G]];
   lampadas.forEach(([x, z, r]) => vila.push(["lampiao", x, z, r, 1]));
-  for (let x = -11; x <= 11; x += 2) if (Math.abs(x) > 2) for (const z of [-16.6, 16.6]) vila.push(["cerca", x, z, 0, 1]);
-  for (let z = -15; z <= 15; z += 2) if (Math.abs(z) > 2) for (const x of [-12.6, 12.6]) vila.push(["cerca", x, z, G, 1]);
+  vila.push(["arvore", -14.4, -16.4, .4, .6], ["arvore", 14.8, 15, 1, .6], ["arvore", -14.4, 18.6, 2, .65], ["arvore", 11.4, 19.6, .7, .7], ["arvore", 14.6, -16.6, 2, .55],
+    ["bengala", -4.6, -18, .2, 1], ["bengala", 4.6, -18, Math.PI - .2, 1], ["bengala", -5, 18, .2, 1], ["bengala", 13.6, -9.8, -.6, .9], ["bengala", 13.6, 11.4, -.6, .9], ["bengala", -13.7, -3.9, .5, .9], ["bengala", -13.7, 5, .5, .9],
+    ["pilha", -7.4, 18.5, .3, 1], ["pilha", 14, 13, .8, .8], ["pilha", 11.2, -18, .5, .9], ["pilha", -13.9, -10.6, .9, .8],
+    ["fogueira", -10.6, 18.7, 0, 1.1], ["fogueira", 13.9, -14.4, 0, .9], ["estrelao", -11.6, -18, .2, 1], ["estrelao", 9.4, 18.4, -.2, 1], ["estrelao", -13.6, 11.6, .5, .9], ["sinos", 0, 19.2, 0, 1.3]);
+  // ---- cordão de luzes: o limite da arena. Postes a cada 3,6 m e seis lâmpadas por vão.
+  const BX = R.meiaLargura + .6, BZ = R.meiaAltura + .6, lampadinhas = [], fios = [];
+  {
+    const cantos = [[-BX, -BZ], [BX, -BZ], [BX, BZ], [-BX, BZ]];
+    cantos.forEach(([x0, z0], l) => {
+      const [x1, z1] = cantos[(l + 1) % 4], vaos = l % 2 ? 9 : 7;
+      for (let v = 0; v < vaos; v++) {
+        vila.push(["poste", x0 + (x1 - x0) * v / vaos, z0 + (z1 - z0) * v / vaos, 0, 1]);
+        const pt = (t) => [x0 + (x1 - x0) * (v + t) / vaos, 1.17 - 1.6 * t * (1 - t), z0 + (z1 - z0) * (v + t) / vaos];
+        for (let i = 0; i < 6; i++) {
+          fios.push([pt(i / 6), pt((i + 1) / 6)]);
+          const [x, y, z] = pt((i + .5) / 6);
+          lampadinhas.push({ x, y: y - .08, z, cor: new THREE.Color(["#ff3d4f", "#ffd23d", "#3fe07f", "#4aa8ff", "#ff7ad1"][lampadinhas.length % 5]), fase: lampadinhas.length * 2.4 });
+        }
+      }
+    });
+  }
   {
     let s = 5;
     const r = () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -105,10 +129,37 @@ export function criaCena(canvas, modelos) {
   }
   { // luz âmbar no chão, sem luzes pontuais
     const focos = lampadas.map(([x, z, r]) => [x + Math.cos(r) * .78, z - Math.sin(r) * .78, 6]);
-    for (const [n, x, z, r] of vila) if (n === "casa" || n === "capela") focos.push([x + Math.sin(r) * 3.2, z + Math.cos(r) * 3.2, 7]);
+    for (const [n, x, z, r] of vila) if (n === "casa" || n === "capela") focos.push([x + Math.sin(r) * 3.2, z + Math.cos(r) * 3.2, 7]); else if (n === "fogueira") focos.push([x, z, 7]);
     const l = lote(disco, luzMat("#ff9a3c"), focos.length, 1);
     l.count = focos.length;
+    l.material.opacity = .5; // soma com o cordão sem estourar em branco
     focos.forEach(([x, z, e], k) => l.setMatrixAt(k, matriz(x, .06, z, 0, e)));
+  }
+
+  const bulbos = lote(new THREE.IcosahedronGeometry(.11).scale(1, 1.25, 1), new THREE.MeshBasicMaterial(), lampadinhas.length);
+  const brilhos = lote(disco, luzMat("#ffffff"), lampadinhas.length * 2, 2);
+  bulbos.count = lampadinhas.length; brilhos.count = lampadinhas.length * 2;
+  {
+    const f = lote(new THREE.BoxGeometry(.035, .035, 1), new THREE.MeshBasicMaterial({ color: "#1f3b33" }), fios.length);
+    f.count = fios.length;
+    fios.forEach(([a, b], k) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+      f.setMatrixAt(k, m4.compose(v3.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), q.setFromEuler(eu.set(-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0, "YXZ")), esc.set(1, 1, Math.hypot(dx, dy, dz))));
+    });
+  }
+  const corLuz = new THREE.Color();
+  /** Piscam devagar e acendem mais no trecho perto de Noel. */
+  function pisca(nx, nz) {
+    lampadinhas.forEach((l, k) => {
+      const perto = Math.max(0, 1 - Math.hypot(l.x - nx, l.z - nz) / 4.5), onda = reduzMovimento ? .7 : .62 + .38 * Math.sin(relogio * 1.6 + l.fase), b = Math.min(1, onda + perto);
+      bulbos.setMatrixAt(k, matriz(l.x, l.y, l.z, 0, 1 + perto * .7));
+      bulbos.setColorAt(k, corLuz.copy(l.cor).multiplyScalar(.45 + b * .75 + perto * .4));
+      brilhos.setMatrixAt(k * 2, matriz(l.x, .05, l.z, 0, 1.7 + perto * .8));
+      brilhos.setColorAt(k * 2, corLuz.copy(l.cor).multiplyScalar(.13 * b + perto * .22));
+      brilhos.setMatrixAt(k * 2 + 1, matriz(l.x, l.y, l.z, 0, .8 + perto * .5, Math.PI / 2 - ELEV));
+      brilhos.setColorAt(k * 2 + 1, corLuz.copy(l.cor).multiplyScalar(.38 * b + perto * .25));
+    });
+    for (const i of [bulbos, brilhos]) i.instanceMatrix.needsUpdate = i.instanceColor.needsUpdate = true;
   }
 
   { // torrões de neve na praça, baixos o bastante para não esconder nada
@@ -127,10 +178,73 @@ export function criaCena(canvas, modelos) {
   heroi.add(anel);
   cena.add(heroi);
 
-  const membros = Object.entries(modelos.carvoeiro).flatMap(([nome, { pivo, malhas }]) =>
-    malhas.map(({ geo, mat }) => ({ nome, pivo, i: lote(geo, mat, R.tetoInimigos + 4), pisca: mat === MAT.base })));
   const local = new THREE.Matrix4(), junta = new THREE.Matrix4(), corGolpe = new THREE.Color(9, 8, 7), corNormal = new THREE.Color(1, 1, 1);
-  for (const m of membros) if (m.pisca) m.i.setColorAt(0, corNormal);
+  const elenco = Object.fromEntries(Object.entries(TIPOS).map(([tipo, T]) => {
+    const max = tipo === "carvoeiro" ? R.tetoInimigos + 4 : T.teto + 2;
+    const membros = Object.entries(modelos[tipo]).flatMap(([nome, { pivo, malhas }]) =>
+      malhas.map(({ geo, mat }) => ({ nome, pivo, i: lote(geo, mat, max), pisca: mat === MAT.base })));
+    for (const m of membros) if (m.pisca) m.i.setColorAt(0, corNormal);
+    return [tipo, { membros, max, n: 0 }];
+  }));
+  const alturas = new WeakMap(); // altura suavizada de quem voa
+  const jq = new THREE.Quaternion(), je = new THREE.Euler(), jv = new THREE.Vector3();
+  /** Fração já decorrida do estado atual. */
+  const feito = (e, total) => Math.max(0, Math.min(1, 1 - e.te / total));
+  /** Pose da peça: gira em torno da junta (rx, ry, rz) e escala (sx, sy, sz). */
+  function pose(e, nome, f, rel) {
+    let rx = 0, rz = 0, sc = 1, sz = 1;
+    const bal = Math.sin(f) * (nome.endsWith("_e") ? 1 : -1), est = e.estado;
+    if (nome.startsWith("perna")) rx = bal * (est === "prepara" || est === "mira" ? .1 : e.tipo === "rato" ? .45 : .85);
+    else if (nome.startsWith("braco")) rx = -bal * .7 - (e.tipo === "carvoeiro" ? .5 : 0);
+    if (e.tipo === "biscoito" && nome === "cachecol") { sz = est === "corre" ? 1.9 : est === "prepara" ? 1 + feito(e, ATAQUES.biscoito.preparo) : 1; rx = Math.sin(rel * 14 + e.id) * .16; }
+    else if (e.tipo === "maldito") {
+      if (nome === "cara") sc = est === "dorme" ? 0 : 1;
+      else if (nome === "tampa") rx = est === "treme" ? -1.05 * Math.min(1, feito(e, ATAQUES.maldito.preparo) * 1.6) : est === "anda" ? -.18 - Math.sin(f) * .16 : 0;
+    } else if (e.tipo === "artilheiro" && nome === "canhao") rx = est === "mira" ? 0 : est === "descansa" ? -.35 * (1 - feito(e, .6)) : .3;
+    else if (e.tipo === "rato") {
+      if (nome === "chave") rz = rel * (est === "prepara" ? 22 : 3);
+      else if (nome === "lanca") rx = est === "prepara" ? -.95 * (1 - Math.min(1, feito(e, ATAQUES.rato.preparo) * 2)) : est === "corre" ? 0 : -.95;
+    } else if (e.tipo === "corvo") {
+      if (nome.startsWith("asa")) rz = (Math.sin(rel * 9 + e.id) * .45 + .15) * (nome === "asa_e" ? 1 : -1);
+      else if (nome === "carga") sc = est === "foge" ? 0 : 1;
+    }
+    return [rx, rz, sc, sz];
+  }
+
+  // ---- avisos no chão, bolas de neve e bombas
+  const cruA = (op) => new THREE.MeshBasicMaterial({ color: "#ff2f4b", transparent: true, opacity: op, depthWrite: false });
+  const bordaCirculo = lote(new THREE.RingGeometry(.92, 1, 40).rotateX(-Math.PI / 2), cruA(.95), 12, 2), fundoCirculo = lote(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), cruA(.3), 24, 2);
+  const faixas = lote(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5), cruA(.32), 24, 2);
+  const nevadas = lote(new THREE.IcosahedronGeometry(.27, 1), new THREE.MeshLambertMaterial({ color: "#f4f8ff", emissive: "#5a7fd8", flatShading: true }), 24);
+  const bombas = Object.values(modelos.bola)[0].malhas.map(({ geo, mat }) => lote(geo, mat, 8));
+  function avisos(j, k) {
+    let nc = 0, nf = 0, nn = 0, nb = 0;
+    const marca = (a) => {
+      const f = Math.min(1, a.t / a.total);
+      if (a.forma === "circulo") {
+        if (nc >= 12) return;
+        bordaCirculo.setMatrixAt(nc, matriz(a.x, .045, a.z, 0, a.raio));
+        fundoCirculo.setMatrixAt(nc * 2, matriz(a.x, .04, a.z, 0, a.raio));
+        fundoCirculo.setMatrixAt(nc * 2 + 1, matriz(a.x, .042, a.z, 0, a.raio * f));
+        nc++;
+      } else if (nf < 12) for (const p of [0, 1]) faixas.setMatrixAt(nf++, m4.compose(v3.set(a.x, .04 + p * .002, a.z), q.setFromEuler(eu.set(0, a.rumo, 0)), esc.set(a.larg, 1, a.comp * (p ? f : 1))));
+    };
+    for (const e of j.inimigos) {
+      if (!e.aviso) continue;
+      marca(e.aviso);
+      if (e.estado === "mira" && nn < 24) nevadas.setMatrixAt(nn++, matriz(e.x + Math.sin(e.rumo) * .95, .72, e.z + Math.cos(e.rumo) * .95, 0, feito(e, ATAQUES.artilheiro.preparo)));
+    }
+    for (const b of j.neves) if (nn < 24) nevadas.setMatrixAt(nn++, matriz(mistura(b.ax, b.x, k), .72, mistura(b.az, b.z, k), relogio * 8, 1, relogio * 6));
+    for (const b of j.bombas) {
+      marca(b);
+      if (nb >= 8) continue;
+      const f = Math.min(1, b.t / b.total);
+      matriz(b.x, 1.6 * (1 - f * f) + .3, b.z, relogio * 5, 1.9);
+      for (const i of bombas) i.setMatrixAt(nb, m4);
+      nb++;
+    }
+    for (const [i, n] of [[bordaCirculo, nc], [fundoCirculo, nc * 2], [faixas, nf], [nevadas, nn], ...bombas.map((i) => [i, nb])]) { i.count = n; i.instanceMatrix.needsUpdate = true; }
+  }
 
   const pegadas = lote(new THREE.CircleGeometry(.13, 6).rotateX(-Math.PI / 2).scale(.8, 1, 1.4), new THREE.MeshBasicMaterial({ color: "#4a3fa8", transparent: true, opacity: .55, depthWrite: false }), 36, 1);
   let passo = 0, ultimaPegada = 0;
@@ -198,7 +312,11 @@ export function criaCena(canvas, modelos) {
       if (linhas.length > MAX_TRACOS) linhas.shift();
       espalha(e.x, e.z, e.critico ? 9 : 4, ["#ffd873", "#ffffff"], 3.4);
       if (e.critico) tremor = Math.max(tremor, .14);
-    } else if (e.tipo === "abate") espalha(e.x, e.z, 7, ["#2d2733", "#4a4152", "#b81f2d"], 2.6);
+    } else if (e.tipo === "abate") espalha(e.x, e.z, e.id === "carvoeiro" ? 7 : 12, RESTOS[e.id], 2.8);
+    else if (e.tipo === "bloqueio") { linhas.push({ x0: e.deX, z0: e.deZ, x1: e.x, z1: e.z, v: 1 }); if (linhas.length > MAX_TRACOS) linhas.shift(); espalha(e.x, e.z, 6, ["#f2b62c", "#2f8f57"], 3); }
+    else if (e.tipo === "mordida") { tremor = Math.max(tremor, .1); espalha(e.x, e.z, 8, ["#ffffff", "#f2b62c"], 3); }
+    else if (e.tipo === "neve" || e.tipo === "canhao") espalha(e.x, e.z, 6, ["#ffffff", "#cfe2ff"], 2);
+    else if (e.tipo === "explode") { tremor = Math.max(tremor, .2); espalha(e.x, e.z, 20, ["#e0303f", "#f2b62c", "#ffffff"], 5); }
     else if (e.tipo === "gelo") espalha(e.x, e.z, 4, ["#dff4ff", "#a9d8ff"], 2.2);
     else if (e.tipo === "quebra") espalha(e.x, e.z, 6, ["#e0303f", "#f2b62c"], 3.6);
     else if (e.tipo === "dano") { tremor = .4; espalha(e.x, e.z, 8, ["#ff5160", "#ffffff"], 3); }
@@ -237,30 +355,45 @@ export function criaCena(canvas, modelos) {
     let c = 0, ng = 0;
     sombras.setMatrixAt(c++, matriz(nx, .03, nz, 0, 1.5));
     const v = j.inimigos;
-    v.forEach((e, a) => {
-      const x = mistura(e.ax, e.x, k), z = mistura(e.az, e.z, k), f = e.idade * 11 + e.id * 1.7, s = Math.min(1, e.idade * 4);
-      if (a < R.tetoInimigos + 4) {
-        sombras.setMatrixAt(c++, matriz(x, .03, z, 0, 1.25 * s));
-        matriz(x, Math.abs(Math.sin(f)) * .07, z, e.rumo, s, .14 + (e.golpe > 0 ? -.4 : 0));
-        if (e.gelo > 0) {
-          local.makeScale(1, 1.05, 1);
-          blocos.setMatrixAt(ng++, junta.multiplyMatrices(m4, local));
-        }
-        const cor = e.golpe > 0 ? corGolpe : corNormal;
-        for (const m of membros) {
-          const bal = Math.sin(f) * (m.nome.endsWith("_e") ? 1 : -1);
-          const rx = m.nome.startsWith("perna") ? bal * .85 : m.nome.startsWith("braco") ? -bal * .7 - .5 : 0;
-          local.makeRotationX(rx).setPosition(m.pivo);
-          m.i.setMatrixAt(a, junta.multiplyMatrices(m4, local));
-          if (m.pisca) m.i.setColorAt(a, cor);
-        }
+    for (const g of Object.values(elenco)) g.n = 0;
+    for (const e of v) {
+      const g = elenco[e.tipo];
+      if (g.n >= g.max || c >= R.tetoInimigos + 8) continue;
+      const a = g.n++, est = e.estado, parado = est === "dorme" || est === "treme" || est === "mira" || est === "prepara" || (est === "descansa" && e.tipo !== "carvoeiro");
+      const f = e.idade * (e.tipo === "biscoito" ? est === "corre" ? 24 : 14 : e.tipo === "guardiao" ? 7 : 11) + e.id * 1.7, s = Math.min(1, e.idade * 4);
+      const x = mistura(e.ax, e.x, k) + (est === "treme" ? Math.sin(relogio * 60) * .035 : 0), z = mistura(e.az, e.z, k);
+      let y = parado || est === "corre" ? 0 : Math.abs(Math.sin(f)) * .07, inclina = .14;
+      if (e.tipo === "corvo") {
+        const h = alturas.get(e) ?? 2;
+        y = mistura(h, e.gelo > 0 ? .7 : 2 + Math.sin(relogio * 3 + e.id) * .12, Math.min(1, dt * 7));
+        alturas.set(e, y);
+        inclina = .1;
+      } else if (e.tipo === "biscoito") inclina = est === "prepara" ? .5 * feito(e, ATAQUES.biscoito.preparo) : est === "corre" ? .42 : .12;
+      else if (e.tipo === "rato") inclina = est === "corre" ? .3 : est === "freia" ? -.25 : .06;
+      else if (e.tipo !== "carvoeiro") inclina = .03;
+      sombras.setMatrixAt(c++, matriz(x, .03, z, 0, (e.tipo === "corvo" ? 1.1 : 1.25 + (TIPOS[e.tipo].raio - .35) * 2) * s));
+      matriz(x, y, z, e.rumo, s, inclina + (e.golpe > 0 ? -.4 : 0));
+      if (e.gelo > 0) {
+        local.makeScale(1, e.tipo === "corvo" ? .6 : 1.05, 1).setPosition(0, e.tipo === "corvo" ? -.5 : 0, 0);
+        blocos.setMatrixAt(ng++, junta.multiplyMatrices(m4, local));
       }
-    });
-    for (const m of membros) {
-      m.i.count = Math.min(v.length, R.tetoInimigos + 4);
+      const cor = e.golpe > 0 ? corGolpe : corNormal, rel = e.gelo > 0 ? e.idade : relogio;
+      for (const m of g.membros) {
+        const [rx, rz, sc, sz] = pose(e, m.nome, f, rel);
+        local.compose(jv.copy(m.pivo), jq.setFromEuler(je.set(rx, 0, rz)), esc.set(sc, sc, sc * sz));
+        m.i.setMatrixAt(a, junta.multiplyMatrices(m4, local));
+        if (m.pisca) m.i.setColorAt(a, cor);
+      }
+    }
+    for (const g of Object.values(elenco)) for (const m of g.membros) {
+      m.i.count = g.n;
+      m.i.visible = g.n > 0;
+      if (!g.n) continue;
       m.i.instanceMatrix.needsUpdate = true;
       if (m.pisca) m.i.instanceColor.needsUpdate = true;
     }
+    avisos(j, k);
+    pisca(nx, nz);
     blocos.count = ng; blocos.instanceMatrix.needsUpdate = true;
     sombras.count = c; sombras.instanceMatrix.needsUpdate = true;
 
