@@ -113,7 +113,7 @@ function makeKit(){
  }
  let piles=new Map(),rocks=[]
  for(let i=0;i<8;i++){
-  let a=i*.785,r=4.7,x=r*sin(a),z=r*cos(a)+1.8
+  let a=(i+.5)*.785,r=4.9,x=r*sin(a),z=r*cos(a)+1.8
   let st=meshAt(group,new T.DodecahedronGeometry(.32),new T.MeshStandardMaterial({color:0x666264,map:stone,roughness:.9}),x,.14,z);st.scale.y=.73;rocks.push(st)
  }
  const chips=Array.from({length:22},(_,i)=>meshAt(group,new T.BoxGeometry(.036,.024,.098),i%3?lam(0xdbac70):lam(0xe2eeff)))

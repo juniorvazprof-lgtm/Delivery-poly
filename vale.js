@@ -156,10 +156,12 @@ function reset(){joy=look=null;ax=az=0;keys={};$('knob').style.transform=''}
 function play(b){if(!b&&book)bag(false);running=b;reset();$('hud').hidden=!b;$('menu').hidden=b;if(b){landscape();if(!game)ui.clear();try{audio()}catch{ctx=null;muted=true}$('hint').hidden=false;setTimeout(()=>$('hint').hidden=true,4200)}else{save();$('start').hidden=false;$('home').hidden=false;ctx?.suspend();$('start').lastChild.textContent='Continuar'}}
 $('start').onclick=()=>play(true);$('pause').onclick=()=>play(false)
 $('quality').onclick=()=>{q=(q+1)%3;$('quality').lastChild.textContent=['Leve','Equilibrado','Alto'][q];size()}
-$('clima').onclick=()=>{mode=(mode+1)%3;$('clima').lastChild.textContent=['Neve leve','Neve','Nevasca'][mode]}
+function climaTexto(){$('clima').lastChild.textContent=['Neve leve','Neve','Nevasca'][mode]}
+$('clima').onclick=()=>{mode=(mode+1)%3;climaTexto()}
 $('sound').onclick=()=>{muted=!muted;$('sound').querySelector('use').setAttribute('href',muted?'#i-mute':'#i-sound')}
 onkeydown=e=>{if(book){if(e.code==="Escape")bag(false);return}if(e.code==="KeyQ"&&running&&game&&!job&&!falling)bag(true);keys[e.code]=1;if(e.code=='KeyE'&&running&&!e.repeat)game?act():$('janela').click();if(e.code=='Escape'&&(running||!$('start').hidden))play(!running)};onkeyup=e=>keys[e.code]=0
 onblur=()=>{if(running)play(false)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)play(false)})
 const px=e=>innerHeight>innerWidth?e.clientY:e.clientX,py=e=>innerHeight>innerWidth?innerWidth-e.clientX:e.clientY
 onpointerdown=e=>{if(book||job||falling||!running||e.target.closest('button'))return
  if(e.target.closest('#pad')){joy=e.pointerId;onpointermove(e)}else{look=e.pointerId;lx=px(e);ly=py(e)}}

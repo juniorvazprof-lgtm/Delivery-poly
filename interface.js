@@ -143,7 +143,7 @@ const ui=(()=>{
   set(el('hurt'),'hurt',g.health<45?((45-g.health)/45*.85).toFixed(2):'0',(n,v)=>{n.style.opacity=v;n.classList.toggle('pulse',g.health<20)})
  }
 
- function clear(){el('frost').style.opacity=0;el('hurt').style.opacity=0;cache.frost=cache.hurt=null}
+ function clear(){el('frost').style.opacity=0;el('hurt').style.opacity=0;el('hurt').classList.remove('pulse');cache.frost=cache.hurt=null}
 
  // ---------- caderno ----------
  function book(){
@@ -154,7 +154,7 @@ const ui=(()=>{
   if(!okSel)sel=(rows.find(x=>!x.why)||rows.find(x=>!x.done)||rows[0]).i
   el('list').innerHTML=rows.map(({i,r,why,done})=>{
    const [key,label,cost]=r
-   const price=Object.entries(cost).map(([n,k])=>k+' '+names[n]).join(' · ')||'Kit inicial'
+   const price=Object.entries(cost).map(([n,k])=>qtd(n,k)).join(' · ')||'Kit inicial'
    const st=done?'<span class="st done">'+ico('check')+'</span>':!why?'<span class="st ok">'+ico('check')+'</span>':'<span class="st no">'+ico('lock')+'</span>'
    return '<button data-r="'+i+'" class="'+(i===sel?'sel ':'')+(done?'done':'')+'"><span class="glyph">'+ico(recipeIcon[key])+'</span><span><strong>'+label+'</strong><small>'+(done?'Concluído':why&&why!=='Falta material'?why:price)+'</small></span>'+st+'</button>'
   }).join('')

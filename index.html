@@ -138,6 +138,13 @@ window.__carregarJogo=function(){if(__carregarJogo.feito)return;__carregarJogo.f
 var l=[['modelos.js',17],['modelos3d.js',25],['carregar3d.js',34],['paisagem.js',43],['abrigo.js',51],['noite.js',60],['oficina.js',69],['animacao.js',77],['interface.js',86],['vale.js',95]]
 l.forEach(function(e){var s=document.createElement('script');s.src=e[0];s.async=false;s.onload=function(){__boot(e[1])};document.body.appendChild(s)})}
 // Sem CORS (ex.: iframe sandbox sem allow-same-origin) o módulo é bloqueado: usa o pacote clássico.
-window.__semModulo=function(){var s=document.createElement('script');s.src='vendor/pacote-classico.js';s.onload=function(){__carregarJogo()};s.onerror=function(){dispatchEvent(new ErrorEvent('error',{message:'Falha ao carregar three.js (vendor/)'}))};document.body.appendChild(s)}
+// Nesse caso texturas, sons e fontes também são bloqueados: vêm embutidos em vendor/recursos.js.
+window.__semModulo=function(){
+function falha(){dispatchEvent(new ErrorEvent('error',{message:'Falha ao carregar three.js (vendor/)'}))}
+function por(src,ok,erro){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=erro;document.body.appendChild(s)}
+function motor(){por('vendor/pacote-classico.js',function(){
+if(window.RECURSOS)THREE.DefaultLoadingManager.setURLModifier(function(u){return RECURSOS[u]||u})
+__carregarJogo()},falha)}
+por('vendor/recursos.js',motor,motor)}
 </script>
 <script type="module" src="inicio.js" onerror="__semModulo()"></script></body></html>

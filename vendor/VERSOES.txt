@@ -1,3 +1,4 @@
 three 0.187.0 (MIT) — three.module.js, three.core.js, addons/ (examples/jsm)
 @dgreenheck/ez-tree 1.1.0 (MIT) — ez-tree/
 pacote-classico.js: gerado por tools/gerar-pacote.sh (esbuild) a partir destes mesmos arquivos
+recursos.js: gerado por tools/gerar-recursos.py (texturas, sons e fontes embutidos para o plano B do sandbox)

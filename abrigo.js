@@ -43,7 +43,7 @@ function updateWindows(dt){
  return air
 }
 async function clip(name){
- const res=await fetch(name+'.mp3')
+ const res=await fetch(window.RECURSOS?.[name+'.mp3']||name+'.mp3')
  if(!res.ok)throw Error(name)
  return ctx.decodeAudioData(await res.arrayBuffer())
 }

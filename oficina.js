@@ -1,5 +1,7 @@
 let job=null,book=false,drop=-1,kit,feedback='',ttl=0,shake=0,crouch=0,aim=null
 const names={wood:'toras',branch:'galhos',fiber:'fibras',rock:'pedras',rope:'corda',tinder:'acendedor',logs:'lenha'}
+const singular={wood:'tora',branch:'galho',fiber:'fibra',rock:'pedra',logs:'lenha'}
+const qtd=(n,k)=>k+' '+(k===1&&singular[n]||names[n])
 const recipes=[
  ['rope','Trançar corda',{fiber:2},'Amarra as varas do abrigo e reforça o machado.',1.4],
  ['tinder','Preparar acendedor',{branch:1,fiber:1},'Fibras secas e lascas para iniciar o fogo.',1.3],
@@ -114,7 +116,7 @@ function guidePlayer(g,near){
  $('doit').disabled=busy
  let label=job?.type==='eat'?'Comendo':job?.type==='drink'?'Derretendo neve':job?.type==='chop'?'Golpeando':job?.type==='pick'?'Recolhendo':job?.type==='light'?'Atiçando':recipes.find(r=>r[0]===job?.type)?.[1]
  const fireOk=near&&g.pit&&g.logs&&g.fuel<11&&(g.fuel||g.tinder)
- const swing=focusTree>=0?'Golpear '+((g.cut[focusTree]||0)+1)+'/'+(g.sharp?2:3):''
+ const golpes=g.sharp?2:3,swing=focusTree>=0?'Golpear '+min(golpes,(g.cut[focusTree]||0)+1)+'/'+golpes:''
  const action=falling?{t:'Árvore caindo…',i:'tree',mode:'busy'}
   :job?{t:label,i:{chop:'axe',pick:'hand',light:'fire',eat:'eat',drink:'melt',torch:'torch',rope:'rope',tinder:'tinder',logs:'logs',shelter:'shelter',pit:'pit',sharp:'sharp',mat:'mat'}[job.type]||'hand',p:job.u,mode:'busy'}
   :fast?{t:'Acordar',i:'wake',mode:'rest'}
@@ -131,7 +133,10 @@ function guidePlayer(g,near){
  let goalMark=needRock?(rockAt&&{...rockAt,icon:'rock'}):(treeAt&&{...treeAt,icon:'tree'})
  if(pending){let [a,b]=trees[pending];goalMark={dx:a-X,dz:b-Z,d:hypot(a-X,b-Z),icon:'wood'}}
  const focus=!job&&!falling&&(drop>=0?{t:'Recolher toras',i:'wood'}:focusTree>=0?{t:swing,i:'axe'}:rockId>=0?{t:'Coletar pedras',i:'rock'}:null)
- const goal=ttl>0?feedback:pending?'Recolha o material da árvore':!g.wood&&!g.logs&&!g.fuel?'Aproxime-se de um pinheiro':needRock?'Colete pedras perto do acampamento':!g.shelter?g.level&&!g.rope?'Fabrique corda com fibras':'Monte o abrigo no caderno':!g.pit?'Monte a fogueira no caderno':!g.fuel&&!g.tinder?'Prepare um acendedor':!g.logs&&g.fuel<3?'Rache uma tora para obter lenha':!g.fuel?'Acenda a fogueira':g.water<40?'Derreta neve junto ao fogo':'Esteja aqui às 06h com fogo aceso'
+ // só sugere uma receita se houver material; senão, manda buscar outra árvore
+ const pode=key=>Object.entries(formula(recipes.find(r=>r[0]===key))[2]).every(([n,v])=>g[n]>=v)
+ const ou=(key,texto)=>pode(key)?texto:'Derrube um pinheiro para ter material'
+ const goal=ttl>0?feedback:pending?'Recolha o material da árvore':!g.wood&&!g.logs&&!g.fuel?'Aproxime-se de um pinheiro':needRock?'Colete pedras perto do acampamento':!g.shelter?g.level&&!g.rope?ou('rope','Fabrique corda com fibras'):ou('shelter','Monte o abrigo no caderno'):!g.pit?ou('pit','Monte a fogueira no caderno'):!g.fuel&&!g.tinder?ou('tinder','Prepare um acendedor'):!g.logs&&g.fuel<3?ou('logs','Rache uma tora para obter lenha'):!g.fuel?'Acenda a fogueira':g.water<40?'Derreta neve junto ao fogo':'Esteja aqui às 06h com fogo aceso'
  ui.hud({g,goal,toast:ttl>0,sub:fast?'Descansando · tempo ×11':'',action,focus,
   camp:near&&!fast?null:{dx:-X,dz:1.8-Z,d:hypot(X,Z-1.8),icon:'shelter'},
   aim:goalMark&&goalMark.d>.5?goalMark:null})
