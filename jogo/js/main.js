@@ -1,6 +1,6 @@
-import { PODERES, REGRAS as R } from "./config.js";
-import { TIPOS } from "./inimigos.js";
-import { avanca, criaJogo, escolhe, podeSortear, sinosDaNoite, sorteiaDeNovo } from "./sim.js";
+import { PASSIVAS, PODERES, REGRAS as R } from "./config.js";
+import { CHEFES, TIPOS } from "./inimigos.js";
+import { avanca, criaJogo, escolhe, podeSortear, sinergiasAtivas, sinosDaNoite, sorteiaDeNovo } from "./sim.js";
 import { criaControles } from "./controles.js";
 import { carrega } from "./modelos.js";
 import { criaCena } from "./cena.js";
@@ -8,7 +8,7 @@ import * as audio from "./audio.js";
 
 const $ = (id) => document.getElementById(id);
 const GUARDA = "noite-dos-presentes.a";
-const pref = { som: true, tremor: true, preset: "ajustado", recorde: 0 };
+const pref = { som: true, tremor: true, preset: "ajustado", recorde: 0, chefe: "sorteio", venceu: false, ultimoChefe: "" };
 try { Object.assign(pref, JSON.parse(localStorage.getItem(GUARDA) || "{}")); } catch { /* sem armazenamento */ }
 const salva = () => { try { localStorage.setItem(GUARDA, JSON.stringify(pref)); } catch { /* idem */ } };
 
@@ -26,15 +26,19 @@ const FICHAS = {
   feiticeira: ["Feiticeira Glacial", "Elite. Entra na onda 6. As manchas azuis viram gelo e deixam Noel lento. Derrotá-la desfaz o gelo."],
   bode_yule: ["Bode de Yule", "Elite. Entra na onda 7. Corre três vezes seguidas e vira o corpo antes de cada corrida."],
   cervo: ["Cervo Sombrio", "Chefe. Cruza a praça na onda 6 e volta para o duelo na 8. Abaixo da metade da vida, investe duas vezes seguidas."],
+  corrompido: ["Pinheiro Corrompido", "Chefe. Abre fissuras que prendem Noel e sacode enfeites explosivos. A esquiva rompe as raízes."],
+  rei: ["Rei do Inverno", "Chefe. Acende os faróis e atravessa a praça. A lâmina também atropela a horda."],
+  krampus: ["Krampus", "Chefe. Varre a área com o sino na corrente e tira Carvoeiros do cesto."],
   elfo: ["Elfo", "Ajudante da oficina. Entra em jogo na etapa D."],
   casa: ["Casa", "Borda da praça."], serraria: ["Serraria", "Borda da praça."], capela: ["Capela", "Borda da praça."],
   arvore: ["Árvore da oficina", "Vai receber as melhorias na etapa D."], pinheiro: ["Pinheiro", "Repetido na mata em volta da praça."],
   lampiao: ["Lampião", "Marca os quatro portões, com guirlanda e laço."], poste: ["Poste de luzes", "Segura o cordão que delimita a arena."],
-  bengala: ["Bengala doce", "Enfeite."], pilha: ["Pilha de presentes", "Enfeite. Fica sempre fora da arena."], fogueira: ["Fogueira", "Enfeite."], estrelao: ["Estrela iluminada", "Enfeite."], sinos: ["Arco de sinos", "Enfeite."], boneco: ["Boneco de neve", "Enfeite."],
+  bengala: ["Bengala gigante", "Enfeite."], pilha: ["Pilha de presentes", "Enfeite. Fica sempre fora da arena."], fogueira: ["Fogueira", "Enfeite."], estrelao: ["Estrela iluminada", "Enfeite."], sinos: ["Arco de sinos", "Enfeite."], boneco: ["Boneco de neve", "Enfeite."],
   treno: ["Trenó", "Fica na praça e parte quando o Cervo cai."], bancada: ["Bancada", "Posto de trabalho dos elfos."],
   presente: ["Presente", "Enfeite, só fora da arena. Dentro dela, desconfie."],
   geada: ["Geada", "A bola congela o alvo."], estilhacos: ["Estilhaços", "A bola solta cacos ao quebrar."], eco: ["Eco", "Repete o tiro 1 s depois."],
   mola: ["Mola", "Dá saltos extras à bola."], pavio: ["Pavio curto", "Encurta a espera entre tiros."], ima: ["Ímã", "Puxa cristais de mais longe."],
+  guia: ["Estrela-guia", "Gira em volta de Noel e fere quem toca."], gancho: ["Bengala doce", "Vai, vira e volta para a mão de Noel."],
   gelo: ["Bloco de gelo", "Envolve os inimigos congelados."],
   bola: ["Bola natalina", "Munição do estilingue."], cristal: ["Cristal", "Vale 1 de experiência."],
 };
@@ -50,9 +54,17 @@ function vai(novo) {
   sobra = 0;
 }
 
+/** Até a primeira vitória, o sorteio traz o Cervo. Depois, qualquer chefe menos o último. */
+function chefeDaNoite() {
+  if (pref.preset === "gdd") return "cervo";
+  if (CHEFES.includes(pref.chefe)) return pref.chefe;
+  if (!pref.venceu) return "cervo";
+  const v = CHEFES.filter((c) => c !== pref.ultimoChefe);
+  return v[Math.floor(Math.random() * v.length)];
+}
 function inicia(carga = false) {
   audio.acorda();
-  jogo = criaJogo({ preset: pref.preset, carga });
+  jogo = criaJogo({ preset: pref.preset, carga, chefe: chefeDaNoite() });
   cena.comeca(jogo.cfg);
   quadros = [];
   ritmo = 1;
@@ -68,6 +80,7 @@ function pausa() {
   vai("pausa");
   audio.suspende();
   $("pausa-tempo").textContent = `Onda ${jogo.onda + 1}, ${tempo(jogo.t)}`;
+  $("pausa-poderes").innerHTML = resumo();
   $("continuar").focus();
 }
 function menu() {
@@ -79,10 +92,12 @@ function menu() {
 }
 function acaba() {
   const venceu = jogo.fim === "vitoria";
+  if (!jogo.carga && jogo.chefe) pref.ultimoChefe = jogo.tipoChefe;
+  if (venceu && !jogo.carga) pref.venceu = true;
   if (!jogo.carga) { pref.recorde = Math.max(pref.recorde, jogo.t); salva(); }
   $("fim-titulo").textContent = jogo.carga ? "Teste concluído" : venceu ? "A estrela voltou a brilhar" : "Noel caiu";
   $("fim-texto").textContent = jogo.carga ? `Resultado com ${jogo.cfg.teto} inimigos em cena o tempo todo.`
-    : venceu ? "O Cervo Sombrio caiu e o trenó partiu com os presentes."
+    : venceu ? `O ${TIPOS[jogo.tipoChefe].nome} caiu e o trenó partiu com os presentes.`
       : jogo.causa === "carvoeiro" || !jogo.causa ? `Os Carvoeiros alcançaram Noel na onda ${jogo.onda + 1}.`
         : `${TIPOS[jogo.causa].nome} derrubou Noel na onda ${jogo.onda + 1}. ${TIPOS[jogo.causa].dica}.`;
   const ord = [...quadros].sort((a, b) => a - b), media = 1000 / (ord.reduce((a, b) => a + b, 0) / (ord.length || 1));
@@ -94,25 +109,32 @@ function acaba() {
     dt.textContent = a; dd.textContent = b;
     return [dt, dd];
   }));
-  $("fim-poderes").innerHTML = usados().map(selo).join("");
+  $("fim-poderes").innerHTML = resumo();
   vai("fim");
   $("de-novo").focus();
 }
 
 // ---- escolha de poderes
 const usados = () => Object.keys(PODERES).filter((p) => jogo.poderes[p]);
+const vestidas = () => Object.keys(PASSIVAS).filter((p) => jogo.passivas[p]);
+const ficha = (id) => PODERES[id] || PASSIVAS[id];
+const resumo = () => {
+  const s = sinergiasAtivas(jogo);
+  return `<div class="linha">${usados().map(selo).join("")}</div><div class="linha">${vestidas().map(selo).join("")}</div>${s.length ? `<ul class="pares">${s.map(([, , texto, nome]) => `<li><b>${nome}</b> ${texto}</li>`).join("")}</ul>` : ""}`;
+};
 const pontos = (g) => `<span class="graus">${[1, 2, 3].map((i) => `<i${i <= g ? ' class="on"' : ""}></i>`).join("")}</span>`;
-const selo = (p) => `<span class="selo" title="${PODERES[p].nome}"><img src="icones/${p}.png" alt="${PODERES[p].nome}, grau ${jogo.poderes[p]}">${pontos(jogo.poderes[p])}</span>`;
+const grau = (p) => jogo.poderes[p] || jogo.passivas[p] || 0;
+const selo = (p) => `<span class="selo${p in PASSIVAS ? " passiva" : ""}" title="${ficha(p).nome}"><img src="icones/${p}.png" alt="${ficha(p).nome}, grau ${grau(p)}">${pontos(grau(p))}</span>`;
 const RESERVA = {
-  cura: ["Chocolate quente", `Recupera ${R.curaReserva} de vida`, '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg>'],
+  cura: ["Leite com biscoitos", `Recupera ${R.curaReserva} de vida`, '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg>'],
   sinos: ["Punhado de sinos", `Ganha ${R.sinosReserva} sinos`, '<svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c3 1 4 3.500 4 7v4l2 3H4l2-3v-4c0-3.500 1-6 4-7a2 2 0 0 1 2-2zM9.500 19h5a2.500 2.500 0 0 1-5 0z"/></svg>'],
 };
 function carta(o) {
-  const p = PODERES[o.id];
+  const p = ficha(o.id);
   if (!p) { const [nome, texto, svg] = RESERVA[o.id]; return `<button class="carta"><span class="fig ${o.id}">${svg}</span><span><b>${nome}</b><small>${texto}</small></span></button>`; }
   const s = o.sinergia;
-  return `<button class="carta${s ? " par-bom" : ""}"><span class="fig"><img src="icones/${o.id}.png" alt=""></span><span><b>${p.nome}</b>${pontos(o.grau)}
-    <small>${p.texto(p.valores[o.grau - 1], jogo.cfg)}</small>${s ? `<em>Com ${PODERES[s.com].nome}: ${s.texto}</em>` : ""}</span></button>`;
+  return `<button class="carta${s ? " par-bom" : ""}${o.passiva ? " passiva" : ""}"><span class="fig"><img src="icones/${o.id}.png" alt=""></span><span>${o.passiva ? "<u>Passiva</u>" : ""}<b>${p.nome}</b>${pontos(o.grau)}
+    <small>${p.texto(p.valores[o.grau - 1], jogo.cfg).replace(/(\d) (s|m)\b/g, "$1\u00a0$2")}</small>${s ? `<em>${s.nome}, com ${PODERES[s.com].nome}: ${s.texto}</em>` : ""}</span></button>`;
 }
 function abreCartas() {
   $("escolha-nivel").textContent = `Nível ${jogo.noel.nivel}`;
@@ -149,22 +171,23 @@ const antes = {};
 function escreve(id, v) { if (antes[id] !== v) { antes[id] = v; $(id).textContent = v; } }
 function painel(dt) {
   const n = jogo.noel;
-  escreve("vida", `${n.vida}/${R.vida}`);
+  escreve("vida", `${n.vida}/${n.vidaMax}`);
   escreve("tempo", tempo(jogo.t));
   escreve("nivel", `Nv. ${n.nivel}`);
   escreve("onda", jogo.carga ? "Teste" : `Onda ${jogo.onda + 1}/${R.totalOndas}`);
-  $("barra-vida").style.transform = `scaleX(${n.vida / R.vida})`;
+  $("barra-vida").style.transform = `scaleX(${n.vida / n.vidaMax})`;
   $("barra-xp").style.transform = `scaleX(${Math.min(1, n.xp / jogo.cfg.custoNivel(n.nivel))})`;
-  $("esquiva").style.setProperty("--r", 1 - n.recarga / R.esquivaRecarga);
+  $("esquiva").style.setProperty("--r", 1 - n.recarga / (n.recargaMax || R.esquivaRecarga));
   $("esquiva").classList.toggle("pronta", n.recarga <= 0);
   escreve("combo", jogo.combo > 2 ? `${jogo.combo} seguidos` : "");
   if ((avisoT -= dt) <= 0) $("aviso").classList.remove("on");
-  const chave = Object.values(jogo.poderes).join("") + jogo.cfg.maxPoderes;
+  const chave = Object.values(jogo.poderes).join("") + Object.values(jogo.passivas).join("") + jogo.cfg.maxPoderes;
   if (antes.poderes !== chave) {
     antes.poderes = chave;
     const u = usados(), vagas = Math.max(0, jogo.cfg.maxPoderes - u.length);
     $("poderes").style.setProperty("--n", u.length + vagas);
     $("poderes").innerHTML = u.map(selo).join("") + '<span class="selo"></span>'.repeat(vagas);
+    $("passivas").innerHTML = vestidas().map(selo).join("");
   }
   if (controles.mexeu) $("dica").hidden = true;
   const c = jogo.chefe;
@@ -255,6 +278,8 @@ document.querySelectorAll("[name=preset]").forEach((r) => {
   r.checked = r.value === pref.preset;
   r.onchange = () => { pref.preset = r.value; salva(); menu(); };
 });
+$("chefe-noite").value = pref.chefe;
+$("chefe-noite").onchange = () => { pref.chefe = $("chefe-noite").value; salva(); };
 for (const op of ["som", "tremor"]) {
   $(op).checked = pref[op];
   $(op).onchange = () => { pref[op] = $(op).checked; salva(); aplica(); };

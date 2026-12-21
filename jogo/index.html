@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Noite dos Presentes</title>
-<meta name="claude:search" content="Protótipo jogável de Noite dos Presentes, um roguelite de Natal em 3D low-poly no estilo Vampire Survivors. O jogador move Papai Noel com um analógico, esquiva e recolhe cristais enquanto o estilingue atira sozinho na horda. A arena é cercada por luzes de Natal que piscam, e seis inimigos com ataques avisados estreiam da onda 2 à 7: Biscoito Furioso, Presente Maldito, Artilheiro de Neve, Rato de Corda, Guardião da Pinha e Corvo Mecânico. Elites com golpes de área (Quebra-nozes, Golem dos Sinos, Feiticeira Glacial e Bode de Yule) entram a partir da onda 4, e o duelo com o chefe Cervo Sombrio fecha a noite na onda 8. A cada nível escolhe um entre seis poderes que se combinam. Traz pausa, dois equilíbrios, teste de desempenho e galeria giratória de modelos. Visual noturno de neve lilás e janelas âmbar.">
+<meta name="claude:search" content="Protótipo jogável de Noite dos Presentes, um roguelite de Natal em 3D low-poly no estilo Vampire Survivors. O jogador move Papai Noel com um analógico, esquiva e recolhe cristais enquanto o estilingue atira sozinho na horda. A arena é cercada por luzes de Natal que piscam, e seis inimigos com ataques avisados estreiam da onda 2 à 7: Biscoito Furioso, Presente Maldito, Artilheiro de Neve, Rato de Corda, Guardião da Pinha e Corvo Mecânico. Elites com golpes de área (Quebra-nozes, Golem dos Sinos, Feiticeira Glacial e Bode de Yule) entram a partir da onda 4, e um duelo com o chefe da noite (Cervo Sombrio, Pinheiro Corrompido, Rei do Inverno ou Krampus) fecha a onda 8. A cada nível escolhe entre doze poderes, que formam dezoito sinergias, e oito passivas de atributo. Traz pausa, dois equilíbrios, teste de desempenho e galeria giratória de modelos. Visual noturno de neve lilás e janelas âmbar.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Lato:wght@400;700&display=swap">
 <link rel="stylesheet" href="estilo.css">
@@ -22,12 +22,13 @@
     <span id="onda">Onda 1/7</span>
     <button id="pausar" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
   </div>
-  <div id="chefe" hidden role="img" aria-label="Vida do Cervo Sombrio"><svg viewBox="0 0 24 24"><path d="M12 21c-2 0-3-3-3-6l-2-2-4-1V7h1.600v3l2 .6V6H8.200v5l2 1.600h3.600l2-1.600V6h1.600v4.600l2-.6V7H21v5l-4 1-2 2c0 3-1 6-3 6z"/></svg><i class="trilho"><i id="barra-chefe"></i></i></div>
+  <div id="chefe" hidden role="img" aria-label="Vida do chefe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l5 4 4-7 4 7 5-4-2 12H5z"/></svg><i class="trilho"><i id="barra-chefe"></i></i></div>
   <div id="rumo-chefe" hidden><svg viewBox="0 0 24 24"><path d="M5 3l16 9-16 9 4-9z"/></svg></div>
   <div id="combo"></div>
   <div id="aviso" role="status"></div>
   <div id="dica"><div class="mao"></div><p>Arraste na metade esquerda para correr.<br>O estilingue atira sozinho.</p></div>
   <span id="fps"></span>
+  <div id="passivas"></div>
   <div id="poderes"></div>
   <button id="esquiva" class="pronta" aria-label="Esquivar"><svg viewBox="0 0 24 24"><circle cx="16" cy="4.6" r="2.2"/><path d="M15 8l-4.200 1.200-2.300 3 1.500 1 1.900-2.300 1.700-.4-1.700 4.200 3.300 2.500-.8 4h2l1.100-4.900-2.500-2.300 1.100-2.700 1.200 1.800 3 .6.400-1.800-2.300-.5-1.500-2.700zM10.700 15.700l-1 2.200-3.700.4v1.800l4.800-.4 1.500-2.900zM3 9h4v1.300H3zM2 12h4v1.300H2zM3 15h3.500v1.300H3z"/></svg></button>
 </div>
@@ -37,13 +38,14 @@
 
 <section id="menu" class="painel">
   <h1>Noite dos Presentes</h1>
-  <p class="sub">Oito ondas, elites e o Cervo Sombrio</p>
+  <p class="sub">Quatro chefes, doze poderes, oito passivas</p>
   <div class="placa caixa">
     <fieldset>
       <legend>Equilíbrio</legend>
       <label><input type="radio" name="preset" id="p-ajustado" value="ajustado"><span>Ajustado</span></label>
       <label><input type="radio" name="preset" id="p-gdd" value="gdd"><span>GDD original</span></label>
     </fieldset>
+    <label class="escolhe">Chefe da noite<select id="chefe-noite"><option value="sorteio">Sorteio</option><option value="cervo">Cervo Sombrio</option><option value="corrompido">Pinheiro Corrompido</option><option value="rei">Rei do Inverno</option><option value="krampus">Krampus</option></select></label>
     <button id="iniciar" class="principal">Iniciar noite</button>
     <div class="par"><button id="ver-modelos">Ver os modelos</button><button id="teste">Testar FPS</button></div>
     <p class="nota">No computador: WASD ou setas, espaço para esquivar, 1 a 3 para escolher.</p>
@@ -52,14 +54,14 @@
 </section>
 
 <section id="escolha" class="painel">
-  <div class="placa titulo"><h2>Modificar disparo</h2><p id="escolha-nivel"></p></div>
+  <div class="placa titulo"><h2>Escolha um reforço</h2><p id="escolha-nivel"></p></div>
   <div id="cartas"></div>
   <button id="sortear"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 3.500a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200zm8 0a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200zm-4 3.900a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200zm-4 4a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200zm8 0a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200z"/></svg>Sortear de novo <strong id="restam"></strong></button>
 </section>
 
 <section id="pausa" class="painel">
   <div class="placa caixa">
-    <h2>Pausado</h2><p id="pausa-tempo"></p>
+    <h2>Pausado</h2><p id="pausa-tempo"></p><div id="pausa-poderes"></div>
     <button id="continuar" class="principal">Continuar</button>
     <label class="chave"><input type="checkbox" id="som"><span>Som</span></label>
     <label class="chave"><input type="checkbox" id="tremor"><span>Tremor da câmera</span></label>

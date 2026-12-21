@@ -2,17 +2,17 @@
 // As cotas do GDD não chegam a tocar em Noel nem parado (ver testes/equilibrio.mjs).
 export const PRESETS = {
   ajustado: { velNoel: 3.6, velCarvoeiro: 1.8, larguraVisivel: 11.5, cotas: [30, 50, 60, 75, 90, 100, 125],
-    vidas: [15, 15, 15, 18, 20, 24, 24], maxPoderes: 4, imunidadeGelo: 1.5,
-    saltos: 0, teto: 120, lotes: 25, cerco: true, reforco: 14, minimos: [24, 32, 42, 52, 62, 72, 85], danoContato: 4, tanque: { contato: 8, golpe: 16 },
+    vidas: [15, 15, 15, 18, 20, 24, 24], maxPoderes: 4, maxPassivas: 4, poderes: 12, imunidadeGelo: 1.5,
+    saltos: 0, retencao: .65, teto: 120, lotes: 25, cerco: true, reforco: 14, minimos: [24, 32, 42, 52, 62, 72, 85], danoContato: 4, tanque: { contato: 8, golpe: 16 },
     // Um tipo novo por onda, da 2 à 7. Elites entram a partir da 4.
-    // Onda 8: vida do Cervo, teto de ajudantes, quantos entram por vez e a cada quantos segundos.
-    chefe: { vida: 1800, teto: 30, grupo: 8, cada: 5 },
+    // Onda 8: vida do chefe, teto de ajudantes, quantos entram por vez e a cada quantos segundos.
+    chefe: { vida: 2800, teto: 30, grupo: 8, cada: 5 },
     especiais: [null, { biscoito: 8 }, { maldito: 6, biscoito: 5 }, { quebra_nozes: 2, artilheiro: 5, maldito: 4, biscoito: 5 }, { golem: 2, rato: 5, artilheiro: 3, maldito: 4, biscoito: 5 },
       { feiticeira: 2, quebra_nozes: 1, guardiao: 4, rato: 4, artilheiro: 3, maldito: 4, biscoito: 5 }, { bode_yule: 2, golem: 1, corvo: 6, guardiao: 3, rato: 4, artilheiro: 3, maldito: 4, biscoito: 5 }],
-    custoNivel: (n) => Math.round(1.4 * n * n + 1.6) },
+    custoNivel: (n) => Math.round(.65 * n * n + 2) },
   gdd: { velNoel: 4.5, velCarvoeiro: 1.6, larguraVisivel: 18, cotas: [15, 24, 30, 38, 48, 56, 68],
-    vidas: [20, 20, 20, 20, 20, 20, 20], maxPoderes: 6, imunidadeGelo: 0,
-    saltos: 2, teto: 60, lotes: 10, cerco: false, reforco: 0, minimos: null, danoContato: 8, tanque: { contato: 12, golpe: 20 }, especiais: [null, null, { quebra_nozes: 2 }, { quebra_nozes: 3 }, { quebra_nozes: 4 }, { quebra_nozes: 5 }, { quebra_nozes: 6 }],
+    vidas: [20, 20, 20, 20, 20, 20, 20], maxPoderes: 6, maxPassivas: 0, poderes: 6, imunidadeGelo: 0,
+    saltos: 2, retencao: .8, teto: 60, lotes: 10, cerco: false, reforco: 0, minimos: null, danoContato: 8, tanque: { contato: 12, golpe: 20 }, especiais: [null, null, { quebra_nozes: 2 }, { quebra_nozes: 3 }, { quebra_nozes: 4 }, { quebra_nozes: 5 }, { quebra_nozes: 6 }],
     chefe: { vida: 1800, teto: 18, grupo: 6, cada: 12 }, custoNivel: (n) => 2 * n + 1 },
 };
 
@@ -46,6 +46,7 @@ export const ONDAS = [
   { portoes: ["n", "l", "o"] },
 ];
 
+const pct = (v) => `${Math.round(v * 100)}%`;
 const virgula = (v) => String(v).replace(".", ",");
 /** valores: um por grau. texto(valor) descreve o efeito na carta. */
 export const PODERES = {
@@ -55,11 +56,43 @@ export const PODERES = {
   mola: { nome: "Mola", valores: [1, 2, 3], texto: (v) => `A bola salta mais ${v} ${v > 1 ? "vezes" : "vez"}` },
   pavio: { nome: "Pavio curto", valores: [0.1, 0.2, 0.3], texto: (v) => `Atira com ${Math.round(v * 100)}% menos espera` },
   ima: { nome: "Ímã", valores: [2.5, 3.5, 4.5], texto: (v) => `Puxa cristais a até ${virgula(v)} m` },
+  // daqui para baixo, só no preset "ajustado"
+  guia: { nome: "Estrela-guia", valores: [1, 2, 3], texto: (v) => (v > 1 ? `${v} estrelas giram em volta de Noel e ferem quem tocam` : "Uma estrela gira em volta de Noel e fere quem toca") },
+  badalo: { nome: "Sino de bronze", valores: [2.6, 3.2, 3.8], texto: (v) => `A cada 4 s, fere e empurra quem está a até ${virgula(v)} m` },
+  pisca: { nome: "Pisca-pisca", valores: [1, 2, 3], texto: (v) => `Cada acerto solta raio em ${v > 1 ? `até ${v} vizinhos` : "um vizinho"}` },
+  brasa: { nome: "Brasa", valores: [1.6, 2.3, 3], texto: (v) => `Ao quebrar, a bola deixa fogo por ${virgula(v)} s` },
+  gancho: { nome: "Bengala doce", valores: [14, 20, 26], texto: (v) => `A cada 3 s, vai e volta e causa ${v} a cada passagem` },
+  duplo: { nome: "Par de bolas", valores: [.5, .75, 1], texto: (v) => `Atira uma segunda bola em outro alvo, com ${pct(v)} do dano` },
 };
+/** Atributos de Noel. Ocupam vagas próprias, separadas das dos poderes. */
+export const PASSIVAS = {
+  botas: { nome: "Botas de neve", valores: [.08, .16, .24], texto: (v) => `Noel corre ${pct(v)} mais rápido` },
+  casaco: { nome: "Casaco de lã", valores: [20, 40, 60], texto: (v) => `Vida máxima +${v}. Recupera 20 na hora` },
+  luvas: { nome: "Luvas de couro", valores: [.12, .24, .36], texto: (v) => `Todo dano causado aumenta ${pct(v)}` },
+  chocolate: { nome: "Chocolate quente", valores: [.4, .8, 1.2], texto: (v) => `Recupera ${virgula(v)} de vida por segundo` },
+  cachecol: { nome: "Cachecol reforçado", valores: [.08, .16, .24], texto: (v) => `Noel sofre ${pct(v)} menos dano` },
+  patins: { nome: "Patins", valores: [.15, .3, .45], texto: (v) => `A esquiva recarrega ${pct(v)} mais rápido` },
+  azevinho: { nome: "Azevinho da sorte", valores: [.05, .1, .15], texto: (v) => `Chance de crítico +${pct(v)}` },
+  luneta: { nome: "Luneta", valores: [1, 2, 3], texto: (v) => `O estilingue alcança mais ${v} m` },
+};
+/** [poder, poder, efeito, nome]. As marcadas no código mudam a regra; as demais somam efeitos que já existem. */
 export const SINERGIAS = [
-  ["geada", "estilhacos", "os cacos saltam e congelam"],
-  ["geada", "mola", "mais saltos, mais alvos congelados"],
-  ["estilhacos", "eco", "o Eco também solta cacos"],
-  ["mola", "eco", "o Eco herda os saltos extras"],
-  ["estilhacos", "pavio", "mais tiros, mais cacos"],
+  ["geada", "estilhacos", "os cacos saltam e congelam", "Granizo"],
+  ["geada", "mola", "mais saltos, mais alvos congelados", "Corrente fria"],
+  ["estilhacos", "eco", "o Eco também solta cacos", "Vidro duplo"],
+  ["mola", "eco", "o Eco herda os saltos extras", "Ricochete fantasma"],
+  ["estilhacos", "pavio", "mais tiros, mais cacos", "Chuva de cacos"],
+  ["geada", "pisca", "o raio dobra em alvos congelados", "Tempestade"],
+  ["geada", "brasa", "o fogo causa o triplo em congelados", "Choque térmico"],
+  ["geada", "badalo", "o sino congela quem atinge", "Badalada gelada"],
+  ["badalo", "eco", "o sino repete após 1 s com 60%", "Badalada dupla"],
+  ["badalo", "ima", "o sino chama cristais a até 8 m", "Chamado"],
+  ["brasa", "pavio", "o fogo dura 50% mais", "Lenha seca"],
+  ["brasa", "estilhacos", "os cacos espalham pequenas chamas", "Fogos de artifício"],
+  ["brasa", "gancho", "a bengala deixa fogo onde vira", "Bengala em chamas"],
+  ["guia", "ima", "órbita maior, e as estrelas puxam cristais", "Órbita magnética"],
+  ["guia", "pisca", "cada toque da estrela solta um raio", "Curto-circuito"],
+  ["gancho", "mola", "a bengala faz duas viagens", "Vai e vem"],
+  ["gancho", "duplo", "sai uma bengala para cada lado", "Mão dupla"],
+  ["duplo", "eco", "o Eco também atira duas bolas", "Quarteto"],
 ];

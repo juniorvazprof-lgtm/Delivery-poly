@@ -1,5 +1,6 @@
 // node testes/equilibrio.mjs [partidas] [preset] [filtro] — mede a dificuldade com jogadores automáticos.
-import { PODERES, PRESETS } from "../jogo/js/config.js";
+import { PASSIVAS, PODERES, PRESETS, SINERGIAS } from "../jogo/js/config.js";
+import { CHEFES } from "../jogo/js/inimigos.js";
 import { avanca, criaJogo, escolhe } from "../jogo/js/sim.js";
 
 const semente = (s) => () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -14,7 +15,7 @@ function corredor(reacao) {
     let pula = null, x = -n.x * .004, z = -n.z * .003;
     for (const e of perto(j, 4.5)) { const dx = n.x - e.x, dz = n.z - e.z, d = Math.hypot(dx, dz) || 1; x += dx / d ** 3; z += dz / d ** 3; }
     // Lê os avisos do chão como um jogador faria.
-    for (const a of [...j.bombas, ...j.inimigos.map((e) => e.aviso).filter(Boolean),
+    for (const a of [...j.bombas, ...j.fissuras, ...j.inimigos.map((e) => e.aviso).filter(Boolean),
       ...j.neves.map((b) => ({ forma: "faixa", x: b.x, z: b.z, rumo: Math.atan2(b.vx, b.vz), comp: 5, larg: .7 }))]) {
       if (a.forma === "conjuro" || a.forma === "anel") continue;
       if (a.forma === "circulo") { const dx = n.x - a.x, dz = n.z - a.z, d = Math.hypot(dx, dz) || .1; if (d < a.raio + .6) { x += dx / d * 1.5; z += dz / d * 1.5; } continue; }
@@ -36,8 +37,8 @@ function corredor(reacao) {
 }
 const bots = { parado: () => () => ({ x: 0, z: 0 }), lento: () => corredor(.45), atento: () => corredor(.15) };
 /** quer: poderes preferidos; sem lista, escolhe ao acaso. quer === null recusa todos. */
-function partida(preset, s, bot, quer) {
-  const sorte = semente(s * 991), j = criaJogo({ preset, sorte });
+function partida(preset, s, bot, quer, chefe = "cervo") {
+  const sorte = semente(s * 991), j = criaJogo({ preset, sorte, chefe });
   let max = 0, soma = 0, passos = 0;
   while (!j.fim && j.t < 900) {
     if (j.escolha) {
@@ -64,7 +65,9 @@ for (const preset of process.argv[3] ? [process.argv[3]] : Object.keys(PRESETS))
   casos.push([`${preset}, ${nome}, poderes ao acaso`, preset, cria]);
 if (process.argv[3] !== "gdd") {
   casos.push(["ajustado, atento, sem poderes", "ajustado", bots.atento, null]);
-  for (const p of Object.keys(PODERES)) casos.push([`ajustado, atento, prefere ${p}`, "ajustado", bots.atento, [p]]);
+  for (const p of [...Object.keys(PODERES), ...Object.keys(PASSIVAS)]) casos.push([`ajustado, atento, prefere ${p}`, "ajustado", bots.atento, [p]]);
+  for (const [a, b, , nome] of SINERGIAS) casos.push([`ajustado, atento, par ${a}+${b} (${nome})`, "ajustado", bots.atento, [a, b]]);
+  for (const c of CHEFES) casos.push([`ajustado, atento, chefe ${c}`, "ajustado", bots.atento, undefined, c]);
 }
 // Quarto argumento: só os casos cujo nome contém o texto, para rodar partes em paralelo.
-for (const [nome, preset, cria, quer] of casos) if (nome.includes(process.argv[4] || "")) resume(nome, rodadas.map((s) => partida(preset, s, cria(), quer)));
+for (const [nome, preset, cria, quer, chefe] of casos) if (nome.includes(process.argv[4] || "")) resume(nome, rodadas.map((s) => partida(preset, s, cria(), quer, chefe)));

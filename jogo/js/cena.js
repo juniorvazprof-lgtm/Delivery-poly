@@ -2,12 +2,13 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { MAT, monta } from "./modelos.js";
 import { REGRAS as R } from "./config.js";
+import { ARSENAL, estrelas } from "./arsenal.js";
 import { ATAQUES, TIPOS } from "./inimigos.js";
 import { intervaloTiro } from "./sim.js";
 
 const ELEV = 54 * Math.PI / 180, MAX_ESTILHACOS = 160, MAX_TRACOS = 32, MAX_CRISTAIS = 260;
 const RESTOS = {
-  carvoeiro: ["#2d2733", "#4a4152", "#b81f2d"], biscoito: ["#c4783a", "#a9612b", "#fff0dc"], maldito: ["#c8283a", "#f2b62c", "#ffffff"], artilheiro: ["#ffffff", "#dfe4ff", "#2f4a94"],
+  carvoeiro: ["#8e3f4c", "#efcf9c", "#2f9a62"], corrompido: ["#2f7a4c", "#7a4a34", "#ffd23d"], rei: ["#b81f2d", "#f2b62c", "#cfe2ff"], krampus: ["#5a2f58", "#ecc490", "#ee3a48"], biscoito: ["#c4783a", "#a9612b", "#fff0dc"], maldito: ["#c8283a", "#f2b62c", "#ffffff"], artilheiro: ["#ffffff", "#dfe4ff", "#2f4a94"],
   quebra_nozes: ["#2f55b0", "#cfe2ff", "#7a4527"], golem: ["#f2b62c", "#4b4552", "#c98a1c"], feiticeira: ["#5fe0f0", "#36406f", "#ffffff"], bode_yule: ["#dba23c", "#c8283a", "#c0862b"], cervo: ["#3d3346", "#f2b62c", "#e02a30"],
   rato: ["#8b8696", "#c8283a", "#f2b62c"], guardiao: ["#8d5230", "#2f7f56", "#a0603a"], corvo: ["#443c4f", "#2c2634", "#f2b62c"],
 };
@@ -208,6 +209,17 @@ export function criaCena(canvas, modelos) {
       const baixa = est === "prepara" || est === "baixa";
       if (nome === "cabeca") rx = baixa ? .55 * Math.min(1, feito(e, e.tipo === "cervo" ? ATAQUES.cervo.preparo : ATAQUES.bode_yule.vira) * 2) : est === "corre" ? .55 : est === "descansa" ? .2 + Math.sin(rel * 6) * .07 : Math.sin(f) * .05;
       else if (nome.startsWith("perna")) rx = est === "descansa" ? 0 : baixa ? (nome === "perna_2" ? -.45 + Math.sin(rel * 13) * .35 : 0) : bal * (est === "corre" ? .95 : .5);
+    } else if (e.tipo === "corrompido") {
+      if (nome.startsWith("perna")) rx = est === "anda" ? rx * .6 : 0;
+      else if (nome.startsWith("braco")) rx = est === "raiz" ? -1.5 * Math.min(1, feito(e, ATAQUES.corrompido.preparo) * 2) : est === "sacode" ? -2.4 + Math.sin(rel * 40) * .3 : rx * .4;
+    } else if (e.tipo === "rei") {
+      if (nome === "farois") sc = est === "baixa" ? 1.15 + Math.sin(rel * 24) * .2 : 1;
+      else if (nome === "lamina") rx = est === "baixa" ? -.5 * (1 - Math.min(1, feito(e, ATAQUES.rei.preparo) * 2)) : est === "corre" ? 0 : -.5;
+    } else if (e.tipo === "krampus") {
+      if (nome.startsWith("perna")) rx = est === "anda" ? rx * .7 : 0;
+      else if (nome === "braco_e" || nome === "sino") rx = est === "estica" ? -1.2 * Math.min(1, feito(e, ATAQUES.krampus.preparo) * 2) : est === "gira" ? -1.45 : nome === "sino" ? Math.sin(f) * .2 : rx * .4;
+      else if (nome === "braco_d") rx = est === "ergue" ? -2.6 : rx * .4;
+      else if (nome === "cesto") rx = est === "ergue" ? Math.sin(rel * 26) * .14 : 0;
     } else if (e.tipo === "biscoito" && nome === "cachecol") { sz = est === "corre" ? 1.9 : est === "prepara" ? 1 + feito(e, ATAQUES.biscoito.preparo) : 1; rx = Math.sin(rel * 14 + e.id) * .16; }
     else if (e.tipo === "maldito") {
       if (nome === "cara") sc = est === "dorme" ? 0 : 1;
@@ -227,6 +239,7 @@ export function criaCena(canvas, modelos) {
   const cruA = (op) => new THREE.MeshBasicMaterial({ color: "#ff2f4b", transparent: true, opacity: op, depthWrite: false });
   const bordaCirculo = lote(new THREE.RingGeometry(.92, 1, 40).rotateX(-Math.PI / 2), cruA(.95), 12, 2), fundoCirculo = lote(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), cruA(.3), 24, 2);
   const faixas = lote(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5), cruA(.32), 24, 2);
+  const elos = lote(new THREE.OctahedronGeometry(.16), new THREE.MeshLambertMaterial({ color: "#ffc53d", flatShading: true }), 12);
   const setas = lote(new THREE.ShapeGeometry(new THREE.Shape([[0, .45], [.5, -.1], [.5, -.45], [0, .1], [-.5, -.45], [-.5, -.1]].map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }), 40, 3);
   const placas = lote(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#d4f6ff", transparent: true, opacity: .72, depthWrite: false }), 24, 2);
   const manchas = lote(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#1f7dff", transparent: true, opacity: .38, depthWrite: false }), 48, 2);
@@ -262,13 +275,19 @@ export function criaCena(canvas, modelos) {
       for (const i of bombas) i.setMatrixAt(nb, m4);
       nb++;
     }
+    for (const f of j.fissuras) marca(f);
     for (const p of j.placas) {
       if (np >= 24) break;
       if (p.t >= p.total) { const s = Math.min(1, (p.total + ATAQUES.feiticeira.dura - p.t) * 2); placas.setMatrixAt(np++, matriz(p.x, .036, p.z, p.x, p.raio * s)); }
       else if (nm < 24) { bordaFria.setMatrixAt(nm, matriz(p.x, .045, p.z, 0, p.raio)); manchas.setMatrixAt(nm * 2, matriz(p.x, .04, p.z, 0, p.raio)); manchas.setMatrixAt(nm * 2 + 1, matriz(p.x, .042, p.z, 0, p.raio * p.t / p.total)); nm++; }
     }
     for (const a of j.aneis) if (no < 8) ondas.setMatrixAt(no++, m4.compose(v3.set(a.x, .02, a.z), q.identity(), esc.set(a.r, 1.4 - a.r * .12, a.r)));
-    for (const [i, n] of [[setas, ns], [placas, np], [manchas, nm * 2], [bordaFria, nm], [ondas, no], [bordaCirculo, nc], [fundoCirculo, nc * 2], [faixas, nf], [nevadas, nn], ...bombas.map((i) => [i, nb])]) { i.count = n; i.instanceMatrix.needsUpdate = true; }
+    let nh = 0;
+    for (const e of j.inimigos) if (e.estado === "gira") for (let i = 0; i < 6 && nh < 12; i++) { // corrente esticada
+      const a = e.rumo + relogio * 13, r = e.raio * (i + 1) / 6;
+      elos.setMatrixAt(nh++, matriz(e.x + Math.sin(a) * r, 1, e.z + Math.cos(a) * r, a, i === 5 ? 2.4 : 1));
+    }
+    for (const [i, n] of [[elos, nh], [setas, ns], [placas, np], [manchas, nm * 2], [bordaFria, nm], [ondas, no], [bordaCirculo, nc], [fundoCirculo, nc * 2], [faixas, nf], [nevadas, nn], ...bombas.map((i) => [i, nb])]) { i.count = n; i.instanceMatrix.needsUpdate = true; }
   }
 
   const pegadas = lote(new THREE.CircleGeometry(.13, 6).rotateX(-Math.PI / 2).scale(.8, 1, 1.4), new THREE.MeshBasicMaterial({ color: "#4a3fa8", transparent: true, opacity: .55, depthWrite: false }), 36, 1);
@@ -288,7 +307,7 @@ export function criaCena(canvas, modelos) {
   const fumaca = [];
   cacos.setColorAt(0, corNormal);
   const tracos = lote(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: .95, depthTest: false }), MAX_TRACOS, 5);
-  const linhas = [], corTraco = new THREE.Color("#ffd873"), corEco = new THREE.Color("#d59bff");
+  const linhas = [], corTraco = new THREE.Color("#ffd873"), corEco = new THREE.Color("#d59bff"), corRaio = new THREE.Color("#7fe6ff");
   tracos.setColorAt(0, corTraco);
 
   // ---- neve
@@ -342,6 +361,9 @@ export function criaCena(canvas, modelos) {
     else if (e.tipo === "mordida") { tremor = Math.max(tremor, .1); espalha(e.x, e.z, 8, ["#ffffff", "#f2b62c"], 3); }
     else if (e.tipo === "martelo") { tremor = Math.max(tremor, .22); espalha(e.x, e.z, 16, ["#ffffff", "#cfe2ff", "#a9a3ee"], 4); }
     else if (e.tipo === "badalada") { tremor = Math.max(tremor, .22); espalha(e.x, e.z, 12, ["#f2b62c", "#ffffff"], 3); }
+    else if (e.tipo === "raio") { linhas.push({ x0: e.deX, z0: e.deZ, x1: e.x, z1: e.z, v: 1, raio: true }); if (linhas.length > MAX_TRACOS) linhas.shift(); }
+    else if (e.tipo === "pulso") pulsos.push({ x: e.x, z: e.z, raio: e.raio, v: .15 });
+    else if (e.tipo === "raizes") { tremor = Math.max(tremor, .15); for (let d = .5; d < e.comp; d += 1.1) espalha(e.x + Math.sin(e.rumo) * d, e.z + Math.cos(e.rumo) * d, 3, ["#7a4a34", "#5d3527", "#2f7a4c"], 1.6); }
     else if (e.tipo === "sino") tremor = Math.max(tremor, .12);
     else if (e.tipo === "some") espalha(e.x, e.z, 3, ["#ffffff", "#d9dcff"], 2);
     else if (e.tipo === "neve" || e.tipo === "canhao") espalha(e.x, e.z, 6, ["#ffffff", "#cfe2ff"], 2);
@@ -349,6 +371,33 @@ export function criaCena(canvas, modelos) {
     else if (e.tipo === "gelo") espalha(e.x, e.z, 4, ["#dff4ff", "#a9d8ff"], 2.2);
     else if (e.tipo === "quebra") espalha(e.x, e.z, 6, ["#e0303f", "#f2b62c"], 3.6);
     else if (e.tipo === "dano") { tremor = .4; espalha(e.x, e.z, 8, ["#ff5160", "#ffffff"], 3); }
+  }
+
+  // ---- arsenal: estrelas, bengalas, fogo e pulsos do sino
+  const pecas = (nome, n) => Object.values(modelos[nome])[0].malhas.map(({ geo, mat }) => lote(geo, mat, n));
+  const estrelinhas = pecas("guia", 3), bengalinhas = pecas("gancho", 4);
+  const chamas = lote(new THREE.ConeGeometry(.2, .75, 5).translate(0, .37, 0), new THREE.MeshBasicMaterial(), ARSENAL.brasa.teto * 4);
+  const clareira = lote(disco, luzMat("#ff7a1f"), ARSENAL.brasa.teto, 2);
+  const pulsos = [], aro = lote(new THREE.RingGeometry(.9, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#fff0a0", transparent: true, opacity: .8, depthWrite: false }), 4, 4);
+  const corFogo = ["#ff5a1f", "#ffab2e", "#ff7a1f", "#fff0a0"].map((c) => new THREE.Color(c));
+  chamas.setColorAt(0, corFogo[0]);
+  function arsenal(j, k, nx, nz, dt) {
+    const est = estrelas(j, nx, nz);
+    est.forEach((s, i) => { matriz(s.x, .85, s.z, relogio * 4 + i, 1.25); for (const m of estrelinhas) m.setMatrixAt(i, m4); });
+    j.ganchos.slice(0, 4).forEach((g, i) => { matriz(mistura(g.ax, g.x, k), .75, mistura(g.az, g.z, k), relogio * 17, 1.7, Math.PI / 2); for (const m of bengalinhas) m.setMatrixAt(i, m4); });
+    j.fogos.forEach((f, i) => {
+      const s = Math.min(1, f.t * 3, (f.total - f.t) * 8 + .2);
+      clareira.setMatrixAt(i, matriz(f.x, .06, f.z, 0, f.raio * 2.7 * s));
+      for (let c = 0; c < 4; c++) {
+        const a = c * 1.6 + i, r = c ? f.raio * .55 : 0;
+        chamas.setMatrixAt(i * 4 + c, matriz(f.x + Math.cos(a) * r, 0, f.z + Math.sin(a) * r, a, s * (.75 + f.raio * .35) * (.85 + Math.sin(relogio * 14 + c * 2 + i) * .22)));
+        chamas.setColorAt(i * 4 + c, corFogo[c]);
+      }
+    });
+    for (let i = pulsos.length - 1; i >= 0; i--) if ((pulsos[i].v += dt * 3.2) >= 1) pulsos.splice(i, 1);
+    pulsos.slice(0, 4).forEach((p, i) => aro.setMatrixAt(i, matriz(p.x, .07, p.z, 0, p.raio * p.v)));
+    for (const [i, n] of [...estrelinhas.map((m) => [m, est.length]), ...bengalinhas.map((m) => [m, Math.min(4, j.ganchos.length)]), [chamas, j.fogos.length * 4], [clareira, j.fogos.length], [aro, Math.min(4, pulsos.length)]]) { i.count = n; i.visible = n > 0; i.instanceMatrix.needsUpdate = true; }
+    if (j.fogos.length) chamas.instanceColor.needsUpdate = true;
   }
 
   let passada = 0, rumoPes = Math.PI, rumoTronco = Math.PI, relogio = 0, rastro = 0;
@@ -403,7 +452,8 @@ export function criaCena(canvas, modelos) {
       else if (e.tipo === "rato") inclina = est === "corre" ? .3 : est === "freia" ? -.25 : .06;
       else if (e.tipo !== "carvoeiro") inclina = .03;
       sombras.setMatrixAt(c++, matriz(x, .03, z, 0, (e.tipo === "corvo" ? 1.1 : 1.25 + (TIPOS[e.tipo].raio - .35) * 2) * s));
-      matriz(x, y, z, e.rumo, s, inclina + (e.golpe > 0 ? TIPOS[e.tipo].chefe ? 0 : TIPOS[e.tipo].elite ? -.12 : -.4 : 0));
+      if (e.tipo === "rei") { y = 0; inclina = est === "descansa" ? -.04 : 0; }
+      matriz(x, y, z, e.rumo + (est === "gira" ? relogio * 13 : 0), s, inclina + (e.golpe > 0 ? TIPOS[e.tipo].chefe ? 0 : TIPOS[e.tipo].elite ? -.12 : -.4 : 0));
       if (e.gelo > 0) {
         const largo = TIPOS[e.tipo].elite ? 1.2 + TIPOS[e.tipo].raio * .7 : 1;
         local.makeScale(largo, e.tipo === "corvo" ? .6 : 1.05 * largo, largo).setPosition(0, e.tipo === "corvo" ? -.5 : 0, 0);
@@ -425,6 +475,7 @@ export function criaCena(canvas, modelos) {
       if (m.pisca) m.i.instanceColor.needsUpdate = true;
     }
     avisos(j, k);
+    arsenal(j, k, nx, nz, dt);
     pisca(nx, nz);
     blocos.count = ng; blocos.instanceMatrix.needsUpdate = true;
     sombras.count = c; sombras.instanceMatrix.needsUpdate = true;
@@ -439,7 +490,7 @@ export function criaCena(canvas, modelos) {
     for (const i of [...cristais, halos]) { i.count = nc; i.instanceMatrix.needsUpdate = true; }
 
     const { geada, estilhacos } = j.poderes, tipo = !geada && !estilhacos ? "bola" : geada >= estilhacos ? "geada" : "estilhacos";
-    for (const m of Object.values(municao)) m.c = 0;
+    for (const m of Object.values(municao)) m.c = 0; // dois tiros por vez cabem no limite de 24
     for (const o of j.bolas) {
       const m = municao[o.eco ? "eco" : tipo];
       if (m.c >= 24) continue;
@@ -489,7 +540,7 @@ export function criaCena(canvas, modelos) {
     linhas.forEach((l, a) => {
       const dx = l.x1 - l.x0, dz = l.z1 - l.z0;
       m4.compose(v3.set((l.x0 + l.x1) / 2, .85, (l.z0 + l.z1) / 2), q.setFromEuler(eu.set(0, Math.atan2(dx, dz), 0)), esc.set(.16 * l.v, 1, Math.hypot(dx, dz)));
-      tracos.setMatrixAt(a, m4); tracos.setColorAt(a, l.eco ? corEco : corTraco);
+      tracos.setMatrixAt(a, m4); tracos.setColorAt(a, l.raio ? corRaio : l.eco ? corEco : corTraco);
     });
     if (linhas.length) tracos.instanceColor.needsUpdate = true;
     tracos.count = linhas.length; tracos.instanceMatrix.needsUpdate = true;

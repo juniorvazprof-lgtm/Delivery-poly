@@ -255,26 +255,29 @@ def elfo():
 
 
 def carvoeiro():
+    C, C2, PE, GALHO = "#8e3f4c", "#a85058", "#4a2436", "#efcf9c"
     c = Peca("corpo", (0, 0, .34))
-    c.caixa(CARVAO, (0, 0, .42), (.24, .18, .16), (1.25, 1.1), ch=.12)
-    c.caixa(CARVAO, (0, 0, .58), (.36, .22, .2), (1.05, 1), ch=.12)
-    c.perfil(VERMELHO, [(-.13, .67), (.13, .67), (.1, .46), (.04, .5), (0, .43), (-.05, .5), (-.1, .46)], -.135, -.09)
-    c.caixa("#423b47", (0, -.02, .86), (.38, .34, .34), ch=.08)
+    c.caixa(C, (0, 0, .42), (.24, .18, .16), (1.25, 1.1), ch=.12)
+    c.caixa(C, (0, 0, .58), (.36, .22, .2), (1.05, 1), ch=.12)
+    c.perfil("#ff9a2e", [(-.08, .56), (0, .6), (.08, .56), (.05, .47), (0, .43), (-.05, .47)], -.13, -.09, brilho=True)
+    c.caixa("#2f9a62", (0, -.01, .685), (.36, .3, .09), ch=.25).caixa("#fff1d8", (.1, -.15, .6), (.1, .05, .04), ch=.1)
+    c.caixa("#2f9a62", (.1, -.15, .635), (.1, .05, .06), ch=.1).caixa("#2f9a62", (.1, -.15, .555), (.1, .05, .06), ch=.1)
+    c.caixa(C2, (0, -.02, .88), (.38, .34, .32), ch=.08)
     for s in (-1, 1):
-        c.perfil("#ffdf2b", [(s * .03, .85), (s * .145, .9), (s * .14, .835), (s * .06, .81)], -.205, -.185, brilho=True)
-        c.cone(CARVAO, (s * .24, .02, .84), .06, .005, .14, 4, rot=(0, s * 60, 0))
-        galhada(c, MADEIRA, (s * .12, 0, 1.0), s, 1, [(0, 0, 0), (.06, 0, .12), (.15, 0, .2), (.17, 0, .36)],
-                [(1, (-.05, 0, .13)), (2, (.12, 0, .07))], .036)
-    c.caixa(PRETO, (0, -.192, .755), (.18, .01, .02), ch=0)
+        c.perfil("#ffe14a", [(s * .03, .86), (s * .15, .92), (s * .145, .84), (s * .06, .815)], -.205, -.185, brilho=True)
+        c.cone(C, (s * .24, .02, .86), .06, .005, .14, 4, rot=(0, s * 60, 0))
+        galhada(c, GALHO, (s * .12, 0, 1.0), s, 1, [(0, 0, 0), (.06, 0, .12), (.15, 0, .2), (.17, 0, .36)],
+                [(1, (-.05, 0, .13)), (2, (.12, 0, .07))], .04)
+    c.caixa(PE, (0, -.192, .77), (.18, .01, .025), ch=0)
     ps = [c]
     for s, l in ((-1, "d"), (1, "e")):
-        ps.append(Peca("perna_" + l, (s * .09, 0, .36)).caixa(CARVAO, (s * .1, 0, .25), (.1, .11, .24), ch=.12)
-                  .caixa(PRETO, (s * .11, -.04, .06), (.15, .24, .12), (.8, .7), ch=.12))
+        ps.append(Peca("perna_" + l, (s * .09, 0, .36)).caixa(C, (s * .1, 0, .25), (.1, .11, .24), ch=.12)
+                  .caixa(PE, (s * .11, -.04, .06), (.15, .24, .12), (.8, .7), ch=.12))
         b = Peca("braco_" + l, (s * .2, 0, .65))
-        b.caixa(CARVAO, (s * .26, -.01, .57), (.1, .11, .24), rot=(0, s * -25, 0), ch=.12)
-        b.caixa(CARVAO, (s * .32, -.07, .4), (.1, .11, .22), rot=(-25, 0, 0), ch=.12)
+        b.caixa(C, (s * .26, -.01, .57), (.1, .11, .24), rot=(0, s * -25, 0), ch=.12)
+        b.caixa(C2, (s * .32, -.07, .4), (.11, .12, .22), rot=(-25, 0, 0), ch=.12)
         for k in (-1, 0, 1):
-            b.cone(PRETO, (s * .32 + k * .04, -.14, .27), .028, .004, .13, 4, rot=(155, 0, 0))
+            b.cone(GALHO, (s * .32 + k * .04, -.14, .27), .028, .004, .13, 4, rot=(155, 0, 0))
         ps.append(b)
     return ps
 
@@ -576,6 +579,97 @@ def bode_yule():
     for n, (x, y) in enumerate(((-.19, -.32), (.19, -.32), (-.19, .5), (.19, .5)), 1):
         ps.append(Peca("perna_%d" % n, (x, y, .8)).caixa(P, (x, y, .42), (.2, .2, .74), ch=.12).caixa(VERMELHO, (x, y, .34), (.23, .23, .11), ch=.08).caixa(P2, (x, y - .02, .07), (.23, .25, .14), ch=.12))
     return ps
+
+
+# ---------------------------------------------------------------- chefes da expansão
+def corrompido():
+    T, T2, G, G2 = "#7a4a34", "#5d3527", "#2f7a4c", "#235e3e"
+    c = Peca("corpo", (0, 0, .7))
+    c.cone(T2, (0, 0, .85), .3, .34, .5, 7)
+    for k, (z, r0, h) in enumerate(((.95, 1.02, .85), (1.5, .84, .75), (2.0, .6, .8))):
+        c.saia((G2, G, G2)[k], z, r0, z + h, .12, 8, .84, k * .4, .1)
+    c.caixa("#1c1420", (0, -.55, 1.72), (.86, .3, .27), rot=(-22, 0, 0), ch=.08)
+    olhos(c, .2, -.7, 1.72, 2.2)
+    estrela(c, (0, 0, 2.98), .34, "#ffd23d")
+    for x, y, z, q in ((-.5, -.6, 1.12, 0), (.1, -.86, 1.08, 1), (.6, -.5, 1.15, 0), (-.35, -.45, 2.12, 1), (.36, -.42, 2.1, 0)):
+        c.bola((VERMELHO, OURO)[q], (x, y, z), .1, 1)
+    ps = [c]
+    for s, l in ((-1, "d"), (1, "e")):
+        ps.append(Peca("perna_" + l, (s * .26, 0, .75)).caixa(T, (s * .3, 0, .48), (.24, .26, .5), rot=(0, s * -8, 0), ch=.12).caixa(T2, (s * .34, -.08, .13), (.36, .5, .26), (.8, .75), ch=.12))
+        b = Peca("braco_" + l, (s * .7, 0, 1.5)).tubo(T, [(s * .6, 0, 1.5), (s * 1.05, -.06, 1.42), (s * 1.3, -.2, 1.0), (s * 1.28, -.36, .78)], [.15, .14, .13, .12], 6)
+        b.caixa(T2, (s * 1.28, -.42, .62), (.34, .36, .32), ch=.14)
+        for k in (-1, 0, 1):
+            b.cone(T, (s * 1.28 + k * .11, -.55, .4), .06, .008, .26, 4, rot=(165, 0, 0))
+        b.caixa(PRETO, (s * 1.02, -.12, 1.22), (.02, .02, .22), ch=0).bola(VERMELHO, (s * 1.02, -.12, .98), .17, 2).cone(OURO, (s * 1.02, -.12, 1.15), .06, .06, .06, 6)
+        ps.append(b)
+    return ps
+
+
+def rei():
+    R1, R2, F = "#b81f2d", "#8d1826", "#8791ab"
+    c = Peca("corpo")
+    c.caixa(R1, (0, .2, .62), (1.15, 1.7, .5), (1.12, 1.05), ch=.08).caixa(R2, (0, .1, .9), (.95, 1.2, .08), ch=0)
+    c.caixa(R1, (0, 1.0, 1.15), (1.15, .2, .85), (1.05, 1), rot=(-12, 0, 0), ch=.1).caixa(R1, (0, -.72, .78), (1.1, .3, .4), ch=.12)
+    for s in (-1, 1):
+        c.tubo(OURO, [(s * .52, 1.15, .1), (s * .52, -.75, .1), (s * .52, -1.1, .22), (s * .52, -1.22, .5), (s * .52, -1.05, .66)], [.065] * 5, 6)
+        c.tubo(OURO, [(s * .63, -.85, .98), (s * .65, -.1, .9), (s * .65, .55, 1.0), (s * .62, 1.0, 1.55), (s * .58, 1.15, 1.68)], [.06] * 5, 6)
+        for y in (-.5, .7):
+            c.caixa(OURO, (s * .52, y, .25), (.08, .1, .3), ch=0)
+    c.caixa(R1, (0, .3, 1.25), (.66, .5, .66), (.85, .9), ch=.12).caixa(BRANCO, (0, .04, 1.25), (.16, .06, .6), ch=.1)
+    c.caixa(PELE, (0, .22, 1.78), (.42, .4, .36), ch=.1).caixa(NEVE, (0, .02, 1.6), (.46, .16, .36), (1.1, 1), ch=.2).caixa(NEVE, (0, .36, 1.75), (.5, .2, .42), ch=.18)
+    c.caixa(PELE, (0, -.02, 1.76), (.09, .1, .09), ch=.2)
+    for s in (-1, 1):
+        c.caixa(PRETO, (s * .1, .015, 1.83), (.06, .02, .07), ch=0).caixa(NEVE, (s * .1, .005, 1.9), (.15, .04, .045), rot=(0, s * -16, 0), ch=0)
+        c.caixa(NEVE, (s * .36, .28, 1.5), (.3, .44, .18), rot=(0, s * 16, 0), ch=.2)
+        c.caixa("#2b3a7a", (s * .4, .02, 1.25), (.2, .5, .2), rot=(18, 0, 0), ch=.14).caixa("#1f2b5c", (s * .36, -.28, 1.12), (.2, .2, .2), ch=.16)
+    c.cone(OURO, (0, .24, 2.02), .25, .29, .16, 8)
+    for k in range(8):
+        a = k * math.tau / 8
+        c.cone(OURO, (math.cos(a) * .26, .24 + math.sin(a) * .26, 2.16), .07, .005, .2, 4)
+    c.bola("#5fe0f0", (0, -.03, 2.03), .055, 1, brilho=True)
+    f = Peca("farois", (0, -.88, .82))
+    for s in (-1, 1):
+        f.caixa(OURO, (s * .36, -.87, .82), (.3, .1, .27), ch=.1).caixa("#fff27a", (s * .36, -.93, .82), (.21, .05, .18), ch=0, brilho=True)
+    la = Peca("lamina", (0, -1.0, .5))
+    la.caixa(F, (0, -1.36, .42), (1.75, .1, .66), (.92, 1), rot=(24, 0, 0), ch=.04).caixa("#b9c3da", (0, -1.52, .1), (1.8, .14, .1), rot=(24, 0, 0), ch=0)
+    for s in (-1, 1):
+        la.caixa("#5d667f", (s * .4, -1.08, .42), (.1, .5, .1), ch=0)
+    return [c, f, la]
+
+
+def krampus():
+    P, P2, CH = "#5a2f58", "#452244", "#ecc490"
+    c = Peca("corpo", (0, 0, .8))
+    c.caixa(P2, (0, 0, .95), (.6, .42, .4), (1.1, 1), ch=.12).caixa(P, (0, -.04, 1.42), (.86, .54, .66), (1.12, 1.05), rot=(10, 0, 0), ch=.14)
+    c.caixa("#2a1a10", (0, -.02, 1.1), (.72, .52, .12), ch=.1).caixa(OURO, (0, -.29, 1.1), (.2, .06, .18), ch=.15)
+    c.caixa(VERMELHO, (0, -.27, .84), (.28, .05, .46), (1, 1), ch=.05)
+    for s in (-1, 1):
+        c.caixa(VERMELHO, (s * .27, -.3, 1.46), (.12, .1, .66), rot=(10, s * -8, 0), ch=.08)
+    c.caixa(P, (0, -.26, 1.95), (.5, .46, .44), ch=.12).caixa(P2, (0, -.5, 1.82), (.32, .18, .2), ch=.16).caixa("#ee3a48", (0, -.62, 1.63), (.13, .05, .32), rot=(-8, 0, 0), ch=.12)
+    olhos(c, .13, -.485, 2.02, 1.8)
+    for s in (-1, 1):
+        c.cone(P2, (s * .34, -.2, 1.98), .1, .005, .26, 4, rot=(0, s * 70, 0))
+        pts = [(s * .16, -.2, 2.12), (s * .24, -.14, 2.4), (s * .42, -.02, 2.52), (s * .56, .1, 2.38), (s * .54, .08, 2.18)]
+        for k in range(4):
+            c.tubo((CH, "#d3a56c")[k % 2], [pts[k], pts[k + 1]], [.115 - k * .015, .1 - k * .018], 6)
+        c.cone(BRANCO, (s * .08, -.58, 1.75), .028, .003, .09, 4, rot=(180, 0, 0))
+    ce = Peca("cesto", (0, .3, 1.5))
+    ce.caixa(MADEIRA, (0, .58, 1.6), (.66, .5, .78), (1.2, 1.2), ch=.05).caixa("#2a1a10", (0, .58, 2.0), (.64, .48, .02), ch=0)
+    for z in (1.42, 1.76, 1.98):
+        ce.caixa(MADEIRA_ESC, (0, .58, z), (.72 + (z - 1.42) * .18, .56 + (z - 1.42) * .16, .08), ch=.05)
+    ce.caixa(VERMELHO, (-.12, .58, 2.06), (.26, .24, .22), rot=(0, 12, 20), ch=.06).caixa(OURO, (.17, .54, 2.05), (.2, .2, .2), rot=(0, -14, 0), ch=.06)
+    ps = [c, ce]
+    for s, l in ((-1, "d"), (1, "e")):
+        ps.append(Peca("perna_" + l, (s * .24, 0, .85)).caixa(P2, (s * .26, 0, .55), (.28, .32, .5), ch=.14).caixa(P, (s * .28, .05, .26), (.2, .22, .26), ch=.12).caixa(CH, (s * .28, -.03, .08), (.28, .38, .16), (.8, .75), ch=.12))
+        b = Peca("braco_" + l, (s * .56, 0, 1.62)).caixa(P, (s * .66, -.04, 1.4), (.28, .3, .46), rot=(0, s * -14, 0), ch=.14).caixa(P2, (s * .76, -.2, 1.05), (.26, .28, .42), rot=(-28, 0, 0), ch=.14)
+        for k in (-1, 0, 1):
+            b.cone(CH, (s * .78 + k * .08, -.36, .82), .04, .005, .15, 4, rot=(160, 0, 0))
+        ps.append(b)
+    si = Peca("sino", (.78, -.34, .9))
+    for k in range(4):
+        si.caixa("#4b4552", (.78, -.34, .82 - k * .1), (.07 if k % 2 else .03, .03 if k % 2 else .07, .11), ch=0)
+    si.cone(OURO, (.78, -.34, .34), .2, .08, .28, 8).cone("#c98a1c", (.78, -.34, .19), .23, .2, .06, 8).bola("#c98a1c", (.78, -.34, .14), .06)
+    return ps + [si]
 
 
 # ---------------------------------------------------------------- vila
@@ -991,6 +1085,138 @@ def ima():
     return [p]
 
 
+def guia():
+    """Poder Estrela-guia. No jogo, gira em volta de Noel."""
+    p = Peca("guia")
+    estrela(p, (0, 0, 0), .34, "#ffd23d")
+    p.tubo("#fff0a0", [(-.38, .06, -.2), (-.3, .06, -.33), (-.12, .06, -.4)], [.012, .03, .012], 4)
+    return [p]
+
+
+def gancho():
+    """Poder Bengala: vai e volta girando."""
+    p = Peca("gancho")
+    pts = [(-.12, 0, -.36 + k * .1) for k in range(5)] + [(.03 - math.cos(a) * .15, 0, .06 + math.sin(a) * .2) for a in [math.pi * q / 6 for q in range(1, 7)]] + [(.18, 0, -.06)]
+    for i in range(len(pts) - 1):
+        p.tubo((BRANCO, "#e0303f")[i % 2], [pts[i], pts[i + 1]], [.062, .062], 7)
+    return [p]
+
+
+def badalo():
+    p = Peca("badalo")
+    p.cone(OURO, (0, 0, .03), .25, .1, .36, 9).cone("#c98a1c", (0, 0, -.17), .29, .25, .07, 9).bola("#c98a1c", (0, 0, -.24), .07, 1).bola(OURO, (0, 0, .23), .07, 1)
+    for s in (-1, 1):
+        p.tubo("#fff0a0", [(s * .33, 0, .16), (s * .38, 0, .02), (s * .35, 0, -.12)], [.012, .025, .012], 4)
+        p.caixa("#d62a3a", (s * .1, -.12, .27), (.17, .06, .1), rot=(0, s * 22, 0), ch=.2)
+    return [p]
+
+
+def pisca():
+    p = Peca("pisca")
+    p.cone("#2f7a4c", (0, 0, .24), .1, .09, .16, 8).bola("#4ad4ff", (0, 0, 0), .2, 2, (1, 1, 1.25), brilho=True)
+    p.perfil("#fff27a", [(.05, .17), (-.09, -.03), (0, -.02), (-.05, -.18), (.1, .04), (.01, .03)], -.25, -.21, brilho=True)
+    for a in (-60, -20, 200, 240):
+        x, z = math.cos(math.radians(a)), math.sin(math.radians(a))
+        p.tubo("#fff27a", [(x * .28, 0, z * .3), (x * .39, 0, z * .4)], [.02, .012], 4)
+    return [p]
+
+
+def brasa():
+    p = Peca("brasa")
+    p.saia("#ff5a1f", -.24, .26, .34, .01, 7, .72, 0, .05).saia("#ffab2e", -.24, .2, .2, .01, 6, .7, .5, .05).saia("#fff0a0", -.24, .12, .06, .01, 5, .7, .2, .03)
+    for i in range(len(p.m)):
+        p.m[i] = 1
+    for k in range(3):
+        p.cone(MADEIRA, (0, 0, -.28), .055, .055, .62, 6, rot=(90, 8, k * 60))
+    return [p]
+
+
+def duplo():
+    p = Peca("duplo")
+    for x, z, y, cor in ((-.13, .06, .1, "#2f7fd6"), (.12, -.07, -.1, "#e0303f")):
+        p.bola(cor, (x, y, z), .2, 2).cone(OURO, (x, y, z + .21), .07, .07, .07, 7)
+        p.caixa(BRANCO, (x, y, z), (.41, .41, .05), ch=.2)
+    return [p]
+
+
+# passivas: só ícones
+def botas():
+    p = Peca("botas")
+    for x, y in ((-.13, .1), (.12, -.08)):
+        p.caixa("#c8283a", (x, y, .04), (.17, .2, .3), ch=.12).caixa("#c8283a", (x + .05, y - .05, -.16), (.28, .24, .16), ch=.16).caixa(BRANCO, (x, y, .2), (.23, .26, .1), ch=.25).caixa(BOTA, (x + .05, y - .05, -.25), (.3, .26, .05), ch=.1)
+    for z in (.0, -.12):
+        p.tubo("#bfe4ff", [(-.4, -.1, z), (-.26, -.1, z)], [.012, .02], 4)
+    return [p]
+
+
+def casaco():
+    p = Peca("casaco")
+    p.caixa("#b81f2d", (0, 0, 0), (.4, .22, .5), (.85, .9), ch=.1).caixa(BRANCO, (0, -.02, -.25), (.46, .26, .1), ch=.25).caixa(BRANCO, (0, -.12, .02), (.09, .04, .44), ch=.15).caixa(BRANCO, (0, 0, .27), (.27, .24, .1), ch=.25)
+    for s in (-1, 1):
+        p.caixa("#b81f2d", (s * .25, 0, .05), (.14, .18, .36), rot=(0, s * -20, 0), ch=.14).caixa(BRANCO, (s * .31, 0, -.13), (.17, .2, .08), rot=(0, s * -20, 0), ch=.25)
+    p.caixa(PRETO, (0, -.01, -.08), (.42, .25, .07), ch=.05).caixa(OURO, (0, -.14, -.08), (.12, .04, .1), ch=.1)
+    return [p]
+
+
+def luvas():
+    p = Peca("luvas")
+    p.caixa("#8a4a2c", (0, 0, .02), (.34, .2, .3), ch=.14).caixa("#8a4a2c", (.21, -.03, .0), (.12, .16, .22), rot=(0, 24, 0), ch=.2).caixa(BRANCO, (0, 0, -.2), (.32, .25, .13), ch=.25)
+    for k in range(4):
+        p.caixa("#a85c36", (-.125 + k * .083, -.06, .2), (.075, .2, .16), ch=.2)
+    estrela(p, (0, -.13, .0), .09, OURO)
+    return [p]
+
+
+def chocolate():
+    p = Peca("chocolate")
+    p.cone("#2f8f57", (0, 0, -.06), .2, .24, .4, 10).cone("#4a2414", (0, 0, .15), .21, .21, .03, 10).cone(BRANCO, (0, 0, -.06), .235, .24, .08, 10)
+    p.tubo("#2f8f57", [(.2, 0, .06), (.36, 0, .04), (.37, 0, -.12), (.19, 0, -.17)], [.035] * 4, 6)
+    p.caixa(BRANCO, (-.06, -.05, .2), (.1, .1, .08), rot=(0, 10, 20), ch=.2).caixa("#ffd9e6", (.07, .03, .2), (.09, .09, .08), rot=(0, -10, 50), ch=.2)
+    p.tubo("#efe6ea", [(-.04, 0, .28), (.01, 0, .33), (-.03, 0, .39)], [.012, .022, .008], 5)
+    return [p]
+
+
+def cachecol():
+    p = Peca("cachecol")
+    for k in range(12):
+        a, b = k * math.tau / 12, (k + 1) * math.tau / 12
+        p.tubo(("#2f8f57", BRANCO)[k % 2], [(math.cos(a) * .24, math.sin(a) * .2, .12), (math.cos(b) * .24, math.sin(b) * .2, .12)], [.095, .095], 7)
+    for k in range(5):
+        p.caixa(("#2f8f57", BRANCO)[k % 2], (.08 + k * .01, -.24, .0 - k * .08), (.16, .08, .082), ch=.05)
+    return [p]
+
+
+def patins():
+    p = Peca("patins")
+    p.caixa("#f3eef6", (-.06, 0, .14), (.22, .2, .32), ch=.12).caixa("#f3eef6", (.04, 0, -.05), (.4, .22, .16), ch=.16).caixa("#c8283a", (-.06, 0, .3), (.26, .24, .07), ch=.2)
+    p.caixa("#4a6fd0", (.04, 0, -.27), (.52, .035, .07), ch=.1)
+    for x in (-.1, .16):
+        p.caixa("#8a93b8", (x, 0, -.18), (.05, .06, .13), ch=0)
+    for z in (.04, .12, .2):
+        p.caixa("#c8283a", (.055, 0, z), (.03, .14, .03), ch=0)
+    return [p]
+
+
+def azevinho():
+    p = Peca("azevinho")
+    for a in (28, 152, 270):
+        x, z = math.cos(math.radians(a)), math.sin(math.radians(a))
+        q = [(0, 0), (.06, .1), (.12, .06), (.17, .13), (.24, .06), (.36, 0), (.24, -.06), (.17, -.13), (.12, -.06), (.06, -.1)]
+        p.perfil("#2f8f57", [(u * x - v * z, u * z + v * x) for u, v in q], -.02, .03, (0, 0, .02))
+    for x, z in ((-.07, .03), (.07, .04), (0, -.07)):
+        p.bola("#e0303f", (x, -.08, z), .08, 2)
+    return [p]
+
+
+def luneta():
+    p = Peca("luneta")
+    r0 = (0, 60, 0)
+    for d, r1, r2, h, cor in ((-.24, .08, .08, .1, OURO), (-.1, .085, .085, .24, "#7a3a2a"), (.05, .11, .11, .07, OURO), (.17, .115, .115, .22, "#8a4a2c"), (.29, .15, .15, .07, OURO), (.33, .12, .12, .03, "#8fd8ff")):
+        a = math.radians(60)
+        p.cone(cor, (math.sin(a) * d, 0, math.cos(a) * d), r1, r2, h, 9, rot=r0)
+    return [p]
+
+
 def gelo():
     """Bloco que envolve o inimigo congelado."""
     p = Peca("gelo")
@@ -1000,11 +1226,14 @@ def gelo():
     return [p]
 
 
-PODERES = [geada, estilhacos, eco, mola, pavio, ima]
+PODERES = [geada, estilhacos, eco, mola, pavio, ima, guia, gancho]
+ELENCO = [noel, elfo, carvoeiro, biscoito, maldito, artilheiro, rato, guardiao, corvo, quebra_nozes, golem, feiticeira, bode_yule, cervo, corrompido, rei, krampus]
+# Só viram ícone: ficam no .blend, mas não pesam no jogo.
+SO_ICONE = [badalo, pisca, brasa, duplo, botas, casaco, luvas, chocolate, cachecol, patins, azevinho, luneta]
 MODELOS = [noel, elfo, carvoeiro, quebra_nozes, cervo, casa, serraria, capela, arvore, pinheiro, lampiao,
            boneco, treno, bancada, presente, bola, cristal, *PODERES, gelo,
            biscoito, maldito, artilheiro, corvo, guardiao, rato, poste, bengala, pilha, fogueira, estrelao, sinos,
-           golem, feiticeira, bode_yule]
+           golem, feiticeira, bode_yule, corrompido, rei, krampus, *SO_ICONE]
 
 
 def exporta():
@@ -1022,11 +1251,14 @@ def exporta():
             o.select_set(True)
         nomes = [o.name for o in objs]
         alvo = os.path.join(SAIDA, f.__name__ + ".glb")
-        bpy.ops.export_scene.gltf(filepath=alvo, export_format="GLB", use_selection=True, export_texcoords=False,
+        so_icone = f in SO_ICONE
+        if not so_icone:
+            bpy.ops.export_scene.gltf(filepath=alvo, export_format="GLB", use_selection=True, export_texcoords=False,
                                   export_animations=False, export_yup=True)
         tri = sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons)
-        dados[f.__name__] = base64.b64encode(open(alvo, "rb").read()).decode()
-        print(f"MODELO {f.__name__}: {tri} tris, {os.path.getsize(alvo) // 1024} KB, {nomes}")
+        if not so_icone:
+            dados[f.__name__] = base64.b64encode(open(alvo, "rb").read()).decode()
+        print(f"MODELO {f.__name__}: {tri} tris, {nomes}")
         # Afasta e renomeia para o .blend ficar organizado sem mudar o GLB.
         for o in objs:
             o.name = f"{f.__name__}.{o.name.split('.')[0]}"
@@ -1044,7 +1276,7 @@ def previa(quais):
     esc = {"noel": 2, "elfo": 2.4, "carvoeiro": 2.4, "quebra_nozes": 1.5, "cervo": 1.35, "casa": .75, "serraria": .8, "capela": .72,
            "arvore": .72, "pinheiro": 1, "lampiao": 1.3, "boneco": 1.7, "treno": 1.3, "bancada": 1.8, "presente": 2.8,
            "bode": 1.5, "bola": 6, "cristal": 6, "gelo": 2, "biscoito": 2.6, "maldito": 2.6, "artilheiro": 2.1, "corvo": 2, "guardiao": 1.7, "rato": 2.4, "poste": 2.4,
-           "bengala": 1.6, "pilha": 1.9, "fogueira": 2.2, "estrelao": 1.5, "sinos": 1.5, "golem": 1.9, "feiticeira": 2, "bode_yule": 2}
+           "bengala": 1.6, "pilha": 1.9, "fogueira": 2.2, "estrelao": 1.5, "sinos": 1.5, "golem": 1.9, "feiticeira": 2, "bode_yule": 2, "corrompido": 1.35, "rei": 1.6, "krampus": 1.55}
     for o in bpy.data.objects:
         if o.type == "MESH":
             o.hide_render = o.parent.name[7:] not in [f.__name__ for f in quais]
@@ -1054,7 +1286,7 @@ def previa(quais):
         o.location = (c * 5, 0, -l * 5)
         o.scale = [esc.get(f.__name__, 5)] * 3
         o.rotation_euler = (math.radians(20), 0, math.radians(25))
-        if f.__name__ == "bola" or f in PODERES or f is corvo:
+        if f.__name__ == "bola" or f in PODERES + SO_ICONE or f is corvo:
             o.location.z += 1.6
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.data.type, cam.data.ortho_scale = "ORTHO", 26 * max(1, linhas / 5)
@@ -1092,7 +1324,7 @@ def icones():
     ilumina(cena)
     cena.render.film_transparent = True
     cena.render.resolution_x = cena.render.resolution_y = 192
-    for f in PODERES:
+    for f in PODERES + SO_ICONE:
         o = bpy.data.objects["modelo_" + f.__name__]
         o.rotation_euler = (math.radians(12), 0, math.radians(14))
         for outro in bpy.data.objects:
@@ -1103,8 +1335,41 @@ def icones():
         bpy.ops.render.render(write_still=True)
 
 
+def retratos():
+    """Elenco em PNG transparente, para o documento de projeto (docs/)."""
+    pasta = os.path.join(RAIZ, "docs", "retratos")
+    os.makedirs(pasta, exist_ok=True)
+    cena = bpy.context.scene
+    cam = bpy.data.objects.new("retrato", bpy.data.cameras.new("retrato"))
+    cam.data.type = "ORTHO"
+    cena.collection.objects.link(cam)
+    cena.camera = cam
+    ilumina(cena)
+    cena.render.film_transparent = True
+    cena.render.resolution_x = cena.render.resolution_y = 420
+    for f in ELENCO:
+        o = bpy.data.objects["modelo_" + f.__name__]
+        o.rotation_euler = (0, 0, math.radians(24))
+        bpy.context.view_layer.update()
+        pts = []
+        for m in bpy.data.objects:
+            if m.type == "MESH":
+                m.hide_render = m.parent != o
+                if m.parent == o:
+                    pts += [m.matrix_world @ Vector(c) for c in m.bound_box]
+        lo, hi = (Vector([q(p[k] for p in pts) for k in range(3)]) for q in (min, max))
+        meio = (lo + hi) / 2
+        cam.data.ortho_scale = max(hi.x - lo.x, hi.z - lo.z + (hi.y - lo.y) * .25) * 1.04
+        cam.location = meio + Vector((0, -12, 3.2))
+        cam.rotation_euler = (math.pi / 2 - math.atan2(3.2, 12), 0, 0)
+        cena.render.filepath = os.path.join(pasta, f.__name__ + ".png")
+        bpy.ops.render.render(write_still=True)
+
+
 exporta()
+if "--retratos" in sys.argv:
+    retratos()
 if "--icones" in sys.argv:
     icones()
 if "--previa" in sys.argv:
-    previa(MODELOS[-3:] if "--novos" in sys.argv else MODELOS)
+    previa([carvoeiro, corrompido, rei, krampus, biscoito, guia, gancho, *SO_ICONE] if "--novos" in sys.argv else MODELOS)

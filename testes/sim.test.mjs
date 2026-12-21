@@ -1,7 +1,7 @@
 // npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PODERES, PRESETS, REGRAS as R } from "../jogo/js/config.js";
+import { PASSIVAS, PODERES, PRESETS, REGRAS as R, SINERGIAS } from "../jogo/js/config.js";
 import { ATAQUES, TIPOS, totalAvisos } from "../jogo/js/inimigos.js";
 import { avanca, criaJogo, elegiveis, escolhe, lotesDaOnda, podeSortear, sorteiaDeNovo } from "../jogo/js/sim.js";
 
@@ -191,6 +191,7 @@ test("sorteio tem chance igual, respeita o limite e completa com cura e sinos", 
   for (const n of Object.values(conta)) assert.ok(Math.abs(n - 3000) < 200, JSON.stringify(conta));
   const a = criaJogo({ preset: "ajustado" });
   Object.assign(a.poderes, { geada: 3, eco: 1, mola: 1, ima: 1 });
+  Object.assign(a.passivas, { botas: 3, casaco: 3, luvas: 3, patins: 3 });
   assert.deepEqual(elegiveis(a), ["eco", "mola", "ima"]);
   Object.assign(a.poderes, { eco: 3, mola: 3 });
   a.pendentes = 1; a.noel.vida = 50;
@@ -213,7 +214,7 @@ test("ajustado: o tiro inicial acerta um só alvo e cada grau de Mola soma um", 
     while (!ev.some((e) => e.tipo === "tiro")) ev.push(...roda(j, 1 / 60));
     j.noel.tiro = 99; j.lote = -1; j.cfg = { ...j.cfg, teto: 0 };
     ev.push(...roda(j, 1.5));
-    assert.deepEqual(impactos(ev).map((e) => e.valor), [24, 19, 15, 12].slice(0, 1 + g));
+    assert.deepEqual(impactos(ev).map((e) => e.valor), [24, 16, 10, 7].slice(0, 1 + g));
   });
 });
 test("ajustado: Geada congela já no primeiro impacto e depois há 1,5 s de resistência", () => {
@@ -452,4 +453,169 @@ test("Geada só desacelera o Cervo, a mira o prefere a até 5 m e a queda dele v
   assert.equal(j.fim, "vitoria");
   assert.equal(fim.filter((v) => v.tipo === "fim").length, 1);
   assert.equal(j.inimigos.length, 0);
+});
+
+// ---- arsenal, passivas e chefes da expansão
+/** Alvos parados e Noel sem atirar, com os poderes pedidos. */
+function arma(posicoes, poderes, passivas = {}) {
+  const j = vazio(posicoes, { preset: "ajustado" });
+  j.cfg = { ...j.cfg, teto: 0, especiais: null };
+  j.noel.tiro = 1e9;
+  Object.assign(j.poderes, poderes);
+  Object.assign(j.passivas, passivas);
+  return j;
+}
+const danos = (ev) => ev.filter((e) => e.tipo === "impacto").map((e) => e.valor);
+test("Estrela-guia fere em órbita com meio segundo de pausa; com Ímã a órbita cresce", () => {
+  const j = arma([[2.1, 0]], { guia: 3 });
+  const v = danos(roda(j, 2));
+  assert.ok(v.length >= 2 && v.length <= 4 && v.every((d) => d === 10), v.join());
+  assert.equal(danos(roda(arma([[2.9, 0]], { guia: 3, ima: 1 }), 2)).length > 0, true);
+  assert.equal(danos(roda(arma([[2.95, 0]], { guia: 3 }), 2)).length, 0);
+});
+test("Sino fere e empurra a cada 4 s; congela com Geada, repete com Eco e chama cristais com Ímã", () => {
+  const j = arma([[1.8, 0]], { badalo: 1 });
+  assert.deepEqual(danos(roda(j, 4.8)), [16]);
+  assert.ok(j.inimigos[0].x > 2.8);
+  const k = arma([[1.8, 0]], { badalo: 3, geada: 1, eco: 1, ima: 1 });
+  k.cristais.push({ x: 7, z: 0, ax: 7, az: 0, idade: 0 });
+  const ev = roda(k, 1.2);
+  assert.ok(ev.some((e) => e.tipo === "gelo") && k.cristais.every((c) => c.puxado));
+  assert.deepEqual(danos([...ev, ...roda(k, 1.2)]), [16, 10]);
+});
+test("Pisca-pisca descarrega 40% nos vizinhos e dobra em congelados", () => {
+  const j = arma([[3, 0], [5, 0], [3, 2]], { pisca: 1 });
+  j.noel.tiro = 0;
+  assert.deepEqual(danos(roda(j, .5)), [24, 10]);
+  const k = arma([[3, 0], [5, 0]], { pisca: 1, geada: 1 });
+  k.inimigos[1].gelo = 5; k.noel.tiro = 0;
+  assert.deepEqual(danos(roda(k, .5)), [24, 19]);
+});
+test("Brasa queima onde a bola quebra; Pavio alonga e congelados sofrem o triplo", () => {
+  const j = arma([[3, 0]], { brasa: 1 });
+  j.noel.tiro = 0;
+  const v = danos(roda(j, .75));
+  assert.equal(v[0], 24);
+  assert.ok(v.slice(1).length >= 1 && v.slice(1).every((d) => d === 6), v.join());
+  assert.equal(j.fogos[0].total, 1.6);
+  const k = arma([[3, 0]], { brasa: 1, pavio: 1, geada: 3 });
+  k.noel.tiro = 0;
+  assert.ok(danos(roda(k, .6)).includes(18));
+  assert.ok(Math.abs(k.fogos[0].total - 2.4) < 1e-9);
+});
+test("Bengala fere na ida e na volta; Mola dobra a viagem e Par lança para os dois lados", () => {
+  assert.deepEqual(danos(roda(arma([[3, 0]], { gancho: 1 }), 2.8)), [14, 14]);
+  const j = arma([[3, 0]], { gancho: 1, duplo: 1 });
+  roda(j, 1.1);
+  assert.equal(j.ganchos.length, 2);
+  assert.ok(j.ganchos[0].x * j.ganchos[1].x < 0);
+  const k = arma([[3, 0]], { gancho: 1, mola: 1 });
+  let t = 0;
+  while (t < 1 || k.ganchos.length) { roda(k, 1 / 60); t += 1 / 60; if (t > 5) break; }
+  assert.ok(t > 3 && t < 5, `durou ${t}`);
+});
+test("Par de bolas mira um segundo alvo e o Eco repete as duas", () => {
+  const j = arma([[3, 0], [-4, 0]], { duplo: 1, eco: 1 });
+  j.noel.tiro = 0;
+  j.cfg.maxPoderes = 4;
+  const ev = roda(j, .7);
+  assert.deepEqual(danos(ev), [24, 12]);
+  j.noel.tiro = 1e9;
+  assert.equal(roda(j, .6).filter((e) => e.tipo === "tiro" && e.eco).length, 2);
+});
+test("passivas mudam velocidade, vida, dano, cura, defesa, esquiva, crítico e alcance", () => {
+  const passos = arma([], {}, { botas: 3 });
+  roda(passos, 1, { x: 1, z: 0 });
+  assert.ok(Math.abs(passos.noel.x - 3.6 * 1.24) < .05);
+  const v = arma([], {});
+  v.noel.vida = 50; v.escolha = [{ id: "casaco", grau: 1, passiva: true }];
+  escolhe(v, 0);
+  assert.deepEqual([v.noel.vida, v.noel.vidaMax, v.passivas.casaco], [70, 120, 1]);
+  const d = arma([[3, 0]], {}, { luvas: 3 });
+  d.noel.tiro = 0;
+  assert.deepEqual(danos(roda(d, .5)), [33]);
+  const c = arma([], {}, { chocolate: 3 });
+  c.noel.vida = 50; roda(c, 10);
+  assert.ok(Math.abs(c.noel.vida - 62) <= 1);
+  const def = arma([[.5, 0]], {}, { cachecol: 3 });
+  roda(def, .1);
+  assert.equal(def.noel.vida, 97);
+  const p = arma([], {}, { patins: 3 });
+  avanca(p, { x: 1, z: 0, esquiva: true });
+  assert.ok(Math.abs(p.noel.recarga - 1.65) < 1e-9);
+  const s = arma([[3, 0]], {}, { azevinho: 3 });
+  s.sorte = () => .19; s.noel.tiro = 0;
+  assert.deepEqual(danos(roda(s, .5)), [48]);
+  const l = arma([[11, 0]], {}, { luneta: 3 });
+  l.noel.tiro = 0;
+  assert.equal(danos(roda(l, 1)).length > 0, true);
+});
+test("poderes e passivas têm vagas próprias e o GDD original não oferece os novos", () => {
+  const j = novo({ preset: "ajustado" });
+  Object.assign(j.poderes, { geada: 1, eco: 1, mola: 1, ima: 1 });
+  assert.equal(elegiveis(j).filter((id) => id in PASSIVAS).length, 8);
+  Object.assign(j.passivas, { botas: 1, casaco: 1, luvas: 1, patins: 1 });
+  assert.equal(elegiveis(j).length, 8);
+  assert.equal(elegiveis(novo()).length, 6);
+  for (const [a, b] of SINERGIAS) assert.ok(PODERES[a] && PODERES[b]);
+  assert.equal(new Set(SINERGIAS.map(([a, b]) => [a, b].sort().join())).size, 18);
+});
+function comChefe(chefe, te = .1) {
+  const j = noInstante(350, { preset: "ajustado", chefe });
+  roda(j, .1);
+  Object.assign(j.chefe, { x: 5, z: 0, ax: 5, az: 0, te });
+  return [j, j.chefe];
+}
+test("Pinheiro: fissuras prendem 1 s, enfeites deixam espaço e a esquiva rompe as raízes", () => {
+  const [j, c] = comChefe("corrompido");
+  ate(j, () => j.fissuras.length === 3);
+  const t = j.t;
+  ate(j, () => j.fissuras.length === 0);
+  assert.ok(Math.abs(j.t - t - 1.1) < .05 && j.noel.preso > .9);
+  const { x } = j.noel;
+  roda(j, .3, { x: 0, z: 1 });
+  assert.ok(j.noel.x === x && j.noel.z === 0);
+  avanca(j, { x: 0, z: 1, esquiva: true });
+  assert.equal(j.noel.preso, 0);
+  ate(j, () => j.bombas.length === 6);
+  for (const a of j.bombas) for (const b of j.bombas) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > a.raio + b.raio + .8);
+  assert.equal(c.estado, "descansa");
+});
+test("Rei: a faixa vai até a borda e a lâmina atropela Noel e a horda", () => {
+  const [j, c] = comChefe("rei");
+  j.inimigos.push({ ...c, id: 901, tipo: "carvoeiro", estado: "anda", vida: 50, x: -3, z: 0, ax: -3, az: 0, vel: 0 });
+  c.vel = 0;
+  ate(j, () => c.estado === "baixa");
+  assert.ok(c.aviso.comp > 16);
+  j.noel.protecao = 0;
+  ate(j, () => c.estado === "descansa");
+  assert.equal(j.noel.vida, 74);
+  assert.ok(!j.inimigos.some((e) => e.id === 901));
+});
+test("Krampus: varre o círculo avisado uma vez por giro e convoca oito Carvoeiros longe de Noel", () => {
+  const [j, c] = comChefe("krampus");
+  Object.assign(c, { x: 2.5, ax: 2.5, vel: 0 });
+  ate(j, () => c.estado === "gira");
+  j.noel.protecao = 0; j.noel.vida = 100;
+  ate(j, () => c.estado === "descansa");
+  assert.equal(j.noel.vida, 82);
+  ate(j, () => c.estado === "ergue");
+  j.cfg.chefe = { ...j.cfg.chefe, teto: 40 };
+  ate(j, () => j.inimigos.length > 1);
+  assert.equal(j.inimigos.length, 9);
+  assert.ok(j.inimigos.slice(1).every((e) => Math.hypot(e.x - j.noel.x, e.z - j.noel.z) > 5.4));
+});
+test("os três chefes dão a própria amostra na onda 6 e podem ser vencidos", () => {
+  for (const chefe of ["corrompido", "rei", "krampus"]) {
+    const j = novo({ preset: "ajustado", chefe, sorte: Math.random });
+    j.t = 276; j.onda = 5; j.lote = 99;
+    const ev = roda(j, 1);
+    assert.ok(ev.some((e) => e.tipo === { corrompido: "racha", rei: "bramido", krampus: "convoca" }[chefe]), chefe);
+    j.t = 350; j.chefe = null;
+    roda(j, .1);
+    assert.equal(j.chefe.tipo, chefe);
+    j.chefe.vida = 0;
+    roda(j, .1);
+    assert.deepEqual([j.fim, j.fissuras.length, j.fogos.length], ["vitoria", 0, 0]);
+  }
 });
