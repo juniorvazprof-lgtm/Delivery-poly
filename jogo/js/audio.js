@@ -35,13 +35,16 @@ function sopro(freq, dur, vol) {
   s.connect(f).connect(g).connect(saida); s.start(t); s.stop(t + dur);
 }
 let escala = 0;
+const ultimo = {};
 const SONS = {
-  tiro: () => { nota(520, 180, .09, .12, "triangle"); sopro(1800, .06, .12); },
+  tiro: (e) => { nota(e.eco ? 820 : 520, e.eco ? 300 : 180, .09, .12, "triangle"); sopro(1800, .06, .12); },
   impacto: (e) => { nota(700 + e.salto * 220, 420, .07, .12, "square"); if (e.critico) nota(1500, 900, .15, .15); },
   abate: () => { nota(160, 60, .14, .25, "triangle"); sopro(500, .12, .2); },
   quebra: () => sopro(5200, .1, .08),
   coleta: () => { const f = [1318, 1568, 1760, 2093][escala++ % 4]; nota(f, f, .16, .08); },
   nivel: () => [1046, 1318, 1568, 2093].forEach((f, i) => nota(f, f, .35, .12, "sine", i * .07)),
+  gelo: () => { nota(2400, 1700, .12, .05); sopro(6500, .08, .06); },
+  poder: () => [659, 880, 1318].forEach((f, i) => nota(f, f, .3, .12, "triangle", i * .06)),
   esquiva: () => sopro(1100, .22, .35),
   dano: () => { nota(190, 70, .22, .4, "sawtooth"); sopro(300, .15, .3); },
   onda: () => [784, 988].forEach((f, i) => nota(f, f, .6, .16, "sine", i * .16)),
@@ -49,5 +52,7 @@ const SONS = {
 };
 export function toca(e) {
   if (!ctx || !ligado || ctx.state !== "running") return;
+  if (ctx.currentTime - (ultimo[e.tipo] ?? -1) < .035) return; // hordas não empilham o mesmo som
+  ultimo[e.tipo] = ctx.currentTime;
   SONS[e.tipo]?.(e);
 }

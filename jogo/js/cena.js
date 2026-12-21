@@ -2,6 +2,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { MAT, monta } from "./modelos.js";
 import { REGRAS as R } from "./config.js";
+import { intervaloTiro } from "./sim.js";
 
 const ELEV = 54 * Math.PI / 180, MAX_ESTILHACOS = 160, MAX_TRACOS = 32, MAX_CRISTAIS = 260;
 const reduzMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -136,12 +137,20 @@ export function criaCena(canvas, modelos) {
   const sombras = lote(disco, matSombra, R.tetoInimigos + 8, 1);
   const cristais = Object.values(modelos.cristal)[0].malhas.map(({ geo, mat }) => lote(geo, mat, MAX_CRISTAIS));
   const halos = lote(disco, luzMat("#2dff8a"), MAX_CRISTAIS, 2);
-  const bolas = Object.values(modelos.bola)[0].malhas.map(({ geo, mat }) => lote(geo, mat, 8));
+  // A munição muda de aparência conforme a combinação.
+  const municao = Object.fromEntries(["bola", "geada", "estilhacos", "eco"].map((n) =>
+    [n, { i: Object.values(modelos[n])[0].malhas.map(({ geo, mat }) => lote(geo, mat, 24)), c: 0 }]));
+  const lascas = lote(new THREE.TetrahedronGeometry(.2).scale(1, .5, 1), new THREE.MeshBasicMaterial(), R.tetoCacos);
+  const corLasca = new THREE.Color("#ffc13d"), corLascaFria = new THREE.Color("#c9f0ff");
+  lascas.setColorAt(0, corLasca);
+  const matGelo = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .62, depthWrite: false });
+  const blocos = lote(Object.values(modelos.gelo)[0].malhas[0].geo, matGelo, R.tetoInimigos + 4, 3);
   const cacos = lote(new THREE.TetrahedronGeometry(.13), new THREE.MeshBasicMaterial(), MAX_ESTILHACOS);
   const fumaca = [];
   cacos.setColorAt(0, corNormal);
-  const tracos = lote(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffd873", transparent: true, opacity: .95, depthTest: false }), MAX_TRACOS, 5);
-  const linhas = [];
+  const tracos = lote(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: .95, depthTest: false }), MAX_TRACOS, 5);
+  const linhas = [], corTraco = new THREE.Color("#ffd873"), corEco = new THREE.Color("#d59bff");
+  tracos.setColorAt(0, corTraco);
 
   // ---- neve
   const neve = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: "#ffffff", size: 3.2, sizeAttenuation: false, transparent: true, opacity: .75 }));
@@ -184,11 +193,13 @@ export function criaCena(canvas, modelos) {
   }
   function reage(e) {
     if (e.tipo === "impacto") {
-      linhas.push({ x0: e.deX, z0: e.deZ, x1: e.x, z1: e.z, v: 1 });
+      if (e.caco) return espalha(e.x, e.z, 2, ["#ffc13d"], 2.4);
+      linhas.push({ x0: e.deX, z0: e.deZ, x1: e.x, z1: e.z, v: 1, eco: e.eco });
       if (linhas.length > MAX_TRACOS) linhas.shift();
       espalha(e.x, e.z, e.critico ? 9 : 4, ["#ffd873", "#ffffff"], 3.4);
       if (e.critico) tremor = Math.max(tremor, .14);
     } else if (e.tipo === "abate") espalha(e.x, e.z, 7, ["#2d2733", "#4a4152", "#b81f2d"], 2.6);
+    else if (e.tipo === "gelo") espalha(e.x, e.z, 4, ["#dff4ff", "#a9d8ff"], 2.2);
     else if (e.tipo === "quebra") espalha(e.x, e.z, 6, ["#e0303f", "#f2b62c"], 3.6);
     else if (e.tipo === "dano") { tremor = .4; espalha(e.x, e.z, 8, ["#ff5160", "#ffffff"], 3); }
   }
@@ -216,14 +227,14 @@ export function criaCena(canvas, modelos) {
     noel.nos.perna_e.rotation.x = Math.sin(passada) * .8 * anda;
     noel.nos.perna_d.rotation.x = -Math.sin(passada) * .8 * anda;
     // Puxa o elástico no fim da recarga e solta no disparo.
-    const puxa = n.temAlvo ? Math.max(0, 1 - n.tiro / .5) : 0, recuo = Math.max(0, n.tiro / R.intervaloTiro - .82) * 5;
+    const puxa = n.temAlvo ? Math.max(0, 1 - n.tiro / .5) : 0, recuo = Math.max(0, n.tiro / intervaloTiro(j) - .82) * 5;
     noel.nos.elastico.scale.z = 1 + puxa * 1.5;
     noel.nos.braco_d.position.z = -puxa * .16;
     noel.nos.braco_d.rotation.y = .35 * puxa;
     noel.nos.braco_e.rotation.x = -recuo * .35;
     if (esq && (rastro -= dt) <= 0) { rastro = .02; espalha(nx, nz, 3, ["#ffffff", "#d9dcff"], .8); }
 
-    let c = 0;
+    let c = 0, ng = 0;
     sombras.setMatrixAt(c++, matriz(nx, .03, nz, 0, 1.5));
     const v = j.inimigos;
     v.forEach((e, a) => {
@@ -231,6 +242,10 @@ export function criaCena(canvas, modelos) {
       if (a < R.tetoInimigos + 4) {
         sombras.setMatrixAt(c++, matriz(x, .03, z, 0, 1.25 * s));
         matriz(x, Math.abs(Math.sin(f)) * .07, z, e.rumo, s, .14 + (e.golpe > 0 ? -.4 : 0));
+        if (e.gelo > 0) {
+          local.makeScale(1, 1.05, 1);
+          blocos.setMatrixAt(ng++, junta.multiplyMatrices(m4, local));
+        }
         const cor = e.golpe > 0 ? corGolpe : corNormal;
         for (const m of membros) {
           const bal = Math.sin(f) * (m.nome.endsWith("_e") ? 1 : -1);
@@ -246,6 +261,7 @@ export function criaCena(canvas, modelos) {
       m.i.instanceMatrix.needsUpdate = true;
       if (m.pisca) m.i.instanceColor.needsUpdate = true;
     }
+    blocos.count = ng; blocos.instanceMatrix.needsUpdate = true;
     sombras.count = c; sombras.instanceMatrix.needsUpdate = true;
 
     const nc = Math.min(j.cristais.length, MAX_CRISTAIS);
@@ -257,13 +273,22 @@ export function criaCena(canvas, modelos) {
     }
     for (const i of [...cristais, halos]) { i.count = nc; i.instanceMatrix.needsUpdate = true; }
 
-    const nb = Math.min(j.bolas.length, 8);
-    for (let a = 0; a < nb; a++) {
-      const o = j.bolas[a];
-      matriz(mistura(o.ax, o.x, k), .85, mistura(o.az, o.z, k), relogio * 12, 1.15, relogio * 9);
-      for (const i of bolas) i.setMatrixAt(a, m4);
+    const { geada, estilhacos } = j.poderes, tipo = !geada && !estilhacos ? "bola" : geada >= estilhacos ? "geada" : "estilhacos";
+    for (const m of Object.values(municao)) m.c = 0;
+    for (const o of j.bolas) {
+      const m = municao[o.eco ? "eco" : tipo];
+      if (m.c >= 24) continue;
+      matriz(mistura(o.ax, o.x, k), .85, mistura(o.az, o.z, k), relogio * 12, 1.25, relogio * 9);
+      for (const i of m.i) i.setMatrixAt(m.c, m4);
+      m.c++;
     }
-    for (const i of bolas) { i.count = nb; i.instanceMatrix.needsUpdate = true; }
+    for (const m of Object.values(municao)) for (const i of m.i) { i.count = m.c; i.instanceMatrix.needsUpdate = true; }
+    j.cacos.forEach((o, a) => {
+      lascas.setMatrixAt(a, matriz(mistura(o.ax, o.x, k), .7, mistura(o.az, o.z, k), relogio * 15 + a, 1.1));
+      lascas.setColorAt(a, o.saltou ? corLascaFria : corLasca);
+    });
+    lascas.count = j.cacos.length;
+    if (lascas.count) lascas.instanceMatrix.needsUpdate = lascas.instanceColor.needsUpdate = true;
     efeitos(dt);
     enquadra(nx, nz, Math.min(1, dt * 7));
   }
@@ -282,8 +307,9 @@ export function criaCena(canvas, modelos) {
     linhas.forEach((l, a) => {
       const dx = l.x1 - l.x0, dz = l.z1 - l.z0;
       m4.compose(v3.set((l.x0 + l.x1) / 2, .85, (l.z0 + l.z1) / 2), q.setFromEuler(eu.set(0, Math.atan2(dx, dz), 0)), esc.set(.16 * l.v, 1, Math.hypot(dx, dz)));
-      tracos.setMatrixAt(a, m4);
+      tracos.setMatrixAt(a, m4); tracos.setColorAt(a, l.eco ? corEco : corTraco);
     });
+    if (linhas.length) tracos.instanceColor.needsUpdate = true;
     tracos.count = linhas.length; tracos.instanceMatrix.needsUpdate = true;
     if (reduzMovimento) return;
     const pos = neve.geometry.attributes.position;

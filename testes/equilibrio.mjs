@@ -1,6 +1,6 @@
 // node testes/equilibrio.mjs — mede a dificuldade com jogadores automáticos.
-import { PRESETS } from "../jogo/js/config.js";
-import { avanca, criaJogo } from "../jogo/js/sim.js";
+import { PODERES, PRESETS } from "../jogo/js/config.js";
+import { avanca, criaJogo, escolhe } from "../jogo/js/sim.js";
 
 const semente = (s) => () => (s = s * 16807 % 2147483647) / 2147483647;
 const perto = (j, r) => j.inimigos.filter((e) => Math.hypot(j.noel.x - e.x, j.noel.z - e.z) < r);
@@ -22,14 +22,28 @@ function corredor(reacao) {
   };
 }
 const bots = { parado: () => () => ({ x: 0, z: 0 }), lento: () => corredor(.45), atento: () => corredor(.15) };
-for (const preset of Object.keys(PRESETS)) for (const [nome, cria] of Object.entries(bots)) {
-  const r = [];
-  for (let s = 1; s <= 12; s++) {
-    const j = criaJogo({ preset, sorte: semente(s * 991) }), bot = cria();
-    let max = 0;
-    while (!j.fim) { avanca(j, bot(j)); j.eventos.length = 0; max = Math.max(max, j.inimigos.length); }
-    r.push({ t: j.t, vida: j.noel.vida, max, nivel: j.noel.nivel, v: j.fim === "vitoria" });
+/** quer: poderes preferidos; sem lista, escolhe ao acaso. quer === null recusa todos. */
+function partida(preset, s, bot, quer) {
+  const sorte = semente(s * 991), j = criaJogo({ preset, sorte });
+  let max = 0;
+  while (!j.fim) {
+    if (j.escolha) {
+      const i = quer ? j.escolha.findIndex((o) => quer.includes(o.id)) : -1;
+      if (quer === null) j.escolha = null;
+      else escolhe(j, i >= 0 ? i : Math.floor(sorte() * j.escolha.length));
+    }
+    avanca(j, bot(j));
+    j.eventos.length = 0;
+    max = Math.max(max, j.inimigos.length);
   }
-  const med = (k) => r.map((x) => x[k]).sort((a, b) => a - b)[6];
-  console.log(`${preset.padEnd(9)} ${nome.padEnd(7)} vitórias ${String(r.filter((x) => x.v).length).padStart(2)}/12  tempo ${Math.round(med("t"))}s  vida ${med("vida")}  pico ${med("max")} inimigos  nível ${med("nivel")}`);
+  return { t: j.t, vida: j.noel.vida, max, nivel: j.noel.nivel, v: j.fim === "vitoria" };
 }
+function resume(nome, r) {
+  const med = (k) => r.map((x) => x[k]).sort((a, b) => a - b)[r.length >> 1];
+  console.log(`${nome.padEnd(34)} vitórias ${String(r.filter((x) => x.v).length).padStart(2)}/${r.length}  tempo ${Math.round(med("t"))}s  vida ${med("vida")}  pico ${med("max")}  nível ${med("nivel")}`);
+}
+const N = Number(process.argv[2]) || 16, rodadas = Array.from({ length: N }, (_, i) => i + 1);
+for (const preset of Object.keys(PRESETS)) for (const [nome, cria] of Object.entries(bots))
+  resume(`${preset}, ${nome}, poderes ao acaso`, rodadas.map((s) => partida(preset, s, cria())));
+resume("ajustado, atento, sem poderes", rodadas.map((s) => partida("ajustado", s, bots.atento(), null)));
+for (const p of Object.keys(PODERES)) resume(`ajustado, atento, prefere ${p}`, rodadas.map((s) => partida("ajustado", s, bots.atento(), [p])));

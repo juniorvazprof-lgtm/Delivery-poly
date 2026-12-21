@@ -1,5 +1,5 @@
 // Simulação pura em passo fixo: não conhece tela, som nem relógio real.
-import { ONDAS, PORTOES, PRESETS, REGRAS as R } from "./config.js";
+import { ONDAS, PODERES, PORTOES, PRESETS, REGRAS as R, SINERGIAS } from "./config.js";
 
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 const limita = (v, m) => Math.max(-m, Math.min(m, v));
@@ -13,7 +13,10 @@ export function lotesDaOnda(i, cotas) {
 }
 
 export function criaJogo({ preset = "ajustado", carga = false, sorte = Math.random } = {}) {
+  // O teste de carga usa a combinação mais pesada: tudo no grau 3.
+  const poderes = Object.fromEntries(Object.keys(PODERES).map((p) => [p, carga ? R.graus : 0]));
   return {
+    poderes, pendentes: 0, escolha: null, sorteios: R.sorteios, sinosBonus: 0, ecos: [], cacos: [], giroCaco: 0,
     cfg: PRESETS[preset], preset, carga, sorte,
     t: 0, onda: 0, lote: -1, fila: 0, proximoId: 1, fim: null,
     noel: {
@@ -34,7 +37,7 @@ function nasce(j, x, z) {
     if (Math.abs(x) > R.meiaLargura) x = j.noel.x - Math.cos(a) * R.distSegura;
     if (Math.abs(z) > R.meiaAltura) z = j.noel.z - Math.sin(a) * R.distSegura;
   }
-  const e = { id: j.proximoId++, x, z, ax: x, az: z, vida: j.cfg.vidaCarvoeiro, vel: j.cfg.velCarvoeiro * (.92 + j.sorte() * .16), rumo: 0, golpe: 0, idade: 0 };
+  const e = { id: j.proximoId++, x, z, ax: x, az: z, vida: j.cfg.vidas[j.onda], gelo: 0, imune: 0, vel: j.cfg.velCarvoeiro * (.92 + j.sorte() * .16), rumo: 0, golpe: 0, idade: 0 };
   j.inimigos.push(e);
   return e;
 }
@@ -80,12 +83,33 @@ function maisProximo(j, de, raio, fora) {
 }
 
 function acerta(j, b, e) {
+  fere(j, e, b.dano, { salto: b.saltos, deX: b.origemX, deZ: b.origemZ, eco: b.eco });
+  b.atingidos.add(e.id);
+  if (b.saltos > 0) congela(j, e);
+  b.origemX = e.x; b.origemZ = e.z;
+  b.x = e.x; b.z = e.z;
+  b.alvo = b.saltos < R.saltos + valorDe(j, "mola") ? maisProximo(j, e, R.raioSalto, b.atingidos) : null;
+  b.saltos++;
+  b.dano *= R.retencao; // precisão integral; só o impacto é arredondado
+}
+
+/** Valor do poder no grau atual, ou 0 se ainda não foi escolhido. */
+export const valorDe = (j, p) => (j.poderes[p] ? PODERES[p].valores[j.poderes[p] - 1] : 0);
+export const intervaloTiro = (j) => R.intervaloTiro * (1 - valorDe(j, "pavio"));
+
+function congela(j, e) {
+  const s = valorDe(j, "geada");
+  if (!s || e.vida <= 0 || e.imune > 0) return;
+  e.gelo = Math.max(e.gelo, s);
+  j.eventos.push({ tipo: "gelo", x: e.x, z: e.z });
+}
+
+function fere(j, e, dano, extra) {
   const critico = j.sorte() < R.critico;
-  const valor = Math.round(b.dano * (critico ? 2 : 1));
+  const valor = Math.round(dano * (critico ? 2 : 1));
   e.vida -= valor;
   e.golpe = .14;
-  b.atingidos.add(e.id);
-  j.eventos.push({ tipo: "impacto", x: e.x, z: e.z, valor, critico, salto: b.saltos, deX: b.origemX, deZ: b.origemZ });
+  j.eventos.push({ tipo: "impacto", x: e.x, z: e.z, valor, critico, ...extra });
   if (e.vida <= 0) {
     j.abates++;
     j.combo++;
@@ -94,18 +118,107 @@ function acerta(j, b, e) {
     j.cristais.push({ x: e.x, z: e.z, ax: e.x, az: e.z, idade: 0, puxado: false });
     j.eventos.push({ tipo: "abate", x: e.x, z: e.z });
   }
-  b.origemX = e.x; b.origemZ = e.z;
-  b.x = e.x; b.z = e.z;
-  b.alvo = b.saltos < R.saltos ? maisProximo(j, e, R.raioSalto, b.atingidos) : null;
-  b.saltos++;
-  b.dano *= R.retencao; // precisão integral; só o impacto é arredondado
 }
+
+function dispara(j, alvo, dano, eco) {
+  const n = j.noel;
+  j.bolas.push({ x: n.x, z: n.z, ax: n.x, az: n.z, origemX: n.x, origemZ: n.z, alvo, dano, inicial: dano, eco, saltos: 0, atingidos: new Set() });
+  j.eventos.push({ tipo: "tiro", eco });
+  if (!eco && j.poderes.eco) j.ecos.push({ t: R.ecoAtraso, dano: dano * valorDe(j, "eco") }); // Eco nunca cria outro Eco
+}
+
+function moveEcos(j, dt) {
+  for (const e of j.ecos) {
+    if ((e.t -= dt) > 1e-9) continue;
+    e.fim = true;
+    const alvo = maisProximo(j, j.noel, R.alcance); // busca de novo; sem alvo, o Eco se perde
+    if (alvo) dispara(j, alvo, e.dano, true);
+  }
+  j.ecos = j.ecos.filter((e) => !e.fim);
+}
+
+/** Na quebra, cacos radiais. O último alvo atingido fica de fora: a bola quebrou nele. */
+function estilhaca(j, b) {
+  const n = b.atingidos.size ? valorDe(j, "estilhacos") : 0;
+  j.giroCaco += 1.1;
+  for (let i = 0; i < n && j.cacos.length < R.tetoCacos; i++) {
+    const a = j.giroCaco + i / n * Math.PI * 2;
+    j.cacos.push({ x: b.x, z: b.z, ax: b.x, az: b.z, vx: Math.cos(a), vz: Math.sin(a), resta: R.alcanceCaco, dano: b.inicial * R.cacoFracao, alvo: null, saltou: false, atingidos: new Set([...b.atingidos].slice(-1)) });
+  }
+}
+
+function moveCacos(j, dt) {
+  const passo = R.velCaco * dt, toque = (R.raioCarvoeiro + .12) ** 2;
+  for (const c of j.cacos) {
+    c.ax = c.x; c.az = c.z;
+    if (c.alvo) { // salto de Geada + Estilhaços
+      if (c.alvo.vida <= 0) { c.fim = true; continue; }
+      const dx = c.alvo.x - c.x, dz = c.alvo.z - c.z, d = Math.hypot(dx, dz) || 1;
+      c.vx = dx / d; c.vz = dz / d;
+    }
+    c.x += c.vx * passo; c.z += c.vz * passo;
+    c.resta -= passo;
+    const e = j.inimigos.find((i) => i.vida > 0 && !c.atingidos.has(i.id) && (!c.alvo || c.alvo === i) && dist2(i, c) < toque);
+    if (!e) { if (c.resta <= 0) c.fim = true; continue; }
+    fere(j, e, c.dano, { caco: true, salto: 0 });
+    c.atingidos.add(e.id);
+    if (c.saltou) congela(j, e);
+    c.alvo = j.poderes.geada && !c.saltou ? maisProximo(j, e, R.raioSalto, c.atingidos) : null;
+    if (!c.alvo) { c.fim = true; continue; }
+    c.saltou = true;
+    c.dano *= R.retencao;
+    c.resta = R.raioSalto + 2;
+  }
+  j.cacos = j.cacos.filter((c) => !c.fim);
+}
+
+// ---- escolhas de nível
+export function elegiveis(j) {
+  const cheio = Object.values(j.poderes).filter(Boolean).length >= j.cfg.maxPoderes;
+  return Object.keys(PODERES).filter((p) => j.poderes[p] < R.graus && (j.poderes[p] > 0 || !cheio));
+}
+function sorteia(j) {
+  const v = elegiveis(j), opcoes = [];
+  while (v.length && opcoes.length < 3) {
+    const id = v.splice(Math.min(v.length - 1, Math.floor(j.sorte() * v.length)), 1)[0];
+    const par = SINERGIAS.find(([a, b]) => (a === id && j.poderes[b]) || (b === id && j.poderes[a]));
+    opcoes.push({ id, grau: j.poderes[id] + 1, sinergia: par ? { com: par[0] === id ? par[1] : par[0], texto: par[2] } : null });
+  }
+  for (const id of ["cura", "sinos"]) if (opcoes.length < 3) opcoes.push({ id });
+  return opcoes;
+}
+function abreEscolha(j) {
+  while (j.pendentes > 0 && !j.escolha) {
+    j.pendentes--;
+    if (elegiveis(j).length) { j.escolha = sorteia(j); j.eventos.push({ tipo: "escolha" }); }
+    else { j.sinosBonus += R.sinosReserva; j.eventos.push({ tipo: "sinos", valor: R.sinosReserva }); }
+  }
+}
+export function escolhe(j, i) {
+  const o = j.escolha?.[i];
+  if (!o) return false;
+  if (o.id === "cura") j.noel.vida = Math.min(R.vida, j.noel.vida + R.curaReserva);
+  else if (o.id === "sinos") j.sinosBonus += R.sinosReserva;
+  else j.poderes[o.id]++;
+  j.escolha = null;
+  j.eventos.push({ tipo: "poder", id: o.id });
+  abreEscolha(j);
+  return true;
+}
+export const podeSortear = (j) => !!j.escolha && j.sorteios > 0 && elegiveis(j).length > 3;
+export function sorteiaDeNovo(j) {
+  if (!podeSortear(j)) return false;
+  j.sorteios--;
+  j.escolha = sorteia(j);
+  return true;
+}
+export const sinosDaNoite = (j) => j.abates * R.sinosAbate + j.sinosBonus;
 
 function moveBolas(j, dt) {
   for (const b of j.bolas) {
     b.ax = b.x; b.az = b.z;
     if (b.alvo && b.alvo.vida <= 0) b.alvo = maisProximo(j, b, R.raioSalto, b.atingidos);
-    if (!b.alvo) { b.fim = true; j.eventos.push({ tipo: "quebra", x: b.x, z: b.z }); continue; }
+    if (!b.alvo) { b.fim = true; estilhaca(j, b); j.eventos.push({ tipo: "quebra", x: b.x, z: b.z }); continue; }
     const dx = b.alvo.x - b.x, dz = b.alvo.z - b.z, d = Math.hypot(dx, dz), passo = R.velBola * dt;
     if (d <= passo + R.raioCarvoeiro) acerta(j, b, b.alvo);
     else { b.x += dx / d * passo; b.z += dz / d * passo; }
@@ -142,7 +255,14 @@ function moveInimigos(j, dt, invulneravel) {
   let tocou = null;
   for (const e of v) {
     e.ax = e.x; e.az = e.z;
-    e.idade += dt; e.golpe = Math.max(0, e.golpe - dt);
+    if (e.gelo <= 0) e.idade += dt;
+    e.golpe = Math.max(0, e.golpe - dt);
+    if (e.gelo > 0) { // congelado não anda nem fere
+      e.gelo -= dt;
+      if (e.gelo <= 0) { e.gelo = 0; e.imune = j.cfg.imunidadeGelo; }
+      continue;
+    }
+    e.imune = Math.max(0, e.imune - dt);
     const dx = n.x - e.x, dz = n.z - e.z, d = Math.hypot(dx, dz) || 1;
     e.rumo = Math.atan2(dx, dz);
     if (d > contato * .92) { e.x += dx / d * e.vel * dt; e.z += dz / d * e.vel * dt; }
@@ -152,7 +272,8 @@ function moveInimigos(j, dt, invulneravel) {
     const dx = v[b].x - v[a].x, dz = v[b].z - v[a].z, d2 = dx * dx + dz * dz;
     if (d2 > .64) continue;
     const d = Math.sqrt(d2) || .01, f = (.8 - d) * .25 / d, ex = dx || .01;
-    v[a].x -= ex * f; v[a].z -= dz * f; v[b].x += ex * f; v[b].z += dz * f;
+    const pa = v[a].gelo > 0 ? 0 : v[b].gelo > 0 ? 2 : 1, pb = v[b].gelo > 0 ? 0 : v[a].gelo > 0 ? 2 : 1; // gelo não é empurrado
+    v[a].x -= ex * f * pa; v[a].z -= dz * f * pa; v[b].x += ex * f * pb; v[b].z += dz * f * pb;
   }
   for (const e of v) { e.x = limita(e.x, R.meiaLargura); e.z = limita(e.z, R.meiaAltura); }
   if (tocou && !invulneravel && n.protecao <= 0 && !j.carga) {
@@ -163,25 +284,26 @@ function moveInimigos(j, dt, invulneravel) {
 }
 
 function coleta(j, dt) {
-  const n = j.noel;
+  const n = j.noel, raio = valorDe(j, "ima") || R.raioColeta;
   for (const c of j.cristais) {
     c.ax = c.x; c.az = c.z; c.idade += dt;
     const d = Math.sqrt(dist2(c, n));
-    if (d <= R.raioColeta) c.puxado = true;
+    if (d <= raio) c.puxado = true;
     if (!c.puxado) continue;
     const passo = 14 * dt;
     if (d > passo + .2) { c.x += (n.x - c.x) / d * passo; c.z += (n.z - c.z) / d * passo; continue; }
     c.fim = true;
     n.xp++;
     j.eventos.push({ tipo: "coleta" });
-    if (n.xp >= 2 * n.nivel + 1) { n.xp -= 2 * n.nivel + 1; n.nivel++; j.eventos.push({ tipo: "nivel", nivel: n.nivel }); }
+    const custo = j.cfg.custoNivel(n.nivel);
+    if (n.xp >= custo) { n.xp -= custo; n.nivel++; if (!j.carga) j.pendentes++; j.eventos.push({ tipo: "nivel", nivel: n.nivel }); }
   }
   j.cristais = j.cristais.filter((c) => !c.fim);
 }
 
 /** Avança um passo fixo. entrada: {x, z, esquiva}. */
 export function avanca(j, entrada) {
-  if (j.fim) return;
+  if (j.fim || j.escolha) return; // a escolha para o relógio
   const dt = R.passo, n = j.noel;
   entradas(j);
   moveNoel(j, dt, entrada);
@@ -191,13 +313,14 @@ export function avanca(j, entrada) {
     const d = Math.hypot(alvo.x - n.x, alvo.z - n.z) || 1;
     n.miraX = (alvo.x - n.x) / d; n.miraZ = (alvo.z - n.z) / d;
     if (n.tiro <= 1e-9) {
-      n.tiro = R.intervaloTiro;
-      j.bolas.push({ x: n.x, z: n.z, ax: n.x, az: n.z, origemX: n.x, origemZ: n.z, alvo, dano: R.dano, saltos: 0, atingidos: new Set() });
-      j.eventos.push({ tipo: "tiro" });
+      n.tiro = intervaloTiro(j);
+      dispara(j, alvo, R.dano, false);
     }
   }
   n.temAlvo = !!alvo;
+  moveEcos(j, dt);
   moveBolas(j, dt);
+  moveCacos(j, dt);
   j.inimigos = j.inimigos.filter((e) => e.vida > 0);
   moveInimigos(j, dt, n.esquiva > 0);
   coleta(j, dt);
@@ -208,4 +331,5 @@ export function avanca(j, entrada) {
   if (j.t >= limite - 1e-6) j.fim = "vitoria"; // no empate, a vitória prevalece
   else if (n.vida <= 0) j.fim = "derrota";
   if (j.fim) j.eventos.push({ tipo: "fim", fim: j.fim });
+  else abreEscolha(j);
 }

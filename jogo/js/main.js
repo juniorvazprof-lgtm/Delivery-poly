@@ -1,5 +1,5 @@
-import { ONDAS, REGRAS as R } from "./config.js";
-import { avanca, criaJogo } from "./sim.js";
+import { ONDAS, PODERES, REGRAS as R } from "./config.js";
+import { avanca, criaJogo, escolhe, podeSortear, sinosDaNoite, sorteiaDeNovo } from "./sim.js";
 import { criaControles } from "./controles.js";
 import { carrega } from "./modelos.js";
 import { criaCena } from "./cena.js";
@@ -21,10 +21,14 @@ const FICHAS = {
   arvore: ["Árvore da oficina", "Vai receber as melhorias na etapa D."], pinheiro: ["Pinheiro", "Repetido na mata em volta da praça."],
   lampiao: ["Lampião", "Marca os quatro portões."], cerca: ["Cerca", "Limite físico da arena."], boneco: ["Boneco de neve", "Enfeite."],
   treno: ["Trenó", "Enfeite por enquanto. Parte na vitória, na etapa C."], bancada: ["Bancada", "Posto de trabalho dos elfos."],
-  presente: ["Presente", "Enfeite."], bode: ["Bode de palha", "Enfeite."], bola: ["Bola natalina", "Munição do estilingue."], cristal: ["Cristal", "Vale 1 de experiência."],
+  presente: ["Presente", "Enfeite."], bode: ["Bode de palha", "Enfeite."],
+  geada: ["Geada", "Os ricochetes congelam o alvo."], estilhacos: ["Estilhaços", "A bola solta cacos ao quebrar."], eco: ["Eco", "Repete o tiro 1 s depois."],
+  mola: ["Mola", "Dá saltos extras à bola."], pavio: ["Pavio curto", "Encurta a espera entre tiros."], ima: ["Ímã", "Puxa cristais de mais longe."],
+  gelo: ["Bloco de gelo", "Envolve os inimigos congelados."],
+  bola: ["Bola natalina", "Munição do estilingue."], cristal: ["Cristal", "Vale 1 de experiência."],
 };
 
-let cena, jogo, modo = "carga", ultimo = 0, sobra = 0, quadros = [], indice = 0, giro = .5, menuT = 0;
+let cena, jogo, modo = "carga", ultimo = 0, sobra = 0, quadros = [], indice = 0, giro = .5, menuT = 0, ritmo = 1, abertaEm = 0;
 const controles = criaControles($("toque"), $("analogico"), $("pino"), $("esquiva"));
 const tempo = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -40,6 +44,7 @@ function inicia(carga = false) {
   jogo = criaJogo({ preset: pref.preset, carga });
   cena.comeca(jogo.cfg);
   quadros = [];
+  ritmo = 1;
   for (const n of numeros) n.className = "";
   controles.mexeu = false;
   $("dica").hidden = false;
@@ -70,16 +75,51 @@ function acaba() {
       : `Os Carvoeiros alcançaram Noel na onda ${jogo.onda + 1}.`;
   const ord = [...quadros].sort((a, b) => a - b), media = 1000 / (ord.reduce((a, b) => a + b, 0) / (ord.length || 1));
   const bons = Math.round(ord.filter((q) => q <= 34).length / (ord.length || 1) * 1000) / 10;
-  const linhas = [["Tempo", tempo(jogo.t)], ["Abates", jogo.abates], ["Melhor combo", jogo.melhorCombo], ["Nível", jogo.noel.nivel],
+  const linhas = [["Tempo", tempo(jogo.t)], ["Abates", jogo.abates], ["Melhor combo", jogo.melhorCombo], ["Nível", jogo.noel.nivel], ["Sinos da noite", sinosDaNoite(jogo)],
     ["Média de FPS", Math.round(media)], ["Quadros a 30 FPS ou mais", `${bons.toLocaleString("pt-BR")}%`]];
   $("fim-dados").replaceChildren(...linhas.flatMap(([a, b]) => {
     const dt = document.createElement("dt"), dd = document.createElement("dd");
     dt.textContent = a; dd.textContent = b;
     return [dt, dd];
   }));
+  $("fim-poderes").innerHTML = usados().map(selo).join("");
   vai("fim");
   $("de-novo").focus();
 }
+
+// ---- escolha de poderes
+const usados = () => Object.keys(PODERES).filter((p) => jogo.poderes[p]);
+const pontos = (g) => `<span class="graus">${[1, 2, 3].map((i) => `<i${i <= g ? ' class="on"' : ""}></i>`).join("")}</span>`;
+const selo = (p) => `<span class="selo" title="${PODERES[p].nome}"><img src="icones/${p}.png" alt="${PODERES[p].nome}, grau ${jogo.poderes[p]}">${pontos(jogo.poderes[p])}</span>`;
+const RESERVA = {
+  cura: ["Chocolate quente", `Recupera ${R.curaReserva} de vida`, '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg>'],
+  sinos: ["Punhado de sinos", `Ganha ${R.sinosReserva} sinos`, '<svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c3 1 4 3.500 4 7v4l2 3H4l2-3v-4c0-3.500 1-6 4-7a2 2 0 0 1 2-2zM9.500 19h5a2.500 2.500 0 0 1-5 0z"/></svg>'],
+};
+function carta(o) {
+  const p = PODERES[o.id];
+  if (!p) { const [nome, texto, svg] = RESERVA[o.id]; return `<button class="carta"><span class="fig ${o.id}">${svg}</span><span><b>${nome}</b><small>${texto}</small></span></button>`; }
+  const s = o.sinergia;
+  return `<button class="carta${s ? " par-bom" : ""}"><span class="fig"><img src="icones/${o.id}.png" alt=""></span><span><b>${p.nome}</b>${pontos(o.grau)}
+    <small>${p.texto(p.valores[o.grau - 1])}</small>${s ? `<em>Com ${PODERES[s.com].nome}: ${s.texto}</em>` : ""}</span></button>`;
+}
+function abreCartas() {
+  $("escolha-nivel").textContent = `Nível ${jogo.noel.nivel}`;
+  $("cartas").innerHTML = jogo.escolha.map(carta).join("");
+  [...$("cartas").children].forEach((b, i) => { b.onclick = () => pega(i); });
+  $("sortear").disabled = !podeSortear(jogo);
+  $("restam").textContent = `${jogo.sorteios}/${R.sorteios}`;
+  abertaEm = performance.now();
+  if (modo !== "escolha") vai("escolha");
+}
+function pega(i) {
+  if (modo !== "escolha" || performance.now() - abertaEm < 300) return; // evita toque sem querer
+  if (!escolhe(jogo, i)) return;
+  eventos();
+  if (jogo.escolha) return abreCartas();
+  ritmo = .2; // volta em câmera lenta para o polegar achar o analógico
+  vai("jogo");
+}
+$("sortear").onclick = () => { if (sorteiaDeNovo(jogo)) abreCartas(); };
 
 // ---- interface de combate
 const numeros = Array.from({ length: 24 }, () => $("numeros").appendChild(document.createElement("b")));
@@ -107,15 +147,22 @@ function painel(dt) {
   $("esquiva").classList.toggle("pronta", n.recarga <= 0);
   escreve("combo", jogo.combo > 2 ? `${jogo.combo} seguidos` : "");
   if ((avisoT -= dt) <= 0) $("aviso").classList.remove("on");
+  const chave = Object.values(jogo.poderes).join("") + jogo.cfg.maxPoderes;
+  if (antes.poderes !== chave) {
+    antes.poderes = chave;
+    const u = usados(), vagas = Math.max(0, jogo.cfg.maxPoderes - u.length);
+    $("poderes").style.setProperty("--n", u.length + vagas);
+    $("poderes").innerHTML = u.map(selo).join("") + '<span class="selo"></span>'.repeat(vagas);
+  }
   if (controles.mexeu) $("dica").hidden = true;
 }
 function eventos() {
   for (const e of jogo.eventos) {
     cena.reage(e); audio.toca(e);
-    if (e.tipo === "impacto") numero(e, e.critico ? "critico" : "");
+    if (e.tipo === "impacto") numero(e, e.critico ? "critico" : e.caco ? "caco" : e.eco ? "eco" : "");
     if (e.tipo === "dano") { numero(e, "dano"); $("clarao").classList.remove("on"); void $("clarao").offsetWidth; $("clarao").classList.add("on"); }
     if (e.tipo === "onda") aviso(`Onda ${e.onda + 1}`);
-    if (e.tipo === "nivel") aviso(`Nível ${e.nivel}`);
+    if (e.tipo === "sinos") aviso(`+${e.valor} sinos`);
   }
   jogo.eventos.length = 0;
 }
@@ -129,13 +176,15 @@ function quadro(agora) {
     quadros.push(bruto);
     fpsT += bruto; fpsN++;
     if (fpsT > 500) { escreve("fps", `${Math.round(fpsN * 1000 / fpsT)} FPS`); fpsT = fpsN = 0; }
-    sobra += dt;
-    while (sobra >= R.passo && !jogo.fim) { avanca(jogo, controles.le()); sobra -= R.passo; }
+    ritmo = Math.min(1, ritmo + dt * 1.2);
+    sobra += dt * ritmo;
+    while (sobra >= R.passo && !jogo.fim && !jogo.escolha) { avanca(jogo, controles.le()); sobra -= R.passo; }
     eventos();
     cena.atualiza(jogo, Math.min(1, sobra / R.passo), dt);
     painel(dt);
     cena.desenha();
     if (jogo.fim) acaba();
+    else if (jogo.escolha) abreCartas();
   } else if (modo === "menu") {
     cena.atualiza(jogo, 1, dt);
     cena.desenha();
@@ -186,6 +235,10 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) pausa
 addEventListener("contextmenu", (e) => e.preventDefault());
 addEventListener("keydown", (e) => {
   if (e.code === "Escape" || e.code === "KeyP") { if (modo === "jogo") pausa(); else if (modo === "pausa" && !e.repeat) $("continuar").click(); }
+  if (modo === "escolha" && !e.repeat) {
+    if (/^(Digit|Numpad)[123]$/.test(e.code)) pega(e.code.at(-1) - 1);
+    if (e.code === "KeyR") $("sortear").click();
+  }
   if (modo === "galeria" && e.code === "ArrowLeft") mostra(indice - 1);
   if (modo === "galeria" && e.code === "ArrowRight") mostra(indice + 1);
 });

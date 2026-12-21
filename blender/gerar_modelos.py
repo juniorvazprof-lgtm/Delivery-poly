@@ -1,6 +1,6 @@
 """Gera todos os modelos de Noite dos Presentes.
 
-Uso: blender -b -P blender/gerar_modelos.py [-- --previa]
+Uso: blender -b -P blender/gerar_modelos.py [-- --icones | --previa]
 Saída: jogo/modelos/*.glb, jogo/js/modelos-dados.js e blender/modelos.blend.
 
 Convenções: 1 unidade = 1 m, Z para cima, frente em -Y (vira +Z no Three.js).
@@ -642,8 +642,101 @@ def cristal():
     return [p]
 
 
+# ---------------------------------------------------------------- poderes
+def aro(p, z=.21, cor=OURO, c=(0, 0)):
+    p.cone(cor, (c[0], c[1], z), .075, .075, .07, 7)
+    pts = [(c[0] + math.cos(a) * .045, c[1], z + .07 + math.sin(a) * .045) for a in [k * math.pi / 5 for k in range(6)]]
+    p.tubo(cor, pts, [.014] * 6, 4)
+
+
+def espinho(p, cor, d, de, ate, raio):
+    d = Vector(d).normalized()
+    p.tubo(cor, [d * de, d * ate], [raio, .003], 5)
+
+
+def geada():
+    p = Peca("geada").bola(VERMELHO, (0, 0, 0), .2, 2)
+    aro(p)
+    for k in range(10):
+        a = k * math.tau / 10 + .31
+        if abs(math.sin(a) - 1) > .12:
+            espinho(p, ("#d6ecff", GELO)[k % 2], (math.cos(a), .15, math.sin(a)), .15, (.37, .31)[k % 2], .075)
+    for k in range(5):
+        a = k * math.tau / 5
+        espinho(p, GELO, (math.cos(a) * .7, 1, math.sin(a) * .7), .15, .31, .06)
+    floco(p, (0, 0, 0), .13, -.225, -.18, "#f4faff")
+    return [p]
+
+
+def estilhacos():
+    p = Peca("estilhacos").bola("#e99a1f", (0, 0, 0), .2, 2)
+    aro(p)
+    for t in ([(-.02, .19), (.03, .1), (-.03, .03), (.05, -.04), (0, -.12), (.03, -.19)], [(-.03, .03), (-.11, .05), (-.18, -.01)],
+              [(.05, -.04), (.12, 0), (.17, .07)], [(0, -.12), (-.08, -.1), (-.13, -.14)]):
+        p.tubo("#4a2413", [(x, -math.sqrt(max(.0009, .042 - x * x - z * z)), z) for x, z in t], [.013] * len(t), 4)
+    for x, z, a in ((.27, .06, 20), (.31, -.09, 70), (.22, -.2, 140), (-.27, -.14, 200)):
+        p.cone("#ffc94d", (x, -.05, z), .06, .001, .09, 3, rot=(20, a, 0))
+    return [p]
+
+
+def eco():
+    p = Peca("eco").bola("#8b3fd0", (0, 0, 0), .2, 2)
+    aro(p)
+    p.bola("#5f3a94", (-.16, .16, .03), .17, 2)
+    aro(p, .21, "#8f6a3a", (-.16, .16))
+    for k in range(8):
+        espinho(p, "#fff1ff", (math.cos(k * math.pi / 4), 0, math.sin(k * math.pi / 4)), 0, .13 if k % 2 == 0 else .07, .022)
+    for i in range(len(p.v)):  # traz a estrela para a frente da bola
+        if abs(p.v[i].y) < .03 and p.v[i].length < .135:
+            p.v[i] = p.v[i] + Vector((0, -.2, 0))
+    return [p]
+
+
+def mola():
+    p = Peca("mola").bola("#1f9b6c", (0, 0, .1), .17, 2)
+    aro(p, .28)
+    p.cone(BRANCO, (0, 0, .1), .18, .18, .05, 12)
+    pts = [(math.cos(k * math.pi / 4) * .12, math.sin(k * math.pi / 4) * .12, -.06 - k * .0095) for k in range(27)]
+    p.tubo("#c9cfe4", pts, [.022] * 27, 5)
+    p.cone(PRETO, (0, 0, -.33), .15, .15, .035, 9)
+    return [p]
+
+
+def pavio():
+    p = Peca("pavio").bola("#3a2f52", (0, 0, 0), .2, 2)
+    p.cone(VERMELHO, (0, 0, -.02), .212, .212, .07, 12)
+    aro(p)
+    p.tubo(PALHA, [(0, 0, .24), (.03, 0, .3), (.09, 0, .33), (.13, 0, .3)], [.02] * 4, 5)
+    for k in range(7):
+        a = k * math.tau / 7
+        p.perfil("#ffd13b" if k % 2 else "#ff7a2a", [(-.02, 0), (.02, 0), (0, .1)], -.02, .02, (.14, 0, .3), (0, math.degrees(a), 0), brilho=True)
+    p.bola("#fff3b0", (.14, 0, .3), .04, brilho=True)
+    return [p]
+
+
+def ima():
+    p = Peca("ima")
+    arco = [(math.cos(a) * .15, 0, .04 + math.sin(a) * .15) for a in [k * math.pi / 8 for k in range(9)]]
+    pts = [(.15, 0, -.1)] + arco + [(-.15, 0, -.1)]
+    p.tubo(VERMELHO, pts, [.065] * len(pts), 6)
+    for x in (-.15, .15):
+        p.cone(BRANCO, (x, 0, -.14), .072, .072, .09, 6)
+    p.cone("#37e27a", (0, 0, -.13), .07, .001, .13, 4, brilho=True).cone("#17a653", (0, 0, -.235), .001, .07, .08, 4, brilho=True)
+    return [p]
+
+
+def gelo():
+    """Bloco que envolve o inimigo congelado."""
+    p = Peca("gelo")
+    p.cone("#bfe4ff", (0, 0, .5), .5, .42, 1.0, 6).cone("#d6efff", (0, 0, 1.15), .42, .08, .32, 6)
+    for a, h in ((.4, .7), (2.3, .55), (4.1, .8)):
+        p.tubo("#e6f6ff", [(math.cos(a) * .42, math.sin(a) * .42, 0), (math.cos(a) * .62, math.sin(a) * .62, h)], [.16, .01], 5)
+    return [p]
+
+
+PODERES = [geada, estilhacos, eco, mola, pavio, ima]
 MODELOS = [noel, elfo, carvoeiro, quebra_nozes, cervo, casa, serraria, capela, arvore, pinheiro, lampiao, cerca,
-           boneco, treno, bancada, presente, bode, bola, cristal]
+           boneco, treno, bancada, presente, bode, bola, cristal, *PODERES, gelo]
 
 
 def exporta():
@@ -679,23 +772,30 @@ def exporta():
 
 def previa():
     """Folha de contato em Cycles, para conferir as silhuetas."""
-    cena = bpy.context.scene
+    cena, linhas = bpy.context.scene, -(-len(MODELOS) // 5)
     esc = {"noel": 2, "elfo": 2.4, "carvoeiro": 2.4, "quebra_nozes": 1.5, "cervo": 1.35, "casa": .75, "serraria": .8, "capela": .72,
            "arvore": .72, "pinheiro": 1, "lampiao": 1.3, "cerca": 1.6, "boneco": 1.7, "treno": 1.3, "bancada": 1.8, "presente": 2.8,
-           "bode": 1.5, "bola": 6, "cristal": 6}
+           "bode": 1.5, "bola": 6, "cristal": 6, "gelo": 2}
     for i, f in enumerate(MODELOS):
         o = bpy.data.objects["modelo_" + f.__name__]
         c, l = i % 5, i // 5
         o.location = (c * 5, 0, -l * 5)
-        o.scale = [esc[f.__name__]] * 3
+        o.scale = [esc.get(f.__name__, 5)] * 3
         o.rotation_euler = (math.radians(20), 0, math.radians(25))
-        if f.__name__ == "bola":
+        if f.__name__ == "bola" or f in PODERES:
             o.location.z += 1.6
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
-    cam.data.type, cam.data.ortho_scale = "ORTHO", 26
-    cam.location, cam.rotation_euler = (10, -40, -5.6), (math.pi / 2, 0, 0)
+    cam.data.type, cam.data.ortho_scale = "ORTHO", 26 * max(1, linhas / 5)
+    cam.location, cam.rotation_euler = (10, -40, 1.9 - (linhas - 1) * 2.5), (math.pi / 2, 0, 0)
     cena.collection.objects.link(cam)
     cena.camera = cam
+    ilumina(cena)
+    cena.render.resolution_x, cena.render.resolution_y = 1700, 340 * linhas
+    cena.render.filepath = os.path.join(RAIZ, "blender", "previa.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def ilumina(cena):
     sol = bpy.data.objects.new("sol", bpy.data.lights.new("sol", "SUN"))
     sol.data.energy, sol.rotation_euler = 3.2, (math.radians(50), 0, math.radians(-35))
     cena.collection.objects.link(sol)
@@ -706,11 +806,33 @@ def previa():
     cena.view_settings.view_transform = "Standard"
     cena.render.engine = "CYCLES"
     cena.cycles.samples, cena.cycles.use_denoising = 48, False
-    cena.render.resolution_x, cena.render.resolution_y = 1700, 1360
-    cena.render.filepath = os.path.join(RAIZ, "blender", "previa.png")
-    bpy.ops.render.render(write_still=True)
+
+
+def icones():
+    """Um PNG transparente por poder, para as cartas e o painel."""
+    pasta = os.path.join(RAIZ, "jogo", "icones")
+    os.makedirs(pasta, exist_ok=True)
+    cena = bpy.context.scene
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    cam.data.type, cam.data.ortho_scale = "ORTHO", .82
+    cena.collection.objects.link(cam)
+    cena.camera = cam
+    ilumina(cena)
+    cena.render.film_transparent = True
+    cena.render.resolution_x = cena.render.resolution_y = 192
+    for f in PODERES:
+        o = bpy.data.objects["modelo_" + f.__name__]
+        o.rotation_euler = (math.radians(12), 0, math.radians(14))
+        for outro in bpy.data.objects:
+            if outro.type == "MESH":
+                outro.hide_render = outro.parent != o
+        cam.location, cam.rotation_euler = o.location + Vector((0, -5, 0 if f is mola else .03)), (math.pi / 2, 0, 0)
+        cena.render.filepath = os.path.join(pasta, f.__name__ + ".png")
+        bpy.ops.render.render(write_still=True)
 
 
 exporta()
+if "--icones" in sys.argv:
+    icones()
 if "--previa" in sys.argv:
     previa()
