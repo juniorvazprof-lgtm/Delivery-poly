@@ -25,7 +25,7 @@ const bots = { parado: () => () => ({ x: 0, z: 0 }), lento: () => corredor(.45),
 /** quer: poderes preferidos; sem lista, escolhe ao acaso. quer === null recusa todos. */
 function partida(preset, s, bot, quer) {
   const sorte = semente(s * 991), j = criaJogo({ preset, sorte });
-  let max = 0;
+  let max = 0, soma = 0, passos = 0;
   while (!j.fim) {
     if (j.escolha) {
       const i = quer ? j.escolha.findIndex((o) => quer.includes(o.id)) : -1;
@@ -34,16 +34,16 @@ function partida(preset, s, bot, quer) {
     }
     avanca(j, bot(j));
     j.eventos.length = 0;
-    max = Math.max(max, j.inimigos.length);
+    max = Math.max(max, j.inimigos.length); soma += j.inimigos.length; passos++;
   }
-  return { t: j.t, vida: j.noel.vida, max, nivel: j.noel.nivel, v: j.fim === "vitoria" };
+  return { t: j.t, vida: j.noel.vida, max, media: Math.round(soma / passos), nivel: j.noel.nivel, v: j.fim === "vitoria" };
 }
 function resume(nome, r) {
   const med = (k) => r.map((x) => x[k]).sort((a, b) => a - b)[r.length >> 1];
-  console.log(`${nome.padEnd(34)} vitórias ${String(r.filter((x) => x.v).length).padStart(2)}/${r.length}  tempo ${Math.round(med("t"))}s  vida ${med("vida")}  pico ${med("max")}  nível ${med("nivel")}`);
+  console.log(`${nome.padEnd(34)} vitórias ${String(r.filter((x) => x.v).length).padStart(2)}/${r.length}  tempo ${Math.round(med("t"))}s  vida ${med("vida")}  em cena ${med("media")} (pico ${med("max")})  nível ${med("nivel")}`);
 }
 const N = Number(process.argv[2]) || 16, rodadas = Array.from({ length: N }, (_, i) => i + 1);
-for (const preset of Object.keys(PRESETS)) for (const [nome, cria] of Object.entries(bots))
+for (const preset of process.argv[3] ? [process.argv[3]] : Object.keys(PRESETS)) for (const [nome, cria] of Object.entries(bots))
   resume(`${preset}, ${nome}, poderes ao acaso`, rodadas.map((s) => partida(preset, s, cria())));
 resume("ajustado, atento, sem poderes", rodadas.map((s) => partida("ajustado", s, bots.atento(), null)));
 for (const p of Object.keys(PODERES)) resume(`ajustado, atento, prefere ${p}`, rodadas.map((s) => partida("ajustado", s, bots.atento(), [p])));

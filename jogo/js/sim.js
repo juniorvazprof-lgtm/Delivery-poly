@@ -5,8 +5,8 @@ const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 const limita = (v, m) => Math.max(-m, Math.min(m, v));
 
 /** Reparte a cota em lotes. As sobras vão para os primeiros; a onda 1 abre com três. */
-export function lotesDaOnda(i, cotas) {
-  const n = R.lotes, total = cotas[i];
+export function lotesDaOnda(i, cotas, n) {
+  const total = cotas[i];
   if (i > 0) return Array.from({ length: n }, (_, k) => Math.floor(total / n) + (k < total % n ? 1 : 0));
   const resto = total - 3;
   return [3, ...Array.from({ length: n - 1 }, (_, k) => Math.floor(resto / (n - 1)) + (k < resto % (n - 1) ? 1 : 0))];
@@ -42,10 +42,27 @@ function nasce(j, x, z) {
   return e;
 }
 
+/** Grupos de até seis pulam a cerca em pontos sorteados, por todos os lados. */
+function cerca(j, n) {
+  let x = 0, z = 0, naX = false;
+  for (let i = 0; i < n; i++) {
+    if (j.inimigos.length >= j.cfg.teto) { j.fila += n - i; return; }
+    if (i % 6 === 0) {
+      const p = j.sorte() * 2 * (R.meiaLargura + R.meiaAltura), lado = j.sorte() < .5 ? -1 : 1;
+      naX = p < 2 * R.meiaLargura;
+      x = naX ? p - R.meiaLargura : lado * R.meiaLargura;
+      z = naX ? lado * R.meiaAltura : p - 2 * R.meiaLargura - R.meiaAltura;
+    }
+    const k = (i % 3 - 1) * .95, fundo = Math.floor(i % 6 / 3) * .9;
+    nasce(j, limita(naX ? x + k : x - Math.sign(x) * fundo, R.meiaLargura), limita(naX ? z - Math.sign(z) * fundo : z + k, R.meiaAltura));
+  }
+}
+
 function soltaLote(j, n, onda, lote) {
+  if (j.cfg.cerco && (onda || lote)) return cerca(j, n);
   const { portoes, juntos } = ONDAS[onda];
   for (let i = 0; i < n; i++) {
-    if (j.inimigos.length >= R.tetoInimigos) { j.fila += n - i; return; }
+    if (j.inimigos.length >= j.cfg.teto) { j.fila += n - i; return; }
     const g = PORTOES[portoes[(juntos ? lote : lote + i) % portoes.length]];
     const lado = ((i % 3) - 1) * 1.1 + (j.sorte() - .5) * .4, fundo = Math.floor(i / 3) * .9;
     const vertical = g[0] === 0;
@@ -55,20 +72,23 @@ function soltaLote(j, n, onda, lote) {
 
 function entradas(j) {
   if (j.carga) {
-    while (j.inimigos.length < R.tetoInimigos) {
+    while (j.inimigos.length < j.cfg.teto) {
       const a = j.sorte() * Math.PI * 2;
       nasce(j, Math.cos(a) * 11, Math.sin(a) * 15);
     }
     return;
   }
   const onda = Math.min(ONDAS.length - 1, Math.floor(j.t / R.duracaoOnda + 1e-9));
-  const lote = Math.floor((j.t - onda * R.duracaoOnda) / (R.duracaoOnda / R.lotes) + 1e-9);
+  const lote = Math.floor((j.t - onda * R.duracaoOnda) / (R.duracaoOnda / j.cfg.lotes) + 1e-9);
   if (onda !== j.onda) { j.onda = onda; j.lote = -1; j.fila = 0; j.eventos.push({ tipo: "onda", onda }); }
-  if (lote !== j.lote && lote < R.lotes) {
+  if (lote !== j.lote && lote < j.cfg.lotes) {
     j.lote = lote;
     const adiados = j.fila;
     j.fila = 0;
-    soltaLote(j, lotesDaOnda(onda, j.cfg.cotas)[lote] + adiados, onda, lote);
+    let n = lotesDaOnda(onda, j.cfg.cotas, j.cfg.lotes)[lote] + adiados;
+    // População mínima: quem abate rápido recebe reforço, e a praça nunca esvazia.
+    if (j.cfg.minimos && (onda || lote)) n = Math.max(n, Math.min(j.cfg.reforco, j.cfg.minimos[onda] - j.inimigos.length));
+    soltaLote(j, n, onda, lote);
   }
 }
 
@@ -85,10 +105,10 @@ function maisProximo(j, de, raio, fora) {
 function acerta(j, b, e) {
   fere(j, e, b.dano, { salto: b.saltos, deX: b.origemX, deZ: b.origemZ, eco: b.eco });
   b.atingidos.add(e.id);
-  if (b.saltos > 0) congela(j, e);
+  if (b.saltos > 0 || !j.cfg.saltos) congela(j, e);
   b.origemX = e.x; b.origemZ = e.z;
   b.x = e.x; b.z = e.z;
-  b.alvo = b.saltos < R.saltos + valorDe(j, "mola") ? maisProximo(j, e, R.raioSalto, b.atingidos) : null;
+  b.alvo = b.saltos < j.cfg.saltos + valorDe(j, "mola") ? maisProximo(j, e, R.raioSalto, b.atingidos) : null;
   b.saltos++;
   b.dano *= R.retencao; // precisão integral; só o impacto é arredondado
 }
@@ -277,9 +297,9 @@ function moveInimigos(j, dt, invulneravel) {
   }
   for (const e of v) { e.x = limita(e.x, R.meiaLargura); e.z = limita(e.z, R.meiaAltura); }
   if (tocou && !invulneravel && n.protecao <= 0 && !j.carga) {
-    n.vida = Math.max(0, n.vida - R.danoContato);
+    n.vida = Math.max(0, n.vida - j.cfg.danoContato);
     n.protecao = R.protecao;
-    j.eventos.push({ tipo: "dano", x: n.x, z: n.z, valor: R.danoContato });
+    j.eventos.push({ tipo: "dano", x: n.x, z: n.z, valor: j.cfg.danoContato });
   }
 }
 

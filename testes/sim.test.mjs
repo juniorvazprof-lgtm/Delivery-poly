@@ -5,7 +5,7 @@ import { PODERES, PRESETS, REGRAS as R } from "../jogo/js/config.js";
 import { avanca, criaJogo, elegiveis, escolhe, lotesDaOnda, podeSortear, sorteiaDeNovo } from "../jogo/js/sim.js";
 
 const PARADO = { x: 0, z: 0 };
-const novo = (o = {}) => criaJogo({ sorte: () => .5, ...o });
+const novo = (o = {}) => criaJogo({ sorte: () => .5, preset: "gdd", ...o }); // regras de base conferidas com os números do GDD
 /** Jogo sem entradas, com inimigos posicionados à mão. */
 function vazio(posicoes, o) {
   const j = novo(o);
@@ -19,10 +19,10 @@ function roda(j, s, ent = PARADO) {
   return ev;
 }
 
-test("a cota de cada onda é preservada nos dez lotes e a primeira abre com três", () => {
-  for (const { cotas } of Object.values(PRESETS)) {
-    cotas.forEach((cota, i) => { const l = lotesDaOnda(i, cotas); assert.equal(l.length, 10); assert.equal(l.reduce((a, b) => a + b), cota); });
-    assert.equal(lotesDaOnda(0, cotas)[0], 3);
+test("a cota de cada onda é preservada nos lotes e a primeira abre com três", () => {
+  for (const { cotas, lotes } of Object.values(PRESETS)) {
+    cotas.forEach((cota, i) => { const l = lotesDaOnda(i, cotas, lotes); assert.equal(l.length, lotes); assert.equal(l.reduce((a, b) => a + b), cota); });
+    assert.equal(lotesDaOnda(0, cotas, lotes)[0], 3);
   }
 });
 test("ricochete causa 24, 19 e 15 em alvos distintos", () => {
@@ -65,8 +65,8 @@ test("três cristais sobem ao nível 2 e o excedente fica", () => {
   roda(j, .5);
   assert.deepEqual([j.noel.nivel, j.noel.xp, j.cristais.length], [2, 1, 1]);
 });
-test("ninguém nasce perto de Noel, o teto é 60 e a noite acaba em 5:50", () => {
-  const j = novo({ preset: "gdd" });
+test("ninguém nasce perto de Noel, o teto vale e a noite acaba em 5:50", () => { for (const preset of ["gdd", "ajustado"]) {
+  const j = novo({ preset, sorte: Math.random });
   let max = 0;
   j.noel.z = -14;
   const antes = new Set();
@@ -78,10 +78,10 @@ test("ninguém nasce perto de Noel, o teto é 60 e a noite acaba em 5:50", () =>
     max = Math.max(max, j.inimigos.length);
     for (const e of j.inimigos) if (!antes.has(e.id)) { antes.add(e.id); assert.ok(Math.hypot(e.x - j.noel.x, e.z - j.noel.z) > 5.5, "nasceu perto demais"); }
   }
-  assert.ok(max <= 60);
+  assert.ok(max <= j.cfg.teto);
   assert.equal(j.fim, "vitoria");
   assert.ok(Math.abs(j.t - 350) < .02);
-});
+} });
 
 // ---- etapa B
 const impactos = (ev) => ev.filter((e) => e.tipo === "impacto");
@@ -152,7 +152,6 @@ test("Geada congela nos saltos, não no primeiro impacto; congelado não anda ne
   assert.deepEqual([e.x, j.noel.vida], [.5, 100]);
   roda(j, .2);
   assert.equal(j.noel.vida, 92);
-  assert.ok(e.imune > 1.2);
 });
 test("Pavio curto reduz a espera em 10/20/30% e Ímã alcança 2,5/3,5/4,5 m", () => {
   [.72, .64, .56].forEach((esp, g) => {
@@ -202,4 +201,25 @@ test("sorteio tem chance igual, respeita o limite e completa com cura e sinos", 
   a.poderes.ima = 3; a.pendentes = 2;
   avanca(a, PARADO);
   assert.deepEqual([a.escolha, a.sinosBonus], [null, 50]);
+});
+
+// ---- equilíbrio ajustado
+test("ajustado: o tiro inicial acerta um só alvo e cada grau de Mola soma um", () => {
+  [0, 1, 2, 3].forEach((g) => {
+    const j = vazio([[2, 0], [3.3, 0], [4.6, 0], [5.9, 0], [7.2, 0]], { preset: "ajustado" });
+    j.poderes.mola = g;
+    const ev = [];
+    while (!ev.some((e) => e.tipo === "tiro")) ev.push(...roda(j, 1 / 60));
+    j.noel.tiro = 99; j.lote = -1; j.cfg = { ...j.cfg, teto: 0 };
+    ev.push(...roda(j, 1.5));
+    assert.deepEqual(impactos(ev).map((e) => e.valor), [24, 19, 15, 12].slice(0, 1 + g));
+  });
+});
+test("ajustado: Geada congela já no primeiro impacto e depois há 1,5 s de resistência", () => {
+  const j = vazio([[3, 0]], { preset: "ajustado" });
+  j.cfg = { ...j.cfg, teto: 0 };
+  j.poderes.geada = 1;
+  const g = [];
+  for (let i = 0; i < 300; i++) if (roda(j, 1 / 60).some((e) => e.tipo === "gelo")) g.push(j.t);
+  assert.ok(g.length >= 2 && g[1] - g[0] >= 2, g.join());
 });

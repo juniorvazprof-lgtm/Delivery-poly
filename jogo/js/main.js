@@ -22,7 +22,7 @@ const FICHAS = {
   lampiao: ["Lampião", "Marca os quatro portões."], cerca: ["Cerca", "Limite físico da arena."], boneco: ["Boneco de neve", "Enfeite."],
   treno: ["Trenó", "Enfeite por enquanto. Parte na vitória, na etapa C."], bancada: ["Bancada", "Posto de trabalho dos elfos."],
   presente: ["Presente", "Enfeite."], bode: ["Bode de palha", "Enfeite."],
-  geada: ["Geada", "Os ricochetes congelam o alvo."], estilhacos: ["Estilhaços", "A bola solta cacos ao quebrar."], eco: ["Eco", "Repete o tiro 1 s depois."],
+  geada: ["Geada", "A bola congela o alvo."], estilhacos: ["Estilhaços", "A bola solta cacos ao quebrar."], eco: ["Eco", "Repete o tiro 1 s depois."],
   mola: ["Mola", "Dá saltos extras à bola."], pavio: ["Pavio curto", "Encurta a espera entre tiros."], ima: ["Ímã", "Puxa cristais de mais longe."],
   gelo: ["Bloco de gelo", "Envolve os inimigos congelados."],
   bola: ["Bola natalina", "Munição do estilingue."], cristal: ["Cristal", "Vale 1 de experiência."],
@@ -49,7 +49,7 @@ function inicia(carga = false) {
   controles.mexeu = false;
   $("dica").hidden = false;
   vai("jogo");
-  aviso(carga ? "60 Carvoeiros por 1 minuto" : "Onda 1");
+  aviso(carga ? `${jogo.cfg.teto} Carvoeiros por 1 minuto` : "Onda 1");
   $("toque").focus?.();
 }
 function pausa() {
@@ -70,7 +70,7 @@ function acaba() {
   const venceu = jogo.fim === "vitoria";
   if (!jogo.carga) { pref.recorde = Math.max(pref.recorde, jogo.t); salva(); }
   $("fim-titulo").textContent = jogo.carga ? "Teste concluído" : venceu ? "A praça resistiu" : "Noel caiu";
-  $("fim-texto").textContent = jogo.carga ? "Resultado com 60 Carvoeiros em cena o tempo todo."
+  $("fim-texto").textContent = jogo.carga ? `Resultado com ${jogo.cfg.teto} Carvoeiros em cena o tempo todo.`
     : venceu ? "Você chegou aos 5:50. É aqui que o Cervo Sombrio entra, na etapa C."
       : `Os Carvoeiros alcançaram Noel na onda ${jogo.onda + 1}.`;
   const ord = [...quadros].sort((a, b) => a - b), media = 1000 / (ord.reduce((a, b) => a + b, 0) / (ord.length || 1));
@@ -100,7 +100,7 @@ function carta(o) {
   if (!p) { const [nome, texto, svg] = RESERVA[o.id]; return `<button class="carta"><span class="fig ${o.id}">${svg}</span><span><b>${nome}</b><small>${texto}</small></span></button>`; }
   const s = o.sinergia;
   return `<button class="carta${s ? " par-bom" : ""}"><span class="fig"><img src="icones/${o.id}.png" alt=""></span><span><b>${p.nome}</b>${pontos(o.grau)}
-    <small>${p.texto(p.valores[o.grau - 1])}</small>${s ? `<em>Com ${PODERES[s.com].nome}: ${s.texto}</em>` : ""}</span></button>`;
+    <small>${p.texto(p.valores[o.grau - 1], jogo.cfg)}</small>${s ? `<em>Com ${PODERES[s.com].nome}: ${s.texto}</em>` : ""}</span></button>`;
 }
 function abreCartas() {
   $("escolha-nivel").textContent = `Nível ${jogo.noel.nivel}`;
