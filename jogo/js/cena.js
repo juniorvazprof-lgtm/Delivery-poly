@@ -8,6 +8,7 @@ import { intervaloTiro } from "./sim.js";
 const ELEV = 54 * Math.PI / 180, MAX_ESTILHACOS = 160, MAX_TRACOS = 32, MAX_CRISTAIS = 260;
 const RESTOS = {
   carvoeiro: ["#2d2733", "#4a4152", "#b81f2d"], biscoito: ["#c4783a", "#a9612b", "#fff0dc"], maldito: ["#c8283a", "#f2b62c", "#ffffff"], artilheiro: ["#ffffff", "#dfe4ff", "#2f4a94"],
+  quebra_nozes: ["#2f55b0", "#cfe2ff", "#7a4527"], golem: ["#f2b62c", "#4b4552", "#c98a1c"], feiticeira: ["#5fe0f0", "#36406f", "#ffffff"], bode_yule: ["#dba23c", "#c8283a", "#c0862b"], cervo: ["#3d3346", "#f2b62c", "#e02a30"],
   rato: ["#8b8696", "#c8283a", "#f2b62c"], guardiao: ["#8d5230", "#2f7f56", "#a0603a"], corvo: ["#443c4f", "#2c2634", "#f2b62c"],
 };
 const reduzMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -80,8 +81,8 @@ export function criaCena(canvas, modelos) {
   const G = Math.PI / 2, vila = [
     ["casa", -8, -20.2, .12, 1], ["capela", 7.6, -20, -.1, 1], ["arvore", 0, -22.5, 0, 1.15],
     ["serraria", -16.2, -7, G, 1], ["casa", 16.4, -6, -G, 1], ["casa", -16.6, 8.6, G, 1], ["capela", 16.2, 7.4, -G, 1],
-    ["bode", -13.9, 2.7, .5, 1], ["boneco", 13.6, -12.6, -.5, 1], ["boneco", -13.4, 13.6, .7, 1],
-    ["treno", 4.8, 18.4, .25, 1], ["bancada", -13.8, -12.6, 1.2, 1], ["presente", 7.2, 18, .4, .9], ["presente", 2.7, 18.2, .1, .7],
+    ["boneco", 13.6, -12.6, -.5, 1], ["boneco", -13.4, 13.6, .7, 1],
+    ["bancada", -13.8, -12.6, 1.2, 1], ["presente", 7.2, 18, .4, .9], ["presente", 2.7, 18.2, .1, .7],
     ["presente", -3.2, -18.2, .3, .9], ["presente", -2.4, -18.6, .9, .65], ["presente", 13.3, 3.4, .3, .9],
   ];
   const lampadas = [[-2.7, -16.9, 0], [2.7, -16.9, Math.PI], [-2.7, 16.9, 0], [2.7, 16.9, Math.PI], [12.9, -2.7, G], [12.9, 2.7, -G], [-12.9, -2.7, G], [-12.9, 2.7, -G]];
@@ -193,10 +194,21 @@ export function criaCena(canvas, modelos) {
   /** Pose da peça: gira em torno da junta (rx, ry, rz) e escala (sx, sy, sz). */
   function pose(e, nome, f, rel) {
     let rx = 0, rz = 0, sc = 1, sz = 1;
-    const bal = Math.sin(f) * (nome.endsWith("_e") ? 1 : -1), est = e.estado;
+    const bal = Math.sin(f) * (/_(e|1|4)$/.test(nome) ? 1 : -1), est = e.estado;
     if (nome.startsWith("perna")) rx = bal * (est === "prepara" || est === "mira" ? .1 : e.tipo === "rato" ? .45 : .85);
     else if (nome.startsWith("braco")) rx = -bal * .7 - (e.tipo === "carvoeiro" ? .5 : 0);
-    if (e.tipo === "biscoito" && nome === "cachecol") { sz = est === "corre" ? 1.9 : est === "prepara" ? 1 + feito(e, ATAQUES.biscoito.preparo) : 1; rx = Math.sin(rel * 14 + e.id) * .16; }
+    if (e.tipo === "quebra_nozes" || e.tipo === "golem") {
+      const sobe = nome === "braco_e" || (nome === "braco_d" && e.tipo === "golem"), A = ATAQUES[e.tipo];
+      if (sobe) rx = est === "ergue" ? -2.5 * Math.min(1, feito(e, A.preparo) * 1.5) : est === "descansa" ? (e.te > A.descanso - .8 ? .25 : 0) : rx * .35;
+      if (nome.startsWith("perna") && est !== "anda") rx = 0;
+    } else if (e.tipo === "feiticeira") {
+      if (nome === "cristal") sc = est === "conjura" ? 1.5 + Math.sin(rel * 20) * .3 : 1;
+      else rx = est === "conjura" && nome === "braco_d" ? -1.5 : Math.sin(rel * 2 + e.id) * .08;
+    } else if (e.tipo === "bode_yule" || e.tipo === "cervo") {
+      const baixa = est === "prepara" || est === "baixa";
+      if (nome === "cabeca") rx = baixa ? .55 * Math.min(1, feito(e, e.tipo === "cervo" ? ATAQUES.cervo.preparo : ATAQUES.bode_yule.vira) * 2) : est === "corre" ? .55 : est === "descansa" ? .2 + Math.sin(rel * 6) * .07 : Math.sin(f) * .05;
+      else if (nome.startsWith("perna")) rx = est === "descansa" ? 0 : baixa ? (nome === "perna_2" ? -.45 + Math.sin(rel * 13) * .35 : 0) : bal * (est === "corre" ? .95 : .5);
+    } else if (e.tipo === "biscoito" && nome === "cachecol") { sz = est === "corre" ? 1.9 : est === "prepara" ? 1 + feito(e, ATAQUES.biscoito.preparo) : 1; rx = Math.sin(rel * 14 + e.id) * .16; }
     else if (e.tipo === "maldito") {
       if (nome === "cara") sc = est === "dorme" ? 0 : 1;
       else if (nome === "tampa") rx = est === "treme" ? -1.05 * Math.min(1, feito(e, ATAQUES.maldito.preparo) * 1.6) : est === "anda" ? -.18 - Math.sin(f) * .16 : 0;
@@ -215,19 +227,26 @@ export function criaCena(canvas, modelos) {
   const cruA = (op) => new THREE.MeshBasicMaterial({ color: "#ff2f4b", transparent: true, opacity: op, depthWrite: false });
   const bordaCirculo = lote(new THREE.RingGeometry(.92, 1, 40).rotateX(-Math.PI / 2), cruA(.95), 12, 2), fundoCirculo = lote(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), cruA(.3), 24, 2);
   const faixas = lote(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5), cruA(.32), 24, 2);
+  const setas = lote(new THREE.ShapeGeometry(new THREE.Shape([[0, .45], [.5, -.1], [.5, -.45], [0, .1], [-.5, -.45], [-.5, -.1]].map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }), 40, 3);
+  const placas = lote(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#d4f6ff", transparent: true, opacity: .72, depthWrite: false }), 24, 2);
+  const manchas = lote(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#1f7dff", transparent: true, opacity: .38, depthWrite: false }), 48, 2);
+  const bordaFria = lote(new THREE.RingGeometry(.92, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#0b5cff", transparent: true, opacity: .95, depthWrite: false }), 24, 2);
+  const ondas = lote(new THREE.CylinderGeometry(1, 1.02, .34, 48, 1, true).translate(0, .17, 0), new THREE.MeshBasicMaterial({ color: "#ffb21f", transparent: true, opacity: .85, side: THREE.DoubleSide, depthWrite: false }), 8, 4);
   const nevadas = lote(new THREE.IcosahedronGeometry(.27, 1), new THREE.MeshLambertMaterial({ color: "#f4f8ff", emissive: "#5a7fd8", flatShading: true }), 24);
   const bombas = Object.values(modelos.bola)[0].malhas.map(({ geo, mat }) => lote(geo, mat, 8));
   function avisos(j, k) {
-    let nc = 0, nf = 0, nn = 0, nb = 0;
+    let nc = 0, nf = 0, nn = 0, nb = 0, ns = 0, np = 0, nm = 0, no = 0;
     const marca = (a) => {
       const f = Math.min(1, a.t / a.total);
-      if (a.forma === "circulo") {
+      if (a.forma === "conjuro") return; // as manchas azuis já avisam
+      if (a.forma !== "faixa") {
         if (nc >= 12) return;
         bordaCirculo.setMatrixAt(nc, matriz(a.x, .045, a.z, 0, a.raio));
         fundoCirculo.setMatrixAt(nc * 2, matriz(a.x, .04, a.z, 0, a.raio));
         fundoCirculo.setMatrixAt(nc * 2 + 1, matriz(a.x, .042, a.z, 0, a.raio * f));
         nc++;
       } else if (nf < 12) for (const p of [0, 1]) faixas.setMatrixAt(nf++, m4.compose(v3.set(a.x, .04 + p * .002, a.z), q.setFromEuler(eu.set(0, a.rumo, 0)), esc.set(a.larg, 1, a.comp * (p ? f : 1))));
+      if (a.chefe) for (let d = 1; d < a.comp && ns < 40; d += 1.8) setas.setMatrixAt(ns++, matriz(a.x + Math.sin(a.rumo) * d, .05, a.z + Math.cos(a.rumo) * d, a.rumo, 1.1 + .2 * Math.sin(relogio * 9 - d)));
     };
     for (const e of j.inimigos) {
       if (!e.aviso) continue;
@@ -243,7 +262,13 @@ export function criaCena(canvas, modelos) {
       for (const i of bombas) i.setMatrixAt(nb, m4);
       nb++;
     }
-    for (const [i, n] of [[bordaCirculo, nc], [fundoCirculo, nc * 2], [faixas, nf], [nevadas, nn], ...bombas.map((i) => [i, nb])]) { i.count = n; i.instanceMatrix.needsUpdate = true; }
+    for (const p of j.placas) {
+      if (np >= 24) break;
+      if (p.t >= p.total) { const s = Math.min(1, (p.total + ATAQUES.feiticeira.dura - p.t) * 2); placas.setMatrixAt(np++, matriz(p.x, .036, p.z, p.x, p.raio * s)); }
+      else if (nm < 24) { bordaFria.setMatrixAt(nm, matriz(p.x, .045, p.z, 0, p.raio)); manchas.setMatrixAt(nm * 2, matriz(p.x, .04, p.z, 0, p.raio)); manchas.setMatrixAt(nm * 2 + 1, matriz(p.x, .042, p.z, 0, p.raio * p.t / p.total)); nm++; }
+    }
+    for (const a of j.aneis) if (no < 8) ondas.setMatrixAt(no++, m4.compose(v3.set(a.x, .02, a.z), q.identity(), esc.set(a.r, 1.4 - a.r * .12, a.r)));
+    for (const [i, n] of [[setas, ns], [placas, np], [manchas, nm * 2], [bordaFria, nm], [ondas, no], [bordaCirculo, nc], [fundoCirculo, nc * 2], [faixas, nf], [nevadas, nn], ...bombas.map((i) => [i, nb])]) { i.count = n; i.instanceMatrix.needsUpdate = true; }
   }
 
   const pegadas = lote(new THREE.CircleGeometry(.13, 6).rotateX(-Math.PI / 2).scale(.8, 1, 1.4), new THREE.MeshBasicMaterial({ color: "#4a3fa8", transparent: true, opacity: .55, depthWrite: false }), 36, 1);
@@ -315,6 +340,10 @@ export function criaCena(canvas, modelos) {
     } else if (e.tipo === "abate") espalha(e.x, e.z, e.id === "carvoeiro" ? 7 : 12, RESTOS[e.id], 2.8);
     else if (e.tipo === "bloqueio") { linhas.push({ x0: e.deX, z0: e.deZ, x1: e.x, z1: e.z, v: 1 }); if (linhas.length > MAX_TRACOS) linhas.shift(); espalha(e.x, e.z, 6, ["#f2b62c", "#2f8f57"], 3); }
     else if (e.tipo === "mordida") { tremor = Math.max(tremor, .1); espalha(e.x, e.z, 8, ["#ffffff", "#f2b62c"], 3); }
+    else if (e.tipo === "martelo") { tremor = Math.max(tremor, .22); espalha(e.x, e.z, 16, ["#ffffff", "#cfe2ff", "#a9a3ee"], 4); }
+    else if (e.tipo === "badalada") { tremor = Math.max(tremor, .22); espalha(e.x, e.z, 12, ["#f2b62c", "#ffffff"], 3); }
+    else if (e.tipo === "sino") tremor = Math.max(tremor, .12);
+    else if (e.tipo === "some") espalha(e.x, e.z, 3, ["#ffffff", "#d9dcff"], 2);
     else if (e.tipo === "neve" || e.tipo === "canhao") espalha(e.x, e.z, 6, ["#ffffff", "#cfe2ff"], 2);
     else if (e.tipo === "explode") { tremor = Math.max(tremor, .2); espalha(e.x, e.z, 20, ["#e0303f", "#f2b62c", "#ffffff"], 5); }
     else if (e.tipo === "gelo") espalha(e.x, e.z, 4, ["#dff4ff", "#a9d8ff"], 2.2);
@@ -332,7 +361,7 @@ export function criaCena(canvas, modelos) {
     rumoTronco = giraAte(rumoTronco, n.temAlvo || vel < .1 ? Math.atan2(n.miraX, n.miraZ) : rumoPes, Math.min(1, dt * 16));
     const esq = n.esquiva > 0;
     heroi.position.set(nx, 0, nz);
-    heroi.visible = !(n.protecao > 0 && !esq && Math.floor(relogio * 14) % 2);
+    heroi.visible = !!j.fim || !(n.protecao > 0 && !esq && Math.floor(relogio * 14) % 2);
     pernas.rotation.y = rumoPes; tronco.rotation.y = rumoTronco;
     tronco.position.y = Math.abs(Math.sin(passada)) * .06 * anda;
     tronco.rotation.x = esq ? .35 : 0;
@@ -359,10 +388,12 @@ export function criaCena(canvas, modelos) {
     for (const e of v) {
       const g = elenco[e.tipo];
       if (g.n >= g.max || c >= R.tetoInimigos + 8) continue;
-      const a = g.n++, est = e.estado, parado = est === "dorme" || est === "treme" || est === "mira" || est === "prepara" || (est === "descansa" && e.tipo !== "carvoeiro");
-      const f = e.idade * (e.tipo === "biscoito" ? est === "corre" ? 24 : 14 : e.tipo === "guardiao" ? 7 : 11) + e.id * 1.7, s = Math.min(1, e.idade * 4);
+      const a = g.n++, est = e.estado, parado = est === "dorme" || est === "treme" || est === "mira" || est === "prepara" || est === "ergue" || est === "baixa" || est === "conjura" || (est === "descansa" && e.tipo !== "carvoeiro");
+      const f = e.idade * (est === "corre" ? 24 : e.tipo === "biscoito" ? 14 : e.tipo === "guardiao" || TIPOS[e.tipo].elite || TIPOS[e.tipo].chefe ? 7 : 11) + e.id * 1.7, s = Math.min(1, e.idade * 4);
       const x = mistura(e.ax, e.x, k) + (est === "treme" ? Math.sin(relogio * 60) * .035 : 0), z = mistura(e.az, e.z, k);
       let y = parado || est === "corre" ? 0 : Math.abs(Math.sin(f)) * .07, inclina = .14;
+      if (est === "passeia") y = Math.abs(Math.sin((ATAQUES.maldito.salto * 9 - e.te) / ATAQUES.maldito.salto * Math.PI)) * .3; // pulinhos da caixa
+      if (e.tipo === "feiticeira") y = .12 + Math.sin(relogio * 2.4 + e.id) * .07;
       if (e.tipo === "corvo") {
         const h = alturas.get(e) ?? 2;
         y = mistura(h, e.gelo > 0 ? .7 : 2 + Math.sin(relogio * 3 + e.id) * .12, Math.min(1, dt * 7));
@@ -372,9 +403,10 @@ export function criaCena(canvas, modelos) {
       else if (e.tipo === "rato") inclina = est === "corre" ? .3 : est === "freia" ? -.25 : .06;
       else if (e.tipo !== "carvoeiro") inclina = .03;
       sombras.setMatrixAt(c++, matriz(x, .03, z, 0, (e.tipo === "corvo" ? 1.1 : 1.25 + (TIPOS[e.tipo].raio - .35) * 2) * s));
-      matriz(x, y, z, e.rumo, s, inclina + (e.golpe > 0 ? -.4 : 0));
+      matriz(x, y, z, e.rumo, s, inclina + (e.golpe > 0 ? TIPOS[e.tipo].chefe ? 0 : TIPOS[e.tipo].elite ? -.12 : -.4 : 0));
       if (e.gelo > 0) {
-        local.makeScale(1, e.tipo === "corvo" ? .6 : 1.05, 1).setPosition(0, e.tipo === "corvo" ? -.5 : 0, 0);
+        const largo = TIPOS[e.tipo].elite ? 1.2 + TIPOS[e.tipo].raio * .7 : 1;
+        local.makeScale(largo, e.tipo === "corvo" ? .6 : 1.05 * largo, largo).setPosition(0, e.tipo === "corvo" ? -.5 : 0, 0);
         blocos.setMatrixAt(ng++, junta.multiplyMatrices(m4, local));
       }
       const cor = e.golpe > 0 ? corGolpe : corNormal, rel = e.gelo > 0 ? e.idade : relogio;
@@ -424,6 +456,23 @@ export function criaCena(canvas, modelos) {
     if (lascas.count) lascas.instanceMatrix.needsUpdate = lascas.instanceColor.needsUpdate = true;
     efeitos(dt);
     enquadra(nx, nz, Math.min(1, dt * 7));
+  }
+
+  // ---- trenó: parado na praça; na vitória, parte pelo céu
+  const treno = monta(modelos.treno).g;
+  let parado = null;
+  const sombra = (v) => { if (parado === v) return; parado = v; treno.traverse((o) => { if (o.isMesh) o.castShadow = v && o.material === MAT.base; }); renderer.shadowMap.needsUpdate = true; };
+  const estaciona = () => { sombra(true); treno.position.set(4.8, 0, 18.4); treno.rotation.set(0, .25, 0); treno.scale.setScalar(1); };
+  estaciona();
+  cena.add(treno);
+  /** t vai de 0 a 1. O trenó cruza a tela subindo e deixa um rastro dourado. */
+  function partida(t, dt) {
+    sombra(false);
+    const x = foco.x + (t * 1.5 - .7) * (larg + 4), z = foco.z - 1 - t * 3;
+    treno.position.set(x, 1.5 + t * 5, z);
+    treno.rotation.set(0, Math.PI, .25); // a frente do trenó aponta para -X no modelo
+    treno.scale.setScalar(1.15);
+    if ((rastro -= dt) <= 0) { rastro = .03; espalha(x - 2, z, 3, ["#ffd23d", "#fff0a0", "#ffffff"], 1.2); for (const o of fumaca.slice(-3)) o.y += 1.5 + t * 5; }
   }
 
   function efeitos(dt) {
@@ -495,9 +544,9 @@ export function criaCena(canvas, modelos) {
   ajusta();
   renderer.shadowMap.needsUpdate = true;
   return {
-    ajusta, atualiza, reage, naTela, expoe, galeria,
+    ajusta, atualiza, reage, naTela, expoe, galeria, partida,
     desenha: () => renderer.render(cena, camera),
-    comeca(cfg, vitrine = false) { livre = vitrine; visivel = vitrine ? 17 : cfg.larguraVisivel; fumaca.length = linhas.length = 0; passo = pegadas.count = 0; ultimaPegada = passada; tremor = 0; ajusta(); enquadra(0, 0, 1); },
+    comeca(cfg, vitrine = false) { estaciona(); livre = vitrine; visivel = vitrine ? 17 : cfg.larguraVisivel; fumaca.length = linhas.length = 0; passo = pegadas.count = 0; ultimaPegada = passada; tremor = 0; ajusta(); enquadra(0, 0, 1); },
     tremor: (v) => { tremorLigado = v; },
     info: () => renderer.info.render,
   };

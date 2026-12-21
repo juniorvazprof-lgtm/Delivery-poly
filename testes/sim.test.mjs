@@ -66,12 +66,12 @@ test("três cristais sobem ao nível 2 e o excedente fica", () => {
   roda(j, .5);
   assert.deepEqual([j.noel.nivel, j.noel.xp, j.cristais.length], [2, 1, 1]);
 });
-test("ninguém nasce perto de Noel, o teto vale e a noite acaba em 5:50", () => { for (const preset of ["gdd", "ajustado"]) {
+test("ninguém nasce perto de Noel, o teto vale e a noite só acaba com a queda do Cervo", () => { for (const preset of ["gdd", "ajustado"]) {
   const j = novo({ preset, sorte: Math.random });
   let max = 0;
   j.noel.z = -14;
   const antes = new Set();
-  while (!j.fim) {
+  while (!j.fim && j.t < 1200) {
     j.noel.vida = 100;
     if (j.escolha) escolhe(j, 0);
     avanca(j, { x: Math.cos(j.t / 2), z: Math.sin(j.t / 3) });
@@ -79,9 +79,9 @@ test("ninguém nasce perto de Noel, o teto vale e a noite acaba em 5:50", () => 
     max = Math.max(max, j.inimigos.length);
     for (const e of j.inimigos) if (!antes.has(e.id)) { antes.add(e.id); assert.ok(Math.hypot(e.x - j.noel.x, e.z - j.noel.z) > 5.5, "nasceu perto demais"); }
   }
-  assert.ok(max <= j.cfg.teto);
+  assert.ok(max <= j.cfg.teto + 1); // +1: a passagem do Cervo
   assert.equal(j.fim, "vitoria");
-  assert.ok(Math.abs(j.t - 350) < .02);
+  assert.ok(j.t > 350 && j.chefe.vida <= 0);
 } });
 
 // ---- etapa B
@@ -248,10 +248,12 @@ test("Biscoito avisa por 0,55 s, corre reto e mais rápido que Noel", () => {
   assert.equal(e.rumo, rumo);
   assert.ok(ATAQUES.biscoito.vel > PRESETS.ajustado.velNoel);
 });
-test("Presente dorme até Noel chegar, avisa e morde só quem ficou no círculo", () => {
-  const [longe, a] = duelo("maldito", 4, 0);
-  roda(longe, 3);
-  assert.deepEqual([a.estado, a.x, longe.noel.vida], ["dorme", 4, 100]);
+test("Presente se disfarça e passeia até Noel chegar, avisa e morde só quem ficou no círculo", () => {
+  const [longe, a] = duelo("maldito", 9, 9, { te: 1 });
+  roda(longe, .9);
+  assert.deepEqual([a.estado, a.x], ["dorme", 9]);
+  roda(longe, 2); // muda de lugar aos pulinhos
+  assert.ok(Math.hypot(a.x - 9, a.z - 9) > .8 && longe.noel.vida === 100);
   const [j, e] = duelo("maldito", 1.5, 0);
   ate(j, () => e.estado === "treme");
   assert.equal(j.noel.vida, 100);
@@ -320,10 +322,134 @@ test("há no máximo quatro avisos no chão e o gelo cancela o ataque", () => {
   ate(k, () => f.gelo > 0);
   assert.deepEqual([f.aviso, f.estado], [null, "descansa"]);
 });
-test("cada tipo estreia na sua onda, sozinho, e o GDD original não recebe nenhum", () => {
+test("cada tipo estreia na sua onda, e o GDD original só recebe Quebra-nozes e Cervo", () => {
   const estreia = {}, j = novo({ preset: "ajustado", sorte: Math.random });
-  while (!j.fim) { if (j.escolha) escolhe(j, 0); j.noel.vida = 100; avanca(j, { x: Math.cos(j.t), z: Math.sin(j.t) }); for (const e of j.eventos.splice(0)) if (e.tipo === "novo") estreia[e.id] = j.onda + 1; }
-  assert.deepEqual(estreia, { biscoito: 2, maldito: 3, artilheiro: 4, rato: 5, guardiao: 6, corvo: 7 });
+  while (!j.fim && j.t < 351) { if (j.escolha) escolhe(j, 0); j.noel.vida = 100; avanca(j, { x: Math.cos(j.t), z: Math.sin(j.t) }); for (const e of j.eventos.splice(0)) if (e.tipo === "novo") estreia[e.id] = j.onda + 1; }
+  assert.deepEqual(estreia, { biscoito: 2, maldito: 3, artilheiro: 4, quebra_nozes: 4, rato: 5, golem: 5, guardiao: 6, feiticeira: 6, corvo: 7, bode_yule: 7 });
   const g = novo();
-  while (!g.fim) { if (g.escolha) escolhe(g, 0); g.noel.vida = 100; avanca(g, PARADO); g.eventos.length = 0; assert.ok(g.inimigos.every((e) => e.tipo === "carvoeiro")); }
+  while (!g.fim && g.t < 1200) { if (g.escolha) escolhe(g, 0); g.noel.vida = 100; avanca(g, PARADO); g.eventos.length = 0; assert.ok(g.inimigos.every((e) => ["carvoeiro", "quebra_nozes", "cervo"].includes(e.tipo))); }
+});
+
+// ---- elites e Cervo Sombrio
+test("Quebra-nozes ergue o martelo por 0,9 s, fere no círculo (20 no GDD, 16 no ajustado) e descansa 2 s", () => {
+  const [j, e] = duelo("quebra_nozes", 2.4, 0);
+  ate(j, () => e.estado === "ergue");
+  const t = j.t;
+  assert.equal(e.aviso.raio, 1.8);
+  ate(j, () => e.estado === "descansa");
+  assert.ok(Math.abs(j.t - t - .9) < .04);
+  assert.deepEqual([j.noel.vida, PRESETS.gdd.tanque.golpe], [84, 20]);
+  roda(j, 1.9);
+  assert.equal(e.estado, "descansa");
+  const [k, f] = duelo("quebra_nozes", 2.4, 0);
+  ate(k, () => f.estado === "ergue");
+  ate(k, () => f.estado === "descansa", { x: -1, z: 0 });
+  assert.equal(k.noel.vida, 100);
+});
+test("o anel do Golem fere e empurra; a esquiva o atravessa e quem sai a tempo escapa", () => {
+  const [j] = duelo("golem", 3, 0);
+  ate(j, () => j.aneis.length === 1);
+  const { x } = j.noel;
+  ate(j, () => j.aneis.length === 0);
+  roda(j, .5);
+  assert.equal(j.noel.vida, 88);
+  assert.ok(x - j.noel.x > 1.2, "não empurrou");
+  const [k] = duelo("golem", 3, 0);
+  ate(k, () => k.aneis.length === 1 && k.aneis[0].r > 1.7);
+  avanca(k, { x: 1, z: 0, esquiva: true });
+  roda(k, .18, { x: 1, z: 0 });
+  assert.ok(k.aneis[0].pegou && k.causa !== "golem" && k.noel.empX === 0, "o anel não foi atravessado");
+  const [m, g] = duelo("golem", 3.9, 0);
+  ate(m, () => g.estado === "ergue");
+  ate(m, () => m.aneis.length === 1, { x: -1, z: 0 });
+  ate(m, () => m.aneis.length === 0, { x: -1, z: 0 });
+  assert.equal(m.noel.vida, 100);
+});
+test("o gelo da Feiticeira avisa, freia Noel sem ferir e some com ela", () => {
+  const [j, e] = duelo("feiticeira", 7, 0);
+  ate(j, () => j.placas.length === 3);
+  roda(j, 1);
+  assert.equal(j.noel.lento, false);
+  roda(j, .3);
+  assert.equal(j.noel.lento, true);
+  const { x } = j.noel;
+  roda(j, .2, { x: 0, z: 1 });
+  assert.ok(Math.abs(j.noel.z - .2 * 3.6 * .55) < .1 && x === j.noel.x);
+  assert.equal(j.noel.vida, 100);
+  e.vida = 0;
+  roda(j, .1);
+  assert.deepEqual([j.placas.length, j.noel.lento], [0, false]);
+});
+test("Bode de Yule corre três vezes, cada uma com aviso próprio e direção fixa", () => {
+  const [j, e] = duelo("bode_yule", 6, 0);
+  let corridas = 0, antes = "", rumo = 0;
+  for (let i = 0; i < 60 * 12 && e.estado !== "descansa"; i++) {
+    j.noel.vida = 100;
+    roda(j, 1 / 60, { x: 0, z: 1 });
+    if (e.estado === "prepara" && antes !== "prepara") rumo = e.rumo;
+    if (e.estado === "corre") { assert.equal(e.rumo, rumo); if (antes !== "corre") { corridas++; assert.equal(antes, "prepara"); } }
+    antes = e.estado;
+  }
+  assert.equal(corridas, 3);
+});
+/** Salta para perto do instante t, já com a onda montada. */
+function noInstante(t, o) {
+  const j = novo(o);
+  j.cfg = { ...j.cfg, chefe: { ...j.cfg.chefe, teto: 0 } };
+  j.t = t; j.onda = Math.min(6, Math.floor(t / 50)); j.lote = 99; j.noel.tiro = 1e9;
+  return j;
+}
+test("na onda 6 o sino toca aos 4:35 e o Cervo cruza a praça uma vez, intocável", () => {
+  const j = noInstante(274.9);
+  j.cfg.teto = 0;
+  const ev = [];
+  j.noel.tiro = 0;
+  const e = () => j.inimigos.find((i) => i.tipo === "cervo");
+  ev.push(...ate(j, e));
+  assert.ok(ev.some((v) => v.tipo === "sino") && Math.abs(j.t - 276.5) < .1);
+  const c = e(), { rumo, vida } = c;
+  assert.ok(c.aviso.comp >= 24);
+  ate(j, () => c.estado === "corre", { x: 1, z: 1 });
+  assert.equal(c.rumo, rumo);
+  ate(j, () => !e(), { x: 1, z: 1 });
+  assert.deepEqual([c.vida, j.noel.vida, j.passou], [vida, 100, true]);
+  roda(j, 5, { x: 1, z: 1 });
+  assert.ok(!e());
+});
+test("no duelo o Cervo avisa 1,2 s, tira 28, para 2 s e dobra a investida abaixo da metade", () => {
+  const j = noInstante(350);
+  roda(j, .1);
+  const c = j.chefe;
+  assert.deepEqual([j.onda, c.vida], [7, 1800]);
+  ate(j, () => c.estado === "baixa");
+  let t = j.t;
+  ate(j, () => c.estado === "corre");
+  assert.ok(Math.abs(j.t - t - 1.2) < .04);
+  c.x = c.ax = j.noel.x - Math.sin(c.rumo) * 5; c.z = c.az = j.noel.z - Math.cos(c.rumo) * 5;
+  j.noel.vida = 100; j.noel.protecao = 0;
+  ate(j, () => c.estado === "descansa");
+  assert.equal(j.noel.vida, 72);
+  t = j.t;
+  j.noel.protecao = 99;
+  ate(j, () => c.estado === "anda");
+  assert.ok(Math.abs(j.t - t - 2) < .04);
+  c.vida = 800;
+  let avisos = 0, antes = "";
+  for (let i = 0; i < 900 && c.estado !== "descansa"; i++) { roda(j, 1 / 60); if (c.estado === "baixa" && antes !== "baixa") avisos++; antes = c.estado; }
+  assert.equal(avisos, 2);
+});
+test("Geada só desacelera o Cervo, a mira o prefere a até 5 m e a queda dele vence no empate", () => {
+  const j = noInstante(350, { preset: "ajustado" });
+  roda(j, .1);
+  const c = j.chefe;
+  Object.assign(c, { x: 4.5, z: 0, ax: 4.5, az: 0, te: 1e9, vel: 0 });
+  j.inimigos.push({ ...c, id: 900, tipo: "carvoeiro", x: 2, vida: 1000 });
+  j.poderes.geada = 1; j.noel.tiro = 0;
+  const ev = roda(j, .6);
+  assert.ok(ev.some((v) => v.tipo === "impacto" && Math.abs(v.x - c.x) < .5) && c.gelo === 0 && c.lento > 0);
+  c.vida = 0; j.noel.vida = 0;
+  const fim = roda(j, .1);
+  assert.equal(j.fim, "vitoria");
+  assert.equal(fim.filter((v) => v.tipo === "fim").length, 1);
+  assert.equal(j.inimigos.length, 0);
 });

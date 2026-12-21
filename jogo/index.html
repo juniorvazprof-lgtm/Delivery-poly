@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Noite dos Presentes</title>
-<meta name="claude:search" content="Protótipo jogável de Noite dos Presentes, um roguelite de Natal em 3D low-poly no estilo Vampire Survivors. O jogador move Papai Noel com um analógico, esquiva e recolhe cristais enquanto o estilingue atira sozinho na horda. A arena é cercada por luzes de Natal que piscam, e seis inimigos com ataques avisados estreiam da onda 2 à 7: Biscoito Furioso, Presente Maldito, Artilheiro de Neve, Rato de Corda, Guardião da Pinha e Corvo Mecânico. A cada nível escolhe um entre seis poderes que se combinam. Traz pausa, dois equilíbrios, teste de desempenho e galeria giratória de modelos. Visual noturno de neve lilás e janelas âmbar.">
+<meta name="claude:search" content="Protótipo jogável de Noite dos Presentes, um roguelite de Natal em 3D low-poly no estilo Vampire Survivors. O jogador move Papai Noel com um analógico, esquiva e recolhe cristais enquanto o estilingue atira sozinho na horda. A arena é cercada por luzes de Natal que piscam, e seis inimigos com ataques avisados estreiam da onda 2 à 7: Biscoito Furioso, Presente Maldito, Artilheiro de Neve, Rato de Corda, Guardião da Pinha e Corvo Mecânico. Elites com golpes de área (Quebra-nozes, Golem dos Sinos, Feiticeira Glacial e Bode de Yule) entram a partir da onda 4, e o duelo com o chefe Cervo Sombrio fecha a noite na onda 8. A cada nível escolhe um entre seis poderes que se combinam. Traz pausa, dois equilíbrios, teste de desempenho e galeria giratória de modelos. Visual noturno de neve lilás e janelas âmbar.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Lato:wght@400;700&display=swap">
 <link rel="stylesheet" href="estilo.css">
@@ -22,6 +22,8 @@
     <span id="onda">Onda 1/7</span>
     <button id="pausar" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
   </div>
+  <div id="chefe" hidden role="img" aria-label="Vida do Cervo Sombrio"><svg viewBox="0 0 24 24"><path d="M12 21c-2 0-3-3-3-6l-2-2-4-1V7h1.600v3l2 .6V6H8.200v5l2 1.600h3.600l2-1.600V6h1.600v4.600l2-.6V7H21v5l-4 1-2 2c0 3-1 6-3 6z"/></svg><i class="trilho"><i id="barra-chefe"></i></i></div>
+  <div id="rumo-chefe" hidden><svg viewBox="0 0 24 24"><path d="M5 3l16 9-16 9 4-9z"/></svg></div>
   <div id="combo"></div>
   <div id="aviso" role="status"></div>
   <div id="dica"><div class="mao"></div><p>Arraste na metade esquerda para correr.<br>O estilingue atira sozinho.</p></div>
@@ -35,7 +37,7 @@
 
 <section id="menu" class="painel">
   <h1>Noite dos Presentes</h1>
-  <p class="sub">Arena de luzes e seis novos inimigos</p>
+  <p class="sub">Oito ondas, elites e o Cervo Sombrio</p>
   <div class="placa caixa">
     <fieldset>
       <legend>Equilíbrio</legend>

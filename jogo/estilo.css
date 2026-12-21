@@ -104,4 +104,11 @@ dt{color:#d6c4e4}dd{margin:0;font-weight:800;text-align:right}
 #sortear{display:flex;align-items:center;justify-content:center;gap:10px}#sortear strong{color:var(--ouro)}
 #sortear:disabled{opacity:.5;cursor:default}
 @media(max-height:660px){.carta{min-height:80px;grid-template-columns:62px 1fr;padding-block:6px}.fig img{width:62px}.carta b{font-size:23px}.titulo{padding:6px}#escolha{gap:8px}}
-#aviso small{display:block;margin-top:8px;font:700 17px/1.3 Lato,sans-serif}
+#chefe{position:absolute;top:78px;left:50%;width:min(76%,420px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--ameixa);border-radius:8px}
+#chefe svg{width:26px;height:26px;fill:#ffb21f;flex:none}
+#chefe .trilho{flex:1;height:12px}
+#barra-chefe{background:#ff8a1f}
+#chefe[hidden],#rumo-chefe[hidden]{display:none}
+#rumo-chefe{position:absolute;left:-18px;top:-18px;width:36px;height:36px}
+#rumo-chefe svg{width:36px;height:36px;fill:#ffb21f;stroke:var(--ameixa);stroke-width:1.5}
+#chefe:not([hidden])~:is(#combo,#fps){top:124px}

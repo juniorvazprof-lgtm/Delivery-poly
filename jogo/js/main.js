@@ -1,4 +1,4 @@
-import { ONDAS, PODERES, REGRAS as R } from "./config.js";
+import { PODERES, REGRAS as R } from "./config.js";
 import { TIPOS } from "./inimigos.js";
 import { avanca, criaJogo, escolhe, podeSortear, sinosDaNoite, sorteiaDeNovo } from "./sim.js";
 import { criaControles } from "./controles.js";
@@ -16,20 +16,23 @@ const FICHAS = {
   noel: ["Papai Noel", "Herói. Pernas, tronco, braços e elástico são peças separadas."],
   carvoeiro: ["Carvoeiro", "A massa da horda. Persegue em linha reta."],
   biscoito: ["Biscoito Furioso", "Entra na onda 2. Inclina o corpo e dispara em linha reta. Mude de direção quando ele acelerar."],
-  maldito: ["Presente Maldito", "Entra na onda 3. Finge ser enfeite e morde quem chega perto. O estilingue acerta de longe."],
+  maldito: ["Presente Maldito", "Entra na onda 3. Muda de lugar aos pulinhos, finge ser enfeite e morde quem chega perto."],
   artilheiro: ["Artilheiro de Neve", "Entra na onda 4. Para, mira e atira. Ande de lado enquanto ele mira."],
   rato: ["Rato de Corda", "Entra na onda 5. Abaixa a lança e desliza pela faixa marcada. Ataque durante a freada."],
   guardiao: ["Guardião da Pinha", "Entra na onda 6. O escudo barra bolas pela frente e protege quem vem atrás. Dê a volta."],
   corvo: ["Corvo Mecânico", "Entra na onda 7. Solta uma bola explosiva no círculo marcado."],
-  quebra_nozes: ["Quebra-nozes", "Tanque com martelo. Entra em jogo na etapa C."],
-  cervo: ["Cervo Sombrio", "Chefe da oitava onda. Entra em jogo na etapa C."],
+  quebra_nozes: ["Quebra-nozes", "Elite. Entra na onda 4. Ergue o martelo por 0,9 s e golpeia o círculo marcado. Ataque enquanto ele descansa."],
+  golem: ["Golem dos Sinos", "Elite. Entra na onda 5. Bate no chão e solta um anel que empurra. Atravesse o anel com a esquiva."],
+  feiticeira: ["Feiticeira Glacial", "Elite. Entra na onda 6. As manchas azuis viram gelo e deixam Noel lento. Derrotá-la desfaz o gelo."],
+  bode_yule: ["Bode de Yule", "Elite. Entra na onda 7. Corre três vezes seguidas e vira o corpo antes de cada corrida."],
+  cervo: ["Cervo Sombrio", "Chefe. Cruza a praça na onda 6 e volta para o duelo na 8. Abaixo da metade da vida, investe duas vezes seguidas."],
   elfo: ["Elfo", "Ajudante da oficina. Entra em jogo na etapa D."],
   casa: ["Casa", "Borda da praça."], serraria: ["Serraria", "Borda da praça."], capela: ["Capela", "Borda da praça."],
   arvore: ["Árvore da oficina", "Vai receber as melhorias na etapa D."], pinheiro: ["Pinheiro", "Repetido na mata em volta da praça."],
   lampiao: ["Lampião", "Marca os quatro portões, com guirlanda e laço."], poste: ["Poste de luzes", "Segura o cordão que delimita a arena."],
   bengala: ["Bengala doce", "Enfeite."], pilha: ["Pilha de presentes", "Enfeite. Fica sempre fora da arena."], fogueira: ["Fogueira", "Enfeite."], estrelao: ["Estrela iluminada", "Enfeite."], sinos: ["Arco de sinos", "Enfeite."], boneco: ["Boneco de neve", "Enfeite."],
-  treno: ["Trenó", "Enfeite por enquanto. Parte na vitória, na etapa C."], bancada: ["Bancada", "Posto de trabalho dos elfos."],
-  presente: ["Presente", "Enfeite, só fora da arena. Dentro dela, desconfie."], bode: ["Bode de palha", "Enfeite."],
+  treno: ["Trenó", "Fica na praça e parte quando o Cervo cai."], bancada: ["Bancada", "Posto de trabalho dos elfos."],
+  presente: ["Presente", "Enfeite, só fora da arena. Dentro dela, desconfie."],
   geada: ["Geada", "A bola congela o alvo."], estilhacos: ["Estilhaços", "A bola solta cacos ao quebrar."], eco: ["Eco", "Repete o tiro 1 s depois."],
   mola: ["Mola", "Dá saltos extras à bola."], pavio: ["Pavio curto", "Encurta a espera entre tiros."], ima: ["Ímã", "Puxa cristais de mais longe."],
   gelo: ["Bloco de gelo", "Envolve os inimigos congelados."],
@@ -77,9 +80,9 @@ function menu() {
 function acaba() {
   const venceu = jogo.fim === "vitoria";
   if (!jogo.carga) { pref.recorde = Math.max(pref.recorde, jogo.t); salva(); }
-  $("fim-titulo").textContent = jogo.carga ? "Teste concluído" : venceu ? "A praça resistiu" : "Noel caiu";
+  $("fim-titulo").textContent = jogo.carga ? "Teste concluído" : venceu ? "A estrela voltou a brilhar" : "Noel caiu";
   $("fim-texto").textContent = jogo.carga ? `Resultado com ${jogo.cfg.teto} inimigos em cena o tempo todo.`
-    : venceu ? "Você chegou aos 5:50. É aqui que o Cervo Sombrio entra, na etapa C."
+    : venceu ? "O Cervo Sombrio caiu e o trenó partiu com os presentes."
       : jogo.causa === "carvoeiro" || !jogo.causa ? `Os Carvoeiros alcançaram Noel na onda ${jogo.onda + 1}.`
         : `${TIPOS[jogo.causa].nome} derrubou Noel na onda ${jogo.onda + 1}. ${TIPOS[jogo.causa].dica}.`;
   const ord = [...quadros].sort((a, b) => a - b), media = 1000 / (ord.reduce((a, b) => a + b, 0) / (ord.length || 1));
@@ -141,11 +144,7 @@ function numero(e, classe) {
   void n.offsetWidth; // reinicia a animação
   n.className = "sobe " + classe;
 }
-function aviso(t, dica) {
-  $("aviso").textContent = t;
-  if (dica) $("aviso").appendChild(document.createElement("small")).textContent = dica;
-  $("aviso").classList.add("on"); avisoT = dica ? 3.4 : 1.8;
-}
+function aviso(t) { $("aviso").textContent = t; $("aviso").classList.add("on"); avisoT = 1.8; }
 const antes = {};
 function escreve(id, v) { if (antes[id] !== v) { antes[id] = v; $(id).textContent = v; } }
 function painel(dt) {
@@ -153,7 +152,7 @@ function painel(dt) {
   escreve("vida", `${n.vida}/${R.vida}`);
   escreve("tempo", tempo(jogo.t));
   escreve("nivel", `Nv. ${n.nivel}`);
-  escreve("onda", jogo.carga ? "Teste" : `Onda ${jogo.onda + 1}/${ONDAS.length}`);
+  escreve("onda", jogo.carga ? "Teste" : `Onda ${jogo.onda + 1}/${R.totalOndas}`);
   $("barra-vida").style.transform = `scaleX(${n.vida / R.vida})`;
   $("barra-xp").style.transform = `scaleX(${Math.min(1, n.xp / jogo.cfg.custoNivel(n.nivel))})`;
   $("esquiva").style.setProperty("--r", 1 - n.recarga / R.esquivaRecarga);
@@ -168,6 +167,18 @@ function painel(dt) {
     $("poderes").innerHTML = u.map(selo).join("") + '<span class="selo"></span>'.repeat(vagas);
   }
   if (controles.mexeu) $("dica").hidden = true;
+  const c = jogo.chefe;
+  $("chefe").hidden = !c || c.vida <= 0;
+  if (!$("chefe").hidden) {
+    $("barra-chefe").style.transform = `scaleX(${Math.max(0, c.vida / c.vidaMax)})`;
+    // Fora da tela, uma seta na borda mostra de que lado ele está.
+    const [x, y] = cena.naTela(c.x, 1, c.z), L = $("tela").clientWidth, A = $("tela").clientHeight, fora = x < 0 || x > L || y < 60 || y > A;
+    $("rumo-chefe").hidden = !fora;
+    if (fora) {
+      const px = Math.max(26, Math.min(L - 26, x)), py = Math.max(150, Math.min(A - 150, y));
+      $("rumo-chefe").style.transform = `translate(${px}px,${py}px) rotate(${Math.atan2(y - py, x - px)}rad)`;
+    }
+  } else $("rumo-chefe").hidden = true;
 }
 function eventos() {
   for (const e of jogo.eventos) {
@@ -175,13 +186,12 @@ function eventos() {
     if (e.tipo === "impacto") numero(e, e.critico ? "critico" : e.caco ? "caco" : e.eco ? "eco" : "");
     if (e.tipo === "dano") { numero(e, "dano"); $("clarao").classList.remove("on"); void $("clarao").offsetWidth; $("clarao").classList.add("on"); }
     if (e.tipo === "onda") aviso(`Onda ${e.onda + 1}`);
-    if (e.tipo === "novo" && !jogo.carga) aviso(TIPOS[e.id].nome, TIPOS[e.id].dica);
     if (e.tipo === "sinos") aviso(`+${e.valor} sinos`);
   }
   jogo.eventos.length = 0;
 }
 
-let fpsT = 0, fpsN = 0;
+let fpsT = 0, fpsN = 0, finalT = 0;
 function quadro(agora) {
   requestAnimationFrame(quadro);
   const bruto = agora - ultimo, dt = Math.min(.1, bruto / 1000);
@@ -197,8 +207,15 @@ function quadro(agora) {
     cena.atualiza(jogo, Math.min(1, sobra / R.passo), dt);
     painel(dt);
     cena.desenha();
-    if (jogo.fim) acaba();
+    if (jogo.fim === "vitoria" && !jogo.carga) { finalT = 0; vai("final"); }
+    else if (jogo.fim) acaba();
     else if (jogo.escolha) abreCartas();
+  } else if (modo === "final") { // o trenó parte antes do resultado
+    finalT += dt;
+    cena.partida(Math.min(1, finalT / 3), dt);
+    cena.atualiza(jogo, 1, dt);
+    cena.desenha();
+    if (finalT >= 3) acaba();
   } else if (modo === "menu") {
     cena.atualiza(jogo, 1, dt);
     cena.desenha();

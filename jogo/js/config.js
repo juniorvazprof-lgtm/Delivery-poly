@@ -1,16 +1,19 @@
-// Números do jogo (etapa B). "ajustado" aplica as correções propostas na análise do GDD.
+// Números do jogo (etapa C). "ajustado" aplica as correções propostas na análise do GDD.
 // As cotas do GDD não chegam a tocar em Noel nem parado (ver testes/equilibrio.mjs).
 export const PRESETS = {
   ajustado: { velNoel: 3.6, velCarvoeiro: 1.8, larguraVisivel: 11.5, cotas: [30, 50, 60, 75, 90, 100, 125],
     vidas: [15, 15, 15, 18, 20, 24, 24], maxPoderes: 4, imunidadeGelo: 1.5,
-    saltos: 0, teto: 120, lotes: 25, cerco: true, reforco: 14, minimos: [24, 34, 46, 58, 70, 82, 95], danoContato: 4,
-    // Um tipo novo por onda, da 2 à 7. O primeiro de cada tipo chega sozinho, com aviso.
-    especiais: [null, { biscoito: 8 }, { maldito: 6, biscoito: 5 }, { artilheiro: 5, maldito: 4, biscoito: 5 }, { rato: 5, artilheiro: 3, maldito: 4, biscoito: 5 },
-      { guardiao: 4, rato: 4, artilheiro: 3, maldito: 4, biscoito: 5 }, { corvo: 6, guardiao: 3, rato: 4, artilheiro: 3, maldito: 4, biscoito: 5 }],
+    saltos: 0, teto: 120, lotes: 25, cerco: true, reforco: 14, minimos: [24, 32, 42, 52, 62, 72, 85], danoContato: 4, tanque: { contato: 8, golpe: 16 },
+    // Um tipo novo por onda, da 2 à 7. Elites entram a partir da 4.
+    // Onda 8: vida do Cervo, teto de ajudantes, quantos entram por vez e a cada quantos segundos.
+    chefe: { vida: 1800, teto: 30, grupo: 8, cada: 5 },
+    especiais: [null, { biscoito: 8 }, { maldito: 6, biscoito: 5 }, { quebra_nozes: 2, artilheiro: 5, maldito: 4, biscoito: 5 }, { golem: 2, rato: 5, artilheiro: 3, maldito: 4, biscoito: 5 },
+      { feiticeira: 2, quebra_nozes: 1, guardiao: 4, rato: 4, artilheiro: 3, maldito: 4, biscoito: 5 }, { bode_yule: 2, golem: 1, corvo: 6, guardiao: 3, rato: 4, artilheiro: 3, maldito: 4, biscoito: 5 }],
     custoNivel: (n) => Math.round(1.4 * n * n + 1.6) },
   gdd: { velNoel: 4.5, velCarvoeiro: 1.6, larguraVisivel: 18, cotas: [15, 24, 30, 38, 48, 56, 68],
     vidas: [20, 20, 20, 20, 20, 20, 20], maxPoderes: 6, imunidadeGelo: 0,
-    saltos: 2, teto: 60, lotes: 10, cerco: false, reforco: 0, minimos: null, danoContato: 8, especiais: null, custoNivel: (n) => 2 * n + 1 },
+    saltos: 2, teto: 60, lotes: 10, cerco: false, reforco: 0, minimos: null, danoContato: 8, tanque: { contato: 12, golpe: 20 }, especiais: [null, null, { quebra_nozes: 2 }, { quebra_nozes: 3 }, { quebra_nozes: 4 }, { quebra_nozes: 5 }, { quebra_nozes: 6 }],
+    chefe: { vida: 1800, teto: 18, grupo: 6, cada: 12 }, custoNivel: (n) => 2 * n + 1 },
 };
 
 export const REGRAS = {
@@ -23,7 +26,7 @@ export const REGRAS = {
   raioNoel: 0.4, raioCarvoeiro: 0.35, distSegura: 6,
   raioColeta: 1.5,
   tetoInimigos: 120, // maior teto entre os equilíbrios; dimensiona o desenho
-  duracaoOnda: 50,
+  duracaoOnda: 50, totalOndas: 8, sinoCervo: 275, miraChefe: 5,
   janelaCombo: 2,
   ecoAtraso: 1, cacoFracao: 0.35, velCaco: 14, alcanceCaco: 4, tetoCacos: 160,
   graus: 3, sorteios: 2, curaReserva: 20, sinosReserva: 25, sinosAbate: 2,
@@ -32,7 +35,7 @@ export const REGRAS = {
 // Portões, no centro de cada lado do cordão de luzes.
 export const PORTOES = { n: [0, -16], s: [0, 16], l: [12, 0], o: [-12, 0] };
 
-// Etapa A: só Carvoeiros. Tanques e chefe entram na etapa C.
+// Entradas das sete ondas de horda. A oitava é o duelo com o Cervo.
 export const ONDAS = [
   { portoes: ["n"] },
   { portoes: ["n", "s"] },

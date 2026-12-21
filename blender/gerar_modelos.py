@@ -511,6 +511,73 @@ def rato():
     return ps + [la]
 
 
+# ---------------------------------------------------------------- elites
+def golem():
+    F, F2, O2 = "#4b4552", "#393340", "#c98a1c"
+    c = Peca("corpo", (0, 0, .6))
+    c.cone(O2, (0, 0, .62), .74, .7, .14, 8, rot=(0, 0, 22.5)).cone(OURO, (0, 0, 1.12), .66, .42, .88, 8, rot=(0, 0, 22.5)).cone(OURO, (0, 0, 1.65), .44, .28, .2, 8, rot=(0, 0, 22.5))
+    c.tubo(O2, [(-.17, 0, 1.7), (-.17, 0, 1.96), (0, 0, 2.06), (.17, 0, 1.96), (.17, 0, 1.7)], [.065] * 5, 6)
+    c.caixa("#2a1a10", (0, -.55, .86), (.62, .16, .22), rot=(-15, 0, 0), ch=.05)
+    for s in (-1, 1):
+        c.caixa("#ffdf2b", (s * .14, -.64, .86), (.13, .04, .13), rot=(-15, 0, 0), ch=0, brilho=True)
+        c.caixa(F, (s * .62, 0, 1.4), (.42, .46, .36), rot=(0, s * 18, 0), ch=.14)
+    c.caixa(O2, (0, -.5, 1.03), (.78, .2, .07), rot=(-15, 0, 0), ch=.1).bola(O2, (0, 0, .5), .19, 1)
+    ps = [c]
+    for s, l in ((-1, "d"), (1, "e")):
+        ps.append(Peca("perna_" + l, (s * .3, 0, .6)).caixa(F2, (s * .3, 0, .4), (.24, .26, .36), ch=.12).caixa(F, (s * .32, -.05, .13), (.36, .46, .26), (.85, .8), ch=.12))
+        ps.append(Peca("braco_" + l, (s * .74, 0, 1.36)).caixa(F2, (s * .84, -.04, 1.08), (.22, .24, .44), rot=(0, s * -10, 0), ch=.12)
+                  .caixa(F, (s * .92, -.14, .68), (.48, .52, .5), rot=(8, s * -10, 0), ch=.12))
+    return ps
+
+
+def feiticeira():
+    V, V2, CR = "#36406f", "#28305a", "#5fe0f0"
+    c = Peca("corpo", (0, 0, .2))
+    c.saia(GELO, .16, .5, .5, .3, 8, .75, .2, .08).saia(V2, .24, .47, .8, .2, 8, .85, 0, .06).cone(V, (0, 0, .92), .19, .27, .34, 8)
+    c.bola(CR, (0, -.25, 1.0), .07, 1, (1, .5, 1.3), brilho=True)
+    c.caixa(PELE, (0, -.02, 1.3), (.32, .3, .32), ch=.1).caixa(NEVE, (0, .06, 1.42), (.42, .36, .22), ch=.18).caixa(NEVE, (0, .2, 1.24), (.4, .14, .5), ch=.18)
+    for s in (-1, 1):
+        c.caixa(PRETO, (s * .08, -.18, 1.31), (.05, .02, .07), ch=0).caixa(NEVE, (s * .08, -.185, 1.375), (.12, .03, .03), rot=(0, s * -18, 0), ch=0)
+        c.bola(NEVE, (s * .3, .16, 1.34), .13, 1).bola(NEVE, (s * .4, .2, 1.18), .1, 1)
+        c.caixa(V, (s * .28, 0, 1.03), (.2, .26, .16), rot=(0, s * 20, 0), ch=.15)
+    for x, h in ((-.2, .16), (-.1, .24), (0, .36), (.1, .24), (.2, .16)):
+        c.cone(CR, (x, -.04, 1.52 + h / 2), .065, .005, h, 4, brilho=abs(x) < .05)
+    ps = [c]
+    for s, l in ((-1, "d"), (1, "e")):
+        b = Peca("braco_" + l, (s * .32, 0, 1.02)).caixa("#8fb4ea", (s * .42, -.08, .86), (.16, .2, .32), rot=(-22, s * -18, 0), ch=.14).caixa(PELE, (s * .47, -.17, .7), (.12, .13, .12), ch=.18)
+        if s > 0:
+            b.cone(MADEIRA_ESC, (.47, -.24, .88), .035, .035, 1.2, 6).caixa(OURO, (.47, -.24, 1.45), (.12, .12, .07), ch=.2)
+        ps.append(b)
+    ps.append(Peca("cristal", (.47, -.24, 1.6)).cone(CR, (.47, -.24, 1.7), .13, .005, .26, 5, brilho=True).cone(CR, (.47, -.24, 1.52), .005, .13, .12, 5, brilho=True))
+    return ps
+
+
+def bode_yule():
+    P, P2 = "#dba23c", "#c0862b"
+    c = Peca("corpo", (0, 0, .8))
+    for x in (-.15, .15):
+        for z in (.82, 1.02):
+            c.caixa((P, P2)[(x > 0) ^ (z > 1)], (x, .1, z), (.27, 1.1, .19), ch=.14)
+    for y in (-.3, .5):
+        c.caixa(VERMELHO, (0, y, .92), (.62, .13, .46), ch=.06)
+    c.caixa(VERMELHO, (0, .1, 1.17), (.5, .5, .1), ch=.15).caixa(P, (0, .72, 1.12), (.14, .16, .34), rot=(-28, 0, 0), ch=.15)
+    for s in (-1, 1):
+        c.caixa(VERMELHO, (s * .2, .12, 1.3), (.36, .2, .13), rot=(0, s * -24, 0), ch=.2)
+    h = Peca("cabeca", (0, -.4, 1.05))
+    h.caixa(P, (0, -.55, 1.2), (.32, .32, .52), rot=(28, 0, 0), ch=.12).caixa(VERMELHO, (0, -.5, 1.12), (.37, .37, .12), rot=(28, 0, 0), ch=.08)
+    h.caixa(P, (0, -.78, 1.42), (.38, .5, .34), (.85, .85), rot=(14, 0, 0), ch=.12).caixa(P2, (0, -1.02, 1.32), (.26, .2, .22), rot=(14, 0, 0), ch=.15).caixa(P2, (0, -.98, 1.13), (.12, .1, .24), (1.2, 1.2), ch=.15)
+    olhos(h, .1, -1.035, 1.47, 1.3)
+    for s in (-1, 1):
+        pts = [(s * .12, -.68, 1.58), (s * .17, -.6, 1.84), (s * .24, -.36, 1.96), (s * .31, -.14, 1.82), (s * .35, -.12, 1.58), (s * .37, -.28, 1.46)]
+        for k in range(5):
+            h.tubo((P, VERMELHO, P, P2, P)[k], [pts[k], pts[k + 1]], [.1 - k * .012, .09 - k * .012], 6)
+        h.caixa(P2, (s * .26, -.62, 1.46), (.2, .1, .1), rot=(0, s * 18, 0), ch=.2)
+    ps = [c, h]
+    for n, (x, y) in enumerate(((-.19, -.32), (.19, -.32), (-.19, .5), (.19, .5)), 1):
+        ps.append(Peca("perna_%d" % n, (x, y, .8)).caixa(P, (x, y, .42), (.2, .2, .74), ch=.12).caixa(VERMELHO, (x, y, .34), (.23, .23, .11), ch=.08).caixa(P2, (x, y - .02, .07), (.23, .25, .14), ch=.12))
+    return ps
+
+
 # ---------------------------------------------------------------- vila
 def poste():
     """Poste baixo do cordão de luzes. Os fios e as lâmpadas nascem no jogo."""
@@ -828,30 +895,6 @@ def bancada():
     return [p]
 
 
-def bode():
-    p = Peca("bode")
-    def fita(c, s, rot=(0, 0, 0)):
-        p.caixa(VERMELHO, c, s, rot=rot, ch=.08)
-    for y in (-.13, 0, .13):
-        for z in (.98, 1.14):
-            p.caixa(PALHA, (.1, y, z), (1.35, .12, .15), ch=.15)
-    for x in (-.4, .1, .6):
-        fita((x, 0, 1.06), (.12, .43, .36))
-    for x in (-.42, .62):
-        for y in (-.14, .14):
-            p.caixa(PALHA, (x, y, .47), (.2, .19, .95), ch=.12)
-            fita((x, y, .3), (.23, .22, .1))
-    p.caixa(PALHA, (-.62, 0, 1.42), (.28, .28, .8), rot=(0, -18, 0), ch=.12)
-    fita((-.6, 0, 1.3), (.33, .33, .12), (0, -18, 0))
-    p.caixa(PALHA, (-.92, 0, 1.72), (.6, .24, .24), rot=(0, -28, 0), ch=.14)
-    fita((-.85, 0, 1.76), (.1, .28, .28), (0, -28, 0))
-    for s in (-1, 1):
-        p.tubo(PALHA, [(-.66, s * .08, 1.85), (-.5, s * .1, 2.1), (-.2, s * .12, 2.15), (-.02, s * .13, 1.95), (-.1, s * .13, 1.72)], [.075, .075, .07, .06, .035], 6)
-        p.tubo(VERMELHO, [(-.4, s * .11, 2.13), (-.28, s * .115, 2.16)], [.085, .085], 6)
-    p.caixa(PALHA, (.82, 0, 1.3), (.14, .14, .34), rot=(0, 25, 0), ch=.15)
-    return [p]
-
-
 def bola():
     p = Peca("bola").bola(VERMELHO, (0, 0, 0), .2, 2)
     p.cone(OURO, (0, 0, .21), .075, .075, .07, 7)
@@ -959,8 +1002,9 @@ def gelo():
 
 PODERES = [geada, estilhacos, eco, mola, pavio, ima]
 MODELOS = [noel, elfo, carvoeiro, quebra_nozes, cervo, casa, serraria, capela, arvore, pinheiro, lampiao,
-           boneco, treno, bancada, presente, bode, bola, cristal, *PODERES, gelo,
-           biscoito, maldito, artilheiro, corvo, guardiao, rato, poste, bengala, pilha, fogueira, estrelao, sinos]
+           boneco, treno, bancada, presente, bola, cristal, *PODERES, gelo,
+           biscoito, maldito, artilheiro, corvo, guardiao, rato, poste, bengala, pilha, fogueira, estrelao, sinos,
+           golem, feiticeira, bode_yule]
 
 
 def exporta():
@@ -1000,7 +1044,7 @@ def previa(quais):
     esc = {"noel": 2, "elfo": 2.4, "carvoeiro": 2.4, "quebra_nozes": 1.5, "cervo": 1.35, "casa": .75, "serraria": .8, "capela": .72,
            "arvore": .72, "pinheiro": 1, "lampiao": 1.3, "boneco": 1.7, "treno": 1.3, "bancada": 1.8, "presente": 2.8,
            "bode": 1.5, "bola": 6, "cristal": 6, "gelo": 2, "biscoito": 2.6, "maldito": 2.6, "artilheiro": 2.1, "corvo": 2, "guardiao": 1.7, "rato": 2.4, "poste": 2.4,
-           "bengala": 1.6, "pilha": 1.9, "fogueira": 2.2, "estrelao": 1.5, "sinos": 1.5}
+           "bengala": 1.6, "pilha": 1.9, "fogueira": 2.2, "estrelao": 1.5, "sinos": 1.5, "golem": 1.9, "feiticeira": 2, "bode_yule": 2}
     for o in bpy.data.objects:
         if o.type == "MESH":
             o.hide_render = o.parent.name[7:] not in [f.__name__ for f in quais]
@@ -1063,4 +1107,4 @@ exporta()
 if "--icones" in sys.argv:
     icones()
 if "--previa" in sys.argv:
-    previa(MODELOS[-12:] if "--novos" in sys.argv else MODELOS)
+    previa(MODELOS[-3:] if "--novos" in sys.argv else MODELOS)

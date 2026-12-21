@@ -1,6 +1,6 @@
 // Simulação pura em passo fixo: não conhece tela, som nem relógio real.
 import { ONDAS, PODERES, PORTOES, PRESETS, REGRAS as R, SINERGIAS } from "./config.js";
-import { ATAQUES, TIPOS, age, escudoBarra, golpeia, interrompe, moveAtaques, resolveGolpe } from "./inimigos.js";
+import { ATAQUES, TIPOS, age, escudoBarra, golpeia, interrompe, moveAtaques, passagem, resolveGolpe } from "./inimigos.js";
 
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 const limita = (v, m) => Math.max(-m, Math.min(m, v));
@@ -21,10 +21,10 @@ export function criaJogo({ preset = "ajustado", carga = false, sorte = Math.rand
     cfg: PRESETS[preset], preset, carga, sorte,
     t: 0, onda: 0, lote: -1, fila: 0, proximoId: 1, fim: null,
     noel: {
-      x: 0, z: 0, ax: 0, az: 0, vx: 0, vz: 0, dirX: 0, dirZ: -1, miraX: 0, miraZ: -1,
+      x: 0, z: 0, ax: 0, az: 0, vx: 0, vz: 0, empX: 0, empZ: 0, lento: false, dirX: 0, dirZ: -1, miraX: 0, miraZ: -1,
       vida: R.vida, protecao: 0, esquiva: 0, recarga: 0, tiro: R.intervaloTiro, xp: 0, nivel: 1,
     },
-    inimigos: [], neves: [], bombas: [], agenda: [], vistos: new Set(), golpe: null, causa: null, sinos: 0, bolas: [], cristais: [], eventos: [],
+    inimigos: [], neves: [], bombas: [], aneis: [], placas: [], chefe: null, ajuda: 0, tocou: false, passou: false, agenda: [], vistos: new Set(), golpe: null, causa: null, sinos: 0, bolas: [], cristais: [], eventos: [],
     abates: 0, combo: 0, comboT: 0, melhorCombo: 0,
   };
 }
@@ -39,7 +39,7 @@ function nasce(j, x, z, tipo = "carvoeiro") {
     if (Math.abs(z) > R.meiaAltura) z = j.noel.z - Math.sin(a) * R.distSegura;
   }
   const T = TIPOS[tipo];
-  const e = { tipo, estado: tipo === "maldito" ? "dorme" : "anda", te: 0, aviso: null, vx: 0, vz: 0, id: j.proximoId++, x, z, ax: x, az: z, vida: T.vida || j.cfg.vidas[j.onda], gelo: 0, imune: 0, vel: (T.vel || j.cfg.velCarvoeiro) * (.92 + j.sorte() * .16), rumo: Math.atan2(j.noel.x - x, j.noel.z - z), golpe: 0, idade: 0 };
+  const e = { tipo, estado: tipo === "maldito" ? "dorme" : "anda", te: tipo === "maldito" ? 1.5 : 0, aviso: null, vx: 0, vz: 0, id: j.proximoId++, x, z, ax: x, az: z, vida: T.vida || j.cfg.vidas[Math.min(j.onda, j.cfg.vidas.length - 1)], gelo: 0, imune: 0, vel: (T.vel || j.cfg.velCarvoeiro) * (.92 + j.sorte() * .16), rumo: Math.atan2(j.noel.x - x, j.noel.z - z), golpe: 0, idade: 0 };
   j.inimigos.push(e);
   return e;
 }
@@ -77,7 +77,7 @@ function montaAgenda(j, onda) {
   j.agenda = [];
   for (const [tipo, n] of Object.entries(j.cfg.especiais?.[onda] || {})) {
     const novo = !j.vistos.has(tipo);
-    for (let i = 0; i < n; i++) j.agenda.push({ tipo, t: onda * R.duracaoOnda + (novo && i === 0 ? 3 : 4 + (i + .2 + j.sorte() * .6) / n * (R.duracaoOnda - 8) + (novo ? 3 : 0)) });
+    for (let i = 0; i < n; i++) j.agenda.push({ tipo, t: onda * R.duracaoOnda + (novo && i === 0 ? (TIPOS[tipo].elite ? 16 : 3) : (novo && TIPOS[tipo].elite ? 16 : 4) + (i + .2 + j.sorte() * .6) / n * (R.duracaoOnda - (novo && TIPOS[tipo].elite ? 20 : 8)) + (novo ? 3 : 0)) });
   }
   j.agenda.sort((a, b) => a.t - b.t);
 }
@@ -89,15 +89,48 @@ function entraEspecial(j, tipo) {
   if (!j.vistos.has(tipo)) { j.vistos.add(tipo); j.eventos.push({ tipo: "novo", id: tipo }); }
 }
 
+/** Onda 8: a horda excedente se dispersa e o Cervo entra pelo portão mais distante de Noel. */
+function duelo(j) {
+  const C = j.cfg.chefe, n = j.noel, comuns = () => j.inimigos.filter((e) => e !== j.chefe).length;
+  if (!j.chefe) {
+    Object.assign(j, { onda: R.totalOndas - 1, fila: 0, agenda: [], ajuda: j.t + 4 });
+    j.eventos.push({ tipo: "onda", onda: j.onda });
+    j.inimigos.sort((a, b) => dist2(a, n) - dist2(b, n));
+    for (const e of j.inimigos.splice(C.teto)) j.eventos.push({ tipo: "some", x: e.x, z: e.z });
+    j.inimigos.sort((a, b) => a.id - b.id);
+    const [x, z] = Object.values(PORTOES).sort((a, b) => Math.hypot(b[0] - n.x, b[1] - n.z) - Math.hypot(a[0] - n.x, a[1] - n.z))[0];
+    j.chefe = nasce(j, x, z, "cervo");
+    Object.assign(j.chefe, { vida: C.vida, vidaMax: C.vida, te: 1.8 });
+    j.eventos.push({ tipo: "chefe" });
+  }
+  if (j.t < j.ajuda) return;
+  j.ajuda = j.t + C.cada;
+  cerco(j, Math.max(0, Math.min(C.grupo, C.teto - comuns())));
+}
+/** Aos 4:35 toca o sino; 1,5 s depois a faixa cruza a praça na linha de Noel. */
+function anuncia(j) {
+  const n = j.noel;
+  if (!j.tocou) { j.tocou = true; j.eventos.push({ tipo: "sino" }); }
+  if (j.passou || j.t < R.sinoCervo + 1.5) return;
+  j.passou = true;
+  const emX = j.sorte() < .5, lado = (emX ? n.x : n.z) > 0 ? -1 : 1, meia = emX ? R.meiaLargura : R.meiaAltura;
+  const e = nasce(j, 0, 0, "cervo");
+  e.x = e.ax = emX ? lado * meia : n.x; e.z = e.az = emX ? n.z : lado * meia;
+  passagem(j, e, emX ? -lado * Math.PI / 2 : lado > 0 ? Math.PI : 0, meia * 2);
+  j.eventos.push({ tipo: "bramido" });
+}
+
 function entradas(j) {
   if (j.carga) {
-    if (j.cfg.especiais) for (const t of Object.keys(TIPOS)) if (t !== "carvoeiro" && j.inimigos.filter((e) => e.tipo === t).length < 4) { j.vistos.add(t); entraEspecial(j, t); }
+    if (j.cfg.especiais) for (const t of Object.keys(TIPOS)) if (t !== "carvoeiro" && !TIPOS[t].chefe && j.inimigos.filter((e) => e.tipo === t).length < 4) { j.vistos.add(t); entraEspecial(j, t); }
     while (j.inimigos.length < j.cfg.teto) {
       const a = j.sorte() * Math.PI * 2;
       nasce(j, Math.cos(a) * 11, Math.sin(a) * 15);
     }
     return;
   }
+  if (j.t >= ONDAS.length * R.duracaoOnda - 1e-6) return duelo(j);
+  if (j.t >= R.sinoCervo && j.t < R.sinoCervo + 25) anuncia(j);
   const onda = Math.min(ONDAS.length - 1, Math.floor(j.t / R.duracaoOnda + 1e-9));
   const lote = Math.floor((j.t - onda * R.duracaoOnda) / (R.duracaoOnda / j.cfg.lotes) + 1e-9);
   if (onda !== j.onda) { j.onda = onda; j.lote = -1; j.fila = 0; j.eventos.push({ tipo: "onda", onda }); montaAgenda(j, onda); }
@@ -116,7 +149,7 @@ function entradas(j) {
 function maisProximo(j, de, raio, fora) {
   let melhor = null, md = raio * raio;
   for (const e of j.inimigos) { // em ordem de criação: "<" resolve o empate
-    if (e.vida <= 0 || fora?.has(e.id)) continue;
+    if (e.vida <= 0 || e.intocavel || fora?.has(e.id)) continue;
     const d = dist2(de, e);
     if (d < md || (d === md && !melhor)) { md = d; melhor = e; }
   }
@@ -141,6 +174,7 @@ export const intervaloTiro = (j) => R.intervaloTiro * (1 - valorDe(j, "pavio"));
 function congela(j, e) {
   const s = valorDe(j, "geada");
   if (!s || e.vida <= 0 || e.imune > 0) return;
+  if (TIPOS[e.tipo].chefe) { e.lento = Math.max(e.lento || 0, s); return; } // o Cervo só desacelera
   e.gelo = Math.max(e.gelo, s);
   interrompe(e);
   j.eventos.push({ tipo: "gelo", x: e.x, z: e.z });
@@ -158,11 +192,16 @@ function fere(j, e, dano, extra) {
     j.combo++;
     j.comboT = R.janelaCombo;
     j.melhorCombo = Math.max(j.melhorCombo, j.combo);
-    j.cristais.push({ x: e.x, z: e.z, ax: e.x, az: e.z, idade: 0, puxado: false, valor: TIPOS[e.tipo].xp });
+    if (TIPOS[e.tipo].xp) j.cristais.push({ x: e.x, z: e.z, ax: e.x, az: e.z, idade: 0, puxado: false, valor: TIPOS[e.tipo].xp });
     j.eventos.push({ tipo: "abate", x: e.x, z: e.z, id: e.tipo });
   }
 }
 
+/** O Cervo tem prioridade a até 5 m; depois, quem não está atrás de escudo. */
+function escolheAlvo(j) {
+  if (j.chefe?.vida > 0 && dist2(j.chefe, j.noel) <= R.miraChefe ** 2) return j.chefe;
+  return miraLivre(j) || maisProximo(j, j.noel, R.alcance);
+}
 function miraLivre(j) {
   const n = j.noel, barrados = new Set();
   for (const e of j.inimigos) if (e.tipo === "guardiao") {
@@ -183,7 +222,7 @@ function moveEcos(j, dt) {
   for (const e of j.ecos) {
     if ((e.t -= dt) > 1e-9) continue;
     e.fim = true;
-    const alvo = miraLivre(j) || maisProximo(j, j.noel, R.alcance); // busca de novo; sem alvo, o Eco se perde
+    const alvo = escolheAlvo(j); // busca de novo; sem alvo, o Eco se perde
     if (alvo) dispara(j, alvo, e.dano, true);
   }
   j.ecos = j.ecos.filter((e) => !e.fim);
@@ -200,7 +239,7 @@ function estilhaca(j, b, barrado) {
 }
 
 function moveCacos(j, dt) {
-  const passo = R.velCaco * dt, toque = (R.raioCarvoeiro + .12) ** 2;
+  const passo = R.velCaco * dt;
   for (const c of j.cacos) {
     c.ax = c.x; c.az = c.z;
     if (c.alvo) { // salto de Geada + Estilhaços
@@ -210,7 +249,7 @@ function moveCacos(j, dt) {
     }
     c.x += c.vx * passo; c.z += c.vz * passo;
     c.resta -= passo;
-    const e = j.inimigos.find((i) => i.vida > 0 && !c.atingidos.has(i.id) && (!c.alvo || c.alvo === i) && dist2(i, c) < toque);
+    const e = j.inimigos.find((i) => i.vida > 0 && !i.intocavel && !c.atingidos.has(i.id) && (!c.alvo || c.alvo === i) && dist2(i, c) < (TIPOS[i.tipo].raio + .12) ** 2);
     if (!e) { if (c.resta <= 0) c.fim = true; continue; }
     fere(j, e, c.dano, { caco: true, salto: 0 });
     c.atingidos.add(e.id);
@@ -277,7 +316,7 @@ function moveBolas(j, dt) {
       b.fim = true;
       j.eventos.push({ tipo: "bloqueio", x: g.x, z: g.z, deX: b.origemX, deZ: b.origemZ });
       estilhaca(j, b, g);
-    } else if (d <= passo + R.raioCarvoeiro) acerta(j, b, b.alvo);
+    } else if (d <= passo + TIPOS[b.alvo.tipo].raio) acerta(j, b, b.alvo);
     else { b.x += dx / d * passo; b.z += dz / d * passo; }
   }
   j.bolas = j.bolas.filter((b) => !b.fim);
@@ -303,7 +342,12 @@ function moveNoel(j, dt, ent) {
     const k = Math.min(dt, n.esquiva) * R.esquivaDist / R.esquivaTempo;
     n.esquiva = n.esquiva - dt < 1e-6 ? 0 : n.esquiva - dt;
     n.vx = n.esqX * k / dt; n.vz = n.esqZ * k / dt;
-  } else { n.vx = mx * j.cfg.velNoel; n.vz = mz * j.cfg.velNoel; }
+  } else {
+    const v = j.cfg.velNoel * (n.lento ? ATAQUES.feiticeira.lentidao : 1);
+    n.vx = mx * v + n.empX; n.vz = mz * v + n.empZ; // empurrão do Golem
+  }
+  n.empX *= 1 - 6 * dt; n.empZ *= 1 - 6 * dt;
+  if (Math.hypot(n.empX, n.empZ) < .2) n.empX = n.empZ = 0;
   n.x = limita(n.x + n.vx * dt, R.meiaLargura - R.raioNoel);
   n.z = limita(n.z + n.vz * dt, R.meiaAltura - R.raioNoel);
 }
@@ -322,15 +366,16 @@ function moveInimigos(j, dt) {
     e.imune = Math.max(0, e.imune - dt);
     const tipo = TIPOS[e.tipo], contato = R.raioNoel + tipo.raio, d = age(j, e, dt);
     if (d > contato * .92 || e.estado === "corre" || tipo.voa) { e.x += e.vx * dt; e.z += e.vz * dt; }
-    const forca = e.tipo === "carvoeiro" ? j.cfg.danoContato : tipo.contato;
+    const forca = e.tipo === "carvoeiro" ? j.cfg.danoContato : e.tipo === "quebra_nozes" ? j.cfg.tanque.contato : tipo.contato;
     if (d < contato && forca) golpeia(j, forca, e.tipo);
   }
   // Quem voa ou investe atravessa a horda; gelo e caixa parada não são empurrados.
-  const livre = (e) => TIPOS[e.tipo].voa || e.estado === "corre", preso = (e) => e.gelo > 0 || e.estado === "dorme" || e.estado === "treme";
+  const livre = (e) => TIPOS[e.tipo].voa || e.estado === "corre", preso = (e) => e.gelo > 0 || e.estado === "dorme" || e.estado === "treme", peso = (e) => (TIPOS[e.tipo].chefe ? 2 : TIPOS[e.tipo].elite ? 1 : 0), rs = v.map((e) => TIPOS[e.tipo].raio);
   for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) {
     const dx = v[b].x - v[a].x, dz = v[b].z - v[a].z, d2 = dx * dx + dz * dz;
-    if (d2 > .64 || livre(v[a]) || livre(v[b])) continue;
-    const d = Math.sqrt(d2) || .01, f = (.8 - d) * .25 / d, ex = dx || .01, ga = preso(v[a]), gb = preso(v[b]);
+    const junto = rs[a] + rs[b] + .1;
+    if (d2 > junto * junto || livre(v[a]) || livre(v[b])) continue;
+    const d = Math.sqrt(d2) || .01, f = (junto - d) * .25 / d, ex = dx || .01, ga = preso(v[a]) || peso(v[a]) > peso(v[b]), gb = preso(v[b]) || peso(v[b]) > peso(v[a]);
     const pa = ga ? 0 : gb ? 2 : 1, pb = gb ? 0 : ga ? 2 : 1;
     v[a].x -= ex * f * pa; v[a].z -= dz * f * pa; v[b].x += ex * f * pb; v[b].z += dz * f * pb;
   }
@@ -355,6 +400,15 @@ function coleta(j, dt) {
   j.cristais = j.cristais.filter((c) => !c.fim);
 }
 
+/** O Cervo caiu: os ataques em curso se desfazem e a horda some. */
+function vence(j, dt) {
+  for (const e of j.inimigos) j.eventos.push({ tipo: "some", x: e.x, z: e.z });
+  for (const k of ["inimigos", "neves", "bombas", "aneis", "placas", "bolas", "cacos", "ecos"]) j[k] = [];
+  j.t += dt;
+  j.fim = "vitoria";
+  j.eventos.push({ tipo: "fim", fim: j.fim });
+}
+
 /** Avança um passo fixo. entrada: {x, z, esquiva}. */
 export function avanca(j, entrada) {
   if (j.fim || j.escolha) return; // a escolha para o relógio
@@ -362,8 +416,7 @@ export function avanca(j, entrada) {
   entradas(j);
   moveNoel(j, dt, entrada);
   n.tiro = Math.max(0, n.tiro - dt);
-  // Prefere quem não está protegido por escudo; sem outro alvo, atira no escudo mesmo.
-  const alvo = miraLivre(j) || maisProximo(j, n, R.alcance);
+  const alvo = escolheAlvo(j);
   if (alvo) {
     const d = Math.hypot(alvo.x - n.x, alvo.z - n.z) || 1;
     n.miraX = (alvo.x - n.x) / d; n.miraZ = (alvo.z - n.z) / d;
@@ -376,7 +429,8 @@ export function avanca(j, entrada) {
   moveEcos(j, dt);
   moveBolas(j, dt);
   moveCacos(j, dt);
-  j.inimigos = j.inimigos.filter((e) => e.vida > 0);
+  j.inimigos = j.inimigos.filter((e) => e.vida > 0 && !e.saiu);
+  if (j.chefe?.vida <= 0) return vence(j, dt); // no empate, a vitória prevalece
   moveInimigos(j, dt);
   moveAtaques(j, dt);
   resolveGolpe(j);
@@ -384,8 +438,7 @@ export function avanca(j, entrada) {
   j.comboT -= dt;
   if (j.comboT <= 0) j.combo = 0;
   j.t += dt;
-  const limite = j.carga ? 60 : ONDAS.length * R.duracaoOnda;
-  if (j.t >= limite - 1e-6) j.fim = "vitoria"; // no empate, a vitória prevalece
+  if (j.carga && j.t >= 60 - 1e-6) j.fim = "vitoria";
   else if (n.vida <= 0) j.fim = "derrota";
   if (j.fim) j.eventos.push({ tipo: "fim", fim: j.fim });
   else abreEscolha(j);
