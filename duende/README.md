@@ -1,9 +1,11 @@
-# Pipo, o Duende do Noel
+# A Última Luz de Natal / The Last Light of Christmas
 
 Plataforma 3D de Natal em um arquivo só: abra `index.html` com dois cliques.
 
 - 4 mapas, todos liberados no menu: Vila Nevada, Fábrica de Brinquedos, Floresta da Aurora e Castelo do Krampus.
-- Controles: WASD ou setas, Espaço (pulo), J ou X (bengala), K ou C (neve), Esc (pausa). No celular, direcional e três botões.
+- Controles: WASD ou setas, Espaço (pulo), J ou X (bengala), K ou C (arma especial), Esc (pausa). No celular, direcional e três botões.
+- 4 personagens, com os mesmos golpes. Bengala, pulo e 4 armas especiais espalhadas pelos mapas.
+- Português e inglês.
 - Recordes, estrelas e opções ficam no navegador.
 
 ## Mexer no jogo
@@ -14,8 +16,10 @@ Plataforma 3D de Natal em um arquivo só: abra `index.html` com dois cliques.
 | Física, golpes, inimigos e chefes | `src/sim.js` |
 | Cores, câmera e animações | `src/cena.js` |
 | Músicas e efeitos | `src/som.js` |
-| Menu e textos | `src/pagina.html`, `src/main.js`, `src/estilo.css` |
-| Modelo do Pipo | `blender/duende.py`, depois `npm run modelos` |
+| Nome do jogo, história e textos (PT e EN) | `src/textos.js` |
+| Menu | `src/pagina.html`, `src/main.js`, `src/estilo.css` |
+| Personagens | `src/herois.js` |
+| Modelos das armas especiais | `src/armas.js` |
 
 `npm install`, depois `npm run build` gera o `index.html`.
 
@@ -25,4 +29,6 @@ Plataforma 3D de Natal em um arquivo só: abra `index.html` com dois cliques.
 - `node testes/presentes.mjs`: todos os presentes são alcançáveis.
 - `node testes/navegador.mjs PASTA pc|pe|deitado`: menus, toque e teclado (precisa do Playwright).
 
-Os modelos, menos Pipo, a bengala e o chocolate, vêm do jogo "Noite dos Presentes". As melodias são tradicionais ou de domínio público. Fontes Lilita One e Nunito (licença OFL).
+Depois de mudar luz, mapas ou personagens, `node testes/quadros.mjs` refaz as imagens da história e `node testes/fotos.mjs PASTA minis` as miniaturas do menu.
+
+Os modelos, menos os personagens, as armas, a bengala e o chocolate, vêm do jogo "Noite dos Presentes". As melodias são tradicionais ou de domínio público. Fontes Lilita One e Nunito (licença OFL).

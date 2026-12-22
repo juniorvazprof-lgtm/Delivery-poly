@@ -48,7 +48,7 @@ export function joga(n, semente = 1, { limite = 600, facil = false, log, pres = 
       if (D) { tx = D.x; ts = D.s; }
       const base = Math.atan2(Math.max(-P.w / 2, Math.min(P.w / 2, p.x - tx)) * 0 + tx - p.x, ts - p.s);
       const planos = [];
-      const sorteia = () => ({ a: base + (rnd() < .4 ? 0 : (rnd() - .5) * (rnd() < .3 ? 6.28 : 2)), f: rnd() < .15 ? 0 : rnd() < .2 ? .5 : 1, j: rnd() < .55 ? (rnd() * 26 | 0) : -1, j2: rnd() < .5 ? 14 + (rnd() * 40 | 0) : -1, g: rnd() < .35 ? (rnd() * 25 | 0) : -1, b: rnd() < .15 ? 1 : -1, a2: null });
+      const sorteia = () => ({ a: base + (rnd() < .4 ? 0 : (rnd() - .5) * (rnd() < .3 ? 6.28 : 2)), f: rnd() < .15 ? 0 : rnd() < .2 ? .5 : 1, j: rnd() < .55 ? (rnd() * 26 | 0) : -1, j2: rnd() < .5 ? 14 + (rnd() * 40 | 0) : -1, g: rnd() < .35 ? (rnd() * 25 | 0) : -1, b: rnd() < .25 ? 1 + (rnd() * 12 | 0) : -1, a2: null });
       if (pl) planos.push({ ...pl, j: pl.j - 8, j2: pl.j2 - 8, g: pl.g - 8 });
       if (tir && T >= 0) planos.push({ a: base, f: 0, j: -1, j2: -1, g: 0, b: -1 });
       for (let q = 0; q < 26; q++) { const x = sorteia(); if (rnd() < .4) { x.a2 = base + (rnd() - .5) * 2; x.f2 = rnd() < .3 ? 0 : 1; } planos.push(x); }
@@ -69,5 +69,5 @@ export function joga(n, semente = 1, { limite = 600, facil = false, log, pres = 
   }
   return { fase: n + 1, pegou: D ? !!st.pres[pres] : undefined, venceu: st.venceu, tempo: +st.t.toFixed(0), mortes: st.mortes, hp: st.p.hp, ilha: atual, doces: st.doces.reduce((a, b) => a + b, 0) + '/' + st.doces.length, abates: st.abates + '/' + st.ini.length, dano: JSON.stringify(dano), cps: Object.keys(tempo).length };
 }
-const ent = (q, i) => { const d = q.a2 != null && i > 20; const a = d ? q.a2 : q.a, f = d ? q.f2 : q.f; return { x: Math.sin(a) * f, s: Math.cos(a) * f, segura: true, pulo: i === q.j || i === q.j2, golpe: i === q.g, bola: i === q.b }; };
+const ent = (q, i) => { const d = q.a2 != null && i > 20; const a = d ? q.a2 : q.a, f = d ? q.f2 : q.f; return { x: Math.sin(a) * f, s: Math.cos(a) * f, segura: true, pulo: i === q.j || i === q.j2, golpe: i === q.g, esp: i === q.b }; };
 if (process.argv[1].endsWith('robo.mjs')) console.log(JSON.stringify(joga(+process.argv[2] - 1, +process.argv[3] || 1, { limite: +process.argv[4] || 400 })));

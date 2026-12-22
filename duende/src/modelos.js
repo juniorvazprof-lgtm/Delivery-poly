@@ -5,8 +5,9 @@ import { INDICE, DADOS } from './modelos-dados.js';
 const bin = Uint8Array.from(atob(DADOS), c => c.charCodeAt(0)).buffer;
 const LIN = new Float32Array(256).map((_, i) => { const v = i / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
 export const MAT = {
-  base: new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
-  brilho: new T.MeshBasicMaterial({ vertexColors: true }),
+  base: new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .86 }),
+  gelo: new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .16, metalness: .05 }),
+  brilho: new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(1.9, 1.75, 1.6) }), // acima de 1: é o que o clarão pega
   dor: new T.MeshBasicMaterial({ color: 0xffffff }),
 };
 const guarda = {};
@@ -25,7 +26,7 @@ export function boneco(nome, sombra = true) {
   const r = new T.Group(); r.partes = {}; r.malhas = [];
   for (const p of pecas(nome)) {
     const n = new T.Group(); n.position.set(...p.t); r.add(n); r.partes[p.n] = n;
-    for (const { b, g } of p.m) { const m = new T.Mesh(g, b ? MAT.brilho : MAT.base); m.castShadow = sombra && !b; m.userData.mat = m.material; n.add(m); r.malhas.push(m); }
+    for (const { b, g } of p.m) { const m = new T.Mesh(g, b ? MAT.brilho : MAT.base); m.castShadow = m.receiveShadow = sombra && !b; m.userData.mat = m.material; n.add(m); r.malhas.push(m); }
   }
   return r;
 }
@@ -35,8 +36,8 @@ export class Forma {
   constructor() { this.p = [[], []]; this.c = [[], []]; }
   tri(b, pts, cor, var_ = 0) { _c.set(cor); const k = var_ ? 1 + (Math.random() - .5) * var_ : 1; for (const v of pts) { this.p[b].push(v[0], v[1], v[2]); this.c[b].push(_c.r * k, _c.g * k, _c.b * k); } }
   quad(b, a, c, d, e, cor, v) { this.tri(b, [a, c, d, a, d, e], cor, v); }
-  caixa(cor, x, y, z, w, h, d, { topo = [1, 1], ry = 0, rx = 0, rz = 0, b = 0, v = .06, semBaixo = false } = {}) {
-    _m.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), new T.Vector3(1, 1, 1));
+  caixa(cor, x, y, z, w, h, d, { topo = [1, 1], ry = 0, rx = 0, rz = 0, b = 0, v = .06, semBaixo = false, dir } = {}) {
+    _m.compose(_v.set(x, y, z), dir ? _q.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(...dir).normalize()) : _q.setFromEuler(_e.set(rx, ry, rz)), new T.Vector3(1, 1, 1));
     const V = []; for (const sy of [-1, 1]) for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const t = sy > 0 ? topo : [1, 1]; const u = new T.Vector3(sx * w / 2 * t[0], sy * h / 2, sz * d / 2 * t[1]).applyMatrix4(_m); V.push([u.x, u.y, u.z]); }
     const F = [[4, 7, 6, 5], [3, 2, 6, 7], [1, 0, 4, 5], [2, 1, 5, 6], [0, 3, 7, 4]]; if (!semBaixo) F.push([0, 1, 2, 3]);
     for (const f of F) this.quad(b, ...f.map(i => V[i]), cor, v);
@@ -59,9 +60,9 @@ export class Forma {
     return this;
   }
   geo(b = 0) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p[b], 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c[b], 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
-  malha({ sombra = true, recebe = true } = {}) {
+  malha({ sombra = true, recebe = true, mat = MAT.base } = {}) {
     const r = new T.Group();
-    if (this.p[0].length) { const m = new T.Mesh(this.geo(0), MAT.base); m.castShadow = sombra; m.receiveShadow = recebe; r.add(m); }
+    if (this.p[0].length) { const m = new T.Mesh(this.geo(0), mat); m.castShadow = sombra; m.receiveShadow = recebe; r.add(m); }
     if (this.p[1].length) r.add(new T.Mesh(this.geo(1), MAT.brilho));
     return r;
   }

@@ -1,7 +1,7 @@
 // Regras do jogo, sem nada de tela. x = direita, y = cima, s = para a frente.
 export const CFG = {
   vel: 7.2, grav: 26, pulo: 10.6, pulo2: 9.8, corte: 5, coiote: .12, folga: .14,
-  golpe: .32, espera: .4, alcance: 2, bolas: 3, recarga: 1.1, imune: 1.4, coracoes: 3, coracoesFacil: 6,
+  golpe: .32, espera: .4, alcance: 2.15, imune: 1.4, coracoes: 3, coracoesFacil: 6,
 };
 const { sin, cos, abs, hypot, max, min, atan2, PI } = Math;
 const lim = (v, a, b) => max(a, min(b, v));
@@ -45,17 +45,17 @@ export function novo(M, facil = false) {
   const i = M.pl[0];
   const st = {
     t: 0, facil, doces: new Uint8Array(M.doces.length), pres: [0, 0, 0], choc: new Uint8Array(M.choc.length),
-    cai: {}, est: M.estal.map(() => -9), ini: M.ini.map((e, k) => nasce(e, k)), tiro: [], onda: [], alvo: [],
+    cai: {}, est: M.estal.map(() => -9), ini: M.ini.map((e, k) => nasce(e, k)), tiro: [], onda: [], alvo: [], arma: M.armas.map(() => -9), bum: null, raio: null,
     cp: 0, maxCoracao: facil ? CFG.coracoesFacil : CFG.coracoes, mortes: 0, abates: 0, combo: 0, comboAte: 0, pontos: 0, per: null, fim: 0, venceu: false, chefe: -1, dicas: {},
     p: { x: i.x, y: i.y, s: i.s - i.l / 2 + 2.2, vx: 0, vy: 0, vs: 0, dir: 0, g: 0, hp: 0, imune: 0, duplo: false, coiote: 0, folga: 0, golpe: 0, cd: 0, mergulho: false, corta: false,
-      bolas: CFG.bolas, rec: 0, fase: 0, tir: null, seg: 0, segX: 0, vira: -9, pousa: -9, dor: -9, lanca: -9, atinge: [], aperto: 0 },
+      arma: null, carga: 0, voo: 0, fase: 0, tir: null, seg: 0, segX: 0, vira: -9, pousa: -9, dor: -9, lanca: -9, atinge: [], aperto: 0 },
   };
   st.p.hp = st.maxCoracao;
   return st;
 }
 const nasce = (e, k) => ({ k, tipo: e.tipo, pl: e.pl, x: e.x, y: e.y, s: e.s, x0: e.x, y0: e.y, s0: e.s, hp: FICHAS[e.tipo].hp, dir: PI, est: 'calmo', tm: .4 + (k % 5) * .25, vx: 0, vs: 0, vy: 0, dor: -9, morto: 0, n: 0, tonto: 0 });
 export function copia(st) {
-  const r = { ...st, doces: st.doces, pres: [...st.pres], choc: st.choc, cai: { ...st.cai }, est: [...st.est], ini: st.ini.slice(), tiro: st.tiro.map(o => ({ ...o })), onda: st.onda.map(o => ({ ...o, })), alvo: st.alvo.map(o => ({ ...o })), dicas: { ...st.dicas }, per: st.per && { ...st.per }, p: { ...st.p, atinge: [...st.p.atinge], tir: st.p.tir && { ...st.p.tir } } };
+  const r = { ...st, doces: st.doces, pres: [...st.pres], choc: st.choc, cai: { ...st.cai }, est: [...st.est], ini: st.ini.slice(), tiro: st.tiro.map(o => ({ ...o })), onda: st.onda.map(o => ({ ...o, })), alvo: st.alvo.map(o => ({ ...o })), dicas: { ...st.dicas }, arma: [...st.arma], bum: st.bum && { ...st.bum, atinge: [...st.bum.atinge] }, per: st.per && { ...st.per }, p: { ...st.p, atinge: [...st.p.atinge], tir: st.p.tir && { ...st.p.tir } } };
   r.doces = new Uint8Array(st.doces); r.choc = new Uint8Array(st.choc);
   for (let i = 0; i < r.ini.length; i++) if (abs(r.ini[i].s - st.p.s) < 26) r.ini[i] = { ...r.ini[i] };
   return r;
@@ -67,7 +67,6 @@ export function passo(st, M, inp, dt, ev = () => {}) {
   st.t += dt;
   const t = st.t, p = st.p;
   p.imune -= dt; p.cd -= dt; p.golpe = max(0, p.golpe - dt); p.folga -= dt;
-  if (p.bolas < CFG.bolas && (p.rec += dt) >= CFG.recarga) { p.bolas++; p.rec = 0; }
   if (t > st.comboAte) st.combo = 0;
   if (st.fim) { st.fim -= dt; if (st.fim <= 0) { st.venceu = true; ev('venceu', p); return; } }
 
@@ -93,28 +92,22 @@ export function passo(st, M, inp, dt, ev = () => {}) {
   if (!p.mergulho) { p.vx += (ix * CFG.vel - p.vx) * k; p.vs += (is * CFG.vel - p.vs) * k; } else { p.vx *= 1 - min(1, dt * 8); p.vs *= 1 - min(1, dt * 8); }
 
   // Pulo.
-  if (p.folga > 0 && !p.mergulho) {
+  if (p.folga > 0 && !p.mergulho && !p.voo) {
     if (p.coiote > 0) { p.vy = CFG.pulo; p.g = -1; p.coiote = 0; p.folga = 0; p.corta = true; ev('pulo', p); }
     else if (inp.pulo && !p.duplo) { p.vy = max(CFG.pulo2, p.vy); p.duplo = true; p.folga = 0; p.vira = t; p.corta = false; ev('duplo', p); }
   }
   if (p.corta && inp.segura === false && p.vy > CFG.corte) { p.vy = CFG.corte; p.corta = false; }
 
   // Golpe: no chão ou sem chão embaixo, gira a bengala; no ar, sobre uma ilha, mergulha.
-  if (inp.golpe && p.cd <= 0 && !p.mergulho) {
+  if (inp.golpe && p.cd <= 0 && !p.mergulho && !p.voo) {
     const tr = pertoTirolesa(M, p);
     if (tr >= 0) { const T = M.tir[tr]; p.tir = { i: tr, h: 0, x: p.x, y: p.y, s: p.s }; p.g = -1; p.duplo = false; p.vira = -9; ev('tirolesa', T); return; }
     if (p.g < 0 && p.coiote <= 0 && p.y - chaoAbaixo(st, M, p) > 1.1 && p.y - chaoAbaixo(st, M, p) < 9) { p.mergulho = true; p.vy = -20; p.cd = .3; ev('mergulho', p); }
     else { p.golpe = CFG.golpe; p.cd = CFG.espera; p.atinge = []; ev('golpe', p); }
   }
-  // Bola de neve com mira automática.
-  if (inp.bola && p.bolas > 0 && t - p.lanca > .22) {
-    let alvo = null, m = 1e9;
-    for (const e of st.ini) { if (e.hp <= 0) continue; const dx = e.x - p.x, ds = e.s - p.s, d = hypot(dx, ds); if (d > 13 || (e.est === 'fingindo' && d > 5)) continue; const g = abs(giro(p.dir, atan2(dx, ds))); if (g > 1.1 && d > 2.5) continue; const q = d + g * 5; if (q < m) { m = q; alvo = e; } }
-    let vx = sin(p.dir) * 17, vs = cos(p.dir) * 17, vy = 1.5;
-    if (alvo) { const f = FICHAS[alvo.tipo], dx = alvo.x - p.x, ds = alvo.s - p.s, dy = alvo.y + f.h * .5 - p.y - .8, d = max(.5, hypot(dx, ds)), q = d / 17; vx = dx / q; vs = ds / q; vy = dy / q + 4 * q; p.dir = atan2(dx, ds); }
-    st.tiro.push({ x: p.x, y: p.y + .8, s: p.s, vx, vy, vs, g: 8, meu: true, vida: 1.1 });
-    p.bolas--; p.rec = 0; p.lanca = t; ev('bola', p);
-  }
+  if (p.arma && inp.esp && !p.voo && !p.mergulho && t - p.lanca > .3) usaArma(st, M, ev);
+
+  if (p.voo > 0) voa(st, M, inp, dt, ev);
 
   // Integra.
   const y0 = p.y, g0 = p.g;
@@ -162,6 +155,64 @@ export function chaoAbaixo(st, M, p) {
   M.pl.forEach((pl, i) => { if (abs(pl.s - p.s) > pl.l / 2 + 3 || some(st, M, i)) return; const o = posPl(pl, st.t); if (abs(p.x - o.x) < pl.w / 2 + .1 && abs(p.s - o.s) < pl.l / 2 + .1 && o.y <= p.y + .1) y = max(y, o.y); });
   return y;
 }
+// ---------- armas especiais ----------
+// Cada uma muda o jogo de um jeito: a estrela volta, o raio salta, o globo congela e o foguete carrega.
+export const ARMAS = { estrela: { carga: 6 }, raio: { carga: 4 }, globo: { carga: 3 }, foguete: { carga: 2 } };
+const ARMA_VOLTA = 14;
+function mira(st, alcance, abre) {
+  const p = st.p; let alvo = null, m = 1e9;
+  for (const e of st.ini) { if (e.hp <= 0) continue; const dx = e.x - p.x, ds = e.s - p.s, d = hypot(dx, ds), g = abs(giro(p.dir, atan2(dx, ds))); if (d > alcance || abs(e.y - p.y) > 4.5 || (e.est === 'fingindo' && d > 5) || (g > abre && d > 2.2)) continue; const q = d + g * 4; if (q < m) { m = q; alvo = e; } }
+  return alvo;
+}
+function usaArma(st, M, ev) {
+  const p = st.p, t = st.t, tipo = p.arma;
+  if (tipo === 'estrela') {
+    if (st.bum) return;
+    const a = mira(st, 11, 1), dir = a ? atan2(a.x - p.x, a.s - p.s) : p.dir; p.dir = dir;
+    st.bum = { x: p.x, y: p.y + .7, s: p.s, dir, t: 0, vy: a ? (a.y + min(1, FICHAS[a.tipo].h * .5) - p.y - .7) / max(.2, hypot(a.x - p.x, a.s - p.s) / 19) : 0, atinge: [], volta: false };
+  } else if (tipo === 'raio') {
+    let de = mira(st, 8.5, 1.3); if (!de) { p.lanca = t; ev('falha', p); return; }
+    const pts = [[p.x, p.y + .8, p.s]], ja = []; p.dir = atan2(de.x - p.x, de.s - p.s);
+    while (de && ja.length < 4) {
+      const k = de; ja.push(k.k); pts.push([k.x, k.y + FICHAS[k.tipo].h * .5, k.s]); ataca(st, M, k, 2, 'raio', ev); if (k.hp > 0 && !CHEFES.includes(k.tipo)) { k.est = 'cansado'; k.tm = 1.2; }
+      de = st.ini.filter(e => e.hp > 0 && !ja.includes(e.k) && hypot(e.x - k.x, e.s - k.s) < 5.5).sort((a, b) => hypot(a.x - k.x, a.s - k.s) - hypot(b.x - k.x, b.s - k.s))[0];
+    }
+    st.raio = { pts, t };
+  } else if (tipo === 'globo') {
+    const a = mira(st, 10, 1.1), D = a ? max(1, hypot(a.x - p.x, a.s - p.s)) : 6, dir = a ? atan2(a.x - p.x, a.s - p.s) : p.dir, q = .35 + D * .045; p.dir = dir;
+    st.tiro.push({ x: p.x, y: p.y + 1, s: p.s, vx: sin(dir) * D / q, vs: cos(dir) * D / q, vy: ((a ? a.y + .3 : p.y) - p.y - 1) / q + 11 * q, g: 22, meu: true, globo: true, vida: 2 });
+  } else { p.voo = .95; p.vy = 0; p.g = -1; p.golpe = 0; p.duplo = false; p.atinge = []; p.imune = max(p.imune, 1.1); }
+  p.carga--; p.lanca = t; ev('especial', { tipo, x: p.x, y: p.y, s: p.s });
+  if (p.carga <= 0 && tipo !== 'estrela') { p.arma = null; }
+}
+function gela(st, M, b, ev) {
+  ev('congela', { x: b.x, y: b.y, s: b.s, r: 3.3 });
+  for (const e of st.ini) if (e.hp > 0 && hypot(e.x - b.x, e.s - b.s) < 3.3 + FICHAS[e.tipo].r && abs(e.y - b.y) < 3.5) {
+    if (!CHEFES.includes(e.tipo)) { e.gelo = st.t + 4.5; continue; }
+    if (st.chefe === e.k && !(st.t < (e.semGelo ?? 0)) && e.est !== 'pulo') { e.semGelo = st.t + 9; e.est = 'cansado'; e.tm = 2.4; e.lev = 0; e.gelo = st.t + 2.4; e.y = M.pl[e.pl].y; }
+  }
+}
+function armas(st, M, dt, ev) {
+  const p = st.p, t = st.t;
+  M.armas.forEach((a, i) => { if (t > st.arma[i] && hypot(a.x - p.x, a.s - p.s) < 1.15 && abs(a.y - p.y - .4) < 1.5 && !(p.arma === a.tipo && p.carga >= ARMAS[a.tipo].carga)) { st.arma[i] = t + ARMA_VOLTA; if (st.bum) st.bum = null; p.arma = a.tipo; p.carga = ARMAS[a.tipo].carga; ev('arma', a); } });
+  const b = st.bum;
+  if (b) {
+    b.t += dt;
+    if (!b.volta) { b.x += sin(b.dir) * 19 * dt; b.s += cos(b.dir) * 19 * dt; b.y += b.vy * dt; if (b.t > .55) { b.volta = true; b.atinge = []; } }
+    else { const dx = p.x - b.x, ds = p.s - b.s, dy = p.y + .7 - b.y, d = hypot(dx, ds, dy) || 1, v = 17 + b.t * 6; b.x += dx / d * v * dt; b.s += ds / d * v * dt; b.y += dy / d * v * dt; if (d < .8) { st.bum = null; ev('pegou', p); if (p.carga <= 0 && p.arma === 'estrela') p.arma = null; } }
+    for (const e of st.ini) if (e.hp > 0 && !b.atinge.includes(e.k) && hypot(e.x - b.x, e.s - b.s) < FICHAS[e.tipo].r + .65 && b.y > e.y - .6 && b.y < e.y + FICHAS[e.tipo].h + .6) { b.atinge.push(e.k); ataca(st, M, e, 1, 'estrela', ev); }
+    M.doces.forEach((d, i) => { if (!st.doces[i] && abs(d.s - b.s) < 2 && hypot(d.x - b.x, d.s - b.s) < 1.3 && abs(d.y - b.y) < 1.8) { st.doces[i] = 1; st.pontos += 10; ev('doce', d); } });
+  }
+}
+// O foguete carrega Pipo em linha quase reta, atravessa inimigos e explode no fim.
+function voa(st, M, inp, dt, ev) {
+  const p = st.p, n = hypot(inp.x || 0, inp.s || 0); p.voo -= dt; p.imune = max(p.imune, .25);
+  if (n > .2) p.dir += giro(p.dir, atan2(inp.x, inp.s)) * min(1, dt * 3.5);
+  p.vx = sin(p.dir) * 15; p.vs = cos(p.dir) * 15; p.vy = CFG.grav * dt + 1.1;
+  for (const e of st.ini) if (e.hp > 0 && !p.atinge.includes(e.k) && hypot(e.x - p.x, e.s - p.s) < FICHAS[e.tipo].r + .9 && abs(e.y - p.y) < 2.2) { p.atinge.push(e.k); ataca(st, M, e, 3, 'foguete', ev); }
+  if (p.voo <= 0) { p.voo = 0; p.vx *= .5; p.vs *= .5; p.vy = 9.5; p.duplo = false; ev('explode', p); for (const e of st.ini) if (e.hp > 0 && !p.atinge.includes(e.k) && hypot(e.x - p.x, e.s - p.s) < 3 + FICHAS[e.tipo].r && abs(e.y - p.y) < 3) ataca(st, M, e, 2, 'foguete', ev); }
+}
+
 export function pertoTirolesa(M, p) { return M.tir.findIndex(T => hypot(T.a[0] - p.x, T.a[2] - p.s) < 2 && abs(T.a[1] - 2 - p.y) < 2.6); }
 function tirolesa(st, M, inp, dt, ev) {
   const p = st.p, r = p.tir, T = M.tir[r.i], d = hypot(T.b[0] - T.a[0], T.b[2] - T.a[2]);
@@ -180,7 +231,7 @@ function pontua(st, v, rotulo, ev) { st.combo = st.t < st.comboAte ? st.combo + 
 function fere(st, M, dx, ds, ev) {
   const p = st.p;
   if (p.imune > 0 || st.fim) return false;
-  p.hp--; p.imune = CFG.imune; p.dor = st.t; p.mergulho = false; p.tir = null; st.combo = 0;
+  p.hp--; p.imune = CFG.imune; p.dor = st.t; p.mergulho = false; p.tir = null; p.voo = 0; st.combo = 0;
   const d = hypot(dx, ds) || 1; p.vx = dx / d * 6; p.vs = ds / d * 6; p.vy = 5; p.g = -1; p.coiote = 0;
   ev('dor', p);
   if (p.hp <= 0) morrer(st, M, ev);
@@ -189,7 +240,7 @@ function fere(st, M, dx, ds, ev) {
 function volta(st, M, i, dx, ds) {
   const o = posPl(M.pl[i], st.t);
   Object.assign(st.p, { x: o.x + dx, y: o.y, s: o.s + ds, vx: 0, vy: 0, vs: 0, g: i, dir: 0, mergulho: false, tir: null, golpe: 0, imune: 1.8, duplo: false, folga: 0, vento: i });
-  st.tiro = []; st.onda = []; st.alvo = [];
+  st.tiro = []; st.onda = []; st.alvo = []; st.bum = null; st.p.voo = 0; if (st.p.carga <= 0) st.p.arma = null;
   if (st.per) st.per = null;
 }
 function cair(st, M, ev) {
@@ -205,7 +256,7 @@ function cair(st, M, ev) {
 function morrer(st, M, ev) {
   st.mortes++; ev('morte', st.p);
   const c = M.pl[st.cp];
-  volta(st, M, st.cp, 0, -c.l / 2 + 1.6); st.p.seg = st.cp; st.p.segX = 0; st.p.segS = -c.l / 2 + 1.6; st.p.hp = st.maxCoracao; st.p.bolas = CFG.bolas;
+  volta(st, M, st.cp, 0, -c.l / 2 + 1.6); st.p.seg = st.cp; st.p.segX = 0; st.p.segS = -c.l / 2 + 1.6; st.p.hp = st.maxCoracao; st.arma.fill(-9);
   if (st.chefe >= 0) { const k = st.chefe; st.ini[k] = nasce(M.ini[k], k); st.chefe = -1; st.ini = st.ini.filter(e => !e.invocado); }
   for (const e of st.ini) if (e.hp > 0) { e.x = e.x0; e.s = e.s0; e.y = e.y0; }
 }
@@ -213,13 +264,14 @@ function ataca(st, M, e, dano, tipo, ev) {
   const f = FICHAS[e.tipo], p = st.p, chefe = CHEFES.includes(e.tipo);
   if (e.hp <= 0) return false;
   if (chefe && st.chefe !== e.k) return false;
-  if (e.tipo === 'guardiao' && e.est !== 'cansado' && tipo !== 'pisao' && tipo !== 'mergulho') {
+  const gelado = e.gelo > st.t; if (gelado && !chefe) { dano += 1; e.gelo = 0; ev('quebra', e); }
+  if (e.tipo === 'guardiao' && !gelado && e.est !== 'cansado' && !['pisao', 'mergulho', 'raio', 'foguete'].includes(tipo)) {
     if (abs(giro(e.dir, atan2(p.x - e.x, p.s - e.s))) < 1.5) { ev('bloqueio', e); return false; }
   }
-  if (chefe) { if (st.t - e.dor < .28) return false; if (e.est !== 'cansado') { if (st.t - (e.bl ?? -9) > .4) { e.bl = st.t; ev('defesa', e); } return false; } if (++e.lev >= 3) { e.est = 'calmo'; e.tm = FICHAS[e.tipo].calma * .8; e.lev = 0; } }
+  if (chefe) { dano = min(dano, 2); if (st.t - e.dor < .28) return false; if (e.est !== 'cansado') { if (st.t - (e.bl ?? -9) > .4) { e.bl = st.t; ev('defesa', e); } return false; } if (++e.lev >= 3) { e.est = 'calmo'; e.tm = FICHAS[e.tipo].calma * .8; e.lev = 0; } }
   e.hp -= dano; e.dor = st.t;
   if (!chefe) { const d = hypot(e.x - p.x, e.s - p.s) || 1; e.vx = (e.x - p.x) / d * 6; e.vs = (e.s - p.s) / d * 6; if (e.est === 'fingindo') { e.est = 'calmo'; } }
-  if (e.hp <= 0) { e.morto = st.t; st.abates++; pontua(st, chefe ? 1000 : 100, tipo === 'pisao' ? 'Pisão' : tipo === 'bola' ? 'Na mosca' : tipo === 'mergulho' ? 'Mergulho' : 'Bengalada', ev); ev(chefe ? 'chefeMorto' : 'abate', e); if (chefe) { st.fim = 3.2; st.tiro = []; st.onda = []; st.alvo = []; for (const o of st.ini) if (o.invocado && o.hp > 0) { o.hp = 0; o.morto = st.t; } } }
+  if (e.hp <= 0) { e.morto = st.t; st.abates++; pontua(st, chefe ? 1000 : 100, tipo, ev); ev(chefe ? 'chefeMorto' : 'abate', e); if (chefe) { st.fim = 3.2; st.tiro = []; st.onda = []; st.alvo = []; for (const o of st.ini) if (o.invocado && o.hp > 0) { o.hp = 0; o.morto = st.t; } } }
   else ev('acerto', e);
   return true;
 }
@@ -231,6 +283,7 @@ function impacto(st, M, ev) {
 // ---------- mundo ----------
 function mundo(st, M, dt, ev) {
   const p = st.p, t = st.t;
+  armas(st, M, dt, ev);
   // Coletáveis
   M.doces.forEach((d, i) => {
     if (st.doces[i] || abs(d.s - p.s) > 5) return;
@@ -275,12 +328,12 @@ function mundo(st, M, dt, ev) {
   for (const b of st.tiro) {
     b.vida -= dt; b.vy -= b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.s += b.vs * dt;
     if (b.meu) {
-      for (const e of st.ini) { if (e.hp <= 0 || abs(e.s - b.s) > 3) continue; const f = FICHAS[e.tipo]; if (hypot(e.x - b.x, e.s - b.s) < f.r + .35 && b.y > e.y - .3 && b.y < e.y + f.h + .4) { b.vida = 0; ataca(st, M, e, 1, 'bola', ev); break; } }
+      for (const e of st.ini) { if (e.hp <= 0 || abs(e.s - b.s) > 3) continue; const f = FICHAS[e.tipo]; if (hypot(e.x - b.x, e.s - b.s) < f.r + .35 && b.y > e.y - .3 && b.y < e.y + f.h + .4) { b.vida = 0; if (b.globo) gela(st, M, b, ev); else ataca(st, M, e, 1, 'rebate', ev); break; } }
     } else if (hypot(b.x - p.x, b.s - p.s) < .55 && b.y > p.y - .2 && b.y < p.y + 1.3) {
       b.vida = 0;
       if (p.golpe > 0) { ev('rebate', b); } else if (fere(st, M, b.vx, b.vs, ev)) return;
     } else if (p.golpe > 0 && hypot(b.x - p.x, b.s - p.s) < 1.7 && abs(b.y - p.y - .6) < 1.3) { b.meu = true; b.vx *= -1.4; b.vs *= -1.4; b.vy = 1; b.vida = 1; ev('rebate', b); }
-    if (b.vida > 0 && b.y < chaoAbaixo(st, M, { x: b.x, y: b.y + .5, s: b.s }) + .05) b.vida = 0;
+    if (b.vida > 0 && b.y < chaoAbaixo(st, M, { x: b.x, y: b.y + .5, s: b.s }) + .05) { b.vida = 0; if (b.globo) gela(st, M, b, ev); }
     if (b.vida <= 0) ev('estoura', b);
   }
   if (st.tiro.length) st.tiro = st.tiro.filter(b => b.vida > 0);
@@ -301,6 +354,7 @@ function mundo(st, M, dt, ev) {
       if (ataca(st, M, e, 1, 'pisao', ev) || CHEFES.includes(e.tipo)) { p.vy = 10; p.duplo = false; p.corta = false; p.imune = max(p.imune, .25); ev('pisao', p); continue; }
     }
     if (CHEFES.includes(e.tipo)) { if (st.chefe === e.k && chefe(st, M, e, f, d, dt, ev)) return; continue; }
+    if (e.gelo > t) continue;
     if (cerebro(st, M, e, f, d, dt, ev)) return;
   }
 }
