@@ -5,7 +5,8 @@ import { congela, dist2, fere, junta, maisProximo, valorDe } from "./sim.js";
 
 export const ARSENAL = {
   guia: { raio: 2.1, raioIma: 2.8, giro: 3.2, dano: 10, toque: .34, pausa: .5 },
-  badalo: { cada: 4, dano: 16, empurra: 1.2, eco: .6, puxa: 8 },
+  badalo: { cada: 4, dano: 16, empurra: 1.2, eco: .6, puxa: 8, supremo: { cada: 2.5, raio: 4.8, dano: 26 } },
+  nevasca: { cada: 2, raio: 3.2 },
   pisca: { alcance: 3, fracao: .4 },
   // três brasas em volta de Noel; o grau aumenta pouco a área e o tempo
   brasa: { cada: 2.5, quantas: 3, dist: 1.4, voo: .3, raios: [.5, .7, .9], tique: .4, dano: 14, teto: 12, choque: 2, pavio: .75 },
@@ -16,19 +17,19 @@ const EFEITO = { caco: true, salto: 0 };
 
 /** Posições das estrelas neste passo; o desenho usa a mesma conta. */
 export function estrelas(j, x = j.noel.x, z = j.noel.z) {
-  const n = valorDe(j, "guia"), raio = j.poderes.ima ? ARSENAL.guia.raioIma : ARSENAL.guia.raio;
+  const n = j.evol.guia ? 6 : valorDe(j, "guia"), raio = (j.poderes.ima ? ARSENAL.guia.raioIma : ARSENAL.guia.raio) + (j.evol.guia ? 1 : 0);
   return Array.from({ length: n }, (_, i) => { const a = j.giroGuia + i / n * Math.PI * 2; return { x: x + Math.cos(a) * raio, z: z + Math.sin(a) * raio }; });
 }
 
 /** Raio do Pisca-pisca: salta do alvo para os vizinhos. Não gera outro raio. */
-export function descarga(j, e, dano, n = valorDe(j, "pisca")) {
+export function descarga(j, e, dano, n = j.evol.pisca ? 5 : valorDe(j, "pisca")) {
   const fora = new Set([e.id]);
   for (let i = 0; i < n; i++) {
     const v = maisProximo(j, e, ARSENAL.pisca.alcance, fora);
     if (!v) return;
     fora.add(v.id);
     j.eventos.push({ tipo: "raio", deX: e.x, deZ: e.z, x: v.x, z: v.z });
-    fere(j, v, dano * ARSENAL.pisca.fracao * (j.poderes.geada && v.gelo > 0 ? 2 : 1), EFEITO);
+    fere(j, v, dano * (j.evol.pisca ? .6 : ARSENAL.pisca.fracao) * (j.poderes.geada && v.gelo > 0 ? 2 : 1), EFEITO);
   }
 }
 
@@ -40,12 +41,12 @@ function acende(j, x, z, deX, deZ) {
 }
 
 function toca(j, fracao) {
-  const A = ARSENAL.badalo, n = j.noel, raio = valorDe(j, "badalo");
+  const A = ARSENAL.badalo, n = j.noel, raio = j.evol.badalo ? A.supremo.raio : valorDe(j, "badalo");
   j.eventos.push({ tipo: "pulso", x: n.x, z: n.z, raio });
   for (const e of vivos(j)) {
     const d = Math.sqrt(dist2(e, n)) || .01, T = TIPOS[e.tipo];
     if (d > raio + T.raio) continue;
-    fere(j, e, A.dano * fracao, EFEITO);
+    fere(j, e, (j.evol.badalo ? A.supremo.dano : A.dano) * fracao, EFEITO);
     if (j.poderes.geada) congela(j, e);
     if (!T.elite && !T.chefe && e.estado !== "corre") { e.x += (e.x - n.x) / d * A.empurra; e.z += (e.z - n.z) / d * A.empurra; }
   }
@@ -74,13 +75,19 @@ export function moveArsenal(j, dt) {
   if (j.poderes.badalo) {
     if ((j.badaloEco -= dt) <= 0 && j.badaloEco + dt > 0) toca(j, ARSENAL.badalo.eco);
     if ((j.badaloT -= dt) <= 0 && maisProximo(j, n, valorDe(j, "badalo") + 1)) {
-      j.badaloT = ARSENAL.badalo.cada;
+      j.badaloT = j.evol.badalo ? ARSENAL.badalo.supremo.cada : ARSENAL.badalo.cada;
       toca(j, 1);
       if (j.poderes.eco) j.badaloEco = 1;
     }
   }
+  if (j.evol.geada && (j.nevascaT -= dt) <= 0 && maisProximo(j, n, ARSENAL.nevasca.raio)) {
+    const A = ARSENAL.nevasca;
+    j.nevascaT = A.cada;
+    j.eventos.push({ tipo: "pulso", x: n.x, z: n.z, raio: A.raio, frio: true });
+    for (const e of vivos(j)) if (Math.sqrt(dist2(e, n)) <= A.raio + TIPOS[e.tipo].raio) congela(j, e);
+  }
   if (j.poderes.brasa && (j.brasaT -= dt) <= 0 && maisProximo(j, n, 5)) {
-    const A = ARSENAL.brasa, quantas = A.quantas + (j.poderes.estilhacos ? 1 : 0), a0 = j.sorte() * Math.PI * 2;
+    const A = ARSENAL.brasa, quantas = (j.evol.brasa ? 5 : A.quantas) + (j.poderes.estilhacos ? 1 : 0), a0 = j.sorte() * Math.PI * 2;
     j.brasaT = A.cada * (j.poderes.pavio ? A.pavio : 1);
     for (let i = 0; i < quantas; i++) { const a = a0 + i / quantas * Math.PI * 2; acende(j, n.x + Math.cos(a) * A.dist, n.z + Math.sin(a) * A.dist, n.x, n.z); }
     j.eventos.push({ tipo: "brasa" });
@@ -98,8 +105,11 @@ export function moveArsenal(j, dt) {
     if (alvo) {
       const d = Math.sqrt(dist2(alvo, n)) || 1, dx = (alvo.x - n.x) / d, dz = (alvo.z - n.z) / d;
       j.ganchoT = ARSENAL.gancho.cada;
-      lanca(j, dx, dz);
-      if (j.poderes.duplo) lanca(j, -dx, -dz);
+      for (const a of j.evol.gancho ? [-.45, 0, .45] : [0]) {
+        const c = Math.cos(a), s = Math.sin(a), x = dx * c - dz * s, z = dx * s + dz * c;
+        lanca(j, x, z);
+        if (j.poderes.duplo) lanca(j, -x, -z);
+      }
       j.eventos.push({ tipo: "gancho" });
     }
   }

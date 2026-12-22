@@ -1,6 +1,6 @@
 # Noite dos Presentes
 
-Protótipo das etapas A, B e C do GDD, com a expansão de chefes: arena de luzes, sete inimigos comuns, quatro elites, quatro chefes (Cervo Sombrio, Pinheiro Corrompido, Rei do Inverno e Krampus), doze poderes, oito passivas e dezoito sinergias.
+Protótipo das etapas A, B e C do GDD, com a expansão de chefes: arena de luzes, sete inimigos comuns, quatro elites, quatro chefes (Cervo Sombrio, Pinheiro Corrompido, Rei do Inverno e Krampus), doze poderes, oito passivas, dezoito sinergias e doze evoluções. O primeiro elite derrubado em cada onda deixa um presente.
 
 O projeto do jogo está em `docs/Noite-dos-Presentes-GDD-2.0.pdf`. `node docs/gdd.mjs` refaz o PDF com os números atuais do código (precisa do Playwright); as medições de equilíbrio da página de testes são escritas à mão.
 

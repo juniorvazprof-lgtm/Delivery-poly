@@ -6,7 +6,7 @@ import { ARSENAL, estrelas } from "./arsenal.js";
 import { ATAQUES, TIPOS } from "./inimigos.js";
 import { intervaloTiro } from "./sim.js";
 
-const ELEV = 54 * Math.PI / 180, MAX_ESTILHACOS = 160, MAX_TRACOS = 32, MAX_CRISTAIS = 260;
+const ELEV = 54 * Math.PI / 180, MAX_ESTILHACOS = 160, MAX_TRACOS = 32, MAX_CRISTAIS = 260, MAX_BOLAS = 48, MAX_PREMIOS = 16;
 const RESTOS = {
   carvoeiro: ["#8e3f4c", "#efcf9c", "#2f9a62"], corrompido: ["#2f7a4c", "#7a4a34", "#ffd23d"], rei: ["#b81f2d", "#f2b62c", "#cfe2ff"], krampus: ["#5a2f58", "#ecc490", "#ee3a48"], biscoito: ["#c4783a", "#a9612b", "#fff0dc"], maldito: ["#c8283a", "#f2b62c", "#ffffff"], artilheiro: ["#ffffff", "#dfe4ff", "#2f4a94"],
   quebra_nozes: ["#2f55b0", "#cfe2ff", "#7a4527"], golem: ["#f2b62c", "#4b4552", "#c98a1c"], feiticeira: ["#5fe0f0", "#36406f", "#ffffff"], bode_yule: ["#dba23c", "#c8283a", "#c0862b"], cervo: ["#3d3346", "#f2b62c", "#e02a30"],
@@ -297,7 +297,7 @@ export function criaCena(canvas, modelos) {
   const halos = lote(disco, luzMat("#2dff8a"), MAX_CRISTAIS, 2);
   // A munição muda de aparência conforme a combinação.
   const municao = Object.fromEntries(["bola", "geada", "estilhacos", "eco"].map((n) =>
-    [n, { i: Object.values(modelos[n])[0].malhas.map(({ geo, mat }) => lote(geo, mat, 24)), c: 0 }]));
+    [n, { i: Object.values(modelos[n])[0].malhas.map(({ geo, mat }) => lote(geo, mat, MAX_BOLAS)), c: 0 }]));
   const lascas = lote(new THREE.TetrahedronGeometry(.2).scale(1, .5, 1), new THREE.MeshBasicMaterial(), R.tetoCacos);
   const corLasca = new THREE.Color("#ffc13d"), corLascaFria = new THREE.Color("#c9f0ff");
   lascas.setColorAt(0, corLasca);
@@ -325,8 +325,13 @@ export function criaCena(canvas, modelos) {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
     renderer.setSize(W, H, false);
     const prop = W / H;
-    larg = prop < .72 ? visivel : visivel / .72 * prop;
-    alt = larg / prop;
+    if (prop < .72) { larg = visivel; alt = larg / prop; }
+    else {
+      // Deitado, o que manda é a altura: antes a câmera mostrava a praça quase inteira.
+      const f = livre ? 0 : Math.min(1, (prop - .72) / .88); // o menu mantém a vista da vila
+      alt = visivel * (1 / .72 + (.91 - 1 / .72) * f);
+      larg = alt * prop;
+    }
     Object.assign(camera, { left: -larg / 2, right: larg / 2, top: alt / 2, bottom: -alt / 2 });
     camera.updateProjectionMatrix();
   }
@@ -362,7 +367,9 @@ export function criaCena(canvas, modelos) {
     else if (e.tipo === "martelo") { tremor = Math.max(tremor, .22); espalha(e.x, e.z, 16, ["#ffffff", "#cfe2ff", "#a9a3ee"], 4); }
     else if (e.tipo === "badalada") { tremor = Math.max(tremor, .22); espalha(e.x, e.z, 12, ["#f2b62c", "#ffffff"], 3); }
     else if (e.tipo === "raio") { linhas.push({ x0: e.deX, z0: e.deZ, x1: e.x, z1: e.z, v: 1, raio: true }); if (linhas.length > MAX_TRACOS) linhas.shift(); }
-    else if (e.tipo === "pulso") pulsos.push({ x: e.x, z: e.z, raio: e.raio, v: .15 });
+    else if (e.tipo === "premiocai") espalha(e.x, e.z, 14, ["#ffd23d", "#fff0a0", "#2f9a62"], 3.2);
+    else if (e.tipo === "premio") { tremor = Math.max(tremor, .12); espalha(e.x, e.z, 26, ["#ffd23d", "#ff4358", "#4be39a", "#ffffff"], 4); }
+    else if (e.tipo === "pulso") pulsos.push({ x: e.x, z: e.z, raio: e.raio, v: .15, frio: e.frio });
     else if (e.tipo === "raizes") { tremor = Math.max(tremor, .15); for (let d = .5; d < e.comp; d += 1.1) espalha(e.x + Math.sin(e.rumo) * d, e.z + Math.cos(e.rumo) * d, 3, ["#7a4a34", "#5d3527", "#2f7a4c"], 1.6); }
     else if (e.tipo === "sino") tremor = Math.max(tremor, .12);
     else if (e.tipo === "some") espalha(e.x, e.z, 3, ["#ffffff", "#d9dcff"], 2);
@@ -375,16 +382,17 @@ export function criaCena(canvas, modelos) {
 
   // ---- arsenal: estrelas, bengalas, fogo e pulsos do sino
   const pecas = (nome, n) => Object.values(modelos[nome])[0].malhas.map(({ geo, mat }) => lote(geo, mat, n));
-  const estrelinhas = pecas("guia", 3), bengalinhas = pecas("gancho", 4);
+  const estrelinhas = pecas("guia", 6), bengalinhas = pecas("gancho", 6);
   const chamas = lote(new THREE.ConeGeometry(.2, .75, 5).translate(0, .37, 0), new THREE.MeshBasicMaterial(), ARSENAL.brasa.teto * 4);
   const clareira = lote(disco, luzMat("#ff7a1f"), ARSENAL.brasa.teto, 2);
   const pulsos = [], aro = lote(new THREE.RingGeometry(.9, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#fff0a0", transparent: true, opacity: .8, depthWrite: false }), 4, 4);
+  const corPulso = new THREE.Color("#fff0a0"), corFrio = new THREE.Color("#9fe4ff");
   const corFogo = ["#ff5a1f", "#ffab2e", "#ff7a1f", "#fff0a0"].map((c) => new THREE.Color(c));
   chamas.setColorAt(0, corFogo[0]);
   function arsenal(j, k, nx, nz, dt) {
     const est = estrelas(j, nx, nz);
     est.forEach((s, i) => { matriz(s.x, .85, s.z, relogio * 4 + i, 1.25); for (const m of estrelinhas) m.setMatrixAt(i, m4); });
-    j.ganchos.slice(0, 4).forEach((g, i) => { matriz(mistura(g.ax, g.x, k), .75, mistura(g.az, g.z, k), relogio * 17, 1.7, Math.PI / 2); for (const m of bengalinhas) m.setMatrixAt(i, m4); });
+    j.ganchos.slice(0, 6).forEach((g, i) => { matriz(mistura(g.ax, g.x, k), .75, mistura(g.az, g.z, k), relogio * 17, 1.7, Math.PI / 2); for (const m of bengalinhas) m.setMatrixAt(i, m4); });
     j.fogos.forEach((f, i) => {
       if (f.voo > 0) { // ainda no ar: uma chama pequena em arco
         const v = 1 - f.voo / ARSENAL.brasa.voo;
@@ -401,9 +409,30 @@ export function criaCena(canvas, modelos) {
       }
     });
     for (let i = pulsos.length - 1; i >= 0; i--) if ((pulsos[i].v += dt * 3.2) >= 1) pulsos.splice(i, 1);
-    pulsos.slice(0, 4).forEach((p, i) => aro.setMatrixAt(i, matriz(p.x, .07, p.z, 0, p.raio * p.v)));
-    for (const [i, n] of [...estrelinhas.map((m) => [m, est.length]), ...bengalinhas.map((m) => [m, Math.min(4, j.ganchos.length)]), [chamas, j.fogos.length * 4], [clareira, j.fogos.length], [aro, Math.min(4, pulsos.length)]]) { i.count = n; i.visible = n > 0; i.instanceMatrix.needsUpdate = true; }
+    pulsos.slice(0, 4).forEach((p, i) => { aro.setMatrixAt(i, matriz(p.x, .07, p.z, 0, p.raio * p.v)); aro.setColorAt(i, p.frio ? corFrio : corPulso); });
+    if (pulsos.length && aro.instanceColor) aro.instanceColor.needsUpdate = true;
+    for (const [i, n] of [...estrelinhas.map((m) => [m, est.length]), ...bengalinhas.map((m) => [m, Math.min(6, j.ganchos.length)]), [chamas, j.fogos.length * 4], [clareira, j.fogos.length], [aro, Math.min(4, pulsos.length)]]) { i.count = n; i.visible = n > 0; i.instanceMatrix.needsUpdate = true; }
     if (j.fogos.length) chamas.instanceColor.needsUpdate = true;
+  }
+
+  // ---- presente de elite: caixa dourada dentro de um facho de luz, para se ver no meio da horda
+  const ouro = new THREE.MeshLambertMaterial({ color: "#ffc53d", emissive: "#7a4a00", flatShading: true }), verde = new THREE.MeshLambertMaterial({ color: "#2f9a62", emissive: "#0d3a22", flatShading: true });
+  const embrulho = [
+    lote(new THREE.BoxGeometry(.72, .56, .72), ouro, MAX_PREMIOS), lote(new THREE.BoxGeometry(.76, .6, .17), verde, MAX_PREMIOS), lote(new THREE.BoxGeometry(.17, .6, .76), verde, MAX_PREMIOS),
+    lote(new THREE.OctahedronGeometry(.17).scale(1.5, .7, .8).translate(-.18, .38, 0), verde, MAX_PREMIOS), lote(new THREE.OctahedronGeometry(.17).scale(1.5, .7, .8).translate(.18, .38, 0), verde, MAX_PREMIOS),
+  ];
+  const facho = lote(new THREE.CylinderGeometry(.42, .62, 3.6, 16, 1, true).translate(0, 1.8, 0), new THREE.MeshBasicMaterial({ color: "#ffe680", transparent: true, opacity: .26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), MAX_PREMIOS, 4);
+  const chao = lote(disco, luzMat("#ffd23d"), MAX_PREMIOS, 2);
+  function presentes(j) {
+    const n = Math.min(j.premios.length, MAX_PREMIOS);
+    for (let i = 0; i < n; i++) {
+      const p = j.premios[i], s = Math.min(1, p.idade * 3 + .15), queda = Math.max(0, 1 - p.idade * 2.5) * 2;
+      chao.setMatrixAt(i, matriz(p.x, .05, p.z, 0, 2.6 * s));
+      facho.setMatrixAt(i, matriz(p.x, 0, p.z, relogio, s * (1 + Math.sin(relogio * 5 + i) * .08)));
+      matriz(p.x, .42 + queda + Math.sin(relogio * 3.5 + i) * .08, p.z, relogio * 1.6, s * 1.15);
+      for (const m of embrulho) m.setMatrixAt(i, m4);
+    }
+    for (const m of [...embrulho, facho, chao]) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
   }
 
   let passada = 0, rumoPes = Math.PI, rumoTronco = Math.PI, relogio = 0, rastro = 0;
@@ -482,6 +511,7 @@ export function criaCena(canvas, modelos) {
     }
     avisos(j, k);
     arsenal(j, k, nx, nz, dt);
+    presentes(j);
     pisca(nx, nz);
     blocos.count = ng; blocos.instanceMatrix.needsUpdate = true;
     sombras.count = c; sombras.instanceMatrix.needsUpdate = true;
@@ -496,10 +526,10 @@ export function criaCena(canvas, modelos) {
     for (const i of [...cristais, halos]) { i.count = nc; i.instanceMatrix.needsUpdate = true; }
 
     const { geada, estilhacos } = j.poderes, tipo = !geada && !estilhacos ? "bola" : geada >= estilhacos ? "geada" : "estilhacos";
-    for (const m of Object.values(municao)) m.c = 0; // dois tiros por vez cabem no limite de 24
+    for (const m of Object.values(municao)) m.c = 0; // o Trio com o Coral é o caso que mais enche
     for (const o of j.bolas) {
       const m = municao[o.eco ? "eco" : tipo];
-      if (m.c >= 24) continue;
+      if (m.c >= MAX_BOLAS) continue;
       matriz(mistura(o.ax, o.x, k), .85, mistura(o.az, o.z, k), relogio * 12, 1.25, relogio * 9);
       for (const i of m.i) i.setMatrixAt(m.c, m4);
       m.c++;

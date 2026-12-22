@@ -1,9 +1,10 @@
 // npm test
+import { estrelas } from "../jogo/js/arsenal.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PASSIVAS, PODERES, PRESETS, REGRAS as R, SINERGIAS } from "../jogo/js/config.js";
+import { EVOLUCOES, PASSIVAS, PODERES, PRESETS, REGRAS as R, SINERGIAS } from "../jogo/js/config.js";
 import { ATAQUES, TIPOS, totalAvisos } from "../jogo/js/inimigos.js";
-import { avanca, criaJogo, elegiveis, escolhe, lotesDaOnda, podeSortear, sorteiaDeNovo } from "../jogo/js/sim.js";
+import { avanca, criaJogo, elegiveis, escolhe, fere, lotesDaOnda, podeSortear, sorteiaDeNovo, intervaloTiro } from "../jogo/js/sim.js";
 
 const PARADO = { x: 0, z: 0 };
 const novo = (o = {}) => criaJogo({ sorte: () => .5, preset: "gdd", ...o }); // regras de base conferidas com os números do GDD
@@ -635,4 +636,109 @@ test("os três chefes dão a própria amostra na onda 6 e podem ser vencidos", (
     roda(j, .1);
     assert.deepEqual([j.fim, j.fissuras.length, j.fogos.length], ["vitoria", 0, 0]);
   }
+});
+
+// ---- presente de elite e evoluções
+test("elite derrotado deixa um presente, que só vem quando Noel passa por cima; o GDD original não tem", () => {
+  const j = arma([[6, 0]], {});
+  j.inimigos[0] = { ...j.inimigos[0], tipo: "golem", vida: 1 };
+  j.noel.tiro = 0; j.inimigos[0].vel = 0;
+  roda(j, 1);
+  assert.equal(j.premios.length, 1);
+  assert.equal(j.escolha, null);
+  j.noel.x = j.premios[0].x; j.noel.z = j.premios[0].z;
+  avanca(j, PARADO);
+  assert.ok(j.escolha?.[0].premio);
+  assert.deepEqual([j.premios.length, podeSortear(j)], [0, false]);
+  const g = vazio([[6, 0]]);
+  g.inimigos[0].tipo = "quebra_nozes"; g.inimigos[0].vida = 1; g.inimigos[0].vel = 0;
+  roda(g, 1);
+  assert.equal(g.premios.length, 0);
+});
+function abre(poderes, passivas) {
+  const j = arma([], poderes, passivas);
+  j.presentes = 1;
+  avanca(j, PARADO);
+  return j;
+}
+test("o presente evolui o poder pronto; sem isso, sobe algo que Noel já tem", () => {
+  const j = abre({ mola: 3 }, { botas: 1 });
+  assert.deepEqual([j.escolha.length, j.escolha[0].id, j.escolha[0].evolucao], [1, "mola", true]);
+  escolhe(j, 0);
+  assert.equal(j.evol.mola, true);
+  assert.equal(j.poderes.mola, 3);
+  const k = abre({ mola: 3 }, {});
+  assert.ok(!k.escolha[0].evolucao);
+  const s = abre({ geada: 1 }, {});
+  assert.deepEqual([s.escolha[0].id, s.escolha[0].grau], ["geada", 2]);
+  for (const [p, ev] of Object.entries(EVOLUCOES)) assert.ok(PODERES[p] && PASSIVAS[ev.passiva]);
+  assert.equal(Object.keys(EVOLUCOES).length, Object.keys(PODERES).length);
+});
+test("ao começar o duelo, os elfos deixam um último presente perto de Noel", () => {
+  const j = noInstante(350, { preset: "ajustado" });
+  roda(j, .1);
+  assert.equal(j.premios.length, 1);
+  assert.ok(Math.abs(Math.hypot(j.premios[0].x - j.noel.x, j.premios[0].z - j.noel.z) - 5) < .2);
+});
+test("evoluções: Superbola, Trio, Coral, estrelas, cristal, leque, roda e ímã", () => {
+  const bola = arma([[2, 0], [3.3, 0], [4.6, 0], [5.9, 0], [7.2, 0], [8.5, 0], [9.8, 0]], { mola: 3 });
+  bola.evol.mola = true; bola.noel.tiro = 0;
+  let ev = [];
+  while (!ev.some((e) => e.tipo === "tiro")) ev.push(...roda(bola, 1 / 60));
+  bola.noel.tiro = 99;
+  ev.push(...roda(bola, 1.5));
+  assert.deepEqual(danos(ev), [24, 24, 24, 24, 24, 24, 24]);
+  const trio = arma([[3, 0], [-4, 0], [0, 4]], { duplo: 3 });
+  trio.evol.duplo = true; trio.noel.tiro = 0;
+  assert.deepEqual(danos(roda(trio, .5)).sort(), [24, 24, 24]);
+  const coro = arma([[3, 0]], { eco: 3 });
+  coro.evol.eco = true; coro.noel.tiro = 0;
+  const c = [...roda(coro, 1 / 60)];
+  coro.noel.tiro = 99;
+  c.push(...roda(coro, 2.5));
+  assert.equal(c.filter((e) => e.tipo === "tiro" && e.eco).length, 2);
+  const est = arma([[20, 0]], { guia: 3 });
+  est.evol.guia = true;
+  assert.equal(estrelas(est).length, 6);
+  const vid = arma([[3, 0], [20, 20]], { estilhacos: 3 });
+  vid.evol.estilhacos = true; vid.noel.tiro = 0;
+  roda(vid, .25);
+  assert.equal(vid.cacos.length, 14);
+  const leq = arma([[5, 0]], { gancho: 3 });
+  leq.evol.gancho = true;
+  roda(leq, 1.05);
+  assert.equal(leq.ganchos.length, 3);
+  const roda_ = arma([[4, 0]], { brasa: 3 });
+  roda_.evol.brasa = true;
+  roda(roda_, 1.1);
+  assert.deepEqual([roda_.fogos.length, roda_.fogos[0].raio, roda_.fogos[0].total], [5, .9, 1.8]);
+  const ima = arma([], { ima: 3 });
+  ima.evol.ima = true;
+  ima.cristais.push({ x: 11, z: 15, ax: 11, az: 15, idade: 0, puxado: false, valor: 1 });
+  roda(ima, 2);
+  assert.equal(ima.cristais.length, 0);
+});
+test("evoluções: Nevasca, Carrilhão, Show de luzes e Rajada", () => {
+  const n = arma([[2.5, 0], [6, 0]], { geada: 3 });
+  n.evol.geada = true;
+  roda(n, .1);
+  assert.ok(n.inimigos[0].gelo > 0 && n.inimigos[1].gelo === 0);
+  const s = arma([[4.5, 0]], { badalo: 3 });
+  s.evol.badalo = true;
+  assert.deepEqual(danos(roda(s, 1.5)), [26]);
+  const l = arma([[3, 0], [4, 0], [4, 1], [3, 1], [3, -1], [4, -1]], { pisca: 3 });
+  l.evol.pisca = true; l.noel.tiro = 0;
+  assert.deepEqual(danos(roda(l, .5)), [24, 14, 14, 14, 14, 14]);
+  const r = arma([], { pavio: 3 });
+  r.evol.pavio = true;
+  assert.ok(Math.abs(intervaloTiro(r) - .36) < 1e-9);
+});
+test("só o primeiro elite derrubado em cada onda deixa presente", () => {
+  const j = arma([[6, 0], [6, 2], [-6, 0]], {});
+  for (const e of j.inimigos) Object.assign(e, { tipo: "golem", vel: 0 });
+  j.sorte = () => .999;
+  fere(j, j.inimigos[0], 1e6); fere(j, j.inimigos[1], 1e6);
+  assert.equal(j.premios.length, 1);
+  j.onda = 1; fere(j, j.inimigos[2], 1e6);
+  assert.equal(j.premios.length, 2);
 });

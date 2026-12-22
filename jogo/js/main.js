@@ -1,4 +1,4 @@
-import { PASSIVAS, PODERES, REGRAS as R } from "./config.js";
+import { EVOLUCOES, PASSIVAS, PODERES, REGRAS as R } from "./config.js";
 import { CHEFES, TIPOS } from "./inimigos.js";
 import { avanca, criaJogo, escolhe, podeSortear, sinergiasAtivas, sinosDaNoite, sorteiaDeNovo } from "./sim.js";
 import { criaControles } from "./controles.js";
@@ -80,7 +80,7 @@ function pausa() {
   vai("pausa");
   audio.suspende();
   $("pausa-tempo").textContent = `Onda ${jogo.onda + 1}, ${tempo(jogo.t)}`;
-  $("pausa-poderes").innerHTML = resumo();
+  $("pausa-poderes").innerHTML = resumo(true);
   $("continuar").focus();
 }
 function menu() {
@@ -118,26 +118,43 @@ function acaba() {
 const usados = () => Object.keys(PODERES).filter((p) => jogo.poderes[p]);
 const vestidas = () => Object.keys(PASSIVAS).filter((p) => jogo.passivas[p]);
 const ficha = (id) => PODERES[id] || PASSIVAS[id];
-const resumo = () => {
+/** pendentes: a pausa também diz o que falta para evoluir. */
+const resumo = (pendentes = false) => {
   const s = sinergiasAtivas(jogo);
-  return `<div class="linha">${usados().map(selo).join("")}</div><div class="linha">${vestidas().map(selo).join("")}</div>${s.length ? `<ul class="pares">${s.map(([, , texto, nome]) => `<li><b>${nome}</b> ${texto}</li>`).join("")}</ul>` : ""}`;
+  const evo = usados().filter((p) => jogo.cfg.premios && (jogo.evol[p] || pendentes)).map((p) => jogo.evol[p] ? `<li><b class="ouro">${EVOLUCOES[p].nome}</b> ${EVOLUCOES[p].texto}</li>` : `<li class="falta">${PODERES[p].nome} evolui com ${PASSIVAS[EVOLUCOES[p].passiva].nome}${jogo.poderes[p] < R.graus ? " no grau 3" : ""}</li>`);
+  return `<div class="linha">${usados().map(selo).join("")}</div><div class="linha">${vestidas().map(selo).join("")}</div>${s.length ? `<ul class="pares">${s.map(([, , texto, nome]) => `<li><b>${nome}</b> ${texto}</li>`).join("")}</ul>` : ""}${evo.length ? `<ul class="pares">${evo.join("")}</ul>` : ""}`;
 };
 const pontos = (g) => `<span class="graus">${[1, 2, 3].map((i) => `<i${i <= g ? ' class="on"' : ""}></i>`).join("")}</span>`;
 const grau = (p) => jogo.poderes[p] || jogo.passivas[p] || 0;
-const selo = (p) => `<span class="selo${p in PASSIVAS ? " passiva" : ""}" title="${ficha(p).nome}"><img src="icones/${p}.png" alt="${ficha(p).nome}, grau ${grau(p)}">${pontos(grau(p))}</span>`;
+const nomeDe = (p) => (jogo.evol[p] ? EVOLUCOES[p].nome : ficha(p).nome);
+const selo = (p) => `<span class="selo${p in PASSIVAS ? " passiva" : ""}${jogo.evol[p] ? " evoluido" : ""}" title="${nomeDe(p)}"><img src="icones/${p}.png" alt="${nomeDe(p)}, grau ${grau(p)}">${pontos(grau(p))}</span>`;
 const RESERVA = {
   cura: ["Leite com biscoitos", "Recupera um coração", '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg>'],
   sinos: ["Punhado de sinos", `Ganha ${R.sinosReserva} sinos`, '<svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c3 1 4 3.500 4 7v4l2 3H4l2-3v-4c0-3.500 1-6 4-7a2 2 0 0 1 2-2zM9.500 19h5a2.500 2.500 0 0 1-5 0z"/></svg>'],
 };
+/** Uma linha que ensina a combinação de evolução antes de ela estar pronta. */
+function dicaEvolucao(o) {
+  if (!jogo.cfg.premios) return "";
+  if (!o.passiva) return `<i class="evo">Evolui com ${PASSIVAS[EVOLUCOES[o.id].passiva].nome}</i>`;
+  const meus = usados().filter((p) => !jogo.evol[p] && EVOLUCOES[p].passiva === o.id);
+  return meus.length ? `<i class="evo">Evolui ${meus.map((p) => PODERES[p].nome).join(" e ")}</i>` : "";
+}
 function carta(o) {
   const p = ficha(o.id);
   if (!p) { const [nome, texto, svg] = RESERVA[o.id]; return `<button class="carta"><span class="fig ${o.id}">${svg}</span><span><b>${nome}</b><small>${texto}</small></span></button>`; }
+  if (o.evolucao) {
+    const e = EVOLUCOES[o.id];
+    return `<button class="carta evolucao"><span class="fig"><img src="icones/${o.id}.png" alt=""></span><span><u>Evolução de ${p.nome}</u><b>${e.nome}</b><small>${e.texto}</small></span></button>`;
+  }
   const s = o.sinergia;
   return `<button class="carta${s ? " par-bom" : ""}${o.passiva ? " passiva" : ""}"><span class="fig"><img src="icones/${o.id}.png" alt=""></span><span>${o.passiva ? "<u>Passiva</u>" : ""}<b>${p.nome}</b>${pontos(o.grau)}
-    <small>${p.texto(p.valores[o.grau - 1], jogo.cfg).replace(/(\d) (s|m)\b/g, "$1\u00a0$2")}</small>${s ? `<em>${s.nome}, com ${PODERES[s.com].nome}: ${s.texto}</em>` : ""}</span></button>`;
+    <small>${p.texto(p.valores[o.grau - 1], jogo.cfg).replace(/(\d) (s|m)\b/g, "$1\u00a0$2")}</small>${s ? `<em>${s.nome}, com ${PODERES[s.com].nome}: ${s.texto}</em>` : ""}${dicaEvolucao(o)}</span></button>`;
 }
 function abreCartas() {
-  $("escolha-nivel").textContent = `Nível ${jogo.noel.nivel}`;
+  const premio = jogo.escolha[0].premio;
+  $("escolha-titulo").textContent = premio ? "Presente dos elfos" : "Escolha um reforço";
+  $("escolha-nivel").textContent = !premio ? `Nível ${jogo.noel.nivel}` : jogo.escolha[0].evolucao ? "Um poder evoluiu. Toque para pegar" : "Uma melhoria de graça. Toque para pegar";
+  $("sortear").hidden = !!premio;
   $("cartas").innerHTML = jogo.escolha.map(carta).join("");
   [...$("cartas").children].forEach((b, i) => { b.onclick = () => pega(i); });
   $("sortear").disabled = !podeSortear(jogo);
@@ -192,7 +209,7 @@ function painel(dt) {
   $("esquiva").style.setProperty("--r", 1 - n.recarga / (n.recargaMax || R.esquivaRecarga));
   $("esquiva").classList.toggle("pronta", n.recarga <= 0);
   if ((avisoT -= dt) <= 0) $("aviso").classList.remove("on");
-  const chave = Object.values(jogo.poderes).join("") + Object.values(jogo.passivas).join("") + jogo.cfg.maxPoderes;
+  const chave = Object.values(jogo.poderes).join("") + Object.values(jogo.passivas).join("") + Object.keys(jogo.evol).join() + jogo.cfg.maxPoderes;
   if (antes.poderes !== chave) {
     antes.poderes = chave;
     const u = usados(), vagas = Math.max(0, jogo.cfg.maxPoderes - u.length);
@@ -209,10 +226,21 @@ function painel(dt) {
     const [x, y] = cena.naTela(c.x, 1, c.z), L = $("tela").clientWidth, A = $("tela").clientHeight, fora = x < 0 || x > L || y < 60 || y > A;
     $("rumo-chefe").hidden = !fora;
     if (fora) {
-      const px = Math.max(26, Math.min(L - 26, x)), py = Math.max(150, Math.min(A - 150, y));
-      $("rumo-chefe").style.transform = `translate(${px}px,${py}px) rotate(${Math.atan2(y - py, x - px)}rad)`;
+      aponta("rumo-chefe", x, y, L, A);
     }
   } else $("rumo-chefe").hidden = true;
+  // Presente fora da tela também ganha uma seta, para valer a corrida até ele.
+  const perto = jogo.premios.reduce((m, p) => (!m || (p.x - n.x) ** 2 + (p.z - n.z) ** 2 < (m.x - n.x) ** 2 + (m.z - n.z) ** 2 ? p : m), null);
+  if (perto) {
+    const [x, y] = cena.naTela(perto.x, .5, perto.z), L = $("tela").clientWidth, A = $("tela").clientHeight;
+    $("rumo-premio").hidden = !(x < 0 || x > L || y < 60 || y > A);
+    aponta("rumo-premio", x, y, L, A);
+  } else $("rumo-premio").hidden = true;
+}
+/** Seta presa à borda, virada para um ponto fora da tela. */
+function aponta(id, x, y, L, A) {
+  const my = Math.min(150, A * .2), px = Math.max(26, Math.min(L - 26, x)), py = Math.max(my, Math.min(A - my, y));
+  $(id).style.transform = `translate(${px}px,${py}px) rotate(${Math.atan2(y - py, x - px)}rad)`;
 }
 function eventos() {
   for (const e of jogo.eventos) {

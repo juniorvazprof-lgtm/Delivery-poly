@@ -26,6 +26,8 @@ function corredor(reacao) {
     for (const a of j.aneis) { const d = Math.hypot(n.x - a.x, n.z - a.z); if (d - a.r > 0 && d - a.r < 5 * reacao + .5) pula = { x: (a.x - n.x) / d, z: (a.z - n.z) / d }; }
     // No duelo, fica a uma distância em que o estilingue escolhe o Cervo.
     if (j.chefe) { const dx = j.chefe.x - n.x, dz = j.chefe.z - n.z, d = Math.hypot(dx, dz) || 1; if (d > 4.3) { x += dx / d * .35; z += dz / d * .35; } }
+    // Presente à vista vale a corrida.
+    for (const p of j.premios) { const dx = p.x - n.x, dz = p.z - n.z, d = Math.hypot(dx, dz) || 1; if (d < 12) { x += dx / d * .3; z += dz / d * .3; } }
     let alvo = null, md = 8;
     for (const c of j.cristais) { const d = Math.hypot(c.x - n.x, c.z - n.z); if (d < md) { md = d; alvo = c; } }
     if (alvo) { x += (alvo.x - n.x) / md * .12; z += (alvo.z - n.z) / md * .12; }
@@ -50,14 +52,14 @@ function partida(preset, s, bot, quer, chefe = "cervo") {
     j.eventos.length = 0;
     max = Math.max(max, j.inimigos.length); soma += j.inimigos.length; passos++;
   }
-  return { duelo: j.chefe ? j.t - 350 : null, causa: j.fim === "derrota" ? j.causa : null, t: j.t, vida: j.noel.vida, max, media: Math.round(soma / passos), nivel: j.noel.nivel, v: j.fim === "vitoria" };
+  return { evol: Object.keys(j.evol).length, duelo: j.chefe ? j.t - 350 : null, causa: j.fim === "derrota" ? j.causa : null, t: j.t, vida: j.noel.vida, max, media: Math.round(soma / passos), nivel: j.noel.nivel, v: j.fim === "vitoria" };
 }
 function resume(nome, r) {
   const med = (k) => r.map((x) => x[k]).sort((a, b) => a - b)[r.length >> 1];
   const causas = {};
   for (const { causa } of r) if (causa) causas[causa] = (causas[causa] || 0) + 1;
   const du = r.filter((x) => x.duelo !== null).map((x) => x.duelo);
-  console.log(`${nome.padEnd(34)} vitórias ${String(r.filter((x) => x.v).length).padStart(2)}/${r.length}  tempo ${Math.round(med("t"))}s  vida ${med("vida")}  em cena ${med("media")} (pico ${med("max")})  nível ${med("nivel")}  ${JSON.stringify(causas)}  chegou ao Cervo ${du.length}, duelo médio ${Math.round(du.reduce((a, b) => a + b, 0) / (du.length || 1))}s`);
+  console.log(`${nome.padEnd(34)} vitórias ${String(r.filter((x) => x.v).length).padStart(2)}/${r.length}  tempo ${Math.round(med("t"))}s  vida ${med("vida")}  em cena ${med("media")} (pico ${med("max")})  nível ${med("nivel")}  evoluções ${(r.reduce((a, x) => a + x.evol, 0) / r.length).toFixed(1)}  ${JSON.stringify(causas)}  chegou ao Cervo ${du.length}, duelo médio ${Math.round(du.reduce((a, b) => a + b, 0) / (du.length || 1))}s`);
 }
 const N = Number(process.argv[2]) || 16, rodadas = Array.from({ length: N }, (_, i) => i + 1);
 const casos = [];

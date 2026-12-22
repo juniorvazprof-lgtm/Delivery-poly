@@ -2,7 +2,7 @@
 // As cotas do GDD não chegam a tocar em Noel nem parado (ver testes/equilibrio.mjs).
 export const PRESETS = {
   ajustado: { velNoel: 3.6, velCarvoeiro: 1.8, larguraVisivel: 11.5, cotas: [30, 50, 60, 75, 90, 100, 125],
-    vidas: [15, 15, 15, 18, 20, 24, 24], maxPoderes: 4, maxPassivas: 4, poderes: 12, imunidadeGelo: 1.5,
+    vidas: [15, 15, 15, 18, 20, 24, 24], maxPoderes: 4, maxPassivas: 4, poderes: 12, premios: true, imunidadeGelo: 1.5,
     saltos: 0, retencao: .65, teto: 120, lotes: 25, cerco: true, reforco: 14, minimos: [24, 32, 42, 52, 62, 72, 85], danoContato: 4, tanque: { contato: 8, golpe: 16 },
     // Um tipo novo por onda, da 2 à 7. Elites entram a partir da 4.
     // Onda 8: vida do chefe, teto de ajudantes, quantos entram por vez e a cada quantos segundos.
@@ -11,7 +11,7 @@ export const PRESETS = {
       { feiticeira: 2, quebra_nozes: 1, guardiao: 4, rato: 4, artilheiro: 3, maldito: 4, biscoito: 5 }, { bode_yule: 2, golem: 1, corvo: 6, guardiao: 3, rato: 4, artilheiro: 3, maldito: 4, biscoito: 5 }],
     custoNivel: (n) => Math.round(.55 * n * n + 2) },
   gdd: { velNoel: 4.5, velCarvoeiro: 1.6, larguraVisivel: 18, cotas: [15, 24, 30, 38, 48, 56, 68],
-    vidas: [20, 20, 20, 20, 20, 20, 20], maxPoderes: 6, maxPassivas: 0, poderes: 6, imunidadeGelo: 0,
+    vidas: [20, 20, 20, 20, 20, 20, 20], maxPoderes: 6, maxPassivas: 0, poderes: 6, premios: false, imunidadeGelo: 0,
     saltos: 2, retencao: .8, teto: 60, lotes: 10, cerco: false, reforco: 0, minimos: null, danoContato: 8, tanque: { contato: 12, golpe: 20 }, especiais: [null, null, { quebra_nozes: 2 }, { quebra_nozes: 3 }, { quebra_nozes: 4 }, { quebra_nozes: 5 }, { quebra_nozes: 6 }],
     chefe: { vida: 1800, teto: 18, grupo: 6, cada: 12 }, custoNivel: (n) => 2 * n + 1 },
 };
@@ -25,6 +25,7 @@ export const REGRAS = {
   protecao: 0.75,
   raioNoel: 0.4, raioCarvoeiro: 0.35, distSegura: 6,
   raioColeta: 1.5,
+  raioPremio: 1.1,
   tetoInimigos: 120, // maior teto entre os equilíbrios; dimensiona o desenho
   duracaoOnda: 50, totalOndas: 8, sinoCervo: 275, miraChefe: 5,
   ecoAtraso: 1, cacoFracao: 0.35, velCaco: 14, alcanceCaco: 4, tetoCacos: 160,
@@ -73,6 +74,21 @@ export const PASSIVAS = {
   patins: { nome: "Patins", valores: [.15, .3, .45], texto: (v) => `A esquiva recarrega ${pct(v)} mais rápido` },
   azevinho: { nome: "Azevinho da sorte", valores: [.05, .1, .15], texto: (v) => `Chance de crítico +${pct(v)}` },
   luneta: { nome: "Luneta", valores: [1, 2, 3], texto: (v) => `O estilingue alcança mais ${v} m` },
+};
+/** Poder no grau 3, a passiva certa e um presente de elite: o poder vira a versão suprema. */
+export const EVOLUCOES = {
+  geada: { passiva: "cachecol", nome: "Nevasca", texto: "Uma onda de frio sai de Noel a cada 2 s e congela quem está a até 3,2 m" },
+  estilhacos: { passiva: "azevinho", nome: "Chuva de cristal", texto: "A bola solta 14 cacos, com metade do dano" },
+  eco: { passiva: "patins", nome: "Coral de ecos", texto: "Cada tiro se repete duas vezes, com 70% do dano" },
+  mola: { passiva: "botas", nome: "Superbola", texto: "A bola salta 6 vezes sem perder força" },
+  pavio: { passiva: "luvas", nome: "Rajada de enfeites", texto: "Atira com 55% menos espera" },
+  ima: { passiva: "luneta", nome: "Ímã polar", texto: "Puxa todos os cristais da praça" },
+  guia: { passiva: "luneta", nome: "Chuva de estrelas", texto: "Seis estrelas giram em órbita larga" },
+  badalo: { passiva: "casaco", nome: "Carrilhão", texto: "A cada 2,5 s, um pulso maior e mais forte" },
+  pisca: { passiva: "azevinho", nome: "Show de luzes", texto: "O raio alcança 5 vizinhos, com 60% do dano" },
+  brasa: { passiva: "chocolate", nome: "Roda de fogo", texto: "Lança 5 brasas de cada vez" },
+  gancho: { passiva: "cachecol", nome: "Leque de bengalas", texto: "Três bengalas saem em leque" },
+  duplo: { passiva: "luvas", nome: "Trio de bolas", texto: "Duas bolas extras, com o dano inteiro" },
 };
 /** [poder, poder, efeito, nome]. As marcadas no código mudam a regra; as demais somam efeitos que já existem. */
 export const SINERGIAS = [

@@ -123,3 +123,38 @@ dt{color:#d6c4e4}dd{margin:0;font-weight:800;text-align:right}
 .escolhe select{min-height:44px;flex:0 1 210px;padding:0 10px;border:2px solid #6b5688;border-radius:6px;background:#38254b;color:var(--creme);font:600 18px "Barlow Condensed",sans-serif}
 .escolhe select:focus-visible{outline:3px solid var(--ouro)}
 #dica{bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+
+/* presente e evolução */
+#rumo-premio{position:absolute;left:-16px;top:-16px;width:32px;height:32px}
+#rumo-premio svg{width:32px;height:32px;fill:#4be39a;stroke:#fff1d8;stroke-width:1.5}
+#rumo-premio[hidden],#sortear[hidden]{display:none}
+.carta i.evo{display:block;font:italic 400 14px/1.3 Lato,Arial,sans-serif;color:#cbb8dc;margin-top:2px}
+.carta.evolucao{background:var(--ouro);min-height:128px}.carta.evolucao::before{inset:5px;background:#33233f}
+.carta.evolucao b{color:var(--ouro)}
+.selo.evoluido{background:#8a5a00;box-shadow:inset 0 0 0 3px var(--ouro)}
+.pares b.ouro{color:var(--ouro)}.pares li.falta{color:#cbb8dc}
+
+/* celular deitado: telas em colunas, para nada ficar cortado */
+@media(orientation:landscape) and (max-height:560px){
+  .painel{justify-content:safe center;padding:8px 16px}
+  #menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);grid-template-rows:auto auto;align-content:safe center;column-gap:20px}
+  #menu h1{grid-area:1/1;align-self:end}#menu .sub{grid-area:2/1;align-self:start;margin:0}
+  #menu .caixa{grid-area:1/2/3/3;padding:8px 14px;gap:6px}
+  #menu legend{padding:0;font-size:16px}#menu fieldset span,#menu select{min-height:36px}#menu button{min-height:40px;padding-block:4px}#menu .principal{min-height:46px;font-size:25px}#menu .nota{display:none}
+  #escolha{gap:6px}
+  #escolha>*{width:min(860px,100%)}
+  #escolha .titulo{padding:4px;width:min(440px,100%)}#escolha .titulo h2{font-size:26px}
+  #cartas{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch}
+  #escolha>#cartas:has(>:only-child){width:min(400px,100%)}
+  .carta,.carta.evolucao{grid-template-columns:1fr;gap:2px;text-align:center;align-content:start;min-height:0;padding:8px 10px}
+  .carta .fig img{width:52px}.carta b{font-size:21px}.carta small{font-size:13px}.carta em{font-size:12.5px}.carta i.evo{font-size:12px}
+  #escolha #sortear{width:auto;min-height:40px}
+  #pausa .caixa,#fim .caixa{width:min(760px,100%);grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 20px;padding:12px 18px}
+  #pausa h2,#pausa-tempo,#pausa-poderes{grid-column:1}#pausa-poderes{grid-row:3/span 4}
+  #pausa .caixa>button,#pausa .chave{grid-column:2}#continuar{grid-row:1/span 2}
+  #fim h2,#fim-texto,#fim-poderes,#fim-dados{grid-column:1}#de-novo,#fim button[data-menu]{grid-column:2}
+  #de-novo{grid-row:1/span 3;align-self:center}#fim button[data-menu]{grid-row:4;align-self:start}
+  #fim dl{font-size:15px;gap:1px 10px;grid-template-columns:1fr auto 1fr auto}
+  #passivas{bottom:calc(68px + env(safe-area-inset-bottom,0px))}#poderes{bottom:calc(12px + env(safe-area-inset-bottom,0px))}#dica{bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+  #esquiva{bottom:calc(16px + env(safe-area-inset-bottom,0px))}#aviso{font-size:32px}
+}

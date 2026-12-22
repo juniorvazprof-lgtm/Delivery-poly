@@ -54,6 +54,8 @@ const SONS = {
   sino: () => [0, .75].forEach((t) => { nota(98, 97, 1.6, .5, "sine", t); nota(233, 231, 1.1, .16, "sine", t); }),
   chefe: () => { nota(98, 97, 1.8, .5); nota(147, 73, 1.2, .25, "sawtooth"); },
   bramido: () => { nota(120, 82, .8, .3, "sawtooth"); nota(180, 122, .7, .12, "square"); },
+  premiocai: () => [1568, 2093].forEach((f, i) => nota(f, f, .3, .12, "sine", i * .09)),
+  premio: () => [784, 1046, 1318, 1568, 2093].forEach((f, i) => nota(f, f, .35, .13, "triangle", i * .07)),
   raio: () => { nota(1900, 500, .07, .06, "sawtooth"); sopro(6000, .05, .08); },
   pulso: () => { nota(1175, 1170, .5, .14); nota(1568, 1560, .4, .07); },
   brasa: () => sopro(700, .25, .16),

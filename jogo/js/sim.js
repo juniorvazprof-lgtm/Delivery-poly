@@ -1,5 +1,5 @@
 // Simulação pura em passo fixo: não conhece tela, som nem relógio real.
-import { ONDAS, PASSIVAS, PODERES, PORTOES, PRESETS, REGRAS as R, SINERGIAS } from "./config.js";
+import { EVOLUCOES, ONDAS, PASSIVAS, PODERES, PORTOES, PRESETS, REGRAS as R, SINERGIAS } from "./config.js";
 import { descarga, moveArsenal } from "./arsenal.js";
 import { ATAQUES, TIPOS, abreFissuras, age, convoca, escudoBarra, golpeia, interrompe, moveAtaques, passagem, resolveGolpe } from "./inimigos.js";
 
@@ -19,7 +19,7 @@ export function criaJogo({ preset = "ajustado", carga = false, sorte = Math.rand
   // O teste de carga usa os poderes mais pesados de desenhar, no grau 3.
   const poderes = Object.fromEntries(Object.keys(PODERES).map((p) => [p, carga && CARGA.includes(p) ? R.graus : 0]));
   return {
-    poderes, passivas: Object.fromEntries(Object.keys(PASSIVAS).map((p) => [p, 0])), tipoChefe: chefe,
+    poderes, evol: {}, premios: [], presentes: 0, nevascaT: 0, ondaPremio: -1, passivas: Object.fromEntries(Object.keys(PASSIVAS).map((p) => [p, 0])), tipoChefe: chefe,
     fissuras: [], fogos: [], ganchos: [], brasaT: 1, giroGuia: 0, badaloT: 1, badaloEco: 0, ganchoT: 1, pendentes: 0, escolha: null, sorteios: R.sorteios, sinosBonus: 0, ecos: [], cacos: [], giroCaco: 0,
     cfg: PRESETS[preset], preset, carga, sorte,
     t: 0, onda: 0, lote: -1, fila: 0, proximoId: 1, fim: null,
@@ -92,6 +92,12 @@ function entraEspecial(j, tipo) {
   if (!j.vistos.has(tipo)) { j.vistos.add(tipo); j.eventos.push({ tipo: "novo", id: tipo }); }
 }
 
+function cai(j, x, z) {
+  x = limita(x, R.meiaLargura - 1); z = limita(z, R.meiaAltura - 1);
+  j.premios.push({ x, z, idade: 0 });
+  j.eventos.push({ tipo: "premiocai", x, z });
+}
+
 /** Onda 8: a horda excedente se dispersa e o chefe entra pelo portão mais distante de Noel. */
 function duelo(j) {
   const C = j.cfg.chefe, n = j.noel, comuns = () => j.inimigos.filter((e) => e !== j.chefe).length;
@@ -103,6 +109,10 @@ function duelo(j) {
     j.inimigos.sort((a, b) => a.id - b.id);
     const [x, z] = Object.values(PORTOES).sort((a, b) => Math.hypot(b[0] - n.x, b[1] - n.z) - Math.hypot(a[0] - n.x, a[1] - n.z))[0];
     j.chefe = nasce(j, x, z, j.tipoChefe);
+    if (j.cfg.premios) { // um último presente, para quem ainda não fechou a combinação
+      const d = Math.hypot(n.x, n.z), dx = d > .5 ? -n.x / d : 0, dz = d > .5 ? -n.z / d : 1;
+      cai(j, n.x + dx * 5, n.z + dz * 5);
+    }
     Object.assign(j.chefe, { vida: C.vida, vidaMax: C.vida, te: 1.8 });
     j.eventos.push({ tipo: "chefe" });
   }
@@ -172,9 +182,9 @@ function acerta(j, b, e) {
   if (b.saltos > 0 || !j.cfg.saltos) congela(j, e);
   b.origemX = e.x; b.origemZ = e.z;
   b.x = e.x; b.z = e.z;
-  b.alvo = b.saltos < j.cfg.saltos + valorDe(j, "mola") ? maisProximo(j, e, R.raioSalto, b.atingidos) : null;
+  b.alvo = b.saltos < j.cfg.saltos + valorDe(j, "mola") + (j.evol.mola ? 3 : 0) ? maisProximo(j, e, R.raioSalto, b.atingidos) : null;
   b.saltos++;
-  b.dano *= j.cfg.retencao; // precisão integral; só o impacto é arredondado
+  b.dano *= j.evol.mola ? 1 : j.cfg.retencao; // precisão integral; só o impacto é arredondado
 }
 
 /** Valor do poder no grau atual, ou 0 se ainda não foi escolhido. */
@@ -182,7 +192,7 @@ export const valorDe = (j, p) => (j.poderes[p] ? PODERES[p].valores[j.poderes[p]
 export const passivaDe = (j, p) => (j.passivas[p] ? PASSIVAS[p].valores[j.passivas[p] - 1] : 0);
 export const junta = (j, a, b) => j.poderes[a] > 0 && j.poderes[b] > 0;
 export const alcance = (j) => R.alcance + passivaDe(j, "luneta");
-export const intervaloTiro = (j) => R.intervaloTiro * (1 - valorDe(j, "pavio"));
+export const intervaloTiro = (j) => R.intervaloTiro * (1 - (j.evol.pavio ? .55 : valorDe(j, "pavio")));
 
 export function congela(j, e) {
   const s = valorDe(j, "geada");
@@ -206,6 +216,7 @@ export function fere(j, e, dano, extra) {
     j.sinos += TIPOS[e.tipo].sinos;
     if (TIPOS[e.tipo].xp) j.cristais.push({ x: e.x, z: e.z, ax: e.x, az: e.z, idade: 0, puxado: false, valor: TIPOS[e.tipo].xp });
     j.eventos.push({ tipo: "abate", x: e.x, z: e.z, id: e.tipo });
+    if (TIPOS[e.tipo].elite && j.cfg.premios && !j.carga && j.ondaPremio !== j.onda) { j.ondaPremio = j.onda; cai(j, e.x, e.z); } // um por onda
   }
 }
 
@@ -226,14 +237,20 @@ function miraLivre(j) {
 /** Par de bolas: a segunda procura outro alvo. */
 function segunda(j, alvo, dano, eco) {
   if (!j.poderes.duplo) return;
-  const outro = maisProximo(j, j.noel, alcance(j), new Set([alvo.id]));
-  if (outro) dispara(j, outro, dano * valorDe(j, "duplo"), eco, true);
+  const fora = new Set([alvo.id]);
+  for (let i = 0; i < (j.evol.duplo ? 2 : 1); i++) {
+    const outro = maisProximo(j, j.noel, alcance(j), fora);
+    if (!outro) return;
+    fora.add(outro.id);
+    dispara(j, outro, dano * (j.evol.duplo ? 1 : valorDe(j, "duplo")), eco, true);
+  }
 }
 function dispara(j, alvo, dano, eco, extra) {
   const n = j.noel;
   j.bolas.push({ x: n.x, z: n.z, ax: n.x, az: n.z, origemX: n.x, origemZ: n.z, alvo, dano, inicial: dano, eco, saltos: 0, atingidos: new Set() });
   j.eventos.push({ tipo: "tiro", eco });
-  if (!eco && !extra && j.poderes.eco) j.ecos.push({ t: R.ecoAtraso, dano: dano * valorDe(j, "eco") }); // Eco nunca cria outro Eco
+  if (!eco && !extra && j.poderes.eco) // Eco nunca cria outro Eco
+    for (let i = 1; i <= (j.evol.eco ? 2 : 1); i++) j.ecos.push({ t: R.ecoAtraso * i, dano: dano * (j.evol.eco ? .7 : valorDe(j, "eco")) });
 }
 
 function moveEcos(j, dt) {
@@ -248,11 +265,11 @@ function moveEcos(j, dt) {
 
 /** Na quebra, cacos radiais. O último alvo atingido fica de fora: a bola quebrou nele. */
 function estilhaca(j, b, barrado) {
-  const n = b.atingidos.size || barrado ? valorDe(j, "estilhacos") : 0;
+  const n = b.atingidos.size || barrado ? (j.evol.estilhacos ? 14 : valorDe(j, "estilhacos")) : 0;
   j.giroCaco += 1.1;
   for (let i = 0; i < n && j.cacos.length < R.tetoCacos; i++) {
     const a = j.giroCaco + i / n * Math.PI * 2;
-    j.cacos.push({ x: b.x, z: b.z, ax: b.x, az: b.z, vx: Math.cos(a), vz: Math.sin(a), resta: R.alcanceCaco, dano: b.inicial * R.cacoFracao, alvo: null, saltou: false, atingidos: new Set(barrado ? [barrado.id] : [...b.atingidos].slice(-1)) });
+    j.cacos.push({ x: b.x, z: b.z, ax: b.x, az: b.z, vx: Math.cos(a), vz: Math.sin(a), resta: R.alcanceCaco, dano: b.inicial * (j.evol.estilhacos ? .5 : R.cacoFracao), alvo: null, saltou: false, atingidos: new Set(barrado ? [barrado.id] : [...b.atingidos].slice(-1)) });
   }
 }
 
@@ -286,6 +303,21 @@ export function elegiveis(j) {
   const cabem = (tem, max, ids) => { const cheio = Object.values(tem).filter(Boolean).length >= max; return ids.filter((p) => tem[p] < R.graus && (tem[p] > 0 || !cheio)); };
   return [...cabem(j.poderes, j.cfg.maxPoderes, Object.keys(PODERES).slice(0, j.cfg.poderes)), ...cabem(j.passivas, j.cfg.maxPassivas, Object.keys(PASSIVAS))];
 }
+export const podeEvoluir = (j, p) => j.poderes[p] === R.graus && !j.evol[p] && j.passivas[EVOLUCOES[p].passiva] > 0;
+function sinergiaDe(j, id) {
+  const par = SINERGIAS.find(([a, b]) => (a === id && j.poderes[b]) || (b === id && j.poderes[a]));
+  return par ? { com: par[0] === id ? par[1] : par[0], texto: par[2], nome: par[3] } : null;
+}
+const sorteado = (j, v) => v[Math.min(v.length - 1, Math.floor(j.sorte() * v.length))];
+/** Presente de elite: evolução, se houver uma pronta; senão, um grau em algo que Noel já tem. */
+function presente(j) {
+  const prontos = j.cfg.premios ? Object.keys(EVOLUCOES).filter((p) => podeEvoluir(j, p)) : [];
+  if (prontos.length) return { id: sorteado(j, prontos), grau: R.graus, evolucao: true };
+  const todos = elegiveis(j), meus = todos.filter((id) => (j.poderes[id] || j.passivas[id]) > 0), lista = meus.length ? meus : todos;
+  if (!lista.length) return { id: j.noel.vida < j.noel.vidaMax ? "cura" : "sinos" };
+  const id = sorteado(j, lista);
+  return id in PASSIVAS ? { id, grau: j.passivas[id] + 1, passiva: true } : { id, grau: j.poderes[id] + 1, sinergia: sinergiaDe(j, id) };
+}
 function sorteia(j) {
   const v = elegiveis(j), opcoes = [];
   while (v.length && opcoes.length < 3) {
@@ -297,14 +329,19 @@ function sorteia(j) {
     }
     const id = v.splice(k, 1)[0];
     if (id in PASSIVAS) { opcoes.push({ id, grau: j.passivas[id] + 1, passiva: true }); continue; }
-    const par = SINERGIAS.find(([a, b]) => (a === id && j.poderes[b]) || (b === id && j.poderes[a]));
-    opcoes.push({ id, grau: j.poderes[id] + 1, sinergia: par ? { com: par[0] === id ? par[1] : par[0], texto: par[2], nome: par[3] } : null });
+    opcoes.push({ id, grau: j.poderes[id] + 1, sinergia: sinergiaDe(j, id) });
   }
   for (const id of ["cura", "sinos"]) if (opcoes.length < 3) opcoes.push({ id });
   return opcoes;
 }
 function abreEscolha(j) {
-  while (j.pendentes > 0 && !j.escolha) {
+  while (!j.escolha && (j.presentes > 0 || j.pendentes > 0)) {
+    if (j.presentes > 0) { // o presente vem antes da subida de nível
+      j.presentes--;
+      j.escolha = [{ ...presente(j), premio: true }];
+      j.eventos.push({ tipo: "escolha" });
+      continue;
+    }
     j.pendentes--;
     if (elegiveis(j).length) { j.escolha = sorteia(j); j.eventos.push({ tipo: "escolha" }); }
     else { j.sinosBonus += R.sinosReserva; j.eventos.push({ tipo: "sinos", valor: R.sinosReserva }); }
@@ -313,7 +350,8 @@ function abreEscolha(j) {
 export function escolhe(j, i) {
   const o = j.escolha?.[i];
   if (!o) return false;
-  if (o.id === "cura") j.noel.vida = Math.min(j.noel.vidaMax, j.noel.vida + R.curaReserva);
+  if (o.evolucao) j.evol[o.id] = true;
+  else if (o.id === "cura") j.noel.vida = Math.min(j.noel.vidaMax, j.noel.vida + R.curaReserva);
   else if (o.id === "sinos") j.sinosBonus += R.sinosReserva;
   else if (o.passiva) {
     j.passivas[o.id]++;
@@ -326,7 +364,7 @@ export function escolhe(j, i) {
 }
 /** Pares já formados, para a pausa e o fim. */
 export const sinergiasAtivas = (j) => SINERGIAS.filter(([a, b]) => junta(j, a, b));
-export const podeSortear = (j) => !!j.escolha && j.sorteios > 0 && elegiveis(j).length > 3;
+export const podeSortear = (j) => !!j.escolha && !j.escolha[0].premio && j.sorteios > 0 && elegiveis(j).length > 3;
 export function sorteiaDeNovo(j) {
   if (!podeSortear(j)) return false;
   j.sorteios--;
@@ -416,7 +454,7 @@ function moveInimigos(j, dt) {
 }
 
 function coleta(j, dt) {
-  const n = j.noel, raio = valorDe(j, "ima") || R.raioColeta;
+  const n = j.noel, raio = j.evol.ima ? 99 : valorDe(j, "ima") || R.raioColeta;
   for (const c of j.cristais) {
     c.ax = c.x; c.az = c.z; c.idade += dt;
     const d = Math.sqrt(dist2(c, n));
@@ -431,12 +469,20 @@ function coleta(j, dt) {
     if (n.xp >= custo) { n.xp -= custo; n.nivel++; if (!j.carga) j.pendentes++; j.eventos.push({ tipo: "nivel", nivel: n.nivel }); }
   }
   j.cristais = j.cristais.filter((c) => !c.fim);
+  for (const p of j.premios) {
+    p.idade += dt;
+    if (p.idade < .5 || dist2(p, n) > R.raioPremio ** 2) continue;
+    p.fim = true;
+    j.presentes++;
+    j.eventos.push({ tipo: "premio", x: p.x, z: p.z });
+  }
+  j.premios = j.premios.filter((p) => !p.fim);
 }
 
 /** O Cervo caiu: os ataques em curso se desfazem e a horda some. */
 function vence(j, dt) {
   for (const e of j.inimigos) j.eventos.push({ tipo: "some", x: e.x, z: e.z });
-  for (const k of ["inimigos", "neves", "bombas", "aneis", "placas", "fissuras", "fogos", "ganchos", "bolas", "cacos", "ecos"]) j[k] = [];
+  for (const k of ["inimigos", "neves", "bombas", "aneis", "placas", "fissuras", "premios", "fogos", "ganchos", "bolas", "cacos", "ecos"]) j[k] = [];
   j.t += dt;
   j.fim = "vitoria";
   j.eventos.push({ tipo: "fim", fim: j.fim });
