@@ -5,7 +5,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Forma, boneco, MAT } from './modelos.js';
-import { HEROIS, rosto, luzinhas } from './herois.js';
+import { criaFaisca, rosto, luzinhas } from './faisca.js';
+import { plataforma } from './ilhas.js';
+import { MAQUINAS, maquina } from './maquinas.js';
 import { criaArma, COR_ARMA } from './armas.js';
 import { posPl, CAI, VOLTA, alturaPrensa, espinhoFora, penduloX, rolaS, ventoAgora, FICHAS, CHEFES, CFG } from './sim.js';
 
@@ -18,29 +20,16 @@ export const TEMAS = {
   vila: { ceu: ['#0c1640', '#35479a', '#ff9d63'], nevoa: '#7f7bb0', hemi: ['#a9bcff', '#7a4a5c', .75], sol: ['#ffb877', 3.4, [-11, 11, -5]], amb: .75, expo: 1.05, topo: '#f1f3ff', topo2: '#dfe5fb', borda: '#ffffff', corpo: ['#8d5a48', '#74463c', '#5d3a38'], pedra: '#584f78', nuvem: '#c9c2ea', estrelas: 1, aurora: 0, neve: 1, luz: '#ffb347', astro: ['#ffd9a0', .13, .035] },
   fabrica: { ceu: ['#200a22', '#6e2032', '#ff9a4a'], nevoa: '#8a3c3c', hemi: ['#ffcfae', '#6a2632', .8], sol: ['#ffd08a', 3.3, [-9, 13, -3]], amb: .7, expo: 1, topo: '#d9a873', topo2: '#b98550', borda: OURO, corpo: ['#b32a38', '#8c1f30', '#5f1a2c'], pedra: '#5a2038', nuvem: '#e58a68', estrelas: 0, aurora: 0, neve: 0, luz: '#ffb040', astro: ['#ffd9a0', 0, 0] },
   floresta: { ceu: ['#031428', '#0a4058', '#6fd0c4'], nevoa: '#3c8493', hemi: ['#a8ecff', '#2c4a78', .8], sol: ['#cfeaff', 2.9, [9, 13, -6]], amb: .8, expo: 1.05, topo: '#eef9ff', topo2: '#d2ecf8', borda: '#ffffff', corpo: ['#4a78a8', '#3a6192', '#2c4a78'], pedra: '#2a4470', nuvem: '#a6dde0', estrelas: 1, aurora: 1, neve: 1.4, luz: '#ffb85c', astro: ['#e6f6ff', .34, .045] },
-  castelo: { ceu: ['#0d0418', '#3d0f3a', '#e8402c'], nevoa: '#5a1c3c', hemi: ['#d9a8ee', '#5a1a30', .75], sol: ['#ff9a70', 3.2, [-10, 12, -5]], amb: .75, expo: 1.1, topo: '#c3b4d8', topo2: '#a595c2', borda: '#efe4ff', corpo: ['#54406f', '#42305a', '#2f2146'], pedra: '#2b1c40', nuvem: '#9a3a58', estrelas: 1, aurora: 0, neve: .7, luz: '#ff8a3c', astro: ['#ffb08a', .3, .06] },
+  castelo: { ceu: ['#0d0418', '#3d0f3a', '#e8402c'], nevoa: '#5a1c3c', hemi: ['#d9a8ee', '#5a1a30', .75], sol: ['#ff9a70', 3.2, [-10, 12, -5]], amb: .75, expo: 1.1, topo: '#c3b4d8', topo2: '#a595c2', borda: '#efe4ff', corpo: ['#5a3560', '#4a2c50', '#38213f'], pedra: '#2b1c40', nuvem: '#9a3a58', estrelas: 1, aurora: 0, neve: .7, luz: '#ff8a3c', astro: ['#ffb08a', .3, .06] },
 };
-const PISCAS = { vila: ['#ff3344', '#ffc02e', '#2fe07a', '#3f9dff', '#ff62cf'], fabrica: ['#ffd24a', '#ff4a3c', '#49e08a', '#ffd24a', '#57b6ff'], floresta: ['#5ff5ff', '#7dffb4', '#c79bff', '#ffffff', '#ffd35c'], castelo: ['#ff3a2a', '#ff9a2e', '#c44bff', '#ff3a6a', '#ffd24a'] };
+const PISCAS = { vila: ['#ff2f3a', '#ffbe26', '#2f97ff'], fabrica: ['#ffd24a', '#ff4a3c', '#49e08a', '#ffd24a', '#57b6ff'], floresta: ['#5ff5ff', '#7dffb4', '#c79bff', '#ffffff', '#ffd35c'], castelo: ['#ff3a2a', '#ff9a2e', '#c44bff', '#ff3a6a', '#ffd24a'] };
 let sem = 7; const rnd = () => (sem = sem * 48271 % 2147483647) / 2147483647;
 
 // ---------- ilhas ----------
 function ilha(pl, i, M, tema, id) {
-  const f = new Forma(), { w, l } = pl, fino = pl.mv || pl.pisca || pl.cai, H = fino ? .7 : 1.3;
-  const topo = pl.gelo ? '#9fe6fb' : pl.cai ? '#ffb45e' : tema.topo;
-  f.caixa(tema.corpo[0], 0, -.22 - H * .3, 0, w - .08, H * .6, l - .08);
-  f.caixa(tema.corpo[1], 0, -.2 - H * .75, 0, w - .5, H * .5, l - .5);
-  f.caixa(topo, 0, -.12, 0, w + .06, .24, l + .06, { v: 0 });
-  const larg = pl.gelo ? '#e9fcff' : pl.cai ? '#fff0c9' : tema.borda; // friso claro: a beirada precisa ser lida de longe
-  for (const s of [-1, 1]) { f.caixa(larg, 0, .012, s * (l / 2 - .06), w + .1, .06, .17, { v: 0 }); f.caixa(larg, s * (w / 2 - .06), .012, 0, .17, .06, l + .1, { v: 0 }); }
-  if (pl.gelo) for (let k = 0; k < w * l / 5; k++) f.caixa('#d9f8ff', (rnd() - .5) * (w - 1.4), .006, (rnd() - .5) * (l - 1.6), .09, .014, .5 + rnd() * .9, { ry: -.6, v: 0 });
-  else if (pl.cai) { for (const s of [-1, 1]) { let x = s * .3, z = -l / 2; for (let k = 0; k < 5; k++) { f.caixa('#8f4a20', x, .008, z + l / 10, .08, .02, l / 4.4, { ry: (k % 2 ? .5 : -.5) * s, v: 0 }); z += l / 5; x += (k % 2 ? -.18 : .18) * s; } } }
-  else if (id === 'fabrica') { for (let x = -w / 2 + .5; x < w / 2; x += 1) f.caixa(tema.topo2, x, .004, 0, .05, .012, l - .3, { v: 0 }); for (const s of [-1, 1]) for (let x = -w / 2 + .5; x <= w / 2; x += 1) f.caixa(OURO, x, -.5, s * (l / 2 - .02), .16, .16, .08); }
-  else if (id === 'castelo') { for (let x = -w / 2 + .9; x < w / 2 - .3; x += 1.5) for (let z = -l / 2 + .9; z < l / 2 - .3; z += 1.5) if (rnd() < .6) f.caixa(tema.topo2, x, .004, z, 1.25, .012, 1.25, { v: 0 }); }
-  else for (let k = 0; k < w * l / 7; k++) f.cone(tema.topo2, (rnd() - .5) * (w - 1.2), .012, (rnd() - .5) * (l - 1.2), .3 + rnd() * .4, .1, .05, 6, { ex: 1.4, v: 0 });
-  // pingentes na frente e base de rocha
-  if (id !== 'fabrica') for (const s of [-1, 1]) for (let x = -w / 2 + .3; x < w / 2; x += .55 + rnd() * .4) { const h = .25 + rnd() * .45; f.cone(pl.cai ? '#ffd9a0' : pl.gelo ? '#d9f8ff' : tema.borda, x, -.2 - h / 2, s * (l / 2), .02, .13, h, 4, { v: 0 }); }
-  if (!fino) for (let k = 0; k < 4 + w / 3; k++) { const r = .8 + rnd() * min(w, l) * .22, h = 1.2 + rnd() * 2.4; f.cone(rnd() < .5 ? tema.pedra : tema.corpo[2], (rnd() - .5) * (w - r * 1.6), -1.3 - h / 2, (rnd() - .5) * (l - r * 1.6), r * .3, r, h, 6); }
-  else if (pl.mv) { f.cone(OURO, 0, -.95, 0, .3, .5, .4, 8); f.cone('#fff1a8', 0, -1.2, 0, .1, .28, .2, 8, { b: 1 }); }
+  const f = new Forma(), { w, l } = pl;
+  plataforma(f, pl, id, tema, rnd);
+  if (pl.mv) { f.cone(OURO, 0, -.95, 0, .3, .5, .4, 8); f.cone('#fff1a8', 0, -1.2, 0, .1, .28, .2, 8, { b: 1 }); }
   if (pl.pisca) { const c = pl.pisca[1] ? '#3fe07f' : '#ff4a5c'; for (const s of [-1, 1]) for (let k = -1; k <= 1; k++) { f.bola(c, k * w / 3, -.05, s * (w / 2 + .06), .13, { sub: 0, b: 1 }); f.bola(c, s * (w / 2 + .06), -.05, k * w / 3, .13, { sub: 0, b: 1 }); } }
   if (pl.esteira) { f.caixa('#3a2a3a', 0, .02, 0, w - .5, .05, l - .3, { v: 0 }); for (const s of [-1, 1]) f.caixa('#7a6a78', s * (w / 2 - .2), .06, 0, .22, .16, l - .1); }
   for (const h of M.per) if (h.pl === i) {
@@ -57,13 +46,18 @@ function ilha(pl, i, M, tema, id) {
 
 // ---------- fundo ----------
 function fundo(M, tema, id) {
-  const r = new T.Group(), S = M.fimS + 60, arv = []; sem = 99;
+  const r = new T.Group(), S = M.fimS + 60, arv = [], NM = Object.keys(MAQUINAS); let im = 0; sem = 99;
   for (let s0 = -20; s0 < S; s0 += 40) {
     const f = new Forma();
     for (let k = 0; k < 9; k++) {
       const lado = k % 2 ? 1 : -1, x = lado * (15 + rnd() * 24), z = -(s0 + rnd() * 40), y = -9 + rnd() * 13 + abs(x) * .12, R = 2.6 + rnd() * 3.6;
       if (id === 'fabrica') {
         const q = rnd();
+        if (k < 5) { // máquinas em ilhas próprias, perto do caminho e longe das plataformas
+          const zc = -(s0 + k * 8 + 4), pt = M.pl.reduce((m, p) => abs(p.s + zc) < abs(m.s + zc) ? p : m), X = pt.x + lado * (12 + rnd() * 5), Y = pt.y - 2.4 + rnd() * 1.5, E = 1.5 + rnd() * .5;
+          if (zc < 10 && !M.pl.some(p => abs(p.x - X) < p.w / 2 + 4.2 && abs(p.s + zc) < p.l / 2 + 4)) { const g = new Forma(); plataforma(g, { w: 6.4, l: 5, h: 1 }, id, tema, rnd); f.junta(g, X, Y, zc); f.junta(maquina(NM[im++ % 8]), X, Y, zc, E, -lado * .45); }
+          continue;
+        }
         if (q < .4) { engrenagem(f, x, y + 3, z, R, rnd() < .5 ? '#c98a2c' : '#8c4a38'); }
         else { let h = y - 6; for (let j = 0; j < 4; j++) { const t = R * (1.5 - j * .25), c = [VIVO, VERDE, '#3b6fc4', '#e9c193'][floor(rnd() * 4)]; f.caixa(c, x + rnd(), h + t / 2, z + rnd(), t, t, t, { ry: rnd() }); f.caixa(OURO, x + .4, h + t + .05, z + .4, t * .25, .12, t * 1.02, { ry: 0 }); h += t; } }
         continue;
@@ -115,9 +109,9 @@ export function criaCena(canvas) {
   const ajusta = () => { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (w === W && h === HH) return; W = w; HH = h; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 66 : 52; cam.updateProjectionMatrix(); montaClarao(); };
 
   let G = null; // cena da fase atual
-  let pipo = null; const doce = boneco('doce'), rojao = criaArma('foguete'); rojao.scale.setScalar(1.7); rojao.visible = false;
-  const poeHeroi = id => { const h = HEROIS.find(q => q.id === id) || HEROIS[0]; if (pipo) { corpoPipo.remove(pipo); pipo.partes.ante_d.remove(doce); pipo.traverse(o => o.geometry?.dispose()); } pipo = h.faz(); pipo.id_ = h.id; pipo.position.y = -.7; pipo.scale.multiplyScalar(1.14); corpoPipo.add(pipo); pipo.partes.ante_d.add(doce); doce.position.set(-.01, -.24, .02); doce.scale.setScalar(.95); };
-  const giraPipo = new T.Group(), corpoPipo = new T.Group(); giraPipo.add(corpoPipo, rojao); corpoPipo.position.y = .7; rojao.position.set(0, .35, .1); poeHeroi('faisca');
+  const pipo = criaFaisca(), doce = pipo.partes.bengala, rojao = criaArma('foguete'); rojao.scale.setScalar(1.7); rojao.visible = false; pipo.position.y = -.7;
+  const giraPipo = new T.Group(), corpoPipo = new T.Group(); giraPipo.add(corpoPipo, rojao); corpoPipo.add(pipo); corpoPipo.position.y = .7; rojao.position.set(0, .3, .1);
+  const _qm = new T.Quaternion(), _qd = new T.Quaternion(), _eu = new T.Euler();
   const bum = criaArma('estrela'); bum.scale.setScalar(1.5); const globos = [0, 1, 2].map(() => { const g = criaArma('globo'); g.scale.setScalar(1.1); return g; });
   const mAdd = (cor, o = .5) => new T.MeshBasicMaterial({ color: cor, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide });
   const arco = new T.Mesh(new T.RingGeometry(1, 1.95, 22, 1, 0, 2.6), mAdd('#fff0d8', .7)); arco.rotation.x = -PI / 2;
@@ -237,27 +231,28 @@ export function criaCena(canvas) {
     giraPipo.position.set(p.x, p.y, -p.s); giraPipo.rotation.y = PI - visual.dir;
     let rx = 0, ry = 0, rz = 0, ey = 1, humor = 'calmo', mx = 0, my = 0, cbx = 0, cby = 0;
     const m = (n, x, y = 0, z = 0) => P[n].rotation.set(x, y, z), joelho = (a, b) => { P.canela_d.rotation.x = a; P.canela_e.rotation.x = b; }, cotov = (a, b) => { P.ante_d.rotation.x = -a; P.ante_e.rotation.x = -b; };
-    m('perna_d', 0); m('perna_e', 0); m('braco_d', 0, 0, -.1); m('braco_e', 0, 0, .1); joelho(0, 0); cotov(.25, .25);
-    doce.rotation.set(-.35, 0, .1); rojao.visible = p.voo > 0;
-    if (p.voo > 0) { rx = .95; m('braco_d', -1.6, 0, .15); m('braco_e', -1.6, 0, -.15); m('perna_d', .25, 0, -.35); m('perna_e', .25, 0, .35); joelho(.7, .7); humor = 'feliz'; rojao.rotation.z = sin(t * 30) * .06; particulas(p.x - sin(p.dir) * 1, p.y + .4, p.s - cos(p.dir) * 1, 3, ['#ffd257', '#ff7a2a', '#ffffff'], { v: 2.4, up: .5, t: .4, g: 2, tam: .24 }); }
-    else if (p.tir) { m('braco_d', -3, 0, .12); m('braco_e', -3, 0, -.12); cotov(0, 0); m('perna_d', -.5 + sin(t * 6) * .2); m('perna_e', -.8 - sin(t * 6) * .2); joelho(.6, .9); rx = -.2; doce.rotation.x = 0; humor = 'feliz'; }
-    else if (p.mergulho) { rx = .45; m('braco_d', -2.8); m('braco_e', -2.6); m('perna_d', -1.1); m('perna_e', -.9); joelho(1.7, 1.6); humor = 'bravo'; }
-    else if (!chao) { const g = min(1, (st.t - p.vira) / .5); if (p.duplo && g < 1) { rx = suave(g) * PI * 2; m('perna_d', -1.4); m('perna_e', -1.4); joelho(2, 2); } else { m('perna_d', -1); m('perna_e', .35); joelho(1.3, .7); } m('braco_d', -.9, 0, -.9); m('braco_e', -.7, 0, 1.1); cotov(.5, .5); ey = 1 + lim(p.vy, -8, 10) * .008; if (p.vy < -9) humor = 'medo'; }
+    m('perna_d', 0); m('perna_e', 0); m('braco_d', 0, 0, -.62); m('braco_e', 0, 0, .62); joelho(0, 0); cotov(.15, .15); const cana = [0, 0, .06]; let tam = 1;
+    rojao.visible = p.voo > 0;
+    if (p.voo > 0) { rx = .95; m('braco_d', -1.5, 0, -.25); m('braco_e', -1.5, 0, .25); cana[0] = -1.35; cana[2] = .5; m('perna_d', .25, 0, -.35); m('perna_e', .25, 0, .35); joelho(.7, .7); humor = 'feliz'; rojao.rotation.z = sin(t * 30) * .06; particulas(p.x - sin(p.dir) * 1, p.y + .4, p.s - cos(p.dir) * 1, 3, ['#ffd257', '#ff7a2a', '#ffffff'], { v: 2.4, up: .5, t: .4, g: 2, tam: .24 }); }
+    else if (p.tir) { m('braco_d', -2.5, 0, -.55); m('braco_e', -.6, 0, 1.1); cotov(.2, .5); cana[2] = 0; m('perna_d', -.5 + sin(t * 6) * .2); m('perna_e', -.8 - sin(t * 6) * .2); joelho(.6, .9); rx = -.2; humor = 'feliz'; }
+    else if (p.mergulho) { rx = .45; m('braco_d', -1.75, 0, -.75); m('braco_e', -1.7, 0, .5); cana[0] = 2.5; cana[2] = 0; tam = 1.25; m('perna_d', -1.1); m('perna_e', -.9); joelho(1.7, 1.6); humor = 'bravo'; }
+    else if (!chao) { const g = min(1, (st.t - p.vira) / .5); if (p.duplo && g < 1) { rx = suave(g) * PI * 2; m('perna_d', -1.4); m('perna_e', -1.4); joelho(2, 2); } else { m('perna_d', -1); m('perna_e', .35); joelho(1.3, .7); } m('braco_d', -.7, 0, -1.15); m('braco_e', -.5, 0, 1.3); cotov(.3, .3); cana[0] = -.7; cana[2] = .75; ey = 1 + lim(p.vy, -8, 10) * .008; if (p.vy < -9) humor = 'medo'; }
     else {
-      const s = sin(f), c = cos(f); m('perna_d', s * .95 * k); m('perna_e', -s * .95 * k); joelho(max(0, c) * 1.35 * k + .12 * k, max(0, -c) * 1.35 * k + .12 * k); m('braco_d', -s * .8 * k - .1, 0, -.12); m('braco_e', s * .9 * k, 0, .12); cotov(.35 + 1 * k, .25 + 1.1 * k); rx = .2 * k; ry = -s * .1 * k; rz = c * .035 * k; corpoPipo.position.y = .7 + abs(c) * .07 * k; const q = st.t - p.pousa;
+      const s = sin(f), c = cos(f); m('perna_d', s * .9 * k, 0, -.05); m('perna_e', -s * .9 * k, 0, .05); joelho(max(0, c) * 1.35 * k + .12 * k, max(0, -c) * 1.35 * k + .12 * k); m('braco_d', -s * .7 * k - .1, 0, -.62 - .1 * k); m('braco_e', s * .9 * k, 0, .62 + .1 * k); cotov(.15 + .7 * k, .15 + .9 * k); cana[0] = -1.05 * k + s * .12 * k; cana[2] = .06 + .3 * k; rx = .17 * k; ry = -s * .1 * k; rz = c * .035 * k; corpoPipo.position.y = .7 + abs(c) * .07 * k; const q = st.t - p.pousa;
       if (q < .2) { const z = sin(q / .2 * PI); corpoPipo.position.y -= .1 * z; m('perna_d', -.55 * z + P.perna_d.rotation.x); m('perna_e', -.55 * z + P.perna_e.rotation.x); joelho(1.1 * z, 1.1 * z); }
-      if (k < .1) { const r = sin(t * 2.4); m('braco_d', -.05, 0, -.13 - r * .02); m('braco_e', 0, 0, .13 + r * .02); m('perna_d', -.04, 0, -.05); m('perna_e', .05, 0, .06); corpoPipo.position.y = .7 + r * .004; cbx = r * .02; mx = lim(sin(t * .7) * 1.6, -1, 1); my = sin(t * .43) * .4; cby = mx * .3; }
+      if (k < .1) { const r = sin(t * 2.4); m('braco_d', -.12, 0, -.62 - r * .02); m('braco_e', .05, 0, .6 + r * .03); m('perna_d', -.03, 0, -.08); m('perna_e', .04, 0, .1); corpoPipo.position.y = .7 + r * .004; cbx = r * .02; mx = lim(sin(t * .7) * 1.6, -1, 1); my = sin(t * .43) * .4; cby = mx * .3; }
     }
     if (!chao) corpoPipo.position.y = .7;
-    if (p.golpe > 0) { const q = 1 - p.golpe / CFG.golpe; ry = lerp(1.1, -PI * 2 + .2, suave(q)); m('braco_d', -1.5, 0, -.4); cotov(.1, .9); doce.rotation.set(1.1, 0, 0); humor = 'bravo'; }
-    if (st.t - p.lanca < .28 && !p.voo) { const q = (st.t - p.lanca) / .28; m('braco_e', lerp(-3, -.5, q)); cotov(.3, lerp(1.2, 0, q)); humor = 'bravo'; }
-    if (st.t - p.dor < .5) { const q = sin(min(1, (st.t - p.dor) / .4) * PI); rx = -.45 * q; m('braco_d', -.6 * q, 0, -.9 * q); m('braco_e', -.6 * q, 0, .9 * q); humor = 'dor'; }
+    if (p.golpe > 0) { const q = 1 - p.golpe / CFG.golpe; ry = lerp(1.1, -PI * 2 + .2, suave(q)); m('braco_d', -1.45, 0, -.35); m('braco_e', .3, 0, 1.2); cotov(.05, .6); cana[0] = 1.5; cana[2] = 0; tam = 1.4; humor = 'bravo'; }
+    if (st.t - p.lanca < .28 && !p.voo) { const q = (st.t - p.lanca) / .28; m('braco_e', lerp(-2.6, -.5, q), 0, .3); cotov(.3, lerp(1.2, 0, q)); humor = 'bravo'; }
+    if (st.t - p.dor < .5) { const q = sin(min(1, (st.t - p.dor) / .4) * PI); rx = -.45 * q; m('braco_d', -.6 * q, 0, -.62 - .7 * q); m('braco_e', -.6 * q, 0, .62 + .7 * q); cana[0] = -.4 * q; cana[2] = .8 * q; humor = 'dor'; }
     if (st.chefe >= 0 && humor === 'calmo' && !fimJ) humor = 'bravo';
-    if (olha && !fimJ && chao) { m('braco_e', -.15, 0, .5); cotov(.25, 1.9); P.ante_e.rotation.z = sin(t * 6) * .3; humor = sin(t * .5) > .2 ? 'feliz' : 'calmo'; } else P.ante_e.rotation.z = 0;
-    if (menu) { m('braco_d', -.1, 0, -.22); cotov(.5, .3); P.perna_e.rotation.z = .08; if (menu === 'aceno' || sin(t * .55) > .55) { m('braco_e', -.2, 0, 2.3 + sin(t * 7) * .2); cotov(.4, .5); humor = 'feliz'; } }
-    if (fimJ) { m('braco_d', 0, 0, -2.6); m('braco_e', 0, 0, 2.6); cotov(.4, .4); const z = abs(sin(t * 6)); corpoPipo.position.y = .7 + z * .38; joelho((1 - z) * .5, (1 - z) * .5); ry = 0; humor = 'feliz'; }
+    if (olha && !fimJ && chao) { m('braco_e', -.2, 0, 1.9); cotov(.15, .5); P.ante_e.rotation.z = .5 + sin(t * 6) * .3; humor = sin(t * .5) > .2 ? 'feliz' : 'calmo'; } else P.ante_e.rotation.z = 0;
+    if (menu) { m('braco_d', -.12, 0, -.66); cotov(.12, .15); m('perna_e', 0, 0, .13); m('perna_d', 0, 0, -.09); cana[2] = .04; if (menu === 'aceno' || sin(t * .55) > .55) { m('braco_e', -.25, 0, 2.15 + sin(t * 7) * .2); cotov(.12, .3); humor = 'feliz'; } }
+    if (fimJ) { m('braco_d', -.2, 0, -2.1); m('braco_e', -.2, 0, 2.1); cotov(.2, .2); cana[2] = .35; const z = abs(sin(t * 6)); corpoPipo.position.y = .7 + z * .38; joelho((1 - z) * .5, (1 - z) * .5); ry = 0; humor = 'feliz'; }
     corpoPipo.rotation.set(rx, ry, rz); corpoPipo.scale.set(1 / Math.sqrt(ey), ey, 1 / Math.sqrt(ey)); P.cabeca.rotation.set(cbx - rx * (abs(rx) < 1 ? .6 : 0), cby, 0);
-    const o = visual; o.pv = lerp(o.pv || 0, lim(p.vy * .05, -.6, .6) + sin(t * 9) * .1 * k, min(1, dt * 9)); pipo.ponta.rotation.set(-o.pv * .7 - k * .15, 0, sin(t * (k > .1 ? 9 : 2)) * (.05 + .12 * k)); for (const q of pipo.trancas || []) q.rotation.set(.12 + k * .7 - o.pv * .5, 0, sin(t * 8) * .12 * k);
+    const o = visual; o.pv = lerp(o.pv || 0, lim(p.vy * .05, -.6, .6) + sin(t * 9) * .1 * k, min(1, dt * 9)); pipo.ponta.rotation.set(-o.pv * .7 - k * .15, 0, sin(t * (k > .1 ? 9 : 2)) * (.05 + .12 * k)); // a bengala segue a pose, não o pulso: assim o gancho passa longe do gorro
+    const C = o.cana ??= [0, 0, 0], z = min(1, dt * 22); for (let q = 0; q < 3; q++) C[q] = lerp(C[q], cana[q], z); _qm.copy(P.braco_d.quaternion).multiply(P.ante_d.quaternion).invert(); doce.quaternion.copy(_qm.multiply(_qd.setFromEuler(_eu.set(C[0], C[1], C[2], 'ZXY')))); o.tam = lerp(o.tam || 1, tam, z); doce.scale.setScalar(o.tam);
     rosto(pipo, dt, t, humor, mx, my); luzinhas(t);
     giraPipo.visible = p.imune <= 0 || p.voo > 0 || !!fimJ || sin(t * 32) > -.3 || st.t - p.dor > 1.8;
     arco.visible = p.golpe > .03; if (arco.visible) { const q = 1 - p.golpe / CFG.golpe; arco.position.set(p.x, p.y + .8, -p.s); arco.rotation.z = -visual.dir + 3.4 - q * 6; arco.material.opacity = .7 * sin(q * PI); }
@@ -383,7 +378,7 @@ export function criaCena(canvas) {
       // Qualidade automática
       acum += dt; qn++; if (acum > 2) { const fps = qn / acum; if (!api.fixo) { if (fps < 42 && nivel === 2 && dpr <= 1.25) { nivel = 1; montaClarao(); } else if (fps < 42 && dpr > .8) { dpr = max(.8, dpr - .25); R.setPixelRatio(dpr); W = 0; } else if (fps < 34 && sol_()) { G.sol.castShadow = false; } } acum = qn = 0; }
     },
-    heroi(id) { poeHeroi(id); api.aceno = t + 2.5; }, get nivel() { return nivel; },
+    get nivel() { return nivel; },
     info: () => { R.info.autoReset = false; R.info.reset(); if (comp) comp.render(.016); else R.render(G.cena, cam); const r = { tris: R.info.render.triangles, chamadas: R.info.render.calls, ...R.info.memory }; R.info.autoReset = true; return r; }, R, cam, get G() { return G; },
     reinicia() { for (const m of G.ini.values()) { G.cena.remove(m, m.b); if (m.bloco) G.cena.remove(m.bloco); } G.ini.clear(); primeira = true; api.recuo = 0; for (const q of part) q.v = 0; },
   };

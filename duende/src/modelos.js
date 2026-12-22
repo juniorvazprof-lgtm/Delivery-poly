@@ -6,10 +6,14 @@ const bin = Uint8Array.from(atob(DADOS), c => c.charCodeAt(0)).buffer;
 const LIN = new Float32Array(256).map((_, i) => { const v = i / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
 export const MAT = {
   base: new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .86 }),
+  heroi: new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .88, envMapIntensity: 1.6 }), // destaca Faísca do cenário
+  polido: new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .24, metalness: .35, envMapIntensity: 1.6 }),
   gelo: new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .16, metalness: .05 }),
   brilho: new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(1.9, 1.75, 1.6) }), // acima de 1: é o que o clarão pega
   dor: new T.MeshBasicMaterial({ color: 0xffffff }),
 };
+// Um pouco da própria cor somada à luz: rosto e figurino continuam legíveis na floresta fria e no castelo escuro.
+for (const m of [MAT.heroi, MAT.polido]) m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .2;'); };
 const guarda = {};
 export function pecas(nome) {
   return guarda[nome] ??= INDICE[nome].map(p => ({
@@ -59,6 +63,13 @@ export class Forma {
     for (const p of pecas(nome)) for (const { b, g } of p.m) { const P = g.attributes.position, C = g.attributes.color, I = g.index; for (let i = 0; i < I.count; i++) { const k = I.getX(i); u.fromBufferAttribute(P, k); u.x += p.t[0]; u.y += p.t[1]; u.z += p.t[2]; u.applyMatrix4(M); this.p[b].push(u.x, u.y, u.z); this.c[b].push(C.getX(k), C.getY(k), C.getZ(k)); } }
     return this;
   }
+  // laje de cantos chanfrados; d0 e d1 alargam a base e o topo
+  placa(cor, w, l, c, y0, y1, { d0 = 0, d1 = 0, b = 0, v = .05, x = 0, z = 0 } = {}) {
+    const A = (d, y) => { const X = w / 2 + d, Z = l / 2 + d, k = Math.max(.02, c + d * .4); return [[-X + k, y, Z], [X - k, y, Z], [X, y, Z - k], [X, y, -Z + k], [X - k, y, -Z], [-X + k, y, -Z], [-X, y, -Z + k], [-X, y, Z - k]].map(p => [p[0] + x, y, p[2] + z]); }, B = A(d0, y0), U = A(d1, y1);
+    for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; this.quad(b, B[i], B[j], U[j], U[i], cor, v); if (i > 0 && i < 7) { this.tri(b, [U[0], U[i], U[i + 1]], cor); this.tri(b, [B[0], B[i + 1], B[i]], cor); } } return this;
+  }
+  // copia outra forma com posição, escala e giro
+  junta(f, x, y, z, e = 1, ry = 0) { const k = Math.cos(ry) * e, s = Math.sin(ry) * e; for (const b of [0, 1]) { const P = f.p[b]; for (let i = 0; i < P.length; i += 3) this.p[b].push(P[i] * k + P[i + 2] * s + x, P[i + 1] * e + y, -P[i] * s + P[i + 2] * k + z); for (const c of f.c[b]) this.c[b].push(c); } return this; }
   geo(b = 0) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p[b], 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c[b], 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
   malha({ sombra = true, recebe = true, mat = MAT.base } = {}) {
     const r = new T.Group();

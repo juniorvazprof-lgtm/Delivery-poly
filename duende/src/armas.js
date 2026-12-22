@@ -1,5 +1,5 @@
 // Modelos das quatro armas especiais.
-import * as T from 'three'; import { Peca } from './herois.js';
+import * as T from 'three'; import { Peca } from './pecas.js';
 const { PI, sin, cos } = Math;
 export const COR_ARMA = { estrela: '#ffcf4a', raio: '#59f0c0', globo: '#8fd8ff', foguete: '#ff5a4a' };
 export function criaArma(tipo) {

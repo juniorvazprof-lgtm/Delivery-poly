@@ -3,9 +3,9 @@
 export const TEXTOS = {
   pt: {
     titulo: 'A Última Luz', titulo2: 'de Natal', lema: 'Reacenda as Ilhas do Norte antes da meia-noite.',
-    jogar: 'Jogar', continuar: 'Continuar', como: 'Como jogar', historia: 'História', personagem: 'Personagem', idioma: 'English',
+    jogar: 'Jogar', continuar: 'Continuar', como: 'Como jogar', historia: 'História', idioma: 'English',
     musica: 'Música', efeitos: 'Efeitos', som: 'Efeitos sonoros', tela: 'Tela cheia', pausa: 'Pausa', pausar: 'Pausar', recomecar: 'Recomeçar', menu: 'Menu inicial', outro: 'Ir para outro mapa', escolher: 'Escolha o mapa', jogarMapa: 'Jogar',
-    anterior: 'Anterior', proximo: 'Próximo', pular: 'Pular história', avancar: 'Avançar', comecar: 'Começar', fechar: 'Fechar',
+    pular: 'Pular história', avancar: 'Avançar', comecar: 'Começar', fechar: 'Fechar',
     bPulo: 'Pular', bGolpe: 'Bengala', bMergulho: 'Mergulho', bCabo: 'Cabo',
     dif: 'Dificuldade', normal: 'Normal, 3 corações', facil: 'Fácil, 6 corações', entendi: 'Entendi',
     ajuda: [['Andar', 'Direcional na esquerda da tela, ou WASD e setas'], ['Pular', 'Espaço. Segure para ir mais alto e aperte de novo no ar. Cair na cabeça do inimigo também vale'], ['Bengala', 'J ou X. No chão gira e rebate tiros. No ar, mergulha com o dobro da força. Perto de uma argola, prende no cabo'], ['Especial', 'K ou C. Usa a arma que você achou no caminho. Ela tem carga e reaparece depois'], ['Corações', 'Golpe ou queda tira um. O lampião salva o lugar e recupera todos'], ['Estrelas', 'Vença o chefe, ache os 3 presentes e junte 80% dos doces']],
@@ -24,9 +24,9 @@ export const TEXTOS = {
   },
   en: {
     titulo: 'The Last Light', titulo2: 'of Christmas', lema: 'Relight the Northern Isles before midnight.',
-    jogar: 'Play', continuar: 'Continue', como: 'How to play', historia: 'Story', personagem: 'Character', idioma: 'Português',
+    jogar: 'Play', continuar: 'Continue', como: 'How to play', historia: 'Story', idioma: 'Português',
     musica: 'Music', efeitos: 'Sounds', som: 'Sound effects', tela: 'Full screen', pausa: 'Paused', pausar: 'Pause', recomecar: 'Restart', menu: 'Main menu', outro: 'Go to another map', escolher: 'Choose a map', jogarMapa: 'Play',
-    anterior: 'Previous', proximo: 'Next', pular: 'Skip story', avancar: 'Next', comecar: 'Start', fechar: 'Close',
+    pular: 'Skip story', avancar: 'Next', comecar: 'Start', fechar: 'Close',
     bPulo: 'Jump', bGolpe: 'Cane', bMergulho: 'Slam', bCabo: 'Zipline',
     dif: 'Difficulty', normal: 'Normal, 3 hearts', facil: 'Easy, 6 hearts', entendi: 'Got it',
     ajuda: [['Move', 'Stick on the left of the screen, or WASD and arrows'], ['Jump', 'Space. Hold to go higher and press again in the air. Landing on enemies works too'], ['Cane', 'J or X. Spins on the ground and bounces shots back. In the air it slams for double damage. Near a ring, it hooks the zipline'], ['Special', 'K or C. Uses the weapon you found on the way. It has limited charges and reappears later'], ['Hearts', 'A hit or a fall costs one. Lanterns save your place and refill them all'], ['Stars', 'Beat the boss, find the 3 presents and collect 80% of the candy']],

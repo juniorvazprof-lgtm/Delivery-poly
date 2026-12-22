@@ -1,6 +1,6 @@
 import { FASES } from './mapas.js';
 import { tx, lingua } from './textos.js';
-import { HEROIS } from './herois.js';
+import { NOME } from './faisca.js';
 import { QUADROS } from './quadros.js';
 import { novo, passo, pertoTirolesa, chaoAbaixo, FICHAS, ARMAS } from './sim.js';
 import { criaCena } from './cena.js';
@@ -9,12 +9,12 @@ import { MINIS } from './miniaturas.js';
 
 const $ = s => document.querySelector(s), CH = 'pipo-duende-v1';
 const INFO = FASES.map(f => f());
-let salvo = { rec: {}, facil: false, musica: true, efeitos: true, ultimo: 0, lingua: (navigator.language || 'pt').startsWith('pt') ? 'pt' : 'en', heroi: 'faisca', leu: false };
+let salvo = { rec: {}, facil: false, musica: true, efeitos: true, ultimo: 0, lingua: (navigator.language || 'pt').startsWith('pt') ? 'pt' : 'en', leu: false };
 try { Object.assign(salvo, JSON.parse(localStorage.getItem(CH) || '{}')); } catch {}
 const grava = () => { try { localStorage.setItem(CH, JSON.stringify(salvo)); } catch {} };
-lingua(salvo.lingua); if (!HEROIS.some(h => h.id === salvo.heroi)) salvo.heroi = 'faisca';
-const nomeH = () => HEROIS.find(h => h.id === salvo.heroi).nome, nomeM = m => tx('mapas.' + m.id)[0], nomeC = t => tx('chefes.' + t);
-const traduz = () => { document.documentElement.lang = lingua() === 'pt' ? 'pt-BR' : 'en'; document.title = tx('titulo') + ' ' + tx('titulo2'); $('#carga b').textContent = tx('titulo') + ' ' + tx('titulo2'); $('#carga span').textContent = tx('carrega'); document.querySelectorAll('[data-t]').forEach(e => { e.textContent = tx(e.dataset.t); }); document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', tx(e.dataset.ta))); $('#elenco b').textContent = nomeH(); };
+lingua(salvo.lingua);
+const nomeM = m => tx('mapas.' + m.id)[0], nomeC = t => tx('chefes.' + t);
+const traduz = () => { document.documentElement.lang = lingua() === 'pt' ? 'pt-BR' : 'en'; document.title = tx('titulo') + ' ' + tx('titulo2'); $('#carga b').textContent = tx('titulo') + ' ' + tx('titulo2'); $('#carga span').textContent = tx('carrega'); document.querySelectorAll('[data-t]').forEach(e => { e.textContent = tx(e.dataset.t); }); document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', tx(e.dataset.ta))); };
 traduz();
 const som = criaSom(); som.op.musica = salvo.musica; som.op.efeitos = salvo.efeitos;
 const ico = (n, c = '') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -22,7 +22,7 @@ const relogio = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0'
 
 let cena;
 try { cena = criaCena($('#tela')); } catch (e) { $('#carga span').textContent = tx('semgl'); throw e; }
-cena.som = n => som.fx(n); cena.heroi(salvo.heroi);
+cena.som = n => som.fx(n);
 cena.calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 let nf = salvo.ultimo % 4, M = INFO[nf], st, modo = 'menu', congela = 0, slow = 0, dicaAte = 0, faixaAte = 0, comboTx = '', carregada = -1;
@@ -95,14 +95,13 @@ function vitoria() {
 // História em quadros: imagem do próprio jogo e uma frase.
 let pag = 0, qual = '', depois = null;
 function livro(q, fim) { qual = q; depois = fim; pag = 0; fecha(); $('#menu').inert = true; $('#livro').hidden = false; som.toca('menu'); pagina(); $('[data-ac=viraLivro]').focus(); }
-function pagina() { const T = tx(qual), L = $('#livro'), ultima = pag === T.length - 1, im = qual === 'intro' ? (pag === 3 ? 'heroi_' + salvo.heroi : 'intro' + pag) : pag ? 'final_' + salvo.heroi : 'final0'; L.querySelector('img').src = QUADROS[im] || ''; L.querySelector('p').textContent = tx(`${qual}.${pag}`, { h: nomeH() }); L.querySelector('i').innerHTML = T.map((_, k) => `<b class="${k <= pag ? 'on' : ''}"></b>`).join(''); const p = $('[data-ac=pulaLivro]'); p.textContent = tx('pular'); p.hidden = ultima; $('[data-ac=viraLivro]').textContent = tx(!ultima ? 'avancar' : qual === 'intro' && modo !== 'menuLore' ? 'comecar' : 'fechar'); }
+function pagina() { const T = tx(qual), L = $('#livro'), ultima = pag === T.length - 1, im = qual === 'intro' ? (pag === 3 ? 'heroi' : 'intro' + pag) : pag ? 'final1' : 'final0'; L.querySelector('img').src = QUADROS[im] || ''; L.querySelector('p').textContent = tx(`${qual}.${pag}`, { h: NOME }); L.querySelector('i').innerHTML = T.map((_, k) => `<b class="${k <= pag ? 'on' : ''}"></b>`).join(''); const p = $('[data-ac=pulaLivro]'); p.textContent = tx('pular'); p.hidden = ultima; $('[data-ac=viraLivro]').textContent = tx(!ultima ? 'avancar' : qual === 'intro' && modo !== 'menuLore' ? 'comecar' : 'fechar'); }
 function fechaLivro() { $('#livro').hidden = true; $('#menu').inert = false; const f = depois; depois = null; f?.(); }
-function gira(d) { const i = HEROIS.findIndex(h => h.id === salvo.heroi); salvo.heroi = HEROIS[(i + d + HEROIS.length) % HEROIS.length].id; grava(); cena.heroi(salvo.heroi); $('#elenco b').textContent = nomeH(); }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; som.liga(); som.fx('botao'); const d = b.dataset;
   if (d.mapa) { som.pausa(false); comeca(+d.mapa); }
   else if (b.id === 'jogar') comeca(proxima()); else if (b.id === 'ajuda') telaAjuda(); else if (b.id === 'bPausa') { b.blur(); pausa(); }
-  else if (b.id === 'lore') { modo = 'menuLore'; livro('intro', () => { salvo.leu = true; grava(); vaiMenu(); }); } else if (d.gira) gira(+d.gira);
+  else if (b.id === 'lore') { modo = 'menuLore'; livro('intro', () => { salvo.leu = true; grava(); vaiMenu(); }); }
   else if (d.op === 'tela') tela();
   else if (d.op === 'lingua') { salvo.lingua = lingua(lingua() === 'pt' ? 'en' : 'pt'); grava(); traduz(); menu(); }
   else if (d.op) { salvo[d.op] = !salvo[d.op]; som.op[d.op] = salvo[d.op]; som.vol(); grava(); cantos(); document.querySelectorAll(`#dentro [data-op=${d.op}]`).forEach(x => x.setAttribute('aria-pressed', salvo[d.op])); }
@@ -155,5 +154,5 @@ function quadro(agora) {
   if (dicaAte && agora > dicaAte) { dicaAte = 0; $('#dica').classList.remove('ve'); } if (faixaAte && agora > faixaAte) { faixaAte = 0; $('#faixa').classList.remove('ve'); }
 }
 nf = proxima(); abre(nf); posaMenu(); menu(); som.toca('menu');
-if (globalThis.__TESTE__) globalThis.jogo = { cena, som, INFO, comeca, vaiMenu, salvo, livro, gira, traduz, anda: (i, dt) => passo(st, M, i, dt, evento), hud, get st() { return st; }, set st(v) { st = v; }, get modo() { return modo; }, set modo(v) { modo = v; } };
+if (globalThis.__TESTE__) globalThis.jogo = { cena, som, INFO, comeca, vaiMenu, salvo, livro, traduz, anda: (i, dt) => passo(st, M, i, dt, evento), hud, get st() { return st; }, set st(v) { st = v; }, get modo() { return modo; }, set modo(v) { modo = v; } };
 requestAnimationFrame(t => { ant = t; quadro(t); $('#carga').classList.add('sai'); });
