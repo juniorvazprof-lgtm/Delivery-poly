@@ -1,0 +1,16 @@
+{
+  "name": "pipo-duende-do-noel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "modelos": "node tools/pack.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node --test testes/"
+  },
+  "devDependencies": {
+    "@fontsource/lilita-one": "^5.0.0",
+    "@fontsource/nunito": "^5.0.0",
+    "esbuild": "^0.24.0",
+    "three": "0.170.0"
+  }
+}
