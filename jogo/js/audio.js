@@ -56,6 +56,7 @@ const SONS = {
   bramido: () => { nota(120, 82, .8, .3, "sawtooth"); nota(180, 122, .7, .12, "square"); },
   raio: () => { nota(1900, 500, .07, .06, "sawtooth"); sopro(6000, .05, .08); },
   pulso: () => { nota(1175, 1170, .5, .14); nota(1568, 1560, .4, .07); },
+  brasa: () => sopro(700, .25, .16),
   gancho: () => sopro(1500, .18, .16),
   racha: () => { nota(70, 45, .7, .4, "sawtooth"); sopro(260, .6, .35); },
   raizes: () => { nota(120, 50, .2, .35, "square"); sopro(500, .2, .4); },

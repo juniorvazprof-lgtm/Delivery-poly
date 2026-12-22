@@ -1,6 +1,6 @@
 // Simulação pura em passo fixo: não conhece tela, som nem relógio real.
 import { ONDAS, PASSIVAS, PODERES, PORTOES, PRESETS, REGRAS as R, SINERGIAS } from "./config.js";
-import { acende, descarga, moveArsenal } from "./arsenal.js";
+import { descarga, moveArsenal } from "./arsenal.js";
 import { ATAQUES, TIPOS, abreFissuras, age, convoca, escudoBarra, golpeia, interrompe, moveAtaques, passagem, resolveGolpe } from "./inimigos.js";
 
 export const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
@@ -20,7 +20,7 @@ export function criaJogo({ preset = "ajustado", carga = false, sorte = Math.rand
   const poderes = Object.fromEntries(Object.keys(PODERES).map((p) => [p, carga && CARGA.includes(p) ? R.graus : 0]));
   return {
     poderes, passivas: Object.fromEntries(Object.keys(PASSIVAS).map((p) => [p, 0])), tipoChefe: chefe,
-    fissuras: [], fogos: [], ganchos: [], giroGuia: 0, badaloT: 1, badaloEco: 0, ganchoT: 1, pendentes: 0, escolha: null, sorteios: R.sorteios, sinosBonus: 0, ecos: [], cacos: [], giroCaco: 0,
+    fissuras: [], fogos: [], ganchos: [], brasaT: 1, giroGuia: 0, badaloT: 1, badaloEco: 0, ganchoT: 1, pendentes: 0, escolha: null, sorteios: R.sorteios, sinosBonus: 0, ecos: [], cacos: [], giroCaco: 0,
     cfg: PRESETS[preset], preset, carga, sorte,
     t: 0, onda: 0, lote: -1, fila: 0, proximoId: 1, fim: null,
     noel: {
@@ -28,7 +28,7 @@ export function criaJogo({ preset = "ajustado", carga = false, sorte = Math.rand
       vida: R.vida, vidaMax: R.vida, cura: 0, preso: 0, protecao: 0, esquiva: 0, recarga: 0, tiro: R.intervaloTiro, xp: 0, nivel: 1,
     },
     inimigos: [], neves: [], bombas: [], aneis: [], placas: [], chefe: null, ajuda: 0, tocou: false, passou: false, agenda: [], vistos: new Set(), golpe: null, causa: null, sinos: 0, bolas: [], cristais: [], eventos: [],
-    abates: 0, combo: 0, comboT: 0, melhorCombo: 0,
+    abates: 0,
   };
 }
 
@@ -204,9 +204,6 @@ export function fere(j, e, dano, extra) {
   if (e.vida <= 0) {
     j.abates++;
     j.sinos += TIPOS[e.tipo].sinos;
-    j.combo++;
-    j.comboT = R.janelaCombo;
-    j.melhorCombo = Math.max(j.melhorCombo, j.combo);
     if (TIPOS[e.tipo].xp) j.cristais.push({ x: e.x, z: e.z, ax: e.x, az: e.z, idade: 0, puxado: false, valor: TIPOS[e.tipo].xp });
     j.eventos.push({ tipo: "abate", x: e.x, z: e.z, id: e.tipo });
   }
@@ -274,7 +271,6 @@ function moveCacos(j, dt) {
     if (!e) { if (c.resta <= 0) c.fim = true; continue; }
     fere(j, e, c.dano, { caco: true, salto: 0 });
     c.atingidos.add(e.id);
-    if (j.poderes.brasa && j.sorte() < .35) acende(j, e.x, e.z, .65, .8);
     if (c.saltou) congela(j, e);
     c.alvo = j.poderes.geada && !c.saltou ? maisProximo(j, e, R.raioSalto, c.atingidos) : null;
     if (!c.alvo) { c.fim = true; continue; }
@@ -343,14 +339,13 @@ function moveBolas(j, dt) {
   for (const b of j.bolas) {
     b.ax = b.x; b.az = b.z;
     if (b.alvo && b.alvo.vida <= 0) b.alvo = maisProximo(j, b, R.raioSalto, b.atingidos);
-    if (!b.alvo) { b.fim = true; estilhaca(j, b); acende(j, b.x, b.z); j.eventos.push({ tipo: "quebra", x: b.x, z: b.z }); continue; }
+    if (!b.alvo) { b.fim = true; estilhaca(j, b); j.eventos.push({ tipo: "quebra", x: b.x, z: b.z }); continue; }
     const dx = b.alvo.x - b.x, dz = b.alvo.z - b.z, d = Math.hypot(dx, dz), passo = R.velBola * dt;
     const g = j.inimigos.find((e) => e.vida > 0 && !b.atingidos.has(e.id) && dist2(e, b) < ATAQUES.guardiao.raio ** 2 && escudoBarra(e, dx / d, dz / d));
     if (g) { // o Guardião também cobre quem está atrás dele
       b.fim = true;
       j.eventos.push({ tipo: "bloqueio", x: g.x, z: g.z, deX: b.origemX, deZ: b.origemZ });
       estilhaca(j, b, g);
-      acende(j, b.x, b.z);
     } else if (d <= passo + TIPOS[b.alvo.tipo].raio) acerta(j, b, b.alvo);
     else { b.x += dx / d * passo; b.z += dz / d * passo; }
   }
@@ -475,8 +470,6 @@ export function avanca(j, entrada) {
   moveAtaques(j, dt);
   resolveGolpe(j);
   coleta(j, dt);
-  j.comboT -= dt;
-  if (j.comboT <= 0) j.combo = 0;
   j.t += dt;
   if (j.carga && j.t >= 60 - 1e-6) j.fim = "vitoria";
   else if (n.vida <= 0) j.fim = "derrota";

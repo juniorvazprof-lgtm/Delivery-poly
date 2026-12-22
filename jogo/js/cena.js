@@ -386,6 +386,12 @@ export function criaCena(canvas, modelos) {
     est.forEach((s, i) => { matriz(s.x, .85, s.z, relogio * 4 + i, 1.25); for (const m of estrelinhas) m.setMatrixAt(i, m4); });
     j.ganchos.slice(0, 4).forEach((g, i) => { matriz(mistura(g.ax, g.x, k), .75, mistura(g.az, g.z, k), relogio * 17, 1.7, Math.PI / 2); for (const m of bengalinhas) m.setMatrixAt(i, m4); });
     j.fogos.forEach((f, i) => {
+      if (f.voo > 0) { // ainda no ar: uma chama pequena em arco
+        const v = 1 - f.voo / ARSENAL.brasa.voo;
+        clareira.setMatrixAt(i, matriz(f.x, .06, f.z, 0, .001));
+        for (let c = 0; c < 4; c++) { chamas.setMatrixAt(i * 4 + c, matriz(mistura(f.deX, f.x, v), .7 * (1 - v) + Math.sin(v * Math.PI) * .9, mistura(f.deZ, f.z, v), c, c ? .001 : .6)); chamas.setColorAt(i * 4 + c, corFogo[c]); }
+        return;
+      }
       const s = Math.min(1, f.t * 3, (f.total - f.t) * 8 + .2);
       clareira.setMatrixAt(i, matriz(f.x, .06, f.z, 0, f.raio * 2.7 * s));
       for (let c = 0; c < 4; c++) {

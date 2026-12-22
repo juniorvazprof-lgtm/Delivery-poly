@@ -491,18 +491,35 @@ test("Pisca-pisca descarrega 40% nos vizinhos e dobra em congelados", () => {
   k.inimigos[1].gelo = 5; k.noel.tiro = 0;
   assert.deepEqual(danos(roda(k, .5)), [24, 19]);
 });
-test("Brasa queima onde a bola quebra; Pavio alonga e congelados sofrem o triplo", () => {
-  const j = arma([[3, 0]], { brasa: 1 });
-  j.noel.tiro = 0;
-  const v = danos(roda(j, .75));
-  assert.equal(v[0], 24);
-  assert.ok(v.slice(1).length >= 1 && v.slice(1).every((d) => d === 6), v.join());
-  assert.equal(j.fogos[0].total, 1.6);
-  const k = arma([[3, 0]], { brasa: 1, pavio: 1, geada: 3 });
-  k.noel.tiro = 0;
-  assert.ok(danos(roda(k, .6)).includes(18));
-  assert.ok(Math.abs(k.fogos[0].total - 2.4) < 1e-9);
+test("Brasa lança três fogos pequenos em volta de Noel, e o grau aumenta pouco área e tempo", () => {
+  const j = arma([[4, 0]], { brasa: 1 });
+  roda(j, 1.1);
+  assert.equal(j.fogos.length, 3);
+  for (const f of j.fogos) assert.ok(Math.abs(Math.hypot(f.x, f.z) - 1.4) < 1e-9 && f.raio === .5 && f.total === 1.2);
+  roda(j, 1.6);
+  assert.equal(j.fogos.length, 0);
+  const g = arma([[4, 0]], { brasa: 3 });
+  roda(g, 1.1);
+  assert.deepEqual([g.fogos[0].raio, g.fogos[0].total], [.9, 1.8]);
+  const q = arma([[1.4, 0]], { brasa: 1 });
+  q.sorte = () => 0; q.inimigos[0].vel = 0; q.noel.protecao = 9;
+  assert.ok(danos(roda(q, 2.6)).length <= 3);
+  // a bola já não acende o chão
+  const b = arma([[8, 0]], { brasa: 3 });
+  b.noel.tiro = 0;
+  roda(b, 2);
+  assert.equal(b.fogos.length, 0);
 });
+test("Brasa: Estilhaços soma uma, Pavio adianta e o fogo dobra em congelados", () => {
+  const j = arma([[4, 0]], { brasa: 1, estilhacos: 1, pavio: 1 });
+  roda(j, 1.1);
+  assert.equal(j.fogos.length, 4);
+  assert.ok(Math.abs(j.brasaT - 1.775) < .05);
+  const k = arma([[1.4, 0]], { brasa: 1, geada: 1 });
+  k.sorte = () => .999; k.inimigos[0].vel = 0; k.inimigos[0].gelo = 9;
+  assert.ok(danos(roda(k, 2)).includes(28));
+});
+
 test("Bengala fere na ida e na volta; Mola dobra a viagem e Par lança para os dois lados", () => {
   assert.deepEqual(danos(roda(arma([[3, 0]], { gancho: 1 }), 2.8)), [14, 14]);
   const j = arma([[3, 0]], { gancho: 1, duplo: 1 });

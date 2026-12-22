@@ -102,7 +102,7 @@ function acaba() {
         : `${TIPOS[jogo.causa].nome} derrubou Noel na onda ${jogo.onda + 1}. ${TIPOS[jogo.causa].dica}.`;
   const ord = [...quadros].sort((a, b) => a - b), media = 1000 / (ord.reduce((a, b) => a + b, 0) / (ord.length || 1));
   const bons = Math.round(ord.filter((q) => q <= 34).length / (ord.length || 1) * 1000) / 10;
-  const linhas = [["Tempo", tempo(jogo.t)], ["Abates", jogo.abates], ["Melhor combo", jogo.melhorCombo], ["Nível", jogo.noel.nivel], ["Sinos da noite", sinosDaNoite(jogo)],
+  const linhas = [["Tempo", tempo(jogo.t)], ["Abates", jogo.abates], ["Nível", jogo.noel.nivel], ["Sinos da noite", sinosDaNoite(jogo)],
     ["Média de FPS", Math.round(media)], ["Quadros a 30 FPS ou mais", `${bons.toLocaleString("pt-BR")}%`]];
   $("fim-dados").replaceChildren(...linhas.flatMap(([a, b]) => {
     const dt = document.createElement("dt"), dd = document.createElement("dd");
@@ -126,7 +126,7 @@ const pontos = (g) => `<span class="graus">${[1, 2, 3].map((i) => `<i${i <= g ? 
 const grau = (p) => jogo.poderes[p] || jogo.passivas[p] || 0;
 const selo = (p) => `<span class="selo${p in PASSIVAS ? " passiva" : ""}" title="${ficha(p).nome}"><img src="icones/${p}.png" alt="${ficha(p).nome}, grau ${grau(p)}">${pontos(grau(p))}</span>`;
 const RESERVA = {
-  cura: ["Leite com biscoitos", `Recupera ${R.curaReserva} de vida`, '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg>'],
+  cura: ["Leite com biscoitos", "Recupera um coração", '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg>'],
   sinos: ["Punhado de sinos", `Ganha ${R.sinosReserva} sinos`, '<svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c3 1 4 3.500 4 7v4l2 3H4l2-3v-4c0-3.500 1-6 4-7a2 2 0 0 1 2-2zM9.500 19h5a2.500 2.500 0 0 1-5 0z"/></svg>'],
 };
 function carta(o) {
@@ -169,17 +169,28 @@ function numero(e, classe) {
 function aviso(t) { $("aviso").textContent = t; $("aviso").classList.add("on"); avisoT = 1.8; }
 const antes = {};
 function escreve(id, v) { if (antes[id] !== v) { antes[id] = v; $(id).textContent = v; } }
+/** Cada coração vale 20 de vida e esvazia aos poucos. Enquanto Noel estiver de pé, sobra uma ponta visível. */
+const CORACAO = 20;
+function coracoes(n) {
+  const chave = n.vida + "/" + n.vidaMax;
+  if (antes.vida === chave) return;
+  antes.vida = chave;
+  const total = Math.ceil(n.vidaMax / CORACAO);
+  $("vida").innerHTML = Array.from({ length: total }, (_, i) => {
+    const f = Math.max(0, Math.min(1, n.vida / CORACAO - i));
+    return `<i style="--f:${f > 0 ? Math.round(18 + f * 82) : 0}%"></i>`;
+  }).join("");
+  $("vida").setAttribute("aria-label", `Vida: ${String(Math.round(n.vida / CORACAO * 10) / 10).replace(".", ",")} de ${total} corações`);
+}
 function painel(dt) {
   const n = jogo.noel;
-  escreve("vida", `${n.vida}/${n.vidaMax}`);
+  coracoes(n);
   escreve("tempo", tempo(jogo.t));
   escreve("nivel", `Nv. ${n.nivel}`);
   escreve("onda", jogo.carga ? "Teste" : `Onda ${jogo.onda + 1}/${R.totalOndas}`);
-  $("barra-vida").style.transform = `scaleX(${n.vida / n.vidaMax})`;
   $("barra-xp").style.transform = `scaleX(${Math.min(1, n.xp / jogo.cfg.custoNivel(n.nivel))})`;
   $("esquiva").style.setProperty("--r", 1 - n.recarga / (n.recargaMax || R.esquivaRecarga));
   $("esquiva").classList.toggle("pronta", n.recarga <= 0);
-  escreve("combo", jogo.combo > 2 ? `${jogo.combo} seguidos` : "");
   if ((avisoT -= dt) <= 0) $("aviso").classList.remove("on");
   const chave = Object.values(jogo.poderes).join("") + Object.values(jogo.passivas).join("") + jogo.cfg.maxPoderes;
   if (antes.poderes !== chave) {

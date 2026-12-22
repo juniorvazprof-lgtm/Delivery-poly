@@ -7,7 +7,8 @@ export const ARSENAL = {
   guia: { raio: 2.1, raioIma: 2.8, giro: 3.2, dano: 10, toque: .34, pausa: .5 },
   badalo: { cada: 4, dano: 16, empurra: 1.2, eco: .6, puxa: 8 },
   pisca: { alcance: 3, fracao: .4 },
-  brasa: { raio: 1.15, tique: .4, dano: 6, teto: 30, choque: 3, pavio: 1.5 },
+  // três brasas em volta de Noel; o grau aumenta pouco a área e o tempo
+  brasa: { cada: 2.5, quantas: 3, dist: 1.4, voo: .3, raios: [.5, .7, .9], tique: .4, dano: 14, teto: 12, choque: 2, pavio: .75 },
   gancho: { cada: 3, vai: 6, vel: 11, toque: .4 },
 };
 const vivos = (j) => j.inimigos.filter((e) => e.vida > 0 && !e.intocavel);
@@ -31,10 +32,11 @@ export function descarga(j, e, dano, n = valorDe(j, "pisca")) {
   }
 }
 
-export function acende(j, x, z, raio = ARSENAL.brasa.raio, dura = valorDe(j, "brasa")) {
+/** Brasa lançada de (deX, deZ): só queima depois de cair. */
+function acende(j, x, z, deX, deZ) {
   if (!j.poderes.brasa || j.fogos.length >= ARSENAL.brasa.teto) return;
-  const t = dura * (j.poderes.pavio ? ARSENAL.brasa.pavio : 1);
-  j.fogos.push({ x, z, raio, t, total: t, tique: 0 });
+  const t = valorDe(j, "brasa");
+  j.fogos.push({ x, z, deX, deZ, voo: ARSENAL.brasa.voo, raio: ARSENAL.brasa.raios[j.poderes.brasa - 1], t, total: t, tique: 0 });
 }
 
 function toca(j, fracao) {
@@ -77,7 +79,14 @@ export function moveArsenal(j, dt) {
       if (j.poderes.eco) j.badaloEco = 1;
     }
   }
+  if (j.poderes.brasa && (j.brasaT -= dt) <= 0 && maisProximo(j, n, 5)) {
+    const A = ARSENAL.brasa, quantas = A.quantas + (j.poderes.estilhacos ? 1 : 0), a0 = j.sorte() * Math.PI * 2;
+    j.brasaT = A.cada * (j.poderes.pavio ? A.pavio : 1);
+    for (let i = 0; i < quantas; i++) { const a = a0 + i / quantas * Math.PI * 2; acende(j, n.x + Math.cos(a) * A.dist, n.z + Math.sin(a) * A.dist, n.x, n.z); }
+    j.eventos.push({ tipo: "brasa" });
+  }
   for (const f of j.fogos) {
+    if (f.voo > 0) { f.voo -= dt; continue; }
     f.t -= dt;
     if ((f.tique -= dt) > 0) continue;
     f.tique = ARSENAL.brasa.tique;
@@ -108,7 +117,7 @@ export function moveArsenal(j, dt) {
     } else if ((g.resta -= passo) <= 0) {
       g.volta = true;
       g.atingidos.clear();
-      acende(j, g.x, g.z);
+      acende(j, g.x, g.z, g.x, g.z);
     }
     g.x += g.vx * passo; g.z += g.vz * passo;
     for (const e of vivos(j)) if (!g.atingidos.has(e.id) && dist2(e, g) < (TIPOS[e.tipo].raio + A.toque) ** 2) { g.atingidos.add(e.id); fere(j, e, g.dano, EFEITO); }

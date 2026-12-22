@@ -1,3 +1,4 @@
+.topo{--coracao:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1.500 2.500 21 19'%3E%3Cpath d='M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z'/%3E%3C/svg%3E")}
 :root{color-scheme:dark;--ameixa:#21132e;--creme:#fff1d8;--rubi:#b3202f;--ouro:#f8b733;--menta:#4fe39a;
   --corte:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -30,9 +31,9 @@ svg{width:26px;height:26px;fill:currentColor;display:block}
 #onda{white-space:nowrap}
 .trilho{display:block;height:9px;margin-top:5px;background:#4b3a59;border-radius:2px;overflow:hidden}
 .trilho i{display:block;height:100%;transform-origin:left;background:var(--menta)}
-#barra-vida{background:#ee4152}
+#vida{display:flex;flex-wrap:wrap;gap:3px 1px;align-content:center}
+#vida i{flex:0 0 16px;height:15px;background:linear-gradient(90deg,#ff4358 var(--f),#5d4870 0);-webkit-mask:var(--coracao) center/contain no-repeat;mask:var(--coracao) center/contain no-repeat}
 #pausar{pointer-events:auto;min-height:44px;width:44px;padding:9px}
-#combo{position:absolute;top:84px;width:100%;text-align:center;font-size:24px;font-weight:800;color:var(--ouro);text-shadow:0 2px 0 var(--ameixa)}
 #aviso{position:absolute;top:22%;width:100%;padding:0 16px;text-align:center;font-size:44px;line-height:1;font-weight:800;text-shadow:0 3px 0 var(--ameixa),0 0 20px var(--ameixa);opacity:0;transition:opacity .3s}
 #aviso.on{opacity:1}
 #fps{position:absolute;left:14px;top:84px;font-size:15px;text-shadow:0 1px 3px #000}
@@ -112,7 +113,7 @@ dt{color:#d6c4e4}dd{margin:0;font-weight:800;text-align:right}
 #chefe[hidden],#rumo-chefe[hidden]{display:none}
 #rumo-chefe{position:absolute;left:-18px;top:-18px;width:36px;height:36px}
 #rumo-chefe svg{width:36px;height:36px;fill:#ffb21f;stroke:var(--ameixa);stroke-width:1.5}
-#chefe:not([hidden])~:is(#combo,#fps){top:124px}
+#chefe:not([hidden])~#fps{top:124px}
 #passivas{position:absolute;left:14px;bottom:calc(78px + env(safe-area-inset-bottom,0px));display:flex;gap:4px}
 #passivas .selo{flex:0 0 34px;width:34px}#passivas .graus i{width:4px;height:4px}
 .selo.passiva{box-shadow:inset 0 0 0 2px #f8b73399}
