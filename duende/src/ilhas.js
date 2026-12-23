@@ -7,7 +7,7 @@ const engre = (f, x, y, z, r, ry) => { const g = new Forma(); g.cone(OURO, 0, 0,
 const azevinho = (f, x, y, z, ry) => { const g = new Forma(); for (const [a, e] of [[-.9, 1], [.9, 1], [2.6, .8], [-2.6, .8]]) g.cone('#2f8f45', sin(a) * .17, cos(a) * .15, .03, .1 * e, .01, .34 * e, 4, { rz: -a, ez: .4 }); for (const [a, b] of [[0, .06], [-.08, -.04], [.08, -.04]]) g.bola('#e0202c', a, b, .1, .075, { sub: 0 }); f.junta(g, x, y, z, 1, ry); };
 
 export function plataforma(f, pl, id, tema, rnd, OURO_) {
-  const { w, l } = pl, fino = pl.mv || pl.pisca || pl.cai, c = .32, gelo = pl.gelo;
+  const { w, l } = pl, fino = pl.mv || pl.pisca || pl.cai || pl.fina, c = .32, gelo = pl.gelo;
   const manto = (cor, passo) => beira(w, l, passo, (x, z, r) => { const h = .14 + rnd() * .3, e = .3 + rnd() * .25; f.cone(cor, x + sin(r) * .02, -.1 - h / 2, z + cos(r) * .02, e * .35, e, h + .14, 6, { ry: r, ez: .34, v: .02 }); }, .3);
   if (pl.cai) { // biscoito rachado: vai cair
     f.placa('#c9752f', w, l, c, -.55, -.16, { d0: -.12, d1: -.02 }).placa('#ffb45e', w, l, c, -.18, 0, { d1: .02 }).placa('#fff0c9', w, l, c, -.2, -.1, { d0: .05, d1: .06 });

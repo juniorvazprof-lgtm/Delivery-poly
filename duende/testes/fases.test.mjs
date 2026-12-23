@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { joga } from './robo.mjs'; import { criaSom } from '../src/som.js'; import { FAIXAS } from '../src/faixas.js'; import { FASES } from '../src/mapas.js'; import { TEXTOS } from '../src/textos.js'; import { novo, passo, ARMAS, CHEFES } from '../src/sim.js';
+import { joga } from './robo.mjs'; import { criaSom } from '../src/som.js'; import { FAIXAS } from '../src/faixas.js'; import { FASES, TESTE } from '../src/mapas.js'; import { TEXTOS } from '../src/textos.js'; import { novo, passo, ARMAS, CHEFES } from '../src/sim.js';
 const so = process.env.MAPA;
 for (let f = 0; f < 4; f++) { if (so != null && +so !== f) continue;
   for (const s of [7, 11]) test(`mapa ${f + 1}, jogador ${s}: chega ao fim`, () => { const r = joga(f, s, { limite: 260 }); console.log(JSON.stringify(r)); assert.ok(r.venceu, JSON.stringify(r)); });
@@ -7,6 +7,9 @@ for (let f = 0; f < 4; f++) { if (so != null && +so !== f) continue;
 if (so == null || so === '0') {
   test('melodias fecham em compassos inteiros', () => { for (const [n, m] of Object.entries(criaSom().MUSICAS)) { const t = m.m.split(' ').reduce((a, x) => a + +(x.split(',')[1] || 1), 0); assert.ok(Math.abs(t / m.tempo - Math.round(t / m.tempo)) < 1e-6, `${n}: ${t} tempos`); assert.equal(Math.round(t / m.tempo) % m.b.split(' ').length, 0, `${n}: ${t / m.tempo} compassos, ${m.b.split(' ').length} baixos`); } });
   test('dicas existem', () => { for (const l of ['pt', 'en']) for (const f of FASES) for (const p of f().pl) if (p.dica) assert.ok(TEXTOS[l].dicas[p.dica], l + p.dica); const forma = o => typeof o === 'string' ? 1 : Array.isArray(o) ? o.map(forma) : Object.fromEntries(Object.keys(o).sort().map(k => [k, forma(o[k])])); assert.deepEqual(forma(TEXTOS.pt), forma(TEXTOS.en)); });
+  test('fase de teste lateral: chega ao fim, vira de lado e fica na linha', () => {
+    const M = TESTE(); let fora = 0, lado = 0; for (const s of [1, 2]) { const r = joga(4, s, { limite: 150, log: (e, o, st) => { if (st.p.lat) { lado++; if (st.p.g >= 0 && st.p.x > M.lat.a + 5 && Math.abs(st.p.s - M.lat.s) > .6) fora++; } } }); assert.ok(r.venceu, JSON.stringify(r)); } assert.ok(lado > 20); assert.equal(fora, 0);
+  });
   test('todo evento sonoro tem efeito e todo efeito tem evento', () => {
     const lê = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), FX = criaSom().FX, evs = new Set();
     for (const m of lê('sim.js').matchAll(/\bev\(([^()]*)\)/g)) for (const q of m[1].matchAll(/'([a-z][A-Za-z]*)'/g)) evs.add(q[1]);

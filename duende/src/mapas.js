@@ -6,7 +6,7 @@ function monta(nome, faz) {
   const M = { ...nome, pl: [], doces: [], pres: [], choc: [], ini: [], per: [], estal: [], tir: [], armas: [], sol: [], deco: [], caca: null };
   let ult = null;
   const poe = (x, y, s, w, l, o) => {
-    const i = M.pl.length, pl = { x, y, s, w, l, h: o.h || 1.3, mv: o.mv, gelo: o.gelo, esteira: o.esteira, vento: o.vento, cai: o.cai, pisca: o.pisca, mola: o.mola, cp: o.cp, chefe: o.chefe, dica: o.dica, lado: o.lado };
+    const i = M.pl.length, pl = { x, y, s, w, l, h: o.h || 1.3, mv: o.mv, gelo: o.gelo, esteira: o.esteira, vento: o.vento, cai: o.cai, pisca: o.pisca, mola: o.mola, cp: o.cp, chefe: o.chefe, dica: o.dica, lado: o.lado, lat: o.lat, fina: o.fina, fim: o.fim };
     M.pl.push(pl);
     const firme = !(o.cai || o.pisca || o.mv);
     let d = o.d ?? (firme && !o.chefe && i ? 'l' : 'c');
@@ -42,6 +42,16 @@ function monta(nome, faz) {
       return (ult = poe(x, y, s, w, l, o));
     },
     lado(x, ds, y, w, l, o = {}) { return poe(x, y, ult.s + ds, w, l, { ...o, lado: true }); },
+    // Trecho lateral: dir() põe a ilha à direita da anterior e alto() uma prateleira acima dela, que se atravessa por baixo.
+    dir(vao, y, w, l, o = {}) {
+      const x = ult.x + ult.w / 2 + vao + w / 2, firme = !(o.cai || o.pisca || o.mv);
+      if (o.arco) for (let k = 1; k <= o.arco; k++) { const q = k / (o.arco + 1), a = ult.x + ult.w / 2 - .3, b = x - w / 2 + .3; M.doces.push({ x: a + (b - a) * q, y: ult.y + (y - ult.y) * q + 1 + Math.sin(q * Math.PI) * (o.alto || 1.7), s: ult.s }); }
+      return (ult = poe(x, y, ult.s, w, l, { d: firme ? [[-w * .28, 0], [0, 0], [w * .28, 0]] : 'c', lat: true, ...o }));
+    },
+    alto(dx, dy, w, o = {}) { return poe(ult.x + dx, ult.y + dy, ult.s, w, 3, { d: 'c', h: .6, ...o, lat: true, fina: true, lado: true }); },
+    tirLat(a, b) { M.tir.push({ a: [a.x + a.w / 2 - 1.3, a.y + 3.1, a.s], b: [b.x - b.w / 2 + 1.3, b.y + 2.9, b.s] }); },
+    // Entre as duas esquinas a câmera fica de lado e o jogador anda só na linha s.
+    lateral(a, b) { M.lat = { a: a.x + 3, b: b.x - 2.5, s: a.s }; },
     tir(a, b, ax = 0, bx = 0) { M.tir.push({ a: [a.x + ax, a.y + 3.1, a.s + a.l / 2 - 1.3], b: [b.x + bx, b.y + 2.9, b.s - b.l / 2 + 1.3] }); },
     caca(a, b) { M.caca = [M.pl.indexOf(a), M.pl.indexOf(b)]; },
   };
@@ -171,3 +181,31 @@ const castelo = () => monta({ id: 'castelo', nome: 'Castelo do Krampus', chefeNo
 });
 
 export const FASES = [vila, fabrica, floresta, castelo];
+
+// Fase de teste da câmera lateral: começa em 3D, vira à direita e é jogada de lado, depois volta ao 3D. Fica fora das quatro fases e do progresso salvo.
+export const TESTE = () => monta({ id: 'teste', tema: 'vila', teste: true, nome: 'Teste lateral', musica: 'jingle' }, ({ p, lado, dir, alto, tirLat, lateral }) => {
+  p(0, 0, 0, 12, 13, { dica: 'andar', deco: [['casa', -3.7, 2.2, .85, .5], ['pinheiro', 4.7, 4, 1, 0], ['boneco', 3.9, .6, 1, -.4], ['poste', -2.2, 5.9], ['poste', 2.2, 5.9]] });
+  p(0, 2.2, .3, 7, 6, { arco: 3 });
+  lado(-7, 1, 1, 4, 4, { d: [], pres: [0, 0] });
+  const a = p(0, 2.6, .6, 12, 11, { cp: 1, dica: 'lat', d: [[0, -3], [0, -.5], [1.8, 0], [3.6, 0]], deco: [['pinheiro', -4.4, 3.6, 1], ['boneco', -3.6, .6, 1, .8]] });
+  dir(2.2, .6, 7, 4, { arco: 3 });
+  dir(2.4, 1.7, 4.6, 4, { arco: 2 });
+  dir(2.4, 2.9, 4.6, 4, { arco: 2, ini: [['biscoito', 1, 0]] });
+  dir(2.6, 2.9, 11, 4.4, { arco: 3, ini: [['biscoito', 1, 0], ['rato', 4, 0]], deco: [['poste', -5, 1.7], ['poste', 5, 1.7]] });
+  alto(-1.6, 2.7, 3.2); alto(2.4, 4.9, 3.2, { d: [], pres: [0, 0] });
+  dir(2.4, 2.9, 3, 3.4, { cai: 1 });
+  dir(2, 3.2, 3, 3.4, { cai: 1 });
+  dir(2.4, 3.2, 8, 4.6, { cp: 1, choc: [1.5, 0], deco: [['pinheiro', 2.6, 1.6, .7]] });
+  dir(2.6, 3.2, 11, 4.4, { arco: 3, pend: [[0, 0, 2.6, 1.7]] });
+  dir(2.2, 4.6, 3.6, 3.6, { mv: { e: 'y', a: 1.5, v: 1.2 } });
+  dir(2.2, 6, 8, 4.4, { ini: [['corvo', 1.5, 0]] });
+  dir(2.4, 6, 5.4, 4, { mola: [[1, 0]], d: [[1, 0, 2.2], [1.6, 0, 3.6], [2.6, 0, 4.6]] });
+  const c = dir(2.2, 9.4, 8, 4.4, { arma: ['estrela', -1.6, 0], dica: 'tirolesa' });
+  alto(-.4, 3.1, 3, { d: [], pres: [0, 0] });
+  const d = dir(15, 5, 8, 4.4, { ini: [['biscoito', 1, 0], ['biscoito', 2.6, 0]] });
+  tirLat(c, d);
+  const b = dir(2.4, 5, 12, 11, { lat: false, cp: 1, dica: 'reto', d: [[-3, 0], [0, 0], [0, 3]], deco: [['pinheiro', 4.4, -3.4, 1], ['boneco', 4, 1.2, 1, -.8]] });
+  lateral(a, b);
+  p(b.x, 2.6, 5.3, 7, 7, { arco: 3, ini: [['biscoito', 0, 1.2]] });
+  p(b.x, 2.6, 5.6, 11, 11, { arco: 3, fim: 1, d: 'o', deco: [['arvore', 0, 3.6, 1], ['poste', -4.6, -4.4], ['poste', 4.6, -4.4]] });
+});

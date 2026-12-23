@@ -47,12 +47,15 @@ function ilha(pl, i, M, tema, id) {
 }
 
 // ---------- fundo ----------
+// Enfeite do fundo em cima do caminho ou entre a câmera lateral e o jogador?
+const estorva = (M, x, s, R) => (x > M.lat.a - 14 && x < M.lat.b + 14 && s > M.lat.s - 26 && s < M.lat.s + 9 + R) || M.pl.some(p => abs(x - p.x) < p.w / 2 + R + 4 && abs(s - p.s) < p.l / 2 + R + 4) || (abs(x - M.lat.b) < 13 && s > M.lat.s);
 function fundo(M, tema, id) {
   const r = new T.Group(), S = M.fimS + 60, arv = [], NM = Object.keys(MAQUINAS); let im = 0; sem = 99;
   for (let s0 = -20; s0 < S; s0 += 40) {
     const f = new Forma();
     for (let k = 0; k < 9; k++) {
       const lado = k % 2 ? 1 : -1, x = lado * (15 + rnd() * 24), z = -(s0 + rnd() * 40), y = -9 + rnd() * 13 + abs(x) * .12, R = 2.6 + rnd() * 3.6;
+      if (M.lat && estorva(M, x, -z, R)) continue;
       if (id === 'fabrica') {
         const q = rnd();
         if (k < 5) { // máquinas em ilhas próprias, perto do caminho e longe das plataformas
@@ -73,6 +76,16 @@ function fundo(M, tema, id) {
     }
     for (let k = 0; k < 11; k++) { const x = (rnd() - .5) * 90, z = -(s0 + rnd() * 40), y = -13 - rnd() * 4; for (let j = -1; j <= 1; j++) f.bola(tema.nuvem, x + j * 3, y, z, j ? 3 : 4.2, { ex: 1.5, ey: .55, v: .03 }); }
     const m = f.malha({ sombra: false, recebe: false }); r.add(m);
+  }
+  if (M.lat) for (let x0 = M.lat.a - 30; x0 < M.lat.b + 50; x0 += 30) { // trecho lateral: três camadas de ilhas atrás do caminho, que andam em ritmos diferentes
+    const f = new Forma();
+    for (let k = 0; k < 9; k++) {
+      const c = k % 3, x = x0 + (k / 9) * 30 + rnd() * 3, s = M.lat.s + [20, 32, 46][c] + rnd() * 7, R = [2.2, 3.2, 4.4][c] + rnd() * 1.8, y = [-6, -3, 1][c] + rnd() * 5; if (estorva(M, x, s, R)) continue;
+      f.cone(tema.corpo[1], x, y - 3.4, -s, R * .25, R, 6.8, 7).cone(tema.topo, x, y + .15, -s, R * 1.06, R * .92, .5, 7);
+      if (rnd() < .45) f.modelo(rnd() < .7 ? 'casa' : 'capela', x, y + .35, -s, .95 + c * .15, rnd() * .8 - .4); else for (let j = 0; j < 3; j++) f.modelo('pinheiro', x + (rnd() - .5) * R, y + .3, -s + (rnd() - .5) * R, .9 + rnd() * .9, rnd() * 6);
+    }
+    for (let k = 0; k < 9; k++) { const x = x0 + rnd() * 30, z = -(M.lat.s - 8 + rnd() * 60), y = -11 - rnd() * 4; for (let j = -1; j <= 1; j++) f.bola(tema.nuvem, x + j * 3, y, z, j ? 3 : 4.2, { ex: 1.5, ey: .55, v: .03 }); }
+    r.add(f.malha({ sombra: false, recebe: false }));
   }
   if (id === 'castelo') { const f = new Forma(); for (const [x, e] of [[0, 3.4], [-9, 2.4], [9, 2.4], [-17, 1.8], [17, 1.8]]) torre(f, x, -2, -(M.fimS + 26 + abs(x) * .3), e, tema); f.caixa(tema.corpo[1], 0, 2, -(M.fimS + 28), 34, 12, 3); r.add(f.malha({ sombra: false })); }
   r.arvores = arv; return r;
@@ -142,14 +155,14 @@ export function criaCena(canvas) {
   function carrega(M) {
     // libera só o que é da fase: geometrias e materiais compartilhados continuam válidos para a próxima
     if (G) { G.cena.traverse(o => { const geo = o.geometry, mat = o.material; if (geo && !geo.userData.fixa && !fixos.has(geo)) geo.dispose(); if (mat && !fixos.has(mat)) mat.dispose(); if (o.isInstancedMesh && o !== pcs && o !== bolas && o !== faiscas) o.dispose(); }); G.sol.shadow.dispose(); G.env.dispose(); }
-    const tema = TEMAS[M.id], cena = new T.Scene(); sem = 7;
+    const idt = M.tema || M.id, tema = TEMAS[idt], cena = new T.Scene(); sem = 7;
     cena.fog = new T.Fog(tema.nevoa, 26, 92); R.toneMappingExposure = tema.expo;
     const hemi = new T.HemisphereLight(...tema.hemi), sol = new T.DirectionalLight(tema.sol[0], tema.sol[1]);
     sol.castShadow = true; sol.shadow.mapSize.set(SM, SM); sol.shadow.normalBias = .03; Object.assign(sol.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 50 }); sol.shadow.bias = -.0008; sol.shadow.radius = 2.5; sol.shadow.intensity = .82;
     const cc = ceu(tema), cenaCeu = new T.Scene(); cenaCeu.add(cc); const env = pmrem.fromScene(cenaCeu, .03, .1, 400); cenaCeu.remove(cc); /* o mesmo céu serve de ambiente e de fundo: um shader a menos por fase */ cena.environment = env.texture; cena.environmentIntensity = tema.amb; cena.add(hemi, sol, sol.target, cc, ...luzes);
     const g = { M, tema, cena, sol, env, fontes: [], led: [], ceu: cc, pls: [], mov: [], tick: [], doces: null, pres: [], choc: [], ini: new Map(), halos: [] };
-    M.pl.forEach((pl, i) => { const m = ilha(pl, i, M, tema, M.id); cena.add(m); g.pls.push(m); m.position.set(pl.x, pl.y, -pl.s); });
-    const fu = fundo(M, tema, M.id); cena.add(fu); g.fundo = fu; g.arvores = fu.arvores;
+    M.pl.forEach((pl, i) => { const m = ilha(pl, i, M, tema, idt); cena.add(m); g.pls.push(m); m.position.set(pl.x, pl.y, -pl.s); });
+    const fu = fundo(M, tema, idt); cena.add(fu); g.fundo = fu; g.arvores = fu.arvores;
     const halo = (x, y, s, cor, e = 2.2) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: texHalo, color: cor, transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending, fog: true })); sp.position.set(x, y, -s); sp.scale.setScalar(e); cena.add(sp); g.halos.push(sp); return sp; };
     for (const d of M.deco) { const p = M.pl[d.pl]; if (d.m === 'lampiao' || d.m === 'fogueira') g.fontes.push({ x: p.x + d.x + (d.m === 'lampiao' ? .73 * cos(d.r) * d.e : 0), y: p.y + (d.m === 'lampiao' ? 1.8 : .9) * d.e, s: p.s + d.s, cor: d.m === 'lampiao' ? '#ffae4a' : '#ff7a2a', f: d.m === 'lampiao' ? 6 : 8 }); if (d.m === 'casa' || d.m === 'capela') g.fontes.push({ x: p.x + d.x + sin(d.r) * -2.8 * d.e, y: p.y + 1.3 * d.e, s: p.s + d.s - cos(d.r) * 3 * d.e, cor: '#ffb052', f: 5 }); if (d.m === 'lampiao') halo(p.x + d.x + .73 * cos(d.r) * d.e, p.y + 1.95 * d.e, p.s + d.s, tema.luz, 2.8); if (d.m === 'fogueira') halo(p.x + d.x, p.y + .7, p.s + d.s, '#ff8a3c', 3.4); }
     // lampiões de salvamento apagados/acesos: um farol que acende
@@ -182,7 +195,7 @@ export function criaCena(canvas) {
       if (pl.vento) { const n = 16, im = new T.InstancedMesh(new T.BoxGeometry(1.6, .035, .035), mAdd('#ffffff', .6), n); im.frustumCulled = false; cena.add(im); g.tick.push((st, dt, p) => { const v = ventoAgora(pl, st.t), q = abs(v / pl.vento[0]); im.visible = q > .03 && abs(pl.s - p.s) < 30; for (let k = 0; k < n; k++) { const u = ((k * .37 + st.t * 1.5) % 1 - .5) * 13 * Math.sign(pl.vento[0]); _o.position.set(pl.x + u, pl.y + .4 + (k * .61 % 1) * 2.4, -(pl.s + ((k * .27 % 1) - .5) * pl.l)); _o.rotation.set(0, 0, 0); _o.scale.set(q + .01, q + .01, 1); _o.updateMatrix(); im.setMatrixAt(k, _o.matrix); } im.instanceMatrix.needsUpdate = true; }); }
       for (const m of pl.mola || []) { const f = new Forma(); for (let k = 0; k < 4; k++) f.cone(k % 2 ? '#d9d2e6' : '#a79fbb', 0, .16 + k * .1, 0, .5, .5, .06, 10, { v: 0 }); f.cone(VIVO, 0, .62, 0, .92, .84, .16, 12, { v: 0 }).cone(CREME, 0, .71, 0, .5, .46, .04, 10, { v: 0 }).cone(VIVO, 0, .74, 0, .2, .18, .04, 8, { v: 0 }); const q = f.malha(); q.position.set(pl.x + m[0], pl.y + .06, -(pl.s + m[1])); cena.add(q); const o = { q, x: pl.x + m[0], s: pl.s + m[1], t: 9 }; g.mov.push(o); g.tick.push((st, dt) => { o.t += dt; q.scale.y = o.t < .6 ? 1 + sin(o.t * 26) * .55 * (1 - o.t / .6) : 1; }); }
     });
-    for (const t of M.tir) { const f = new Forma(), [ax, ay, as] = t.a, [bx, by, bs] = t.b, n = 26; const pt = k => [ax + (bx - ax) * k, ay + (by - ay) * k - sin(k * PI) * .5, -(as + (bs - as) * k)]; for (let k = 0; k < n; k++) { const a = pt(k / n), b = pt((k + 1) / n), d = hypot(b[0] - a[0], b[2] - a[2]); f.caixa('#3a2030', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, .05, .05, d + .05, { ry: Math.atan2(b[0] - a[0], b[2] - a[2]), rx: -Math.atan2(b[1] - a[1], d) }); if (k) f.bola(PAPEL[k % 5], a[0], a[1] - .12, a[2], .1, { sub: 0, b: 1 }); } for (const [x, y, s] of [t.a, t.b]) for (let k = 0; k < 9; k++) f.cone(k % 2 ? CREME : VIVO, x - .9, y - 3 + k * .4, -s, .11, .11, .41, 7, { v: 0 }); f.caixa(OURO, ax - .4, ay + .05, -as, 1.2, .14, .16).caixa(OURO, bx - .4, by + .05, -bs, 1.2, .14, .16); cena.add(f.malha()); const aro = new T.Mesh(new T.TorusGeometry(.42, .07, 6, 20), new T.MeshBasicMaterial({ color: '#ffe27a' })); aro.position.set(ax, ay - .5, -as); cena.add(aro); g.tick.push(st => { aro.rotation.y = st.t * 2; aro.scale.setScalar(1 + sin(st.t * 5) * .1); }); }
+    for (const t of M.tir) { const f = new Forma(), [ax, ay, as] = t.a, [bx, by, bs] = t.b, n = 26; const pt = k => [ax + (bx - ax) * k, ay + (by - ay) * k - sin(k * PI) * .5, -(as + (bs - as) * k)]; for (let k = 0; k < n; k++) { const a = pt(k / n), b = pt((k + 1) / n), d = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); f.caixa('#3a2030', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, .05, .05, d + .05, { dir: [b[0] - a[0], b[1] - a[1], b[2] - a[2]] }); if (k) f.bola(PAPEL[k % 5], a[0], a[1] - .12, a[2], .1, { sub: 0, b: 1 }); } for (const [x, y, s] of [t.a, t.b]) for (let k = 0; k < 9; k++) f.cone(k % 2 ? CREME : VIVO, x - .9, y - 3 + k * .4, -s, .11, .11, .41, 7, { v: 0 }); f.caixa(OURO, ax - .4, ay + .05, -as, 1.2, .14, .16).caixa(OURO, bx - .4, by + .05, -bs, 1.2, .14, .16); cena.add(f.malha()); const aro = new T.Mesh(new T.TorusGeometry(.42, .07, 6, 20), new T.MeshBasicMaterial({ color: '#ffe27a' })); aro.position.set(ax, ay - .5, -as); cena.add(aro); g.tick.push(st => { aro.rotation.y = st.t * 2; aro.scale.setScalar(1 + sin(st.t * 5) * .1); }); }
 
     // coletáveis
     g.doces = new T.InstancedMesh(geoDoce, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .22, emissive: '#3a2020' }), max(1, M.doces.length)); g.doces.frustumCulled = false; g.doces.castShadow = false; M.doces.forEach((_, i) => g.doces.setColorAt(i, _c.set(PAPEL[i % 5]))); cena.add(g.doces);
@@ -199,12 +212,12 @@ export function criaCena(canvas) {
     R.compile(cena, cam);
   }
 
-  let primeira = true, cx = 0, cy = 0, cz = 0, t = 0, acum = 0, qn = 0;
+  let lat = 0, frente = 0, primeira = true, cx = 0, cy = 0, cz = 0, t = 0, acum = 0, qn = 0;
   const visual = { dir: 0, piscar: 0 };
 
   // Pisca-pisca: um ponto de luz por lâmpada, com fase própria; os arcos dos lampiões acendem quando você chega.
   function piscas(g) {
-    const { M, tema, cena } = g, C = PISCAS[M.id], pos = [], cor = [], fase = [], tam = [], on = [], fio = new Forma(); let k = 0;
+    const { M, tema, cena } = g, C = PISCAS[M.tema || M.id], pos = [], cor = [], fase = [], tam = [], on = [], fio = new Forma(); let k = 0;
     const led = (x, y, s, e = 1, c = C[k % C.length], arco = -1) => { pos.push(x, y, -s); _c.set(c); cor.push(_c.r, _c.g, _c.b); fase.push((k++ % 4) * PI / 2 + (arco < 0 ? 0 : .4)); tam.push(e); on.push(arco < 0 ? 1 : .06); return on.length - 1; };
     const liga = (a, b) => { const d = hypot(b[0] - a[0], b[2] - a[2], b[1] - a[1]); if (d < .001) return; fio.caixa('#14301f', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -(a[2] + b[2]) / 2, .025, .025, d, { dir: [b[0] - a[0], b[1] - a[1], a[2] - b[2]], v: 0 }); };
     const varal = (A, B, n, cai, e, arco) => { let ant = A; for (let q = 1; q <= n; q++) { const u = q / n, P = [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u - sin(((u * n / 6) % 1) * PI) * cai, A[2] + (B[2] - A[2]) * u]; liga(ant, P); led(P[0], P[1] - .05, P[2], e, undefined, arco); ant = P; } };
@@ -334,6 +347,7 @@ export function criaCena(canvas) {
       else if (nome === 'cai') { api.treme = max(api.treme, .12); particulas(o.x, o.y + .2, o.s, 10, G.M.id === 'castelo' ? PAPEL : ['#bff0ff', '#ffffff'], { v: 5 }); }
       else if (nome === 'estoura') particulas(o.x, o.y, o.s, 6, '#ffffff', { v: 2.6, up: 2, t: .3, tam: .12 });
       else if (nome === 'susto' || nome === 'racha') at(8, '#ffd9a0');
+      else if (nome === 'chegou') particulas(o.x, o.y + 1, o.s, 40, PAPEL, { v: 5, up: 6 });
       else if (nome === 'borda') particulas(o.x, o.y, o.s, 5, G.tema.topo, { t: .3 });
       else if (nome === 'morte' || nome === 'volta') primeira = nome === 'volta' ? primeira : true;
     },
@@ -376,9 +390,12 @@ export function criaCena(canvas) {
         api.fuga = lerp(api.fuga || 0, st.per ? 1 : 0, min(1, dt * 2.5));
         const d = (ret ? 8.6 : 7.2) + api.recuo * (ret ? 4.4 : 3.4) + api.fuga * 8.3, h = (ret ? 6 : 4.9) + api.recuo * 2.2 + api.fuga * 3.6;
         const ax = ce ? (p.x + G.M.pl[ce.pl].x) / 2 : p.x * .92 + (M.pl[max(0, p.g)]?.x ?? 0) * .08, k = primeira ? 1 : 1 - Math.exp(-dt * 9);
-        cx = lerp(cx, ax, k); cy = lerp(cy, api.olhoY, k); cz = lerp(cz, -p.s, primeira ? 1 : 1 - Math.exp(-dt * 14)); primeira = false; if (k === 1) { api.olhoY = p.y; cy = p.y; }
+        cx = lerp(cx, ax, k); cy = lerp(cy, api.olhoY, k); cz = lerp(cz, -p.s, primeira ? 1 : 1 - Math.exp(-dt * 14)); primeira = false; if (k === 1) { api.olhoY = p.y; cy = p.y; lat = p.lat ? 1 : 0; frente = 0; }
         api.treme = max(0, api.treme - dt); const q = api.calmo ? 0 : api.treme * .55;
-        cam.position.set(cx + (Math.random() - .5) * q, cy + h + (Math.random() - .5) * q, cz + d); cam.lookAt(cx, cy + .7, cz - 3.4);
+        let X = cx, Y = cy + h, Z = cz + d, ax2 = cx, ay = cy + .7, az = cz - 3.4;
+        // Câmera de lado: desce, afasta e olha um pouco à frente de Faísca. A troca leva cerca de um segundo.
+        lat = lim(lat + (p.lat ? dt : -dt) / 1.1, 0, 1); if (lat > 0) { const e = lat * lat * (3 - 2 * lat), D = ret ? 15.5 : 11; frente = lerp(frente, p.lat ? sin(p.dir) * (ret ? 1 : 2.6) : 0, 1 - Math.exp(-dt * 1.8)); X = lerp(X, cx + frente, e); Y = lerp(Y, cy + 2.7, e); Z = lerp(Z, cz + D, e); ax2 = lerp(ax2, cx + frente, e); ay = lerp(ay, cy + 1.6, e); az = lerp(az, cz, e); }
+        cam.position.set(X + (Math.random() - .5) * q, Y + (Math.random() - .5) * q, Z); cam.lookAt(ax2, ay, az);
       }
       { const [a, b, c] = G.tema.sol[2], u = 30 / G.sol.shadow.mapSize.x, sx = Math.round(p.x / u) * u, sz = Math.round((-p.s - 3) / u) * u; G.sol.target.position.set(sx, p.y, sz); G.sol.position.set(sx + a * 1.4, p.y + b * 1.4, sz + c * 1.4); } G.ceu.position.copy(cam.position); G.ceu.material.uniforms.t.value = t;
       if (G.neve) { const u = G.neve.material.uniforms; u.t.value = t; u.c.value.copy(cam.position); u.c.value.z -= 10; u.e.value = R.getPixelRatio() * HH / 700; }

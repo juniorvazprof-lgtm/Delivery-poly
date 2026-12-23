@@ -1,10 +1,10 @@
 // Jogador automático: a cada decisão, imagina alguns futuros curtos e fica com o melhor.
 import { novo, passo, copia, posPl, some, pertoTirolesa, CHEFES } from '../src/sim.js';
-import { FASES } from '../src/mapas.js';
+import { FASES, TESTE } from '../src/mapas.js';
 const H = 1 / 60;
 export function joga(n, semente = 1, { limite = 600, facil = false, log, pres = null, trilha } = {}) {
   let r = semente * 7919 % 2147483647; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647;
-  const M = FASES[n](), st = novo(M, facil), cam = M.pl.map((p, i) => i).filter(i => !M.pl[i].lado), dano = {}, tempo = {};
+  const M = (FASES[n] || TESTE)(), st = novo(M, facil), cam = M.pl.map((p, i) => i).filter(i => !M.pl[i].lado), dano = {}, tempo = {};
   const ordem = i => { const k = cam.indexOf(i); return k; };
   let atual = 0, ultimo = 0;
   // pres: começa na ilha principal mais próxima do presente e só quer pegá-lo.
@@ -41,7 +41,7 @@ export function joga(n, semente = 1, { limite = 600, facil = false, log, pres = 
       let alvo = cam[Math.min(cam.length - 1, ordem(atual) + 1)];
       const T = pertoTirolesa(M, p), o = posPl(M.pl[alvo], st.t), P = M.pl[alvo];
       let tx = o.x, ts = o.s; const A = M.pl[atual];
-      const tir = M.tir.find(q => q.a[2] < A.s + A.l / 2 && q.a[2] > A.s - A.l / 2);
+      const tir = M.tir.find(q => q.a[2] < A.s + A.l / 2 && q.a[2] > A.s - A.l / 2 && Math.abs(q.a[0] - A.x) < A.w / 2 + 1);
       if (tir && !p.tir) { tx = tir.a[0]; ts = tir.a[2]; }
       if (A.mola && p.g === atual) { tx = A.x + A.mola[0][0]; ts = A.s + A.mola[0][1]; }
       if (st.chefe >= 0) { const e = st.ini[st.chefe]; tx = e.x; ts = e.s; }

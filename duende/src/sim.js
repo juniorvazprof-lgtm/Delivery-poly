@@ -40,6 +40,11 @@ export const penduloX = (h, t) => h.amp * sin(t * h.v + h.f);
 export const rolaS = (h, t) => h.l / 2 - ((t * h.v + h.f * h.l) % h.l);
 export const ventoAgora = (p, t) => p.vento ? p.vento[0] * lim(sin(t * 2 * PI / p.vento[1]) * 3, 0, 1) : 0;
 
+// Trecho lateral (só na fase de teste): 1 enquanto a câmera está de lado. A folga evita que ela fique indo e voltando na esquina.
+export const naLateral = (M, p) => { const L = M.lat, f = p.lat ? .8 : 0; return L && p.x > L.a - f && p.x < L.b + f && abs(p.s - L.s) < 7 ? 1 : 0; };
+// Quanto do caminho já foi feito, de 0 a 1, contando o trecho que anda para a direita.
+export const avanco = (M, p) => { const L = M.lat, q = L ? L.b - L.a : 0; return lim((p.s + (L ? lim(p.x - L.a, 0, q) : 0)) / (M.fimS + q), 0, 1); };
+
 // ---------- estado ----------
 export function novo(M, facil = false) {
   const i = M.pl[0];
@@ -48,7 +53,7 @@ export function novo(M, facil = false) {
     cai: {}, est: M.estal.map(() => -9), ini: M.ini.map((e, k) => nasce(e, k)), tiro: [], onda: [], alvo: [], arma: M.armas.map(() => -9), bum: null, raio: null,
     cp: 0, maxCoracao: facil ? CFG.coracoesFacil : CFG.coracoes, mortes: 0, abates: 0, combo: 0, comboAte: 0, pontos: 0, per: null, fim: 0, venceu: false, chefe: -1, dicas: {},
     p: { x: i.x, y: i.y, s: i.s - i.l / 2 + 2.2, vx: 0, vy: 0, vs: 0, dir: 0, g: 0, hp: 0, imune: 0, duplo: false, coiote: 0, folga: 0, golpe: 0, cd: 0, mergulho: false, corta: false,
-      arma: null, carga: 0, voo: 0, fase: 0, tir: null, seg: 0, segX: 0, vira: -9, pousa: -9, dor: -9, lanca: -9, atinge: [], aperto: 0 },
+      arma: null, carga: 0, voo: 0, fase: 0, tir: null, seg: 0, segX: 0, vira: -9, pousa: -9, dor: -9, lanca: -9, atinge: [], aperto: 0, lat: 0 },
   };
   st.p.hp = st.maxCoracao;
   return st;
@@ -85,10 +90,11 @@ export function passo(st, M, inp, dt, ev = () => {}) {
   if (pv.vento && abs(p.s - pv.s) < pv.l / 2 + 2) px += ventoAgora(pv, t) * (p.g >= 0 ? .75 : 1);
 
   // Movimento.
-  let ix = inp.x || 0, is = inp.s || 0; const n = hypot(ix, is); if (n > 1) { ix /= n; is /= n; }
+  let ix = inp.x || 0, is = inp.s || 0; p.lat = naLateral(M, p); if (p.lat) is = 0; const n = hypot(ix, is); if (n > 1) { ix /= n; is /= n; }
   if (n > .08) p.dir += giro(p.dir, atan2(ix, is)) * min(1, dt * 18);
   const gelo = p.g >= 0 && M.pl[p.g].gelo;
   const k = 1 - Math.exp(-dt * (gelo ? 2 : p.g >= 0 ? (n > .08 ? 12 : 18) : 9));
+  if (p.lat) is = lim((M.lat.s - p.s) * .9, -1, 1); // de lado, volta sozinho para a linha do caminho
   if (!p.mergulho) { p.vx += (ix * CFG.vel - p.vx) * k; p.vs += (is * CFG.vel - p.vs) * k; } else { p.vx *= 1 - min(1, dt * 8); p.vs *= 1 - min(1, dt * 8); }
 
   // Pulo.
@@ -135,8 +141,9 @@ export function passo(st, M, inp, dt, ev = () => {}) {
       for (const m of pl.mola || []) if (hypot(dx - m[0], ds - m[1]) < .95) { p.vy = m[2] || 16.5; p.g = -1; p.coiote = 0; p.folga = 0; p.corta = false; ev('mola', p); }
       if (pl.cp && st.cp !== i && i > st.cp) { st.cp = i; p.hp = max(p.hp, st.maxCoracao); ev('cp', { x: pl.x, y: pl.y, s: pl.s }); }
       if (pl.chefe && st.chefe < 0) { st.chefe = st.ini.findIndex(e => e.tipo === pl.chefe && e.pl === i); ev('chefe', st.ini[st.chefe]); }
+      if (pl.fim && !st.fim) { st.fim = 1.8; ev('chegou', p); }
       if (pl.dica && !st.dicas[i]) { st.dicas[i] = 1; ev('dica', pl.dica); }
-    } else if (p.y < o.y - .02 && p.y + 1.2 > o.y - pl.h) {
+    } else if (!pl.fina && p.y < o.y - .02 && p.y + 1.2 > o.y - pl.h) {
       if (o.y - p.y < .85 && p.vy < 3 && !p.mergulho && abs(dx) < hw + .28 && abs(ds) < hl + .28) { // agarra a borda
         p.y = o.y; p.vy = 0; p.g = i; p.duplo = false; p.pousa = t;
         p.x = lim(p.x, o.x - hw + .1, o.x + hw - .1); p.s = lim(p.s, o.s - hl + .1, o.s + hl - .1); ev('borda', p);
@@ -239,7 +246,7 @@ function fere(st, M, dx, ds, ev) {
 }
 function volta(st, M, i, dx, ds) {
   const o = posPl(M.pl[i], st.t);
-  Object.assign(st.p, { x: o.x + dx, y: o.y, s: o.s + ds, vx: 0, vy: 0, vs: 0, g: i, dir: 0, mergulho: false, tir: null, golpe: 0, imune: 1.8, duplo: false, folga: 0, vento: i });
+  Object.assign(st.p, { x: o.x + dx, y: o.y, s: o.s + ds, vx: 0, vy: 0, vs: 0, g: i, dir: M.pl[i].lat ? PI / 2 : 0, mergulho: false, tir: null, golpe: 0, imune: 1.8, duplo: false, folga: 0, vento: i });
   st.tiro = []; st.onda = []; st.alvo = []; st.bum = null; st.p.voo = 0; if (st.p.carga <= 0) st.p.arma = null;
   if (st.per) st.per = null;
 }
@@ -255,8 +262,8 @@ function cair(st, M, ev) {
 }
 function morrer(st, M, ev) {
   st.mortes++; ev('morte', st.p);
-  const c = M.pl[st.cp];
-  volta(st, M, st.cp, 0, -c.l / 2 + 1.6); st.p.seg = st.cp; st.p.segX = 0; st.p.segS = -c.l / 2 + 1.6; st.p.hp = st.maxCoracao; st.arma.fill(-9);
+  const c = M.pl[st.cp], dx = c.lat ? -c.w / 2 + 1.8 : 0, ds = c.lat ? 0 : -c.l / 2 + 1.6;
+  volta(st, M, st.cp, dx, ds); st.p.seg = st.cp; st.p.segX = dx; st.p.segS = ds; st.p.hp = st.maxCoracao; st.arma.fill(-9);
   if (st.chefe >= 0) { const k = st.chefe; st.ini[k] = nasce(M.ini[k], k); st.chefe = -1; st.ini = st.ini.filter(e => !e.invocado); }
   for (const e of st.ini) if (e.hp > 0) { e.x = e.x0; e.s = e.s0; e.y = e.y0; e.vx = e.vs = e.vy = 0; e.est = 'calmo'; e.tm = max(e.tm, .6); }
 }
