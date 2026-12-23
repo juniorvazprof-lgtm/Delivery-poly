@@ -41,8 +41,10 @@ export const rolaS = (h, t) => h.l / 2 - ((t * h.v + h.f * h.l) % h.l);
 export const ventoAgora = (p, t) => p.vento ? p.vento[0] * lim(sin(t * 2 * PI / p.vento[1]) * 3, 0, 1) : 0;
 
 const ALTO = 1.65; // altura de Faísca com o gorro, usada quando a câmera mostra a cabeça de perfil
-// Trecho lateral (só na fase de teste): 1 enquanto a câmera está de lado. A folga evita que ela fique indo e voltando na esquina.
+// Trecho lateral (só na Trilha do Luar): 1 enquanto a câmera está de lado. A folga evita que ela fique indo e voltando na esquina.
 export const naLateral = (M, p) => { const L = M.lat, f = p.lat ? .8 : 0; return L && p.x > L.a - f && p.x < L.b + f && abs(p.s - L.s) < 7 ? 1 : 0; };
+// Quanto a câmera já virou, de 0 a 1: depende só de onde ele está na curva, então ela gira no ritmo de quem corre.
+export const curva = (M, p) => { const L = M.lat; if (!L) return 0; const u = v => { v = lim(v, 0, 1); return v * v * (3 - 2 * v); }; return u((p.x - L.a + 3) / 7) * u((L.b + 2 - p.x) / 7) * u((9 - abs(p.s - L.s)) / 3); };
 // Quanto do caminho já foi feito, de 0 a 1, contando o trecho que anda para a direita.
 export const avanco = (M, p) => { const L = M.lat, q = L ? L.b - L.a : 0; return lim((p.s + (L ? lim(p.x - L.a, 0, q) : 0)) / (M.fimS + q), 0, 1); };
 
@@ -160,7 +162,7 @@ export function passo(st, M, inp, dt, ev = () => {}) {
   mundo(st, M, dt, ev);
   if (p.y < pisoMorte(M, p)) cair(st, M, ev);
 }
-const pisoMorte = (M, p) => { let y = 1e9; for (const q of M.pl) if (abs(q.s - p.s) < 14) y = min(y, q.y - (q.mv?.e === 'y' ? q.mv.a : 0)); return y === 1e9 ? -8 : y - 6; };
+const pisoMorte = (M, p) => { let y = 1e9; for (const q of M.pl) if (abs(q.s - p.s) < 14 && (!M.lat || abs(q.x - p.x) < 22)) y = min(y, q.y - (q.mv?.e === 'y' ? q.mv.a : 0)); return y === 1e9 ? -8 : y - 6; };
 export function chaoAbaixo(st, M, p) {
   let y = -99;
   M.pl.forEach((pl, i) => { if (abs(pl.s - p.s) > pl.l / 2 + 3 || some(st, M, i)) return; const o = posPl(pl, st.t); if (abs(p.x - o.x) < pl.w / 2 + .1 && abs(p.s - o.s) < pl.l / 2 + .1 && o.y <= p.y + .1) y = max(y, o.y); });

@@ -1,4 +1,4 @@
-import { FASES, TESTE } from './mapas.js';
+import { FASES, LUAR } from './mapas.js';
 import { tx, lingua } from './textos.js';
 import { NOME } from './faisca.js';
 import { QUADROS } from './quadros.js';
@@ -8,7 +8,7 @@ import { criaSom } from './som.js';
 import { MINIS } from './miniaturas.js';
 
 const $ = s => document.querySelector(s), CH = 'pipo-duende-v1';
-const INFO = [...FASES, TESTE].map(f => f()), MAPAS = INFO.filter(m => !m.teste); // a fase de teste não entra no progresso
+const INFO = [...FASES, LUAR].map(f => f()), MAPAS = INFO.filter(m => !m.extra); // a fase extra tem recorde e estrelas, mas não conta nos quatro pedaços
 let salvo = { rec: {}, facil: false, musica: true, efeitos: true, ultimo: 0, lingua: (navigator.language || 'pt').startsWith('pt') ? 'pt' : 'en', leu: false };
 try { const g = JSON.parse(localStorage.getItem(CH) || '{}'); if (g && typeof g === 'object' && !Array.isArray(g)) for (const k in salvo) if (typeof g[k] === typeof salvo[k]) salvo[k] = g[k]; } catch {}
 // o armazenamento pode vir bloqueado ou estragado: garante o formato antes de usar
@@ -60,8 +60,8 @@ function entrada() {
 function abre(n) { nf = n; M = INFO[n]; if (carregada !== n) { cena.carrega(M); carregada = n; } else cena.reinicia(); st = novo(M, salvo.facil); }
 function comeca(n) {
   if (!salvo.leu && !globalThis.__TESTE__) return livro('intro', () => { salvo.leu = true; grava(); comeca(n); });
-  som.liga(); fecha(); limpa(); abre(n); if (!M.teste) { salvo.ultimo = n; grava(); } modo = 'jogo'; dicaAte = 0; $('#dica').classList.remove('ve');
-  $('#menu').classList.add('sai'); $('#menu').inert = true; $('#hud').hidden = false; $('#tNome').textContent = nomeM(M); hud(true); som.toca(M.musica, M.tema || M.id, true); faixa(...tx('mapas.' + M.id), 2.6);
+  som.liga(); fecha(); limpa(); abre(n); if (!M.extra) { salvo.ultimo = n; grava(); } modo = 'jogo'; dicaAte = 0; $('#dica').classList.remove('ve');
+  $('#menu').classList.add('sai'); $('#menu').inert = true; $('#hud').hidden = false; $('#tNome').textContent = nomeM(M); hud(true); som.toca(M.musica, M.faixa || M.id, true); faixa(...tx('mapas.' + M.id), 2.6);
 }
 function vaiMenu() { fecha(); limpa(); modo = 'menu'; $('#hud').hidden = true; $('#menu').classList.remove('sai'); $('#menu').inert = false; $('#faixa').classList.remove('ve'); nf = proxima(); abre(nf); posaMenu(); som.toca('menu'); menu(); som.prepara(M.id); }
 const posaMenu = () => { st.p.dir = 0; st.p.s = -.8; st.p.x = 0; st.p.dir = Math.PI; };
@@ -73,26 +73,25 @@ const faixa = (a, b, t) => { $('#faixa strong').textContent = a; $('#faixa span'
 const dica = (t, d = 3.4) => { $('#dica').textContent = t; $('#dica').classList.add('ve'); dicaAte = performance.now() + d * 1000; };
 
 const estrelas = r => [1, 2, 3].map(i => ico('estr', 'estr' + (r && r.e >= i ? ' sim' : ''))).join('');
-const cartao = (m, i, prox) => { const r = salvo.rec[m.id]; return `<button class="mapa${prox ? ' prox' : ''}" data-mapa="${i}" aria-label="${tx('jogarMapa')} ${nomeM(m)}${r ? `, ${tx('estrN', { n: r.e })}, ${relogio(r.t)}` : ''}">${MINIS[i] ? `<img src="${MINIS[i]}" alt="">` : ''}<div><b>${nomeM(m)}</b><span>${estrelas(r)}${r ? `<em>${relogio(r.t)}</em>` : ''}</span></div></button>`; };
+const cartao = (m, i, prox) => { const r = salvo.rec[m.id]; return `<button class="mapa${prox ? ' prox' : ''}" data-mapa="${i}" aria-label="${tx('jogarMapa')} ${nomeM(m)}${m.extra ? `, ${tx('extra')}` : ''}${r ? `, ${tx('estrN', { n: r.e })}, ${relogio(r.t)}` : ''}">${MINIS[i] ? `<img src="${MINIS[i]}" alt="">` : ''}${m.extra ? `<u>${tx('extra')}</u>` : ''}<div><b>${nomeM(m)}</b><span>${estrelas(r)}${r ? `<em>${relogio(r.t)}</em>` : ''}</span></div></button>`; };
 function menu() {
   const p = proxima(); $('#jogar span').textContent = Object.keys(salvo.rec).length ? tx('continuar') : tx('jogar');
-  $('#mapas').innerHTML = MAPAS.map((m, i) => cartao(m, i, i === p)).join(''); cantos();
+  $('#mapas').innerHTML = INFO.map((m, i) => cartao(m, i, i === p)).join(''); cantos();
 }
 function cantos() { $('.cantos').innerHTML = `<button class="red txt" data-op="lingua" aria-label="${tx('idioma')}">${lingua() === 'pt' ? 'EN' : 'PT'}</button><button class="red ${salvo.musica ? '' : 'mudo'}" data-op="musica" aria-label="${tx('musica')}">${ico('mus')}</button><button class="red ${salvo.efeitos ? '' : 'mudo'}" data-op="efeitos" aria-label="${tx('som')}">${ico('som')}</button>${document.fullscreenEnabled ? `<button class="red" data-op="tela" aria-label="${tx('tela')}">${ico('tela')}</button>` : ''}`; }
 const chaves = () => `<div class="chave"><button data-op="musica" aria-pressed="${salvo.musica}">${tx('musica')}</button><button data-op="efeitos" aria-pressed="${salvo.efeitos}">${tx('efeitos')}</button>${document.fullscreenEnabled ? `<button data-op="tela">${tx('tela')}</button>` : ''}</div>`;
 function pausa() { if (modo !== 'jogo' || st.venceu) return; modo = 'pausa'; limpa(); som.pausa(true); telaPausa(); }
-function telaPausa() { dialogo(`<h2>${tx('pausa')}</h2><div class="lin"><button class="gr" data-ac="continua">${tx('continuar')}</button><button class="cl" data-ac="repete">${tx('recomecar')}</button><button class="cl" data-ac="menu">${tx('menu')}</button></div><h3>${tx('outro')}</h3><div class="mini">${MAPAS.map((m, i) => cartao(m, i, i === nf)).join('')}</div>${chaves()}`); }
+function telaPausa() { dialogo(`<h2>${tx('pausa')}</h2><div class="lin"><button class="gr" data-ac="continua">${tx('continuar')}</button><button class="cl" data-ac="repete">${tx('recomecar')}</button><button class="cl" data-ac="menu">${tx('menu')}</button></div><h3>${tx('outro')}</h3><div class="mini">${INFO.map((m, i) => cartao(m, i, i === nf)).join('')}</div>${chaves()}`); }
 function continua() { fecha(); limpa(); modo = 'jogo'; som.pausa(false); }
 function telaAjuda() {
   dialogo(`<h2>${tx('como')}</h2><dl class="como">${tx('ajuda').map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="chave"><span>${tx('dif')}</span><button data-dif="0" aria-pressed="${!salvo.facil}">${tx('normal')}</button><button data-dif="1" aria-pressed="${salvo.facil}">${tx('facil')}</button></div><div class="lin"><button class="gr" data-ac="fecha">${tx('entendi')}</button></div>`);
 }
 function vitoria() {
-  if (M.teste) { modo = 'fim'; som.fx('venceu'); $('#hud').hidden = true; return dialogo(`<h2>${tx('testeFim')}</h2><p class="conto">${tx('fim.teste')}</p><dl class="tab"><div><dt>${tx('tempo')}</dt><dd>${relogio(st.t)}</dd></div><div><dt>${tx('presentes')}</dt><dd>${st.pres.reduce((a, b) => a + b, 0)}/3</dd></div></dl><div class="lin"><button class="gr" data-ac="repete">${tx('denovo')}</button><button class="cl" data-ac="menu">${tx('escMapa')}</button></div>`); }
   modo = 'fim'; const nd = st.doces.reduce((a, b) => a + b, 0), np = st.pres.reduce((a, b) => a + b, 0), q = nd / M.doces.length, a = salvo.rec[M.id];
   const m3 = np === 3, md = q >= .8, e = 1 + m3 + md, recorde = !a || st.t < a.t;
   salvo.rec[M.id] = { e: Math.max(e, a?.e || 0), t: Math.min(st.t, a?.t ?? 1e9), p: Math.max(st.pontos, a?.p || 0) }; grava();
-  const ult = nf === 3, n = MAPAS.filter(m => salvo.rec[m.id]).length, salva = n === 4 && ult; som.fx('venceu'); $('#hud').hidden = true;
-  dialogo(`<h2>${tx(salva ? 'salvo' : ult ? 'kramp' : 'vencido')}</h2><p class="pedaco">${tx('pedaco', { n })}</p><p class="conto">${tx('fim.' + M.id)}</p><div class="grande">${[1, 2, 3].map(i => `<svg class="estr${e >= i ? ' sim' : ''}" style="animation-delay:${i * .18}s"><use href="#i-estr"/></svg>`).join('')}</div>
+  const ult = nf === 3 || M.extra, n = MAPAS.filter(m => salvo.rec[m.id]).length, salva = n === 4 && nf === 3; som.fx('venceu'); $('#hud').hidden = true;
+  dialogo(`<h2>${tx(salva ? 'salvo' : nf === 3 ? 'kramp' : 'vencido')}</h2><p class="pedaco">${M.extra ? tx('extra') : tx('pedaco', { n })}</p><p class="conto">${tx('fim.' + M.id)}</p><div class="grande">${[1, 2, 3].map(i => `<svg class="estr${e >= i ? ' sim' : ''}" style="animation-delay:${i * .18}s"><use href="#i-estr"/></svg>`).join('')}</div>
   <dl class="tab"><div><dt>${tx(recorde && a ? 'recorde' : 'tempo')}</dt><dd>${relogio(st.t)}</dd></div><div><dt>${tx('doces')}</dt><dd>${nd}/${M.doces.length}</dd></div><div><dt>${tx('presentes')}</dt><dd>${np}/3</dd></div><div><dt>${tx('pontos')}</dt><dd>${st.pontos}</dd></div></dl>
   <ul class="metas">${m3 ? '' : `<li>${tx('falta3')}</li>`}${md ? '' : `<li>${tx('falta80')}</li>`}</ul>
   <div class="lin">${salva ? `<button class="gr" data-ac="final">${tx('verFinal')}</button>` : ult ? '' : `<button class="gr" data-ac="prox">${tx('proxMapa')}</button>`}<button class="${ult && !salva ? 'gr' : 'cl'}" data-ac="menu">${tx('escMapa')}</button><button class="cl" data-ac="repete">${tx('denovo')}</button></div>`);
@@ -123,11 +122,11 @@ function evento(n, o) {
   cena.evento(n, o, st); som.fx(n === 'especial' ? o.tipo : n);
   if (n === 'dor' || n === 'queda') { $('#corte').animate([{ opacity: .75 }, { opacity: 0 }], 420); if (navigator.vibrate && n === 'dor') try { navigator.vibrate(40); } catch {} }
   if (n === 'acerto' || n === 'impacto' || n === 'pisao') congela = .045; if (n === 'abate' || n === 'dor' || n === 'quebra') congela = .07;
-  if (n === 'chefeMorto') { slow = 1.1; som.toca(M.musica, M.tema || M.id); faixa(tx('vitoria'), tx('livre', { c: nomeC(o.tipo) }), 2.6); }
+  if (n === 'chefeMorto') { slow = 1.1; som.toca(M.musica, M.faixa || M.id); faixa(tx('vitoria'), tx('livre', { c: nomeC(o.tipo) }), 2.6); }
   if (n === 'chefe') { som.toca('chefe'); faixa(nomeC(o.tipo), tx('chefeDica'), 2.4); }
   if (n === 'arma') { const [a, b] = tx('armas.' + o.tipo); dica(`${a}: ${b}`, 4); const q = $('#aEsp'); q.classList.remove('novo'); void q.offsetWidth; q.classList.add('novo'); }
-  if (n === 'presente') dica(tx('presN', { n: st.pres.reduce((a, b) => a + b, 0) }), 2.2); if (n === 'cp') dica(tx('cp'), 1.8); if (n === 'morte') { dica(tx('morte'), 2.6); som.toca(M.musica, M.tema || M.id); }
-  if (n === 'caca') { som.toca('chefe'); faixa(tx('rei'), tx('corra'), 1.6); } if (n === 'escapou') { som.toca(M.musica, M.tema || M.id); dica(tx('escapou'), 2); } if (n === 'volta' && !st.per && st.chefe < 0) som.toca(M.musica, M.tema || M.id);
+  if (n === 'presente') dica(tx('presN', { n: st.pres.reduce((a, b) => a + b, 0) }), 2.2); if (n === 'cp') dica(tx('cp'), 1.8); if (n === 'morte') { dica(tx('morte'), 2.6); som.toca(M.musica, M.faixa || M.id); }
+  if (n === 'caca') { som.toca('chefe'); faixa(tx('rei'), tx('corra'), 1.6); } if (n === 'escapou') { som.toca(M.musica, M.faixa || M.id); dica(tx('escapou'), 2); } if (n === 'volta' && !st.per && st.chefe < 0) som.toca(M.musica, M.faixa || M.id);
   if (n === 'defesa' || n === 'bloqueio' || n === 'falha') dica(tx(n), 1.7);
 }
 const vis = {};

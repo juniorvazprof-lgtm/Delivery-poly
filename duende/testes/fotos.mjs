@@ -8,6 +8,6 @@ const cena = (p, f, i, t = 0, extra = '') => p.evaluate(([f, i, t, extra]) => { 
 export { b, abre, cena, pasta, url };
 if (process.argv[3] === 'minis') {
   const p = await abre(480, 270); await p.addStyleTag({ content: '#hud,#menu,#faixa,#carga{display:none!important}' }); const r = [];
-  for (const [f, i] of [[0, 4], [1, 10], [2, 1], [3, 6]]) { await cena(p, f, i, 0); r.push('data:image/jpeg;base64,' + (await p.screenshot({ type: 'jpeg', quality: 72 })).toString('base64')); }
+  for (const [f, i, ex = ''] of [[0, 4], [1, 10], [2, 1], [3, 6], [4, 9, 'Object.assign(q,{x:pl.x-4.4,s:M.lat.s,dir:Math.PI/2,lat:1,vx:7,fase:1.2});']]) { await cena(p, f, i, 0, ex); r.push('data:image/jpeg;base64,' + (await p.screenshot({ type: 'jpeg', quality: 72 })).toString('base64')); }
   fs.writeFileSync(fileURLToPath(new URL('../src/miniaturas.js', import.meta.url)), '// Gerado por testes/fotos.mjs. Não editar à mão.\nexport const MINIS = ' + JSON.stringify(r) + ';\n'); await b.close();
 } else if (process.argv[1].endsWith('fotos.mjs') && process.argv[3]) { const p = await abre(+process.argv[5] || 960, +process.argv[6] || 540), [f, is] = [+process.argv[3], process.argv[4].split(',').map(Number)]; for (const i of is) { console.log(i, JSON.stringify(await cena(p, f, i))); await p.screenshot({ path: `${pasta}/f${f}_${i}.jpg`, type: 'jpeg', quality: 80 }); } await b.close(); }

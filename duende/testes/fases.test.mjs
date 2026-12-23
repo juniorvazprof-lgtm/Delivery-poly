@@ -1,17 +1,17 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { joga } from './robo.mjs'; import { criaSom } from '../src/som.js'; import { FAIXAS } from '../src/faixas.js'; import { FASES, TESTE } from '../src/mapas.js'; import { TEXTOS } from '../src/textos.js'; import { novo, passo, posPl, some, ARMAS, CHEFES } from '../src/sim.js';
+import { joga } from './robo.mjs'; import { criaSom } from '../src/som.js'; import { FAIXAS } from '../src/faixas.js'; import { FASES, LUAR } from '../src/mapas.js'; import { TEXTOS } from '../src/textos.js'; import { novo, passo, posPl, some, ARMAS, CHEFES } from '../src/sim.js';
 const so = process.env.MAPA;
 for (let f = 0; f < 4; f++) { if (so != null && +so !== f) continue;
   for (const s of [7, 11]) test(`mapa ${f + 1}, jogador ${s}: chega ao fim`, () => { const r = joga(f, s, { limite: 260 }); console.log(JSON.stringify(r)); assert.ok(r.venceu, JSON.stringify(r)); });
 }
 if (so == null || so === '0') {
   test('melodias fecham em compassos inteiros', () => { for (const [n, m] of Object.entries(criaSom().MUSICAS)) { const t = m.m.split(' ').reduce((a, x) => a + +(x.split(',')[1] || 1), 0); assert.ok(Math.abs(t / m.tempo - Math.round(t / m.tempo)) < 1e-6, `${n}: ${t} tempos`); assert.equal(Math.round(t / m.tempo) % m.b.split(' ').length, 0, `${n}: ${t / m.tempo} compassos, ${m.b.split(' ').length} baixos`); } });
-  test('dicas existem', () => { for (const l of ['pt', 'en']) for (const f of FASES) for (const p of f().pl) if (p.dica) assert.ok(TEXTOS[l].dicas[p.dica], l + p.dica); const forma = o => typeof o === 'string' ? 1 : Array.isArray(o) ? o.map(forma) : Object.fromEntries(Object.keys(o).sort().map(k => [k, forma(o[k])])); assert.deepEqual(forma(TEXTOS.pt), forma(TEXTOS.en)); });
-  test('fase de teste lateral: chega ao fim, vira de lado e fica na linha', () => {
-    const M = TESTE(); let fora = 0, lado = 0; for (const s of [1, 2]) { const r = joga(4, s, { limite: 150, log: (e, o, st) => { if (st.p.lat) { lado++; if (st.p.g >= 0 && st.p.x > M.lat.a + 5 && Math.abs(st.p.s - M.lat.s) > .6) fora++; } } }); assert.ok(r.venceu, JSON.stringify(r)); } assert.ok(lado > 20); assert.equal(fora, 0);
+  test('dicas existem', () => { for (const l of ['pt', 'en']) for (const f of [...FASES, LUAR]) for (const p of f().pl) if (p.dica) assert.ok(TEXTOS[l].dicas[p.dica], l + p.dica); const forma = o => typeof o === 'string' ? 1 : Array.isArray(o) ? o.map(forma) : Object.fromEntries(Object.keys(o).sort().map(k => [k, forma(o[k])])); assert.deepEqual(forma(TEXTOS.pt), forma(TEXTOS.en)); });
+  test('Trilha do Luar: chega ao fim, vira de lado e fica na linha', () => {
+    const M = LUAR(); let fora = 0, lado = 0; for (const s of [1, 2]) { const r = joga(4, s, { limite: 260, log: (e, o, st) => { if (st.p.lat) { lado++; if (st.p.g >= 0 && st.p.x > M.lat.a + 5 && Math.abs(st.p.s - M.lat.s) > .6) fora++; } } }); assert.ok(r.venceu, JSON.stringify(r)); } assert.ok(lado > 20); assert.equal(fora, 0);
   });
   test('presente do alto no trecho lateral: sobe pela prateleira de baixo', () => {
-    const M = TESTE(), d = M.pres[1], alta = d.pl, baixa = alta - 1, base = alta - 2, B = M.pl[baixa], A = M.pl[alta], st = novo(M, false); st.ini.forEach(e => { e.hp = 0; e.morto = -9; });
+    const M = LUAR(), d = M.pres[1], alta = d.pl, baixa = alta - 1, base = alta - 2, B = M.pl[baixa], A = M.pl[alta], st = novo(M, false); st.ini.forEach(e => { e.hp = 0; e.morto = -9; });
     Object.assign(st.p, { x: B.x - B.w / 2 - 1.2, y: M.pl[base].y, s: M.lat.s, g: base, seg: base }); let espera = 0;
     for (let f = 0; f < 1200 && !st.pres[1]; f++) { const p = st.p, alvo = p.g === baixa || (p.g < 0 && p.y > B.y - .2 && p.seg === baixa) ? A : B, e = alvo.x - alvo.w / 2; let x = 0, pulo = false;
       if (p.g >= 0) { if (alvo === A && p.x < e - 1.6) x = 1; else if (--espera < 0) { pulo = true; espera = 20; } } else { pulo = !p.duplo && p.vy < 1; x = p.y > alvo.y - .1 ? 1 : 0; } if (p.g === alta) x = 1;
@@ -19,7 +19,7 @@ if (so == null || so === '0') {
     assert.ok(st.pres[1], JSON.stringify(st.p));
   });
   test('trecho lateral: ninguém atravessa plataforma nem sai da linha', () => {
-    const M = TESTE(); let r = 7, batidas = 0, quadros = 0; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647;
+    const M = LUAR(); let r = 7, batidas = 0, quadros = 0; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647;
     M.pl.forEach((pl, i) => { if (!pl.lat) return; for (let k = 0; k < 24; k++) {
       const st = novo(M, false); st.ini.forEach(e => { e.hp = 0; e.morto = -9; }); st.t = rnd() * 6; Object.assign(st.p, { x: pl.x + (rnd() - .5) * (pl.w + 5), y: pl.y - (k % 2 ? 4.2 : -.1), s: M.lat.s, g: -1, vy: k % 2 ? 13 : 0, seg: i }); let x = 0, dentro = false;
       for (let f = 0; f < 240; f++) {
@@ -45,14 +45,14 @@ if (so == null || so === '0') {
     for (const m of lê('main.js').matchAll(/tx\('([a-zA-Z]+(?:\.[a-zA-Z]+)*)'/g)) chaves.add(m[1]);
     for (const m of lê('pagina.html').matchAll(/data-ta?="([a-zA-Z]+)"/g)) chaves.add(m[1]);
     for (const m of lê('sim.js').matchAll(/ataca\(st, M, [^,]+, \d+, '([a-z]+)'/g)) chaves.add('combo.' + m[1]);
-    for (const f of FASES) { const M = f(); chaves.add('mapas.' + M.id); chaves.add('fim.' + M.id); }
+    for (const f of [...FASES, LUAR]) { const M = f(); chaves.add('mapas.' + M.id); chaves.add('fim.' + M.id); }
     for (const c of CHEFES) chaves.add('chefes.' + c);
     for (const a of Object.keys(ARMAS)) chaves.add('armas.' + a);
     for (const l of ['pt', 'en']) for (const k of chaves) assert.ok(k.split('.').reduce((o, q) => o?.[q], TEXTOS[l]) != null, l + ': falta ' + k);
   });
   test('cada mapa tem trilha gravada e sintetizada, e toda música agenda notas válidas', () => {
     const sp = criaSom(); assert.ok(sp.MUSICAS.menu && sp.MUSICAS.chefe, 'menu e chefe são sintetizados');
-    for (const f of FASES) { const M = f(); assert.ok(FAIXAS[M.id], 'sem trilha gravada: ' + M.id); assert.ok(sp.MUSICAS[M.musica], 'sem trilha sintetizada: ' + M.musica); }
+    for (const f of [...FASES, LUAR]) { const M = f(); assert.ok(FAIXAS[M.faixa || M.id], 'sem trilha gravada: ' + M.id); assert.ok(sp.MUSICAS[M.musica], 'sem trilha sintetizada: ' + M.musica); }
     assert.deepEqual(Object.keys(FAIXAS).sort(), FASES.map(f => f().id).sort());
     for (const n of Object.keys(sp.MUSICAS)) { const s = sp.seq(n); assert.ok(s.ev.length > 8 && s.dur > 0 && s.ev.every(e => Number.isFinite(e[2]) && e[2] > 0 && e[3] > 0), 'música ' + n); }
   });

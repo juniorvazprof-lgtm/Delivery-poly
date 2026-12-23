@@ -182,30 +182,45 @@ const castelo = () => monta({ id: 'castelo', nome: 'Castelo do Krampus', chefeNo
 
 export const FASES = [vila, fabrica, floresta, castelo];
 
-// Fase de teste da câmera lateral: começa em 3D, vira à direita e é jogada de lado, depois volta ao 3D. Fica fora das quatro fases e do progresso salvo.
-export const TESTE = () => monta({ id: 'teste', tema: 'vila', teste: true, nome: 'Teste lateral', musica: 'jingle' }, ({ p, lado, dir, alto, tirLat, lateral }) => {
+// Fase extra, sem chefe: começa em 3D, o caminho faz uma curva para a direita e segue de perfil, e no fim volta ao 3D. Fica fora das quatro fases da história.
+export const LUAR = () => monta({ id: 'luar', estilo: 'vila', faixa: 'floresta', extra: true, nome: 'Trilha do Luar', musica: 'sinos' }, ({ p, lado, dir, alto, tirLat, lateral }) => {
+  // de frente, com o caminho já puxando para a direita
   p(0, 0, 0, 12, 13, { dica: 'andar', deco: [['casa', -3.7, 2.2, .85, .5], ['pinheiro', 4.7, 4, 1, 0], ['boneco', 3.9, .6, 1, -.4], ['poste', -2.2, 5.9], ['poste', 2.2, 5.9]] });
-  p(0, 2.2, .3, 7, 6, { arco: 3 });
-  lado(-7, 1, 1, 4, 4, { d: [], pres: [0, 0] });
-  const a = p(0, 2.6, .6, 12, 11, { cp: 1, dica: 'lat', d: [[0, -3], [0, -.5], [1.8, 0], [3.6, 0]], deco: [['pinheiro', -4.4, 3.6, 1], ['boneco', -3.6, .6, 1, .8]] });
-  dir(2.2, .6, 7, 4, { arco: 3 });
-  dir(2.4, 1.7, 4.6, 4, { arco: 2 });
-  dir(2.4, 2.9, 4.6, 4, { arco: 2, ini: [['biscoito', 1, 0]] });
-  dir(2.6, 2.9, 11, 4.4, { arco: 3, ini: [['biscoito', 1, 0], ['rato', 4, 0]], deco: [['poste', -5, 1.7], ['poste', 5, 1.7]] });
-  alto(-1.6, 2.7, 3.2); alto(3, 4.9, 3.2, { d: [], pres: [0, 0] });
-  dir(2.4, 2.9, 3, 3.4, { cai: 1 });
-  dir(2, 3.2, 3, 3.4, { cai: 1 });
-  dir(2.4, 3.2, 8, 4.6, { cp: 1, choc: [1.5, 0], deco: [['pinheiro', 2.6, 1.6, .7]] });
-  dir(2.6, 3.2, 11, 4.4, { arco: 3, pend: [[0, 0, 2.6, 1.7]] });
-  dir(2.2, 4.6, 3.6, 3.6, { mv: { e: 'y', a: 1.5, v: 1.2 } });
-  dir(2.2, 6, 8, 4.4, { ini: [['corvo', 1.5, 0]] });
-  dir(2.4, 6, 5.4, 4, { mola: [[1, 0]], d: [[1, 0, 2.2], [1.6, 0, 3.6], [2.6, 0, 4.6]] });
-  const c = dir(2.2, 9.4, 8, 4.4, { arma: ['estrela', -1.6, 0], dica: 'tirolesa' });
-  alto(-.4, 3.1, 3, { d: [], pres: [0, 0] });
-  const d = dir(15, 5, 8, 4.4, { ini: [['biscoito', 1, 0], ['biscoito', 2.6, 0]] });
+  p(.6, 2.2, .3, 7, 6, { arco: 3, deco: [['pinheiro', -2.6, 1.8, .7]] });
+  p(1.8, 2.6, .8, 7.5, 7, { arco: 3, ini: [['biscoito', 0, 1.4]] });
+  lado(-8.4, 1, 1.6, 4, 4, { d: 'o', pres: [0, 0], deco: [['pinheiro', -1.3, 1.2, .7]] });
+  p(3.6, 2.8, 1.2, 4, 4, { arco: 3, mv: { e: 'x', a: 1.4, v: 1 } });
+  const a = p(6, 2.6, 1.4, 13, 11, { cp: 1, dica: 'lat', d: [[-1, -3], [-.4, -1], [1.2, 0], [3, 0], [4.8, 0]], deco: [['casa', -3.6, 3.4, .75, .6], ['pinheiro', .6, 4.2, 1], ['boneco', -4.6, -.6, 1, .8], ['poste', 5.4, 2.4]] });
+  // de perfil: degraus e prateleiras
+  dir(2.2, 1.4, 7, 4, { arco: 3 });
+  dir(2.4, 2.4, 4.6, 4, { arco: 2 });
+  dir(2.4, 3.6, 4.6, 4, { arco: 2, ini: [['biscoito', 1, 0]] });
+  dir(2.6, 3.6, 12, 4.4, { arco: 3, ini: [['biscoito', .6, 0], ['rato', 4.4, 0]], deco: [['poste', -5.4, 1.7], ['poste', 5.4, 1.7]] });
+  alto(-2, 2.7, 3.2); alto(2.6, 4.9, 3.2, { d: [], pres: [0, 0] });
+  dir(2.4, 3.6, 3, 3.4, { cai: 1, dica: 'cai' });
+  dir(2, 4, 3, 3.4, { cai: 1 });
+  dir(2, 4.4, 3, 3.4, { cai: 1 });
+  dir(2.4, 4.2, 8.5, 4.6, { cp: 1, choc: [1.5, 0], deco: [['pinheiro', 2.8, 1.6, .7], ['boneco', -.6, 1.5, .7, .3]] });
+  // enfeites que balançam e ilhas que sobem
+  dir(2.6, 4.2, 11, 4.4, { arco: 3, pend: [[0, 0, 2.6, 1.7]], dica: 'pend', d: [[-4, 0], [4, 0]] });
+  dir(2.2, 5.6, 3.6, 3.6, { mv: { e: 'y', a: 1.5, v: 1.2 }, dica: 'move' });
+  dir(2.2, 7, 9, 4.4, { ini: [['corvo', 2, 0]], deco: [['pinheiro', -3, 1.5, .8]] });
+  dir(2.6, 7, 3.6, 3.6, { mv: { e: 'x', a: 1, v: 1.1 }, arco: 2 });
+  dir(2.8, 7.4, 9, 4.4, { arma: ['estrela', -2.6, 0], ini: [['biscoito', 1, 0], ['artilheiro', 3.2, 0]] });
+  alto(.6, 2.8, 3.4, { d: [[-.9, 0], [0, 0], [.9, 0]] });
+  dir(2.4, 7.4, 9.5, 4.6, { cp: 1, prensa: [[1.4, 0, 2.2, 3.4, 3.2]], dica: 'prensa', d: [[-1.4, 0], [3.8, 0]], deco: [['pilha', -2.6, 1.5, .7, .4]] });
+  // mola, mirante e tirolesa
+  dir(2.4, 7.8, 5.4, 4, { arco: 2, mola: [[1, 0]], dica: 'mola', d: [[1, 0, 2.2], [1.6, 0, 3.6], [2.6, 0, 4.6]] });
+  const c = dir(2.2, 11.2, 10, 4.4, { dica: 'tirolesa', ini: [['biscoito', .4, 0]], deco: [['poste', -4.4, 1.7]] });
+  alto(-1.2, 3.1, 3, { d: [], pres: [0, 0] });
+  const d = dir(17, 6.4, 9, 4.4, { ini: [['biscoito', 1.4, 0], ['biscoito', 3, 0]], deco: [['pinheiro', 3.4, 1.5, .8]] });
   tirLat(c, d);
-  const b = dir(2.4, 5, 12, 11, { lat: false, cp: 1, dica: 'reto', d: [[-3, 0], [0, 0], [0, 3]], deco: [['pinheiro', 4.4, -3.4, 1], ['boneco', 4, 1.2, 1, -.8]] });
+  dir(2.4, 6.8, 3.2, 3.6, { pisca: [3.4, 0], dica: 'pisca' });
+  dir(2, 7.2, 3.2, 3.6, { pisca: [3.4, .5] });
+  dir(2.2, 7.4, 10, 4.4, { cp: 1, arco: 2, ini: [['rato', 3, 0]] });
+  // a curva de volta e a chegada
+  const b = dir(2.4, 7.4, 13, 11, { lat: false, dica: 'reto', d: [[-3.6, 0], [-1.4, 0], [.4, .6], [1, 3]], deco: [['pinheiro', 5, -3.6, 1], ['boneco', 4.8, .8, 1, -.8], ['casa', -3.8, 3.4, .75, .6]] });
   lateral(a, b);
-  p(b.x, 2.6, 5.3, 7, 7, { arco: 3, ini: [['biscoito', 0, 1.2]] });
-  p(b.x, 2.6, 5.6, 11, 11, { arco: 3, fim: 1, d: 'o', deco: [['arvore', 0, 3.6, 1], ['poste', -4.6, -4.4], ['poste', 4.6, -4.4]] });
+  p(b.x + 1, 2.6, 7.8, 7, 7, { arco: 3, ini: [['biscoito', -1, 1.4], ['biscoito', 1.2, 1.8]] });
+  p(b.x + 1, 2.6, 8.2, 13, 13, { arco: 3, fim: 1, d: 'o', deco: [['arvore', 0, 4, 1.25], ['poste', -5.4, -5.2], ['poste', 5.4, -5.2], ['boneco', -4, 1.6, 1, .7], ['pilha', 3.8, 1.8, 1, -.4]] });
 });

@@ -1,10 +1,10 @@
 // Jogador automático: a cada decisão, imagina alguns futuros curtos e fica com o melhor.
 import { novo, passo, copia, posPl, some, pertoTirolesa, CHEFES } from '../src/sim.js';
-import { FASES, TESTE } from '../src/mapas.js';
+import { FASES, LUAR } from '../src/mapas.js';
 const H = 1 / 60;
 export function joga(n, semente = 1, { limite = 600, facil = false, log, pres = null, trilha } = {}) {
   let r = semente * 7919 % 2147483647; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647;
-  const M = (FASES[n] || TESTE)(), st = novo(M, facil), cam = M.pl.map((p, i) => i).filter(i => !M.pl[i].lado), dano = {}, tempo = {};
+  const M = (FASES[n] || LUAR)(), st = novo(M, facil), cam = M.pl.map((p, i) => i).filter(i => !M.pl[i].lado), dano = {}, tempo = {};
   const ordem = i => { const k = cam.indexOf(i); return k; };
   let atual = 0, ultimo = 0;
   // pres: começa na ilha principal mais próxima do presente e só quer pegá-lo.
