@@ -1,4 +1,6 @@
-// Música e efeitos sintetizados. As melodias são canções tradicionais ou em domínio público.
+// Trilhas gravadas dos mapas (pasta musica/) e, no menu, nos chefes e se um arquivo não abrir, música sintetizada.
+// As melodias sintetizadas são canções tradicionais ou em domínio público.
+import { FAIXAS } from './faixas.js';
 const N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const hz = n => { const m = /^([A-G])([#b]?)(\d)$/.exec(n); return 440 * 2 ** ((N[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (m[3] - 4) * 12 - 9) / 12); };
 const r = (s, n) => Array(n).fill(s).join(' ');
@@ -21,10 +23,28 @@ export function criaSom() {
   let ac = null, mestre, vm, ve, atual = null, prox = 0, ini = 0, seqs = {}, tim = 0;
   const op = { musica: true, efeitos: true };
   const liga = () => {
-    if (!ac) { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; try { ac = new A(); } catch { return; } mestre = ac.createDynamicsCompressor(); mestre.connect(ac.destination); vm = ac.createGain(); ve = ac.createGain(); vm.connect(mestre); ve.connect(mestre); vol(); tim = setInterval(agenda, 90); }
+    if (!ac) { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; try { ac = new A(); } catch { return; } mestre = ac.createDynamicsCompressor(); mestre.connect(ac.destination); vm = ac.createGain(); ve = ac.createGain(); vm.connect(mestre); ve.connect(mestre); vol(); tim = setInterval(agenda, 90); toque(); }
     if (ac.state === 'suspended') ac.resume().catch(() => {});
   };
-  const vol = () => { if (ac) { vm.gain.setTargetAtTime(op.musica ? .3 : 0, ac.currentTime, .08); ve.gain.setTargetAtTime(op.efeitos ? .55 : 0, ac.currentTime, .02); } };
+  const vol = () => { if (ac) { vm.gain.setTargetAtTime(op.musica ? .3 : 0, ac.currentTime, .08); ve.gain.setTargetAtTime(op.efeitos ? .55 : 0, ac.currentTime, .02); toque(); } };
+  // --- trilhas gravadas: a abertura toca uma vez e depois o trecho marcado repete ---
+  let faixa = null, tocando = null, pronta = null; const bytes = {}, pos = {}, falhou = {};
+  const baixa = f => bytes[f] ??= (async () => {
+    const e = document.getElementById('mus-' + f); if (e) return Uint8Array.from(atob(e.textContent.trim()), c => c.charCodeAt(0)).buffer; // versão em arquivo único
+    const q = await fetch(`musica/${f}.mp3`); if (!q.ok) throw new Error('HTTP ' + q.status); return q.arrayBuffer();
+  })().catch(e => { delete bytes[f]; throw e; });
+  async function toque() {
+    const f = faixa; if (!f || !ac || !op.musica || tocando || falhou[f]) return;
+    try { if (pronta?.f !== f) { const b = await baixa(f); if (faixa !== f) return; const buf = await ac.decodeAudioData(b.slice(0)); if (faixa !== f) return; pronta = { f, buf }; } } // só a trilha atual fica aberta na memória
+    catch { falhou[f] = true; if (faixa === f) { prox = 0; ini = ac.currentTime + .12; } return; }
+    if (tocando || faixa !== f) return;
+    const s = ac.createBufferSource(), g = ac.createGain(), [a, b] = FAIXAS[f], de = pos[f] || 0, t = ac.currentTime + .03;
+    s.buffer = pronta.buf; s.loop = true; s.loopStart = a; s.loopEnd = b; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (de ? .5 : .04)); s.connect(g); g.connect(vm); s.start(t, de); tocando = { f, s, g, t, de };
+  }
+  function cala() {
+    if (!tocando) return; const { f, s, g, t, de } = tocando, [a, b] = FAIXAS[f]; let p = de + Math.max(0, ac.currentTime - t); if (p > b) p = a + (p - a) % (b - a); pos[f] = p;
+    g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, .1); s.stop(ac.currentTime + .6); tocando = null;
+  }
   const osc = (f, t, d, g, tipo = 'sine', para = ve, f2) => { const o = ac.createOscillator(), a = ac.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(.0001, t); a.gain.linearRampToValueAtTime(g, t + .006); a.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(a).connect(para); o.start(t); o.stop(t + d + .03); };
   let rb; const ruido = (t, d, g, f = 5000, tipo = 'highpass', para = ve) => { if (!rb) { rb = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate); const q = rb.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; } const s = ac.createBufferSource(), b = ac.createBiquadFilter(), a = ac.createGain(); s.buffer = rb; b.type = tipo; b.frequency.value = f; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(b).connect(a).connect(para); s.start(t); s.stop(t + d); };
   const sino = (f, t, d, g) => { osc(f, t, Math.max(.35, d * 1.5), g * .5, 'triangle', vm); osc(f * 2, t, .5, g * .22, 'sine', vm); osc(f * 4.02, t, .16, g * .09, 'sine', vm); };
@@ -37,7 +57,7 @@ export function criaSom() {
     ev.sort((a, c) => a[0] - c[0]); return seqs[n] = { ev, dur: nb * comp, vol: M.vol || 1 };
   }
   function agenda() {
-    if (!ac || !atual || ac.state !== 'running') return;
+    if (!ac || !atual || ac.state !== 'running' || faixa && !falhou[faixa]) return;
     const s = seq(atual); if (ini + s.dur < ac.currentTime - 1) { ini = ac.currentTime + .05; prox = 0; }
     for (;;) { if (prox >= s.ev.length) { prox = 0; ini += s.dur; } const [q, k, f, d] = s.ev[prox]; if (ini + q > ac.currentTime + .3) break; prox++; if (ini + q < ac.currentTime - .05) continue; const t = Math.max(ac.currentTime, ini + q); if (k === 'm') sino(f, t, d, .55 * s.vol); else if (k === 'b') osc(f, t, d, .42, 'triangle', vm); else ruido(t, d, .1 * f, 7500, 'highpass', vm); }
   }
@@ -55,7 +75,10 @@ export function criaSom() {
   let doce = 0, ult = {};
   return {
     op, liga, vol,
-    toca(n) { if (atual !== n) { atual = n; prox = 0; if (ac) ini = ac.currentTime + .12; } },
+    // n: música sintetizada; f: trilha gravada que a substitui; doInicio: esquece onde ela tinha parado
+    toca(n, f, doInicio) { if (atual === n) return; cala(); atual = n; faixa = FAIXAS[f] ? f : null; if (doInicio) pos[f] = 0; prox = 0; if (ac) ini = ac.currentTime + .12; toque(); },
+    prepara(f) { if (op.musica && FAIXAS[f]) baixa(f).catch(() => {}); },
+    estado: () => ({ atual, faixa, tocando: !!tocando, falhou: { ...falhou }, ac: ac?.state }),
     fx(n) { if (!ac || ac.state !== 'running' || !op.efeitos || !FX[n]) return; const t = ac.currentTime; if (t - (ult[n] ?? -1) < .05) return; ult[n] = t; FX[n](t, doce++); },
     pausa(p) { if (!ac) return; p ? ac.suspend().catch(() => {}) : ac.resume().catch(() => {}); },
     MUSICAS, seq,

@@ -1,6 +1,6 @@
 # A Última Luz de Natal / The Last Light of Christmas
 
-Plataforma 3D de Natal em um arquivo só: abra `index.html` com dois cliques.
+Plataforma 3D de Natal para celular e computador. Para jogar com dois cliques, use `jogo-completo.html` (gerado por `npm run build`, com as trilhas dentro). Para hospedar, use `index.html` com a pasta `musica/`.
 
 - 4 mapas, todos liberados no menu: Vila Nevada, Fábrica de Brinquedos, Floresta da Aurora e Castelo do Krampus.
 - Controles: WASD ou setas, Espaço (pulo), J ou X (bengala), K ou C (arma especial), Esc (pausa). No celular, direcional e três botões.
@@ -15,7 +15,7 @@ Plataforma 3D de Natal em um arquivo só: abra `index.html` com dois cliques.
 | Ilhas, inimigos e enfeites dos mapas | `src/mapas.js` |
 | Física, golpes, inimigos e chefes | `src/sim.js` |
 | Cores, câmera e animações | `src/cena.js` |
-| Músicas e efeitos | `src/som.js` |
+| Músicas e efeitos | `src/som.js`; trilhas dos mapas em `musica/`, preparadas por `tools/musica.py` |
 | Nome do jogo, história e textos (PT e EN) | `src/textos.js` |
 | Menu | `src/pagina.html`, `src/main.js`, `src/estilo.css` |
 | Modelo de Faísca | `blender/faisca/Faisca-v2.blend`; o roteiro `blender/faisca_v2.py` o recria e exporta `modelos/faisca.json`, depois `npm run modelos` |
@@ -23,7 +23,7 @@ Plataforma 3D de Natal em um arquivo só: abra `index.html` com dois cliques.
 | Plataformas e máquinas | `src/ilhas.js`, `src/maquinas.js` |
 | Modelos das armas especiais | `src/armas.js` |
 
-`npm install`, depois `npm run build` gera o `index.html`.
+`npm install`, depois `npm run build` gera o `index.html` e o `jogo-completo.html`.
 
 ## Testes
 
@@ -33,4 +33,4 @@ Plataforma 3D de Natal em um arquivo só: abra `index.html` com dois cliques.
 
 Depois de mudar luz, mapas ou personagens, `node testes/quadros.mjs` refaz as imagens da história e `node testes/fotos.mjs PASTA minis` as miniaturas do menu.
 
-Os modelos, menos Faísca, as plataformas, as máquinas, as armas, a bengala e o chocolate, vêm do jogo "Noite dos Presentes". As melodias são tradicionais ou de domínio público. Fontes Lilita One e Nunito (licença OFL).
+Os modelos, menos Faísca, as plataformas, as máquinas, as armas, a bengala e o chocolate, vêm do jogo "Noite dos Presentes". As trilhas dos quatro mapas foram fornecidas pelo autor do projeto e geradas no Suno; as melodias do menu e dos chefes são tradicionais ou de domínio público. Fontes Lilita One e Nunito (licença OFL).

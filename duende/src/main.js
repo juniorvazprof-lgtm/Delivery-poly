@@ -57,9 +57,9 @@ function abre(n) { nf = n; M = INFO[n]; if (carregada !== n) { cena.carrega(M); 
 function comeca(n) {
   if (!salvo.leu && !globalThis.__TESTE__) return livro('intro', () => { salvo.leu = true; grava(); comeca(n); });
   som.liga(); fecha(); limpa(); abre(n); salvo.ultimo = n; grava(); modo = 'jogo'; dicaAte = 0; $('#dica').classList.remove('ve');
-  $('#menu').classList.add('sai'); $('#menu').inert = true; $('#hud').hidden = false; $('#tNome').textContent = nomeM(M); hud(true); som.toca(M.musica); faixa(...tx('mapas.' + M.id), 2.6);
+  $('#menu').classList.add('sai'); $('#menu').inert = true; $('#hud').hidden = false; $('#tNome').textContent = nomeM(M); hud(true); som.toca(M.musica, M.id, true); faixa(...tx('mapas.' + M.id), 2.6);
 }
-function vaiMenu() { fecha(); limpa(); modo = 'menu'; $('#hud').hidden = true; $('#menu').classList.remove('sai'); $('#menu').inert = false; $('#faixa').classList.remove('ve'); nf = proxima(); abre(nf); posaMenu(); som.toca('menu'); menu(); }
+function vaiMenu() { fecha(); limpa(); modo = 'menu'; $('#hud').hidden = true; $('#menu').classList.remove('sai'); $('#menu').inert = false; $('#faixa').classList.remove('ve'); nf = proxima(); abre(nf); posaMenu(); som.toca('menu'); menu(); som.prepara(M.id); }
 const posaMenu = () => { st.p.dir = 0; st.p.s = -.8; st.p.x = 0; st.p.dir = Math.PI; };
 const proxima = () => { const i = INFO.findIndex(m => !salvo.rec[m.id]); return i < 0 ? salvo.ultimo % 4 : i; };
 const fecha = () => { const d = $('#caixa'); if (d.open) d.close(); };
@@ -118,11 +118,11 @@ function evento(n, o) {
   cena.evento(n, o, st); som.fx(n === 'especial' ? o.tipo : n);
   if (n === 'dor' || n === 'queda') { $('#corte').animate([{ opacity: .75 }, { opacity: 0 }], 420); if (navigator.vibrate && n === 'dor') try { navigator.vibrate(40); } catch {} }
   if (n === 'acerto' || n === 'impacto' || n === 'pisao') congela = .045; if (n === 'abate' || n === 'dor' || n === 'quebra') congela = .07;
-  if (n === 'chefeMorto') { slow = 1.1; som.toca(M.musica); faixa(tx('vitoria'), tx('livre', { c: nomeC(o.tipo) }), 2.6); }
+  if (n === 'chefeMorto') { slow = 1.1; som.toca(M.musica, M.id); faixa(tx('vitoria'), tx('livre', { c: nomeC(o.tipo) }), 2.6); }
   if (n === 'chefe') { som.toca('chefe'); faixa(nomeC(o.tipo), tx('chefeDica'), 2.4); }
   if (n === 'arma') { const [a, b] = tx('armas.' + o.tipo); dica(`${a}: ${b}`, 4); const q = $('#aEsp'); q.classList.remove('novo'); void q.offsetWidth; q.classList.add('novo'); }
-  if (n === 'presente') dica(tx('presN', { n: st.pres.reduce((a, b) => a + b, 0) }), 2.2); if (n === 'cp') dica(tx('cp'), 1.8); if (n === 'morte') { dica(tx('morte'), 2.6); som.toca(M.musica); }
-  if (n === 'caca') { som.toca('chefe'); faixa(tx('rei'), tx('corra'), 1.6); } if (n === 'escapou') { som.toca(M.musica); dica(tx('escapou'), 2); } if (n === 'volta' && !st.per && st.chefe < 0) som.toca(M.musica);
+  if (n === 'presente') dica(tx('presN', { n: st.pres.reduce((a, b) => a + b, 0) }), 2.2); if (n === 'cp') dica(tx('cp'), 1.8); if (n === 'morte') { dica(tx('morte'), 2.6); som.toca(M.musica, M.id); }
+  if (n === 'caca') { som.toca('chefe'); faixa(tx('rei'), tx('corra'), 1.6); } if (n === 'escapou') { som.toca(M.musica, M.id); dica(tx('escapou'), 2); } if (n === 'volta' && !st.per && st.chefe < 0) som.toca(M.musica, M.id);
   if (n === 'defesa' || n === 'bloqueio' || n === 'falha') dica(tx(n), 1.7);
 }
 const vis = {};
@@ -153,6 +153,6 @@ function quadro(agora) {
   cena.quadro(st, dt, modo.startsWith('menu') ? 'menu' : 'jogo');
   if (dicaAte && agora > dicaAte) { dicaAte = 0; $('#dica').classList.remove('ve'); } if (faixaAte && agora > faixaAte) { faixaAte = 0; $('#faixa').classList.remove('ve'); }
 }
-nf = proxima(); abre(nf); posaMenu(); menu(); som.toca('menu');
+nf = proxima(); abre(nf); posaMenu(); menu(); som.toca('menu'); som.prepara(M.id);
 if (globalThis.__TESTE__) globalThis.jogo = { cena, som, INFO, comeca, vaiMenu, salvo, livro, traduz, anda: (i, dt) => passo(st, M, i, dt, evento), hud, get st() { return st; }, set st(v) { st = v; }, get modo() { return modo; }, set modo(v) { modo = v; } };
 requestAnimationFrame(t => { ant = t; quadro(t); $('#carga').classList.add('sai'); });
