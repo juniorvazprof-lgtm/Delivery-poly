@@ -96,7 +96,7 @@ function fundo(M, tema, id) {
 function torre(f, x, y, z, e, t) { f.cone(t.corpo[0], x, y + 3 * e, z, 1.5 * e, 1.2 * e, 6 * e, 8).cone(t.corpo[2], x, y + 6.2 * e, z, 1.3 * e, 1.6 * e, .7 * e, 8).cone('#8c1f3a', x, y + 8 * e, z, 1.7 * e, .02, 3 * e, 8).cone(t.borda, x, y + 6.65 * e, z, 1.75 * e, 1.5 * e, .25 * e, 8); for (const h of [2.6, 4.4]) f.caixa('#ff9a3c', x, y + h * e, z + 1.32 * e, .4 * e, .7 * e, .2 * e, { b: 1 }); }
 function engrenagem(f, x, y, z, R, c) { f.cone(c, x, y, z, R, R, .9, 14, { rx: PI / 2 }).cone('#5a2436', x, y, z + .1, R * .62, R * .62, .92, 14, { rx: PI / 2 }).cone(OURO, x, y, z + .2, R * .25, R * .25, .95, 8, { rx: PI / 2 }); for (let k = 0; k < 10; k++) { const a = k / 10 * PI * 2; f.caixa(c, x + sin(a) * R * 1.08, y + cos(a) * R * 1.08, z, R * .3, R * .34, .88, { rz: -a }); if (k % 2) f.caixa(c, x + sin(a) * R * .42, y + cos(a) * R * .42, z + .12, R * .16, R * .5, .9, { rz: -a }); } }
 
-function ceu(tema) {
+export function ceu(tema) {
   const m = new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: new T.Color(tema.ceu[0]) }, b: { value: new T.Color(tema.ceu[1]) }, c: { value: new T.Color(tema.ceu[2]) }, n: { value: new T.Color(tema.nevoa) }, t: { value: 0 }, e: { value: tema.estrelas }, ac: { value: new T.Color(tema.astro[0]) }, ad: { value: new T.Vector3(tema.sol[2][0], 0, tema.sol[2][2] - 14).normalize().setY(tema.astro[1] || -9).normalize() }, ar: { value: tema.astro[2] }, au: { value: tema.aurora } },
     vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -114,7 +114,7 @@ function ceu(tema) {
   const s = new T.Mesh(new T.SphereGeometry(150, 24, 16), m); s.renderOrder = -5; s.frustumCulled = false; return s;
 }
 
-const texHalo = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.3, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+export const texHalo = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.3, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
 
 export function criaCena(canvas) {
   const toque = matchMedia('(pointer:coarse)').matches, SM = toque ? 1024 : 2048; // no celular: sombra menor e menos amostras

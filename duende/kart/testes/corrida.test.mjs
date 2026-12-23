@@ -1,0 +1,17 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { P, L, N, ponto, acha, MURO, MEIA } from '../src/pista.js'; import { novaCorrida, passo, aplica, ordem, resultado, PILOTOS } from '../src/corrida.js';
+const seed = s => () => (s = (s * 16807) % 2147483647) / 2147483647, dt = 1 / 60, grade = (...t) => t.map((tipo, pi) => ({ tipo, pi }));
+const roda = (st, seg, inp = () => ({}), evs = []) => { for (let i = 0; i < seg * 60; i++) { passo(st, inp(st), dt, (n, k, o) => evs.push([n, k?.n, o, st.t])); for (const k of st.karts) assert.ok(Number.isFinite(k.x + k.y + k.z + k.v + k.dir) && Math.abs(k.lat) <= MURO + .01, 'kart perdido'); if (st.karts.every(k => k.fim)) break; } return evs; };
+test('pista: fechada, sem curva impossível e sem trecho encostado em outro', () => {
+  assert.ok(L > 380 && L < 620, 'comprimento ' + L); const c = Math.max(...P.map(p => Math.abs(p.c))); assert.ok(1 / c > MURO + 2, 'raio mínimo ' + (1 / c).toFixed(1));
+  for (let i = 0; i < N; i += 4) for (let j = i + 4; j < N; j += 4) { const v = Math.min(j - i, N - j + i) * L / N; if (v > 45) assert.ok(Math.hypot(P[i].x - P[j].x, P[i].z - P[j].z) > 2 * MURO + 2, `${i} encosta em ${j}`); }
+  for (const s of [0, 50, 200, L - 1]) for (const lat of [-5, 0, 5]) { const p = ponto(s, lat), q = acha(p.x, p.z); assert.ok(Math.abs(q.lat - lat) < .3 && Math.abs(q.s - s) < 1.2, `${s} ${lat} → ${q.s} ${q.lat}`); }
+});
+for (const nivel of [0, 1, 2]) test('quatro pilotos da IA terminam, nível ' + nivel, () => { const T = []; for (let s = 1; s < 7; s++) { const st = novaCorrida({ grid: grade('ia', 'ia', 'ia', 'ia'), nivel, rnd: seed(s * 77) }), ev = roda(st, 150); assert.ok(st.karts.every(k => k.fim), 'todos chegam'); T.push(resultado(st).map(r => PILOTOS[r.pi].id + ' ' + r.t.toFixed(1)).join(', ') + ' giros ' + ev.filter(e => e[0] === 'gira').length + ' muros ' + ev.filter(e => e[0] === 'muro').length); } console.log(T.join('\n')); });
+test('jogador parado no volante ainda assim é contido pelo muro; ré na linha não conta volta', () => { const st = novaCorrida({ grid: grade('humano', 'ia', 'ia', 'ia'), rnd: seed(5) }); roda(st, 30); assert.ok(st.karts[0].prog < 3 * L); });
+test('derrapar carrega e solta turbo', () => { const st = novaCorrida({ grid: grade('humano') }); st.t = 0; const k = st.karts[0]; k.v = 22; const evs = []; for (let i = 0; i < 90 && !evs.includes('faisca'); i++) { k.imune = 1; passo(st, [{ e: .3, der: true }], dt, n => evs.push(n)); } assert.ok(evs.includes('faisca')); passo(st, [{ e: 0 }], dt, n => evs.push(n)); assert.ok(evs.includes('mini') && k.turbo > 0); });
+test('rampa faz o kart voar e pousar', () => { const st = novaCorrida({ grid: grade('ia'), rnd: seed(3) }), ev = roda(st, 30); assert.ok(ev.some(e => e[0] === 'salto') && ev.some(e => e[0] === 'pousa')); });
+test('itens: gelo faz girar, sino protege, evento repetido não duplica, remoto não é mexido aqui', () => {
+  const st = novaCorrida({ grid: grade('humano', 'remoto') }); st.t = 1; const [k, r] = st.karts, u = { id: 'x', tipo: 'gelo', n: 1, x: k.x, z: k.z, y: k.y }; assert.ok(aplica(st, u)); assert.ok(!aplica(st, u)); passo(st, [], dt); assert.ok(k.roda > 0); k.roda = 0; k.imune = 0; k.escudo = 5; aplica(st, { ...u, id: 'y', x: k.x, z: k.z }); passo(st, [], dt); assert.ok(!k.roda && !k.escudo);
+  const x = r.x; aplica(st, { ...u, id: 'z', n: 0, x: r.x, z: r.z }); passo(st, [], dt); assert.ok(!r.roda && r.x === x && !st.gelos.length);
+});
