@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kart da Última Luz</title>
-<meta name="claude:search" content="Kart da Última Luz: jogo de corrida de kart 3D de Natal, com itens, derrapagem e turbo. Quatro pilotos, uma pista de biscoito na neve e três voltas. Dá para correr contra a IA, com até quatro amigos na mesma tela dividida ou online por código de sala. Teclado, controle ou celular.">
+<meta name="claude:search" content="Kart da Última Luz: jogo de corrida de kart 3D de Natal, com itens, derrapagem e turbo. Quatro pilotos, uma pista de biscoito na neve e três voltas. Dá para correr contra a IA ou com amigos online por código de sala, cada um no próprio aparelho. Teclado, controle ou celular.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101b4d">
 <style>/*CSS*/</style>
@@ -14,6 +14,7 @@
 <symbol id="i-pausa" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
 <symbol id="i-der" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M5 27Q7 13 23 11M17 5l7 6-6 7M13 27q2-7 10-8"/></symbol>
 <symbol id="i-item" viewBox="0 0 32 32"><path fill="currentColor" d="M4 14h11v14H6q-2 0-2-2ZM17 14h11v12q0 2-2 2h-9ZM2 8h28v5H2ZM16 8Q8 8 7 4q1-4 5-2 3 2 4 6Zm0 0q8 0 9-4-1-4-5-2-3 2-4 6Z"/></symbol>
+<symbol id="i-seta" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M16 4 5 12l11 8z"/></symbol>
 <symbol id="i-mus" viewBox="0 0 24 24"><path fill="currentColor" d="M9 4v11.200A3.500 3.500 0 1 0 11 18V8l8-2v6.200A3.500 3.500 0 1 0 21 15V2z"/></symbol>
 <symbol id="i-som" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l6 5V4L7 9z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9q2 3 0 6M19 6q4 6 0 12"/></symbol>
 <symbol id="i-tela" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
@@ -24,9 +25,8 @@
 <div class="cantos"><button id="mus" class="red" data-ac="mus" aria-label="Música">
 <svg><use href="#i-mus"/></svg></button><button id="efe" class="red" data-ac="efe" aria-label="Efeitos sonoros"><svg><use href="#i-som"/></svg></button><button class="red" data-ac="tela" aria-label="Tela cheia"><svg><use href="#i-tela"/></svg></button></div>
 <section class="escolha">
-<div class="opcoes"><fieldset><legend>Nesta tela</legend><button data-n="1" aria-label="1 jogador">1</button><button data-n="2" aria-label="2 jogadores">2</button><button data-n="3" aria-label="3 jogadores">3</button><button data-n="4" aria-label="4 jogadores">4</button></fieldset>
-<fieldset><legend>Rivais</legend><button data-nivel="0">Calmos</button><button data-nivel="1">Bons</button><button data-nivel="2">Rápidos</button></fieldset></div>
-<p id="vez"></p><div id="pilotos"></div>
+<div class="opcoes"><fieldset><legend>Rivais</legend><button data-nivel="0">Calmos</button><button data-nivel="1">Bons</button><button data-nivel="2">Rápidos</button></fieldset></div>
+<p id="vez">Escolha seu piloto</p><div id="pilotos"></div>
 <div class="lin"><button class="gr" data-ac="local">Correr</button><button class="cl" data-ac="online">Jogar online</button><button class="cl" data-ac="ajuda">Como jogar</button></div>
 </section>
 </main>

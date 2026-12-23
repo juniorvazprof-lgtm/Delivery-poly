@@ -41,7 +41,7 @@ export function criaKart(id) {
 }
 export function animaKart(r, k, t, dt) {
   const v = k.v || 0; for (const w of r.rodas) { w.g.rotation.x += v * dt / .36; if (w.frente) w.e.rotation.y += (-k.e * .42 - w.e.rotation.y) * Math.min(1, dt * 14); }
-  const l = r.lata, q = Math.min(1, dt * 10); l.rotation.z += ((k.der ? -k.der * .1 : k.e * .05) - l.rotation.z) * q; l.position.y = Math.sin(t * 34 + k.n) * .008 * Math.min(1, .4 + v / 20); r.piloto.rotation.z += (-k.e * .14 - r.piloto.rotation.z) * q; r.piloto.rotation.y += (-k.e * .22 - r.piloto.rotation.y) * q; r.vol.rotation.z = -k.e * .9;
+  const l = r.lata, q = Math.min(1, dt * 10); l.rotation.z += ((k.der ? k.der * .16 : k.e * .11) - l.rotation.z) * q; l.position.y = Math.sin(t * 34 + k.n) * .008 * Math.min(1, .4 + v / 20); r.piloto.rotation.z += (k.e * .2 - r.piloto.rotation.z) * q; r.piloto.rotation.y += (-k.e * .22 - r.piloto.rotation.y) * q; r.vol.rotation.z = -k.e * .9;
   const venceu = k.fim && k.pos < 4; r.br.forEach((b, i) => { if (!b) return; const s = i ? 1 : -1; b[0].rotation.x = venceu ? -2.7 + Math.sin(t * 9 + i) * .25 : -1.15 + k.e * s * .16; b[0].rotation.z = b[1].z + (venceu ? s * .25 : 0); });
   r.escudo.visible = k.escudo > 0; if (k.escudo > 0) r.escudo.material.opacity = k.escudo < 1.5 ? .08 + .16 * Math.abs(Math.sin(t * 12)) : .2 + .05 * Math.sin(t * 5);
   if (r.quem === 'faisca') rosto(r.piloto, dt, t, k.roda ? 'dor' : venceu || k.turbo > 0 ? 'feliz' : k.der ? 'bravo' : 'calmo', -k.e);
