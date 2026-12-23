@@ -40,6 +40,7 @@ export const penduloX = (h, t) => h.amp * sin(t * h.v + h.f);
 export const rolaS = (h, t) => h.l / 2 - ((t * h.v + h.f * h.l) % h.l);
 export const ventoAgora = (p, t) => p.vento ? p.vento[0] * lim(sin(t * 2 * PI / p.vento[1]) * 3, 0, 1) : 0;
 
+const ALTO = 1.65; // altura de Faísca com o gorro, usada quando a câmera mostra a cabeça de perfil
 // Trecho lateral (só na fase de teste): 1 enquanto a câmera está de lado. A folga evita que ela fique indo e voltando na esquina.
 export const naLateral = (M, p) => { const L = M.lat, f = p.lat ? .8 : 0; return L && p.x > L.a - f && p.x < L.b + f && abs(p.s - L.s) < 7 ? 1 : 0; };
 // Quanto do caminho já foi feito, de 0 a 1, contando o trecho que anda para a direita.
@@ -143,10 +144,13 @@ export function passo(st, M, inp, dt, ev = () => {}) {
       if (pl.chefe && st.chefe < 0) { st.chefe = st.ini.findIndex(e => e.tipo === pl.chefe && e.pl === i); ev('chefe', st.ini[st.chefe]); }
       if (pl.fim && !st.fim) { st.fim = 1.8; ev('chegou', p); }
       if (pl.dica && !st.dicas[i]) { st.dicas[i] = 1; ev('dica', pl.dica); }
-    } else if (!pl.fina && p.y < o.y - .02 && p.y + 1.2 > o.y - pl.h) {
+    } else if (p.y < o.y - .02 && p.y + (p.lat ? ALTO : 1.2) > o.y - pl.h) {
       if (o.y - p.y < .85 && p.vy < 3 && !p.mergulho && abs(dx) < hw + .28 && abs(ds) < hl + .28) { // agarra a borda
         p.y = o.y; p.vy = 0; p.g = i; p.duplo = false; p.pousa = t;
         p.x = lim(p.x, o.x - hw + .1, o.x + hw - .1); p.s = lim(p.s, o.s - hl + .1, o.s + hl - .1); ev('borda', p);
+      } else if (p.lat) { // de lado: bate a cabeça ou é barrado pela lateral, sem nunca sair da linha do caminho
+        const ex = hw + .3 - abs(dx);
+        if (y0 + ALTO <= antes - pl.h + .06 && ex > .35) { if (p.vy > 3) ev('cabeca', p); p.vy = min(p.vy, 0); p.y = o.y - pl.h - ALTO; } else { p.x += (Math.sign(dx) || 1) * ex; p.vx = 0; }
       } else if (p.vy > 0 && p.y + 1.2 - (o.y - pl.h) < .4) { p.vy = 0; p.y = o.y - pl.h - 1.2; }
       else { const ex = hw + .3 - abs(dx), es = hl + .3 - abs(ds); if (ex < es) p.x += Math.sign(dx) * ex; else p.s += Math.sign(ds) * es; }
     }

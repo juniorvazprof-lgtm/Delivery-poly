@@ -212,7 +212,7 @@ export function criaCena(canvas) {
     R.compile(cena, cam);
   }
 
-  let lat = 0, frente = 0, primeira = true, cx = 0, cy = 0, cz = 0, t = 0, acum = 0, qn = 0;
+  let lat = 0, deLado = 0, px0 = 0, oy0 = 0, primeira = true, cx = 0, cy = 0, cz = 0, t = 0, acum = 0, qn = 0;
   const visual = { dir: 0, piscar: 0 };
 
   // Pisca-pisca: um ponto de luz por lâmpada, com fase própria; os arcos dos lampiões acendem quando você chega.
@@ -320,7 +320,7 @@ export function criaCena(canvas) {
   }
 
   const api = {
-    som: null, treme: 0,
+    som: null, treme: 0, camera: cam,
     carrega, particulas,
     evento(nome, o, st) {
       const at = (n, cor, op) => particulas(o.x, o.y + .3, o.s, n, cor, op);
@@ -347,6 +347,7 @@ export function criaCena(canvas) {
       else if (nome === 'cai') { api.treme = max(api.treme, .12); particulas(o.x, o.y + .2, o.s, 10, G.M.id === 'castelo' ? PAPEL : ['#bff0ff', '#ffffff'], { v: 5 }); }
       else if (nome === 'estoura') particulas(o.x, o.y, o.s, 6, '#ffffff', { v: 2.6, up: 2, t: .3, tam: .12 });
       else if (nome === 'susto' || nome === 'racha') at(8, '#ffd9a0');
+      else if (nome === 'cabeca') particulas(o.x, o.y + 1.7, o.s, 4, ['#ffffff', '#dfe6ff'], { v: 2, up: .5 });
       else if (nome === 'chegou') particulas(o.x, o.y + 1, o.s, 40, PAPEL, { v: 5, up: 6 });
       else if (nome === 'borda') particulas(o.x, o.y, o.s, 5, G.tema.topo, { t: .3 });
       else if (nome === 'morte' || nome === 'volta') primeira = nome === 'volta' ? primeira : true;
@@ -386,19 +387,22 @@ export function criaCena(canvas) {
       else if (modo === 'menu') { const a = -.1 + sin(t * .16) * .22, d = ret ? 6.6 : 5.6, lado = ret ? 0 : -1.7; const px = p.x + sin(a) * d, pz = -p.s + cos(a) * d; cam.position.set(px, p.y + 1.7, pz); cam.lookAt(p.x + cos(a) * lado, p.y + (ret ? .1 : .6), -p.s - sin(a) * lado); primeira = true; }
       else {
         if (p.g >= 0 || p.tir || p.y < api.olhoY) api.olhoY = lerp(api.olhoY, p.y, 1 - Math.exp(-dt * (p.y < api.olhoY - 2 ? 9 : 5))); else if (p.y > api.olhoY + 2.4) api.olhoY = lerp(api.olhoY, p.y - 2.4, min(1, dt * 8));
+        const segue = M.lat ? 1 : 0; if (segue) { api.olhoY = lerp(api.olhoY, lim(api.olhoY, p.y - .9, p.y + .5), deLado); const vx = p.x - px0, vy = api.olhoY - oy0; if (abs(vx) < 1.5) cx += vx; if (abs(vy) < 1.5) cy += vy * deLado; } px0 = p.x; oy0 = api.olhoY; // na fase com trecho lateral a câmera anda junto, sem atraso
         const luta = ce && !st.venceu ? 1 : 0; api.recuo = lerp(api.recuo, luta, min(1, dt * 2));
         api.fuga = lerp(api.fuga || 0, st.per ? 1 : 0, min(1, dt * 2.5));
         const d = (ret ? 8.6 : 7.2) + api.recuo * (ret ? 4.4 : 3.4) + api.fuga * 8.3, h = (ret ? 6 : 4.9) + api.recuo * 2.2 + api.fuga * 3.6;
-        const ax = ce ? (p.x + G.M.pl[ce.pl].x) / 2 : p.x * .92 + (M.pl[max(0, p.g)]?.x ?? 0) * .08, k = primeira ? 1 : 1 - Math.exp(-dt * 9);
-        cx = lerp(cx, ax, k); cy = lerp(cy, api.olhoY, k); cz = lerp(cz, -p.s, primeira ? 1 : 1 - Math.exp(-dt * 14)); primeira = false; if (k === 1) { api.olhoY = p.y; cy = p.y; lat = p.lat ? 1 : 0; frente = 0; }
+        const ax = ce ? (p.x + G.M.pl[ce.pl].x) / 2 : lerp(p.x * .92 + (M.pl[max(0, p.g)]?.x ?? 0) * .08, p.x, segue), k = primeira ? 1 : 1 - Math.exp(-dt * 9);
+        cx = lerp(cx, ax, k); cy = lerp(cy, api.olhoY, k); cz = lerp(cz, -p.s, primeira ? 1 : 1 - Math.exp(-dt * 14)); primeira = false; if (k === 1) { api.olhoY = p.y; cy = p.y; lat = deLado = p.lat ? 1 : 0; }
         api.treme = max(0, api.treme - dt); const q = api.calmo ? 0 : api.treme * .55;
         let X = cx, Y = cy + h, Z = cz + d, ax2 = cx, ay = cy + .7, az = cz - 3.4;
-        // Câmera de lado: desce, afasta e olha um pouco à frente de Faísca. A troca leva cerca de um segundo.
-        lat = lim(lat + (p.lat ? dt : -dt) / 1.1, 0, 1); if (lat > 0) { const e = lat * lat * (3 - 2 * lat), D = ret ? 15.5 : 11; frente = lerp(frente, p.lat ? sin(p.dir) * (ret ? 1 : 2.6) : 0, 1 - Math.exp(-dt * 1.8)); X = lerp(X, cx + frente, e); Y = lerp(Y, cy + 2.7, e); Z = lerp(Z, cz + D, e); ax2 = lerp(ax2, cx + frente, e); ay = lerp(ay, cy + 1.6, e); az = lerp(az, cz, e); }
+        // Câmera de lado: desce até a altura de Faísca quase sem se afastar e o mantém no centro.
+        lat = lim(lat + (p.lat ? dt : -dt) / 1.1, 0, 1); deLado = lerp(deLado, lat * lat * (3 - 2 * lat), 1 - Math.exp(-dt * 7)); if (abs(deLado - lat) < .001) deLado = lat;
+        if (deLado > 0) { const e = deLado, D = ret ? 11.5 : 8.8; Y = lerp(Y, cy + 2.4, e); Z = lerp(Z, cz + D, e); ay = lerp(ay, cy + 1.2, e); az = lerp(az, cz, e); }
         cam.position.set(X + (Math.random() - .5) * q, Y + (Math.random() - .5) * q, Z); cam.lookAt(ax2, ay, az);
       }
       { const [a, b, c] = G.tema.sol[2], u = 30 / G.sol.shadow.mapSize.x, sx = Math.round(p.x / u) * u, sz = Math.round((-p.s - 3) / u) * u; G.sol.target.position.set(sx, p.y, sz); G.sol.position.set(sx + a * 1.4, p.y + b * 1.4, sz + c * 1.4); } G.ceu.position.copy(cam.position); G.ceu.material.uniforms.t.value = t;
       if (G.neve) { const u = G.neve.material.uniforms; u.t.value = t; u.c.value.copy(cam.position); u.c.value.z -= 10; u.e.value = R.getPixelRatio() * HH / 700; }
+      if (api.mudo) return; // medições de câmera, sem desenhar
       if (comp) comp.render(dt); else R.render(cena, cam);
       // Qualidade automática
       acum += dt; qn++; if (acum > 2) { const fps = qn / acum; if (!api.fixo) { /* o clarão custa mais que um degrau de resolução: em aparelho muito lento sai já, sem esperar o dpr descer */ if (fps < 42 && nivel === 2 && (fps < 30 || dpr <= 1.25)) { nivel = 1; montaClarao(); } else if (fps < 42 && dpr > .8) { dpr = max(.8, dpr - .25); R.setPixelRatio(dpr); W = 0; } else if (fps < 34 && sol_()) { G.sol.castShadow = false; } } acum = qn = 0; }

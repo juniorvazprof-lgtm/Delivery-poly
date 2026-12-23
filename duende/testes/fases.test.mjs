@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { joga } from './robo.mjs'; import { criaSom } from '../src/som.js'; import { FAIXAS } from '../src/faixas.js'; import { FASES, TESTE } from '../src/mapas.js'; import { TEXTOS } from '../src/textos.js'; import { novo, passo, ARMAS, CHEFES } from '../src/sim.js';
+import { joga } from './robo.mjs'; import { criaSom } from '../src/som.js'; import { FAIXAS } from '../src/faixas.js'; import { FASES, TESTE } from '../src/mapas.js'; import { TEXTOS } from '../src/textos.js'; import { novo, passo, posPl, some, ARMAS, CHEFES } from '../src/sim.js';
 const so = process.env.MAPA;
 for (let f = 0; f < 4; f++) { if (so != null && +so !== f) continue;
   for (const s of [7, 11]) test(`mapa ${f + 1}, jogador ${s}: chega ao fim`, () => { const r = joga(f, s, { limite: 260 }); console.log(JSON.stringify(r)); assert.ok(r.venceu, JSON.stringify(r)); });
@@ -9,6 +9,25 @@ if (so == null || so === '0') {
   test('dicas existem', () => { for (const l of ['pt', 'en']) for (const f of FASES) for (const p of f().pl) if (p.dica) assert.ok(TEXTOS[l].dicas[p.dica], l + p.dica); const forma = o => typeof o === 'string' ? 1 : Array.isArray(o) ? o.map(forma) : Object.fromEntries(Object.keys(o).sort().map(k => [k, forma(o[k])])); assert.deepEqual(forma(TEXTOS.pt), forma(TEXTOS.en)); });
   test('fase de teste lateral: chega ao fim, vira de lado e fica na linha', () => {
     const M = TESTE(); let fora = 0, lado = 0; for (const s of [1, 2]) { const r = joga(4, s, { limite: 150, log: (e, o, st) => { if (st.p.lat) { lado++; if (st.p.g >= 0 && st.p.x > M.lat.a + 5 && Math.abs(st.p.s - M.lat.s) > .6) fora++; } } }); assert.ok(r.venceu, JSON.stringify(r)); } assert.ok(lado > 20); assert.equal(fora, 0);
+  });
+  test('presente do alto no trecho lateral: sobe pela prateleira de baixo', () => {
+    const M = TESTE(), d = M.pres[1], alta = d.pl, baixa = alta - 1, base = alta - 2, B = M.pl[baixa], A = M.pl[alta], st = novo(M, false); st.ini.forEach(e => { e.hp = 0; e.morto = -9; });
+    Object.assign(st.p, { x: B.x - B.w / 2 - 1.2, y: M.pl[base].y, s: M.lat.s, g: base, seg: base }); let espera = 0;
+    for (let f = 0; f < 1200 && !st.pres[1]; f++) { const p = st.p, alvo = p.g === baixa || (p.g < 0 && p.y > B.y - .2 && p.seg === baixa) ? A : B, e = alvo.x - alvo.w / 2; let x = 0, pulo = false;
+      if (p.g >= 0) { if (alvo === A && p.x < e - 1.6) x = 1; else if (--espera < 0) { pulo = true; espera = 20; } } else { pulo = !p.duplo && p.vy < 1; x = p.y > alvo.y - .1 ? 1 : 0; } if (p.g === alta) x = 1;
+      passo(st, M, { x, s: 0, pulo, segura: true }, 1 / 60, () => {}); }
+    assert.ok(st.pres[1], JSON.stringify(st.p));
+  });
+  test('trecho lateral: ninguém atravessa plataforma nem sai da linha', () => {
+    const M = TESTE(); let r = 7, batidas = 0, quadros = 0; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647;
+    M.pl.forEach((pl, i) => { if (!pl.lat) return; for (let k = 0; k < 24; k++) {
+      const st = novo(M, false); st.ini.forEach(e => { e.hp = 0; e.morto = -9; }); st.t = rnd() * 6; Object.assign(st.p, { x: pl.x + (rnd() - .5) * (pl.w + 5), y: pl.y - (k % 2 ? 4.2 : -.1), s: M.lat.s, g: -1, vy: k % 2 ? 13 : 0, seg: i }); let x = 0, dentro = false;
+      for (let f = 0; f < 240; f++) {
+        if (f % 20 === 0) x = [-1, 0, 1][rnd() * 3 | 0]; const p = st.p; passo(st, M, { x, s: rnd() < .3 ? 1 : 0, pulo: rnd() < .06, segura: true }, 1 / 120, e => { if (e === 'cabeca') batidas++; if (e === 'volta' || e === 'morte') dentro = true; }); if (dentro) break; if (!p.lat || p.tir) continue; quadros++;
+        assert.ok(Math.abs(p.s - M.lat.s) < .3, `fora da linha na ilha ${i}`);
+        M.pl.forEach((q, j) => { const o = posPl(q, st.t); if (some(st, M, j)) return; if (Math.abs(p.x - o.x) < q.w / 2 && Math.abs(p.s - o.s) < q.l / 2 && p.y < o.y - .3 && p.y + 1.6 > o.y - q.h + .15) assert.fail(`dentro da ilha ${j} em x ${(p.x - o.x).toFixed(2)} y ${(p.y - o.y).toFixed(2)} quadro ${f}`); });
+      } } });
+    assert.ok(batidas > 10 && quadros > 5000, `${batidas} ${quadros}`);
   });
   test('todo evento sonoro tem efeito e todo efeito tem evento', () => {
     const lê = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), FX = criaSom().FX, evs = new Set();

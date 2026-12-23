@@ -42,13 +42,13 @@ function monta(nome, faz) {
       return (ult = poe(x, y, s, w, l, o));
     },
     lado(x, ds, y, w, l, o = {}) { return poe(x, y, ult.s + ds, w, l, { ...o, lado: true }); },
-    // Trecho lateral: dir() põe a ilha à direita da anterior e alto() uma prateleira acima dela, que se atravessa por baixo.
+    // Trecho lateral: dir() põe a ilha à direita da anterior e alto() uma prateleira firme acima dela: sobe-se pelo lado.
     dir(vao, y, w, l, o = {}) {
       const x = ult.x + ult.w / 2 + vao + w / 2, firme = !(o.cai || o.pisca || o.mv);
       if (o.arco) for (let k = 1; k <= o.arco; k++) { const q = k / (o.arco + 1), a = ult.x + ult.w / 2 - .3, b = x - w / 2 + .3; M.doces.push({ x: a + (b - a) * q, y: ult.y + (y - ult.y) * q + 1 + Math.sin(q * Math.PI) * (o.alto || 1.7), s: ult.s }); }
       return (ult = poe(x, y, ult.s, w, l, { d: firme ? [[-w * .28, 0], [0, 0], [w * .28, 0]] : 'c', lat: true, ...o }));
     },
-    alto(dx, dy, w, o = {}) { return poe(ult.x + dx, ult.y + dy, ult.s, w, 3, { d: 'c', h: .6, ...o, lat: true, fina: true, lado: true }); },
+    alto(dx, dy, w, o = {}) { return poe(ult.x + dx, ult.y + dy, ult.s, w, 3, { d: 'c', h: .95, ...o, lat: true, fina: true, lado: true }); },
     tirLat(a, b) { M.tir.push({ a: [a.x + a.w / 2 - 1.3, a.y + 3.1, a.s], b: [b.x - b.w / 2 + 1.3, b.y + 2.9, b.s] }); },
     // Entre as duas esquinas a câmera fica de lado e o jogador anda só na linha s.
     lateral(a, b) { M.lat = { a: a.x + 3, b: b.x - 2.5, s: a.s }; },
@@ -192,7 +192,7 @@ export const TESTE = () => monta({ id: 'teste', tema: 'vila', teste: true, nome:
   dir(2.4, 1.7, 4.6, 4, { arco: 2 });
   dir(2.4, 2.9, 4.6, 4, { arco: 2, ini: [['biscoito', 1, 0]] });
   dir(2.6, 2.9, 11, 4.4, { arco: 3, ini: [['biscoito', 1, 0], ['rato', 4, 0]], deco: [['poste', -5, 1.7], ['poste', 5, 1.7]] });
-  alto(-1.6, 2.7, 3.2); alto(2.4, 4.9, 3.2, { d: [], pres: [0, 0] });
+  alto(-1.6, 2.7, 3.2); alto(3, 4.9, 3.2, { d: [], pres: [0, 0] });
   dir(2.4, 2.9, 3, 3.4, { cai: 1 });
   dir(2, 3.2, 3, 3.4, { cai: 1 });
   dir(2.4, 3.2, 8, 4.6, { cp: 1, choc: [1.5, 0], deco: [['pinheiro', 2.6, 1.6, .7]] });
