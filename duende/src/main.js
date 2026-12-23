@@ -10,7 +10,11 @@ import { MINIS } from './miniaturas.js';
 const $ = s => document.querySelector(s), CH = 'pipo-duende-v1';
 const INFO = FASES.map(f => f());
 let salvo = { rec: {}, facil: false, musica: true, efeitos: true, ultimo: 0, lingua: (navigator.language || 'pt').startsWith('pt') ? 'pt' : 'en', leu: false };
-try { Object.assign(salvo, JSON.parse(localStorage.getItem(CH) || '{}')); } catch {}
+try { const g = JSON.parse(localStorage.getItem(CH) || '{}'); if (g && typeof g === 'object' && !Array.isArray(g)) for (const k in salvo) if (typeof g[k] === typeof salvo[k]) salvo[k] = g[k]; } catch {}
+// o armazenamento pode vir bloqueado ou estragado: garante o formato antes de usar
+salvo.rec = salvo.rec && typeof salvo.rec === 'object' && !Array.isArray(salvo.rec) ? salvo.rec : {};
+for (const k in salvo.rec) if (!Number.isFinite(salvo.rec[k]?.t) || !Number.isFinite(salvo.rec[k]?.e)) delete salvo.rec[k];
+salvo.ultimo = Number.isInteger(salvo.ultimo) ? ((salvo.ultimo % 4) + 4) % 4 : 0;
 const grava = () => { try { localStorage.setItem(CH, JSON.stringify(salvo)); } catch {} };
 lingua(salvo.lingua);
 const nomeM = m => tx('mapas.' + m.id)[0], nomeC = t => tx('chefes.' + t);
@@ -23,7 +27,7 @@ const relogio = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0'
 let cena;
 try { cena = criaCena($('#tela')); } catch (e) { $('#carga span').textContent = tx('semgl'); throw e; }
 cena.som = n => som.fx(n);
-cena.calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const calmo = matchMedia('(prefers-reduced-motion:reduce)'); cena.calmo = calmo.matches; calmo.addEventListener?.('change', () => { cena.calmo = calmo.matches; });
 
 let nf = salvo.ultimo % 4, M = INFO[nf], st, modo = 'menu', congela = 0, slow = 0, dicaAte = 0, faixaAte = 0, comboTx = '', carregada = -1;
 
@@ -63,13 +67,13 @@ function vaiMenu() { fecha(); limpa(); modo = 'menu'; $('#hud').hidden = true; $
 const posaMenu = () => { st.p.dir = 0; st.p.s = -.8; st.p.x = 0; st.p.dir = Math.PI; };
 const proxima = () => { const i = INFO.findIndex(m => !salvo.rec[m.id]); return i < 0 ? salvo.ultimo % 4 : i; };
 const fecha = () => { const d = $('#caixa'); if (d.open) d.close(); };
-const dialogo = h => { $('#dentro').innerHTML = h; const d = $('#caixa'); if (!d.open) d.showModal(); $('#dentro').scrollTop = 0; };
+const dialogo = h => { $('#dentro').innerHTML = h; const d = $('#caixa'), t = $('#dentro h2'); if (t) { t.id = 'tituloCaixa'; d.setAttribute('aria-labelledby', 'tituloCaixa'); } if (!d.open) d.showModal(); $('#dentro').scrollTop = 0; };
 $('#caixa').oncancel = e => { e.preventDefault(); if (modo === 'pausa') continua(); else if (modo === 'menu') fecha(); };
 const faixa = (a, b, t) => { $('#faixa strong').textContent = a; $('#faixa span').textContent = b; $('#faixa').classList.add('ve'); faixaAte = performance.now() + t * 1000; };
 const dica = (t, d = 3.4) => { $('#dica').textContent = t; $('#dica').classList.add('ve'); dicaAte = performance.now() + d * 1000; };
 
 const estrelas = r => [1, 2, 3].map(i => ico('estr', 'estr' + (r && r.e >= i ? ' sim' : ''))).join('');
-const cartao = (m, i, prox) => { const r = salvo.rec[m.id]; return `<button class="mapa${prox ? ' prox' : ''}" data-mapa="${i}" aria-label="${tx('jogarMapa')} ${nomeM(m)}">${MINIS[i] ? `<img src="${MINIS[i]}" alt="">` : ''}<div><b>${nomeM(m)}</b><span>${estrelas(r)}${r ? `<em>${relogio(r.t)}</em>` : ''}</span></div></button>`; };
+const cartao = (m, i, prox) => { const r = salvo.rec[m.id]; return `<button class="mapa${prox ? ' prox' : ''}" data-mapa="${i}" aria-label="${tx('jogarMapa')} ${nomeM(m)}${r ? `, ${tx('estrN', { n: r.e })}, ${relogio(r.t)}` : ''}">${MINIS[i] ? `<img src="${MINIS[i]}" alt="">` : ''}<div><b>${nomeM(m)}</b><span>${estrelas(r)}${r ? `<em>${relogio(r.t)}</em>` : ''}</span></div></button>`; };
 function menu() {
   const p = proxima(); $('#jogar span').textContent = Object.keys(salvo.rec).length ? tx('continuar') : tx('jogar');
   $('#mapas').innerHTML = INFO.map((m, i) => cartao(m, i, i === p)).join(''); cantos();
@@ -98,7 +102,7 @@ function livro(q, fim) { qual = q; depois = fim; pag = 0; fecha(); $('#menu').in
 function pagina() { const T = tx(qual), L = $('#livro'), ultima = pag === T.length - 1, im = qual === 'intro' ? (pag === 3 ? 'heroi' : 'intro' + pag) : pag ? 'final1' : 'final0'; L.querySelector('img').src = QUADROS[im] || ''; L.querySelector('p').textContent = tx(`${qual}.${pag}`, { h: NOME }); L.querySelector('i').innerHTML = T.map((_, k) => `<b class="${k <= pag ? 'on' : ''}"></b>`).join(''); const p = $('[data-ac=pulaLivro]'); p.textContent = tx('pular'); p.hidden = ultima; $('[data-ac=viraLivro]').textContent = tx(!ultima ? 'avancar' : qual === 'intro' && modo !== 'menuLore' ? 'comecar' : 'fechar'); }
 function fechaLivro() { $('#livro').hidden = true; $('#menu').inert = false; const f = depois; depois = null; f?.(); }
 document.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; som.liga(); som.fx('botao'); const d = b.dataset;
+  const b = e.target.closest('button'); if (!b) return; som.liga(); if (b.closest('#botoes,#zona')) return; som.fx('botao'); const d = b.dataset; // botões de jogo não tocam o som de menu
   if (d.mapa) { som.pausa(false); comeca(+d.mapa); }
   else if (b.id === 'jogar') comeca(proxima()); else if (b.id === 'ajuda') telaAjuda(); else if (b.id === 'bPausa') { b.blur(); pausa(); }
   else if (b.id === 'lore') { modo = 'menuLore'; livro('intro', () => { salvo.leu = true; grava(); vaiMenu(); }); }
@@ -129,7 +133,7 @@ const vis = {};
 const poe = (k, v, f) => { if (vis[k] !== v) { vis[k] = v; f(v); } };
 function hud(tudo) {
   if (tudo) for (const k in vis) delete vis[k]; const p = st.p;
-  poe('hp', p.hp + '/' + st.maxCoracao, () => { const v = $('#vida'); v.classList.toggle('muitos', st.maxCoracao > 3); v.setAttribute('aria-label', tx('coracoes', { n: p.hp })); v.innerHTML = Array.from({ length: st.maxCoracao }, (_, i) => ico('cor', i < p.hp ? '' : 'nao')).join(''); });
+  poe('hp', p.hp + '/' + st.maxCoracao, () => { const v = $('#vida'); v.classList.toggle('muitos', st.maxCoracao > 3); v.setAttribute('aria-label', tx(p.hp === 1 ? 'coracao' : 'coracoes', { n: p.hp })); v.innerHTML = Array.from({ length: st.maxCoracao }, (_, i) => ico('cor', i < p.hp ? '' : 'nao')).join(''); });
   let nd = 0; for (const d of st.doces) nd += d; poe('nd', nd, v => { $('#nDoce').textContent = v; });
   poe('pr', st.pres.join(''), () => { $('#tres').innerHTML = st.pres.map(v => ico('pres', v ? '' : 'nao')).join(''); });
   poe('ar', p.arma || '', v => { const b = $('#aEsp'); b.hidden = !v; if (v) { b.querySelector('use').setAttribute('href', '#i-' + v); b.setAttribute('aria-label', tx('armas.' + v)[0]); } }); poe('bo', p.arma ? p.arma + p.carga : '', () => { $('#aEsp u').innerHTML = p.arma ? Array.from({ length: ARMAS[p.arma].carga }, (_, i) => `<i class="${i < p.carga ? '' : 'nao'}"></i>`).join('') : ''; });
@@ -145,7 +149,10 @@ const DT = 1 / 120; let ant = performance.now(), resto = 0;
 function quadro(agora) {
   requestAnimationFrame(quadro);
   const dt = Math.min(.05, (agora - ant) / 1000); ant = agora;
-  if (modo === 'pausa') return;
+  if (modo === 'pausa') { // no controle: Start volta ao jogo e A aperta o botão em foco
+    const g = navigator.getGamepads?.()?.find?.(Boolean), q = g?.buttons[9]?.pressed, a = g?.buttons[0]?.pressed;
+    if (q && !gpAnt[9]) continua(); else if (a && !gpAnt[0]) ($('#dentro button:focus') || $('#dentro [data-ac=continua]'))?.click(); gpAnt[9] = q; gpAnt[0] = a; return;
+  }
   if (modo === 'jogo') {
     if (congela > 0) congela -= dt; else { slow = Math.max(0, slow - dt); resto += dt * (slow ? .35 : 1); let i = resto >= DT ? entrada() : null; while (resto >= DT && modo === 'jogo') { passo(st, M, i, DT, evento); i.pulo = i.golpe = i.esp = false; resto -= DT; } }
     hud(); if (st.venceu && modo === 'jogo') vitoria();

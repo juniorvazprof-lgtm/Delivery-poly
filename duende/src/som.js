@@ -20,33 +20,37 @@ const MUSICAS = {
   chefe: { bpm: 208, tempo: 4, m: `.,3 E4 ${r('E4 B4 B4 A4 G4 F#4 E4 D4 E4 F#4 G4 A4 B4,3 E4', 2)} B4 C5 A4 B4 C5 D5 E5 B4 A4 G4 E4 F#4 G4 A4,2 G4 A4 B4,2 C5 B4 B4 A4 G4 F#4 E4,2 G4,.5 F#4,.5 E4 A4,2 G4 A4 B4 C5 D5 E5 B4 A4 G4 F#4 E4,3`, b: 'E E E C B E E C B A G E D G B E A G B E' },
 };
 export function criaSom() {
-  let ac = null, mestre, vm, ve, atual = null, prox = 0, ini = 0, seqs = {}, tim = 0;
+  let ac = null, mestre, vm, ve, atual = null, prox = 0, ini = 0, seqs = {}, tim = 0, tInt = 0, desligada = false, pausado = false;
   const op = { musica: true, efeitos: true };
+  // retoma também de 'interrupted' (ligação, Siri, aparelho bloqueado no iOS), não só de 'suspended'
+  const retoma = () => { if (ac && !pausado && ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {}); };
   const liga = () => {
-    if (!ac) { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; try { ac = new A(); } catch { return; } mestre = ac.createDynamicsCompressor(); mestre.connect(ac.destination); vm = ac.createGain(); ve = ac.createGain(); vm.connect(mestre); ve.connect(mestre); vol(); tim = setInterval(agenda, 90); toque(); }
-    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    if (!ac) { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; try { ac = new A(); } catch { return; } mestre = ac.createDynamicsCompressor(); mestre.connect(ac.destination); vm = ac.createGain(); ve = ac.createGain(); vm.connect(mestre); ve.connect(mestre); vol(); tim = setInterval(() => { if (ac.state === 'interrupted' && !pausado && Date.now() - tInt > 1000) { tInt = Date.now(); retoma(); } agenda(); }, 90); toque(); }
+    retoma();
   };
-  const vol = () => { if (ac) { vm.gain.setTargetAtTime(op.musica ? .3 : 0, ac.currentTime, .08); ve.gain.setTargetAtTime(op.efeitos ? .55 : 0, ac.currentTime, .02); toque(); } };
+  // música desligada: cala a trilha (poupa decodificação no celular); religar volta do ponto salvo
+  const vol = () => { if (!ac) return; vm.gain.setTargetAtTime(op.musica ? .3 : 0, ac.currentTime, .08); ve.gain.setTargetAtTime(op.efeitos ? .55 : 0, ac.currentTime, .02); if (!op.musica) cala(); else { if (desligada) { prox = 0; ini = ac.currentTime + .12; } toque(); } desligada = !op.musica; };
   // --- trilhas gravadas: a abertura toca uma vez e depois o trecho marcado repete ---
-  let faixa = null, tocando = null, pronta = null; const bytes = {}, pos = {}, falhou = {};
+  let faixa = null, tocando = null, pronta = null, abrindo = null; const bytes = {}, pos = {}, falhou = {};
   const baixa = f => bytes[f] ??= (async () => {
     const e = document.getElementById('mus-' + f); if (e) return Uint8Array.from(atob(e.textContent.trim()), c => c.charCodeAt(0)).buffer; // versão em arquivo único
     const q = await fetch(`musica/${f}.mp3`); if (!q.ok) throw new Error('HTTP ' + q.status); return q.arrayBuffer();
   })().catch(e => { delete bytes[f]; throw e; });
   async function toque() {
-    const f = faixa; if (!f || !ac || !op.musica || tocando || falhou[f]) return;
-    try { if (pronta?.f !== f) { const b = await baixa(f); if (faixa !== f) return; const buf = await ac.decodeAudioData(b.slice(0)); if (faixa !== f) return; pronta = { f, buf }; } } // só a trilha atual fica aberta na memória
-    catch { falhou[f] = true; if (faixa === f) { prox = 0; ini = ac.currentTime + .12; } return; }
-    if (tocando || faixa !== f) return;
+    const f = faixa; if (!f || !ac || !op.musica || tocando || falhou[f] || abrindo === f) return; abrindo = f;
+    try { if (pronta?.f !== f) { const b = await baixa(f); if (faixa !== f) return; const buf = await ac.decodeAudioData(b.slice(0)); if (faixa !== f) return; pronta = { f, buf }; delete bytes[f]; } } // só a trilha atual fica aberta na memória
+    catch { if (faixa === f) { falhou[f] = true; prox = 0; ini = ac.currentTime + .12; } return; }
+    finally { if (abrindo === f) abrindo = null; }
+    if (tocando || faixa !== f || !op.musica) return;
     const s = ac.createBufferSource(), g = ac.createGain(), [a, b] = FAIXAS[f], de = pos[f] || 0, t = ac.currentTime + .03;
-    s.buffer = pronta.buf; s.loop = true; s.loopStart = a; s.loopEnd = b; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (de ? .5 : .04)); s.connect(g); g.connect(vm); s.start(t, de); tocando = { f, s, g, t, de };
+    s.buffer = pronta.buf; s.loop = true; s.loopStart = a; s.loopEnd = b; g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (de ? .5 : .04)); s.connect(g); g.connect(vm); s.start(t, de); tocando = { f, s, g, t, de };
   }
   function cala() {
     if (!tocando) return; const { f, s, g, t, de } = tocando, [a, b] = FAIXAS[f]; let p = de + Math.max(0, ac.currentTime - t); if (p > b) p = a + (p - a) % (b - a); pos[f] = p;
     g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, .1); s.stop(ac.currentTime + .6); tocando = null;
   }
-  const osc = (f, t, d, g, tipo = 'sine', para = ve, f2) => { const o = ac.createOscillator(), a = ac.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(.0001, t); a.gain.linearRampToValueAtTime(g, t + .006); a.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(a).connect(para); o.start(t); o.stop(t + d + .03); };
-  let rb; const ruido = (t, d, g, f = 5000, tipo = 'highpass', para = ve) => { if (!rb) { rb = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate); const q = rb.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; } const s = ac.createBufferSource(), b = ac.createBiquadFilter(), a = ac.createGain(); s.buffer = rb; b.type = tipo; b.frequency.value = f; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(b).connect(a).connect(para); s.start(t); s.stop(t + d); };
+  let det = 1; const osc = (f, t, d, g, tipo = 'sine', para = ve, f2) => { const o = ac.createOscillator(), a = ac.createGain(); o.type = tipo; o.frequency.setValueAtTime(f * det, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2 * det, t + d); a.gain.setValueAtTime(.0001, t); a.gain.linearRampToValueAtTime(g, t + .006); a.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(a).connect(para); o.start(t); o.stop(t + d + .03); };
+  let rb; const ruido = (t, d, g, f = 5000, tipo = 'highpass', para = ve) => { if (!rb) { rb = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate); const q = rb.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; } const s = ac.createBufferSource(), b = ac.createBiquadFilter(), a = ac.createGain(); s.buffer = rb; b.type = tipo; b.frequency.value = f * det; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(b).connect(a).connect(para); s.start(t); s.stop(t + d); };
   const sino = (f, t, d, g) => { osc(f, t, Math.max(.35, d * 1.5), g * .5, 'triangle', vm); osc(f * 2, t, .5, g * .22, 'sine', vm); osc(f * 4.02, t, .16, g * .09, 'sine', vm); };
   function seq(n) {
     if (seqs[n]) return seqs[n];
@@ -57,13 +61,13 @@ export function criaSom() {
     ev.sort((a, c) => a[0] - c[0]); return seqs[n] = { ev, dur: nb * comp, vol: M.vol || 1 };
   }
   function agenda() {
-    if (!ac || !atual || ac.state !== 'running' || faixa && !falhou[faixa]) return;
+    if (!ac || !atual || ac.state !== 'running' || !op.musica || (faixa && !falhou[faixa])) return;
     const s = seq(atual); if (ini + s.dur < ac.currentTime - 1) { ini = ac.currentTime + .05; prox = 0; }
     for (;;) { if (prox >= s.ev.length) { prox = 0; ini += s.dur; } const [q, k, f, d] = s.ev[prox]; if (ini + q > ac.currentTime + .3) break; prox++; if (ini + q < ac.currentTime - .05) continue; const t = Math.max(ac.currentTime, ini + q); if (k === 'm') sino(f, t, d, .55 * s.vol); else if (k === 'b') osc(f, t, d, .42, 'triangle', vm); else ruido(t, d, .1 * f, 7500, 'highpass', vm); }
   }
   const FX = {
     pulo: t => osc(300, t, .16, .3, 'triangle', ve, 620), duplo: t => { osc(420, t, .14, .28, 'triangle', ve, 820); osc(840, t + .06, .12, .14, 'sine', ve, 1300); },
-    pousa: t => ruido(t, .07, .18, 500, 'lowpass'), golpe: t => ruido(t, .16, .3, 1500, 'bandpass'), estrela: t => { osc(880, t, .3, .2, 'triangle', ve, 1760); ruido(t, .2, .12, 3000, 'bandpass'); }, raio: t => { for (let i = 0; i < 5; i++) osc(1400 + Math.random() * 1200, t + i * .035, .06, .16, 'sawtooth', ve, 300); ruido(t, .22, .22, 3500); }, globo: t => osc(500, t, .25, .2, 'sine', ve, 900), foguete: t => { ruido(t, .55, .4, 700, 'bandpass'); osc(160, t, .8, .24, 'sawtooth', ve, 640); }, explode: t => { osc(120, t, .5, .6, 'sine', ve, 30); ruido(t, .4, .45, 900, 'lowpass'); [1047, 1319, 1568].forEach((f, i) => osc(f, t + .1 + i * .06, .3, .12)); }, congela: t => { [2093, 2637, 3136, 1760].forEach((f, i) => osc(f, t + i * .04, .5, .12)); ruido(t, .3, .2, 5000); }, arma: t => [523, 784, 1047, 1568].forEach((f, i) => osc(f, t + i * .06, .35, .24, 'triangle')), pegou: t => osc(1200, t, .1, .16, 'triangle', ve, 1800), falha: t => osc(200, t, .12, .16, 'square', ve, 150), estoura: t => ruido(t, .08, .16, 1800, 'bandpass'),
+    pousa: t => ruido(t, .07, .18, 500, 'lowpass'), golpe: t => ruido(t, .16, .3, 1500, 'bandpass'), mergulho: t => { osc(950, t, .28, .3, 'sawtooth', ve, 170); ruido(t, .3, .2, 2200, 'bandpass'); }, estrela: t => { osc(880, t, .3, .2, 'triangle', ve, 1760); ruido(t, .2, .12, 3000, 'bandpass'); }, raio: t => { for (let i = 0; i < 5; i++) osc(1400 + Math.random() * 1200, t + i * .035, .06, .16, 'sawtooth', ve, 300); ruido(t, .22, .22, 3500); }, globo: t => osc(500, t, .25, .2, 'sine', ve, 900), foguete: t => { ruido(t, .55, .4, 700, 'bandpass'); osc(160, t, .8, .24, 'sawtooth', ve, 640); }, explode: t => { osc(120, t, .5, .6, 'sine', ve, 30); ruido(t, .4, .45, 900, 'lowpass'); [1047, 1319, 1568].forEach((f, i) => osc(f, t + .1 + i * .06, .3, .12)); }, congela: t => { [2093, 2637, 3136, 1760].forEach((f, i) => osc(f, t + i * .04, .5, .12)); ruido(t, .3, .2, 5000); }, arma: t => [523, 784, 1047, 1568].forEach((f, i) => osc(f, t + i * .06, .35, .24, 'triangle')), pegou: t => osc(1200, t, .1, .16, 'triangle', ve, 1800), falha: t => osc(200, t, .12, .16, 'square', ve, 150), estoura: t => ruido(t, .08, .16, 1800, 'bandpass'),
     doce: (t, k) => { osc([1047, 1175, 1319, 1568, 1760][k % 5], t, .18, .2); osc(2093, t + .04, .14, .08); }, presente: t => [784, 988, 1175, 1568, 1976].forEach((f, i) => osc(f, t + i * .08, .4, .26, 'triangle')), cura: t => [523, 659, 784].forEach((f, i) => osc(f, t + i * .07, .3, .24)),
     acerto: t => { ruido(t, .07, .32, 900, 'bandpass'); osc(220, t, .1, .3, 'square', ve, 110); }, abate: t => { osc(520, t, .22, .25, 'square', ve, 130); ruido(t, .14, .25, 2200, 'bandpass'); }, pisao: t => osc(240, t, .18, .32, 'sine', ve, 720), impacto: t => { osc(130, t, .32, .6, 'sine', ve, 38); ruido(t, .2, .35, 700, 'lowpass'); },
     dor: t => { osc(420, t, .28, .32, 'sawtooth', ve, 140); }, queda: t => osc(700, t, .5, .26, 'sine', ve, 110), morte: t => [494, 440, 392, 294].forEach((f, i) => osc(f, t + i * .14, .28, .3, 'triangle')), mola: t => { osc(180, t, .35, .35, 'triangle', ve, 980); }, cp: t => [659, 784, 1047, 1319].forEach((f, i) => osc(f, t + i * .1, .5, .24, 'triangle')),
@@ -76,11 +80,11 @@ export function criaSom() {
   return {
     op, liga, vol,
     // n: música sintetizada; f: trilha gravada que a substitui; doInicio: esquece onde ela tinha parado
-    toca(n, f, doInicio) { if (atual === n) return; cala(); atual = n; faixa = FAIXAS[f] ? f : null; if (doInicio) pos[f] = 0; prox = 0; if (ac) ini = ac.currentTime + .12; toque(); },
+    toca(n, f, doInicio) { if (atual === n && !doInicio) return; cala(); atual = n; faixa = FAIXAS[f] ? f : null; if (doInicio) { pos[f] = 0; falhou[f] = false; } prox = 0; if (ac) ini = ac.currentTime + .12; toque(); },
     prepara(f) { if (op.musica && FAIXAS[f]) baixa(f).catch(() => {}); },
     estado: () => ({ atual, faixa, tocando: !!tocando, falhou: { ...falhou }, ac: ac?.state }),
-    fx(n) { if (!ac || ac.state !== 'running' || !op.efeitos || !FX[n]) return; const t = ac.currentTime; if (t - (ult[n] ?? -1) < .05) return; ult[n] = t; FX[n](t, doce++); },
-    pausa(p) { if (!ac) return; p ? ac.suspend().catch(() => {}) : ac.resume().catch(() => {}); },
-    MUSICAS, seq,
+    fx(n) { if (!ac || ac.state !== 'running' || !op.efeitos || !FX[n]) return; const t = ac.currentTime; if (t - (ult[n] ?? -1) < .05) return; ult[n] = t; det = 1 + (Math.random() - .5) * .06; try { FX[n](t, doce++); } finally { det = 1; } }, // det: variação sutil de tom para o mesmo efeito não cansar
+    pausa(p) { if (!ac) return; pausado = p; p ? ac.suspend().catch(() => {}) : ac.resume().catch(() => {}); },
+    MUSICAS, seq, FX,
   };
 }

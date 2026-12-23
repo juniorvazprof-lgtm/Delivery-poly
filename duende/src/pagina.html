@@ -9,7 +9,7 @@
 <style>/*CSS*/</style>
 </head>
 <body>
-<canvas id="tela" aria-label="Jogo"></canvas>
+<canvas id="tela" role="img" data-ta="jogo" aria-label="Jogo"></canvas>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-cor" viewBox="0 0 32 30"><path fill="currentColor" d="M16 29 3 16Q-4 6 6 2q6-3 10 3 4-6 10-3 10 4 3 14Z"/><path d="M6 10Q6 6 10 6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/></symbol>
 <symbol id="i-doce" viewBox="0 0 36 24"><path fill="#ff8a96" d="m2 3 10 6v6L2 21Zm32 0-10 6v6l10 6Z"/><circle cx="18" cy="12" r="9" fill="#ff4a5c"/><path d="M12 6q7 4 5 15M18 3q7 5 6 15" fill="none" stroke="#fff" stroke-width="2.6"/></symbol>
@@ -57,7 +57,7 @@
   <section id="mapas" data-ta="escolher"></section>
 </main>
 
-<div id="livro" hidden><img alt=""><div><p aria-live="polite"></p><i></i><div class="lin"><button class="cl" data-ac="pulaLivro"></button><button class="gr" data-ac="viraLivro"></button></div></div></div>
+<div id="livro" role="dialog" aria-modal="true" data-ta="historia" hidden><img alt=""><div><p aria-live="polite"></p><i aria-hidden="true"></i><div class="lin"><button class="cl" data-ac="pulaLivro"></button><button class="gr" data-ac="viraLivro"></button></div></div></div>
 <dialog id="caixa"><div id="dentro"></div></dialog>
 <div id="carga"><b></b><span></span></div>
 <script type="module">/*JS*/</script>

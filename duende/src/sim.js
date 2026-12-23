@@ -101,7 +101,7 @@ export function passo(st, M, inp, dt, ev = () => {}) {
   // Golpe: no chão ou sem chão embaixo, gira a bengala; no ar, sobre uma ilha, mergulha.
   if (inp.golpe && p.cd <= 0 && !p.mergulho && !p.voo) {
     const tr = pertoTirolesa(M, p);
-    if (tr >= 0) { const T = M.tir[tr]; p.tir = { i: tr, h: 0, x: p.x, y: p.y, s: p.s }; p.g = -1; p.duplo = false; p.vira = -9; ev('tirolesa', T); return; }
+    if (tr >= 0) { const T = M.tir[tr]; p.tir = { i: tr, h: 0, x: p.x, y: p.y, s: p.s }; p.g = -1; p.coiote = 0; p.duplo = false; p.vira = -9; ev('tirolesa', T); return; }
     if (p.g < 0 && p.coiote <= 0 && p.y - chaoAbaixo(st, M, p) > 1.1 && p.y - chaoAbaixo(st, M, p) < 9) { p.mergulho = true; p.vy = -20; p.cd = .3; ev('mergulho', p); }
     else { p.golpe = CFG.golpe; p.cd = CFG.espera; p.atinge = []; ev('golpe', p); }
   }
@@ -161,7 +161,7 @@ export const ARMAS = { estrela: { carga: 6 }, raio: { carga: 4 }, globo: { carga
 const ARMA_VOLTA = 14;
 function mira(st, alcance, abre) {
   const p = st.p; let alvo = null, m = 1e9;
-  for (const e of st.ini) { if (e.hp <= 0) continue; const dx = e.x - p.x, ds = e.s - p.s, d = hypot(dx, ds), g = abs(giro(p.dir, atan2(dx, ds))); if (d > alcance || abs(e.y - p.y) > 4.5 || (e.est === 'fingindo' && d > 5) || (g > abre && d > 2.2)) continue; const q = d + g * 4; if (q < m) { m = q; alvo = e; } }
+  for (const e of st.ini) { if (e.hp <= 0 || (CHEFES.includes(e.tipo) && st.chefe !== e.k)) continue; const dx = e.x - p.x, ds = e.s - p.s, d = hypot(dx, ds), g = abs(giro(p.dir, atan2(dx, ds))); if (d > alcance || abs(e.y - p.y) > 4.5 || (e.est === 'fingindo' && d > 5) || (g > abre && d > 2.2)) continue; const q = d + g * 4; if (q < m) { m = q; alvo = e; } }
   return alvo;
 }
 function usaArma(st, M, ev) {
@@ -258,7 +258,7 @@ function morrer(st, M, ev) {
   const c = M.pl[st.cp];
   volta(st, M, st.cp, 0, -c.l / 2 + 1.6); st.p.seg = st.cp; st.p.segX = 0; st.p.segS = -c.l / 2 + 1.6; st.p.hp = st.maxCoracao; st.arma.fill(-9);
   if (st.chefe >= 0) { const k = st.chefe; st.ini[k] = nasce(M.ini[k], k); st.chefe = -1; st.ini = st.ini.filter(e => !e.invocado); }
-  for (const e of st.ini) if (e.hp > 0) { e.x = e.x0; e.s = e.s0; e.y = e.y0; }
+  for (const e of st.ini) if (e.hp > 0) { e.x = e.x0; e.s = e.s0; e.y = e.y0; e.vx = e.vs = e.vy = 0; e.est = 'calmo'; e.tm = max(e.tm, .6); }
 }
 function ataca(st, M, e, dano, tipo, ev) {
   const f = FICHAS[e.tipo], p = st.p, chefe = CHEFES.includes(e.tipo);
@@ -270,7 +270,7 @@ function ataca(st, M, e, dano, tipo, ev) {
   }
   if (chefe) { dano = min(dano, 2); if (st.t - e.dor < .28) return false; if (e.est !== 'cansado') { if (st.t - (e.bl ?? -9) > .4) { e.bl = st.t; ev('defesa', e); } return false; } if (++e.lev >= 3) { e.est = 'calmo'; e.tm = FICHAS[e.tipo].calma * .8; e.lev = 0; } }
   e.hp -= dano; e.dor = st.t;
-  if (!chefe) { const d = hypot(e.x - p.x, e.s - p.s) || 1; e.vx = (e.x - p.x) / d * 6; e.vs = (e.s - p.s) / d * 6; if (e.est === 'fingindo') { e.est = 'calmo'; } }
+  if (!chefe) { const d = hypot(e.x - p.x, e.s - p.s) || 1; e.vx = (e.x - p.x) / d * 6; e.vs = (e.s - p.s) / d * 6; if (e.est === 'fingindo') { e.est = 'calmo'; e.n = 1; } }
   if (e.hp <= 0) { e.morto = st.t; st.abates++; pontua(st, chefe ? 1000 : 100, tipo, ev); ev(chefe ? 'chefeMorto' : 'abate', e); if (chefe) { st.fim = 3.2; st.tiro = []; st.onda = []; st.alvo = []; for (const o of st.ini) if (o.invocado && o.hp > 0) { o.hp = 0; o.morto = st.t; } } }
   else ev('acerto', e);
   return true;
@@ -377,7 +377,7 @@ function cerebro(st, M, e, f, d, dt, ev) {
       break;
     }
     case 'carvoeiro': case 'maldito': {
-      if (e.est === 'calmo' && e.tipo === 'maldito' && e.n === 0) { if (d < 2.8 && perto) { e.n = 1; e.est = 'aviso'; e.tm = .45; ev('susto', e); } else e.fingindo = true; break; }
+      if ((e.est === 'calmo' || e.est === 'fingindo') && e.tipo === 'maldito' && e.n === 0) { if (d < 2.8 && perto) { e.n = 1; e.est = 'aviso'; e.tm = .45; ev('susto', e); } else e.est = 'fingindo'; break; }
       if (e.est === 'aviso') { vira(10); if (e.tm <= 0) { e.est = 'salto'; e.tm = .52; e.vy = 6.5; const q = min(6.4, d / .5); e.vx = sin(a) * q; e.vs = cos(a) * q; e.dir = a; } }
       else if (e.est === 'salto') { e.vy -= 25 * dt; e.y = max(e.y0, e.y + e.vy * dt); e.x += e.vx * dt; e.s += e.vs * dt; prende(M, e); if (encosta(st, M, e, f, d, ev)) return true; if (e.tm <= 0 && e.y <= e.y0) { e.y = e.y0; e.est = 'cansado'; e.tm = e.tipo === 'maldito' ? .8 : .65; } }
       else if (e.est === 'cansado') { if (e.tm <= 0) e.est = 'calmo'; }

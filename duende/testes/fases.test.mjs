@@ -1,5 +1,5 @@
-import test from 'node:test'; import assert from 'node:assert/strict';
-import { joga } from './robo.mjs'; import { criaSom } from '../src/som.js'; import { FASES } from '../src/mapas.js'; import { TEXTOS } from '../src/textos.js'; import { novo, passo } from '../src/sim.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { joga } from './robo.mjs'; import { criaSom } from '../src/som.js'; import { FAIXAS } from '../src/faixas.js'; import { FASES } from '../src/mapas.js'; import { TEXTOS } from '../src/textos.js'; import { novo, passo, ARMAS, CHEFES } from '../src/sim.js';
 const so = process.env.MAPA;
 for (let f = 0; f < 4; f++) { if (so != null && +so !== f) continue;
   for (const s of [7, 11]) test(`mapa ${f + 1}, jogador ${s}: chega ao fim`, () => { const r = joga(f, s, { limite: 260 }); console.log(JSON.stringify(r)); assert.ok(r.venceu, JSON.stringify(r)); });
@@ -7,6 +7,33 @@ for (let f = 0; f < 4; f++) { if (so != null && +so !== f) continue;
 if (so == null || so === '0') {
   test('melodias fecham em compassos inteiros', () => { for (const [n, m] of Object.entries(criaSom().MUSICAS)) { const t = m.m.split(' ').reduce((a, x) => a + +(x.split(',')[1] || 1), 0); assert.ok(Math.abs(t / m.tempo - Math.round(t / m.tempo)) < 1e-6, `${n}: ${t} tempos`); assert.equal(Math.round(t / m.tempo) % m.b.split(' ').length, 0, `${n}: ${t / m.tempo} compassos, ${m.b.split(' ').length} baixos`); } });
   test('dicas existem', () => { for (const l of ['pt', 'en']) for (const f of FASES) for (const p of f().pl) if (p.dica) assert.ok(TEXTOS[l].dicas[p.dica], l + p.dica); const forma = o => typeof o === 'string' ? 1 : Array.isArray(o) ? o.map(forma) : Object.fromEntries(Object.keys(o).sort().map(k => [k, forma(o[k])])); assert.deepEqual(forma(TEXTOS.pt), forma(TEXTOS.en)); });
+  test('todo evento sonoro tem efeito e todo efeito tem evento', () => {
+    const lê = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), FX = criaSom().FX, evs = new Set();
+    for (const m of lê('sim.js').matchAll(/\bev\(([^()]*)\)/g)) for (const q of m[1].matchAll(/'([a-z][A-Za-z]*)'/g)) evs.add(q[1]);
+    for (const m of lê('main.js').matchAll(/som\.fx\('([a-z][A-Za-z]*)'\)/g)) evs.add(m[1]);
+    for (const m of lê('cena.js').matchAll(/api\.som\?\.\('([a-z][A-Za-z]*)'\)/g)) evs.add(m[1]);
+    for (const t of Object.keys(ARMAS)) evs.add(t); // 'especial' toca o efeito do tipo da arma
+    const calados = ['especial', 'dica', 'combo', 'borda', 'volta']; // sem som próprio: viram texto, visual ou som de outro evento
+    for (const c of calados) assert.ok(evs.has(c), 'calado que não existe mais: ' + c);
+    for (const e of evs) if (!calados.includes(e)) assert.ok(FX[e], 'evento sem som: ' + e);
+    for (const k of Object.keys(FX)) assert.ok(evs.has(k), 'efeito sem evento: ' + k);
+  });
+  test('todo texto pedido pelo jogo existe em PT e EN', () => {
+    const lê = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), chaves = new Set();
+    for (const m of lê('main.js').matchAll(/tx\('([a-zA-Z]+(?:\.[a-zA-Z]+)*)'/g)) chaves.add(m[1]);
+    for (const m of lê('pagina.html').matchAll(/data-ta?="([a-zA-Z]+)"/g)) chaves.add(m[1]);
+    for (const m of lê('sim.js').matchAll(/ataca\(st, M, [^,]+, \d+, '([a-z]+)'/g)) chaves.add('combo.' + m[1]);
+    for (const f of FASES) { const M = f(); chaves.add('mapas.' + M.id); chaves.add('fim.' + M.id); }
+    for (const c of CHEFES) chaves.add('chefes.' + c);
+    for (const a of Object.keys(ARMAS)) chaves.add('armas.' + a);
+    for (const l of ['pt', 'en']) for (const k of chaves) assert.ok(k.split('.').reduce((o, q) => o?.[q], TEXTOS[l]) != null, l + ': falta ' + k);
+  });
+  test('cada mapa tem trilha gravada e sintetizada, e toda música agenda notas válidas', () => {
+    const sp = criaSom(); assert.ok(sp.MUSICAS.menu && sp.MUSICAS.chefe, 'menu e chefe são sintetizados');
+    for (const f of FASES) { const M = f(); assert.ok(FAIXAS[M.id], 'sem trilha gravada: ' + M.id); assert.ok(sp.MUSICAS[M.musica], 'sem trilha sintetizada: ' + M.musica); }
+    assert.deepEqual(Object.keys(FAIXAS).sort(), FASES.map(f => f().id).sort());
+    for (const n of Object.keys(sp.MUSICAS)) { const s = sp.seq(n); assert.ok(s.ev.length > 8 && s.dur > 0 && s.ev.every(e => Number.isFinite(e[2]) && e[2] > 0 && e[3] > 0), 'música ' + n); }
+  });
   test('chefe defende fora do cansaço e perde no máximo 3 por abertura', () => {
     const M = FASES[0](), st = novo(M, false), k = st.ini.findIndex(e => e.tipo === 'golem'), e = st.ini[k], pl = M.pl[e.pl]; let def = 0;
     st.chefe = k; const bate = est => { e.est = est; e.tm = 1; Object.assign(st.p, { x: e.x, y: pl.y, s: e.s - 1.8, g: e.pl, dir: 0, imune: 9, golpe: 0, cd: 0, atinge: [] }); passo(st, M, { x: 0, s: 0, golpe: true }, 1 / 60, n => { if (n === 'defesa') def++; }); for (let i = 0; i < 20; i++) passo(st, M, { x: 0, s: 0 }, 1 / 60, n => { if (n === 'defesa') def++; }); };

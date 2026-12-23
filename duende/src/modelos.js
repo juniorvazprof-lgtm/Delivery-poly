@@ -21,6 +21,7 @@ export function pecas(nome) {
       const q = new Int16Array(bin, a, nv * 3), k = new Uint8Array(bin, c, nv * 3), pos = new Float32Array(nv * 3), cor = new Float32Array(nv * 3);
       for (let v = 0; v < nv * 3; v++) { pos[v] = q[v] * p.e; cor[v] = LIN[k[v]]; }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(cor, 3)); g.setIndex(new T.BufferAttribute(new Uint16Array(bin, i, ni), 1)); g.computeVertexNormals(); g.computeBoundingSphere();
+      g.userData.fixa = 1; // vem do cache de peças: vale a sessão inteira, não só a fase
       return { b, g };
     }),
   }));

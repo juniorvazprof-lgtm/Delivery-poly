@@ -16,15 +16,16 @@ export function criaFaisca() {
 }
 // humor: [abertura dos olhos, altura e giro da sobrancelha, boca]
 const HUMOR = { calmo: [1, 0, 0, 'sorriso'], bravo: [.86, -.016, .34, 'sorriso'], dor: [.22, -.012, -.3, 'redonda'], medo: [1.16, .022, -.28, 'redonda'], feliz: [1, .02, -.1, 'aberta'] };
+const OLHOS = [['olho_d', 'brilho_d', 'sobr_d', -1], ['olho_e', 'brilho_e', 'sobr_e', 1]], BOCAS = ['sorriso', 'aberta', 'redonda'];
 export function rosto(h, dt, t, humor = 'calmo', mx = 0, my = 0) {
   const a = h.rosto ??= { ab: 1, s: 0, r: 0, x: 0, y: 0, prox: 1.5, pisca: 9 }, H = HUMOR[humor], k = 1 - Math.exp(-dt * 18), P = h.partes, feliz = humor === 'feliz';
   a.ab += (H[0] - a.ab) * k; a.s += (H[1] - a.s) * k; a.r += (H[2] - a.r) * k; a.x += (mx - a.x) * k * .7; a.y += (my - a.y) * k * .7; a.pisca += dt; if ((a.prox -= dt) < 0) { a.pisca = 0; a.prox = Math.random() < .2 ? .22 : 1.6 + Math.random() * 3; }
   const p = a.pisca < .16 ? sin(a.pisca / .16 * PI) : 0, ab = max(.07, a.ab * (1 - p * .95));
-  for (const [l, s] of [['d', -1], ['e', 1]]) {
-    const o = P['olho_' + l], b = P['brilho_' + l], so = P['sobr_' + l]; o.visible = b.visible = !feliz; b.visible &&= ab > .4;
-    o.scale.y = ab; for (const [q, e] of [[o, .012], [b, .02]]) { q.position.x = q.userData.x + a.x * e; q.position.y = q.userData.y + a.y * e; }
+  for (const [no, nb, ns, s] of OLHOS) {
+    const o = P[no], b = P[nb], so = P[ns]; o.visible = b.visible = !feliz; b.visible &&= ab > .4;
+    o.scale.y = ab; o.position.x = o.userData.x + a.x * .012; o.position.y = o.userData.y + a.y * .012; b.position.x = b.userData.x + a.x * .02; b.position.y = b.userData.y + a.y * .02;
     so.position.y = so.userData.y + a.s - p * .006; so.rotation.z = s * a.r;
   }
-  P.feliz.visible = feliz; for (const b of ['sorriso', 'aberta', 'redonda']) P[b].visible = b === H[3];
+  P.feliz.visible = feliz; for (const b of BOCAS) P[b].visible = b === H[3];
 }
 export function luzinhas(t) { lampada.forEach((m, i) => m.color.setScalar(.75 + 1.9 * max(0, sin(t * 3.2 - i * 2.1)))); }
