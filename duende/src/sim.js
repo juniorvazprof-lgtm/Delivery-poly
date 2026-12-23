@@ -52,7 +52,7 @@ export const avanco = (M, p) => { const L = M.lat, q = L ? L.b - L.a : 0; return
 export function novo(M, facil = false) {
   const i = M.pl[0];
   const st = {
-    t: 0, facil, doces: new Uint8Array(M.doces.length), pres: [0, 0, 0], choc: new Uint8Array(M.choc.length),
+    t: 0, facil, obras: M.obras.map(() => 0), gasto: 0, perto: -1, livra: false, doces: new Uint8Array(M.doces.length), pres: [0, 0, 0], choc: new Uint8Array(M.choc.length),
     cai: {}, est: M.estal.map(() => -9), ini: M.ini.map((e, k) => nasce(e, k)), tiro: [], onda: [], alvo: [], arma: M.armas.map(() => -9), bum: null, raio: null,
     cp: 0, maxCoracao: facil ? CFG.coracoesFacil : CFG.coracoes, mortes: 0, abates: 0, combo: 0, comboAte: 0, pontos: 0, per: null, fim: 0, venceu: false, chefe: -1, dicas: {},
     p: { x: i.x, y: i.y, s: i.s - i.l / 2 + 2.2, vx: 0, vy: 0, vs: 0, dir: 0, g: 0, hp: 0, imune: 0, duplo: false, coiote: 0, folga: 0, golpe: 0, cd: 0, mergulho: false, corta: false,
@@ -63,11 +63,14 @@ export function novo(M, facil = false) {
 }
 const nasce = (e, k) => ({ k, tipo: e.tipo, pl: e.pl, x: e.x, y: e.y, s: e.s, x0: e.x, y0: e.y, s0: e.s, hp: FICHAS[e.tipo].hp, dir: PI, est: 'calmo', tm: .4 + (k % 5) * .25, vx: 0, vs: 0, vy: 0, dor: -9, morto: 0, n: 0, tonto: 0 });
 export function copia(st) {
-  const r = { ...st, doces: st.doces, pres: [...st.pres], choc: st.choc, cai: { ...st.cai }, est: [...st.est], ini: st.ini.slice(), tiro: st.tiro.map(o => ({ ...o })), onda: st.onda.map(o => ({ ...o, })), alvo: st.alvo.map(o => ({ ...o })), dicas: { ...st.dicas }, arma: [...st.arma], bum: st.bum && { ...st.bum, atinge: [...st.bum.atinge] }, per: st.per && { ...st.per }, p: { ...st.p, atinge: [...st.p.atinge], tir: st.p.tir && { ...st.p.tir } } };
+  const r = { ...st, obras: [...st.obras], doces: st.doces, pres: [...st.pres], choc: st.choc, cai: { ...st.cai }, est: [...st.est], ini: st.ini.slice(), tiro: st.tiro.map(o => ({ ...o })), onda: st.onda.map(o => ({ ...o, })), alvo: st.alvo.map(o => ({ ...o })), dicas: { ...st.dicas }, arma: [...st.arma], bum: st.bum && { ...st.bum, atinge: [...st.bum.atinge] }, per: st.per && { ...st.per }, p: { ...st.p, atinge: [...st.p.atinge], tir: st.p.tir && { ...st.p.tir } } };
   r.doces = new Uint8Array(st.doces); r.choc = new Uint8Array(st.choc);
   for (let i = 0; i < r.ini.length; i++) if (abs(r.ini[i].s - st.p.s) < 26) r.ini[i] = { ...r.ini[i] };
   return r;
 }
+
+export const docesNaMao = st => { let n = -st.gasto; for (const d of st.doces) n += d; return n; };
+export const podeLivrar = st => { const e = st.livra && st.ini[st.chefe]; return !!e && hypot(e.x - st.p.x, e.s - st.p.s) < 3.4 && abs(e.y - st.p.y) < 2; };
 
 // ---------- passo ----------
 export function passo(st, M, inp, dt, ev = () => {}) {
@@ -106,6 +109,16 @@ export function passo(st, M, inp, dt, ev = () => {}) {
     else if (inp.pulo && !p.duplo) { p.vy = max(CFG.pulo2, p.vy); p.duplo = true; p.folga = 0; p.vira = t; p.corta = false; ev('duplo', p); }
   }
   if (p.corta && inp.segura === false && p.vy > CFG.corte) { p.vy = CFG.corte; p.corta = false; }
+
+  // Estender a mão: quem precisa de ajuda, ou o chefe já vencido, vem antes do golpe.
+  const perto = M.obras.findIndex((o, i) => !st.obras[i] && hypot(o.x - p.x, o.s - p.s) < 2.3 && abs(o.y - p.y) < 1.6);
+  if (perto !== st.perto) { st.perto = perto; if (perto >= 0) ev('pedido', M.obras[perto]); }
+  if (inp.golpe && podeLivrar(st)) { st.livra = false; st.fim = 3.4; p.imune = 9; ev('perdao', st.ini[st.chefe]); return; }
+  if (inp.golpe && perto >= 0 && p.g >= 0) {
+    const o = M.obras[perto]; p.cd = .3;
+    if (docesNaMao(st) < o.custo) ev('semDoce', o); else { st.gasto += o.custo; st.obras[perto] = 1; st.pontos += 500; p.hp = min(st.maxCoracao, p.hp + 1); ev('ajuda', o); }
+    return;
+  }
 
   // Golpe: no chão ou sem chão embaixo, gira a bengala; no ar, sobre uma ilha, mergulha.
   if (inp.golpe && p.cd <= 0 && !p.mergulho && !p.voo) {
@@ -243,7 +256,7 @@ function perigoPerto(M, i, p, t) {
 function pontua(st, v, rotulo, ev) { st.combo = st.t < st.comboAte ? st.combo + 1 : 1; st.comboAte = st.t + 3.5; st.pontos += v * min(5, st.combo); ev('combo', rotulo); }
 function fere(st, M, dx, ds, ev) {
   const p = st.p;
-  if (p.imune > 0 || st.fim) return false;
+  if (p.imune > 0 || st.fim || st.livra) return false;
   p.hp--; p.imune = CFG.imune; p.dor = st.t; p.mergulho = false; p.tir = null; p.voo = 0; st.combo = 0;
   const d = hypot(dx, ds) || 1; p.vx = dx / d * 6; p.vs = ds / d * 6; p.vy = 5; p.g = -1; p.coiote = 0;
   ev('dor', p);
@@ -258,7 +271,7 @@ function volta(st, M, i, dx, ds) {
 }
 function cair(st, M, ev) {
   const p = st.p; ev('queda', p);
-  if (st.fim) { volta(st, M, p.seg, p.segX, p.segS || 0); return; }
+  if (st.fim || st.livra) { volta(st, M, p.seg, p.segX, p.segS || 0); return; }
   p.hp--; st.combo = 0; p.dor = st.t;
   if (p.hp <= 0) return morrer(st, M, ev);
   // Durante a perseguição, volta para o lampião.
@@ -284,7 +297,7 @@ function ataca(st, M, e, dano, tipo, ev) {
   if (chefe) { dano = min(dano, 2); if (st.t - e.dor < .28) return false; if (e.est !== 'cansado') { if (st.t - (e.bl ?? -9) > .4) { e.bl = st.t; ev('defesa', e); } return false; } if (++e.lev >= 3) { e.est = 'calmo'; e.tm = FICHAS[e.tipo].calma * .8; e.lev = 0; } }
   e.hp -= dano; e.dor = st.t;
   if (!chefe) { const d = hypot(e.x - p.x, e.s - p.s) || 1; e.vx = (e.x - p.x) / d * 6; e.vs = (e.s - p.s) / d * 6; if (e.est === 'fingindo') { e.est = 'calmo'; e.n = 1; } }
-  if (e.hp <= 0) { e.morto = st.t; st.abates++; pontua(st, chefe ? 1000 : 100, tipo, ev); ev(chefe ? 'chefeMorto' : 'abate', e); if (chefe) { st.fim = 3.2; st.tiro = []; st.onda = []; st.alvo = []; for (const o of st.ini) if (o.invocado && o.hp > 0) { o.hp = 0; o.morto = st.t; } } }
+  if (e.hp <= 0) { e.morto = st.t; st.abates++; pontua(st, chefe ? 1000 : 100, tipo, ev); ev(chefe ? 'chefeMorto' : 'abate', e); if (chefe) { if (M.gesto) st.livra = true; else st.fim = 3.2; st.tiro = []; st.onda = []; st.alvo = []; for (const o of st.ini) if (o.invocado && o.hp > 0) { o.hp = 0; o.morto = st.t; } } }
   else ev('acerto', e);
   return true;
 }

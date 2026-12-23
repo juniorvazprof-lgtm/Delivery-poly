@@ -1,10 +1,10 @@
 // Jogador automático: a cada decisão, imagina alguns futuros curtos e fica com o melhor.
 import { novo, passo, copia, posPl, some, pertoTirolesa, CHEFES } from '../src/sim.js';
-import { FASES, LUAR } from '../src/mapas.js';
+import { TODAS } from '../src/mapas.js';
 const H = 1 / 60;
 export function joga(n, semente = 1, { limite = 600, facil = false, log, pres = null, trilha } = {}) {
   let r = semente * 7919 % 2147483647; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647;
-  const M = (FASES[n] || LUAR)(), st = novo(M, facil), cam = M.pl.map((p, i) => i).filter(i => !M.pl[i].lado), dano = {}, tempo = {};
+  const M = TODAS[n](), st = novo(M, facil), cam = M.pl.map((p, i) => i).filter(i => !M.pl[i].lado), dano = {}, tempo = {};
   const ordem = i => { const k = cam.indexOf(i); return k; };
   let atual = 0, ultimo = 0;
   // pres: começa na ilha principal mais próxima do presente e só quer pegá-lo.
@@ -19,7 +19,9 @@ export function joga(n, semente = 1, { limite = 600, facil = false, log, pres = 
     v -= (hp0 - p.hp) * 60;
     if (D) return v + (s.pres[pres] ? 500 : -4 * Math.hypot(D.x - p.x, D.s - p.s) - 2 * Math.max(0, D.y - p.y)) + (p.g >= 0 ? 4 : 0);
     const o = posPl(M.pl[alvo], s.t), pl = M.pl[alvo];
-    if (s.chefe >= 0) {
+    if (s.fim) v += 400;
+    if (s.livra) { const e = s.ini[s.chefe]; v += 100 - Math.hypot(e.x - p.x, e.s - p.s) * 6; }
+    else if (s.chefe >= 0) {
       const e = s.ini[s.chefe]; v -= e.hp * 25; const d = Math.hypot(e.x - p.x, e.s - p.s); v -= Math.abs(d - (e.est === 'cansado' ? 1.8 : 5));
       const A = M.pl[e.pl]; if (Math.abs(p.x - A.x) > A.w / 2 - 1 || Math.abs(p.s - A.s) > A.l / 2 - 1) v -= 6;
     } else {

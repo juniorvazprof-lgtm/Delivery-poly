@@ -7,6 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Forma, boneco, MAT } from './modelos.js';
 import { criaFaisca, rosto, luzinhas } from './faisca.js';
 import { plataforma } from './ilhas.js';
+import { SIMBOLOS, simbolo, pessoa } from './simbolos.js';
 import { MAQUINAS, maquina } from './maquinas.js';
 import { criaArma, COR_ARMA } from './armas.js';
 import { curva, posPl, CAI, VOLTA, alturaPrensa, espinhoFora, penduloX, rolaS, ventoAgora, FICHAS, CHEFES, CFG } from './sim.js';
@@ -21,9 +22,10 @@ export const TEMAS = {
   fabrica: { ceu: ['#200a22', '#6e2032', '#ff9a4a'], nevoa: '#8a3c3c', hemi: ['#ffcfae', '#6a2632', .8], sol: ['#ffd08a', 3.3, [-9, 13, -3]], amb: .7, expo: 1, topo: '#d9a873', topo2: '#b98550', borda: OURO, corpo: ['#b32a38', '#8c1f30', '#5f1a2c'], pedra: '#5a2038', nuvem: '#e58a68', estrelas: 0, aurora: 0, neve: 0, luz: '#ffb040', astro: ['#ffd9a0', 0, 0] },
   floresta: { ceu: ['#031428', '#0a4058', '#6fd0c4'], nevoa: '#3c8493', hemi: ['#a8ecff', '#2c4a78', .8], sol: ['#cfeaff', 2.9, [9, 13, -6]], amb: .8, expo: 1.05, topo: '#eef9ff', topo2: '#d2ecf8', borda: '#ffffff', corpo: ['#4a78a8', '#3a6192', '#2c4a78'], pedra: '#2a4470', nuvem: '#a6dde0', estrelas: 1, aurora: 1, neve: 1.4, luz: '#ffb85c', astro: ['#e6f6ff', .34, .045] },
   castelo: { ceu: ['#0d0418', '#3d0f3a', '#e8402c'], nevoa: '#5a1c3c', hemi: ['#d9a8ee', '#5a1a30', .75], sol: ['#ff9a70', 3.2, [-10, 12, -5]], amb: .75, expo: 1.1, topo: '#c3b4d8', topo2: '#a595c2', borda: '#efe4ff', corpo: ['#5a3560', '#4a2c50', '#38213f'], pedra: '#2b1c40', nuvem: '#9a3a58', estrelas: 1, aurora: 0, neve: .7, luz: '#ff8a3c', astro: ['#ffb08a', .3, .06] },
+  aldeia: { ceu: ['#120d38', '#4d3d92', '#f0a3a0'], nevoa: '#7d70b4', hemi: ['#b5b6ff', '#74486a', .8], sol: ['#ffc59a', 3.1, [-11, 11, -5]], amb: .78, expo: 1.07, topo: '#f1f1ff', topo2: '#dddffa', borda: '#ffffff', corpo: ['#84597a', '#6a4666', '#533752'], pedra: '#524a78', nuvem: '#bdb0ea', estrelas: 1, aurora: 0, neve: .8, luz: '#ffb347', astro: ['#ffe2c4', .13, .03] },
   luar: { ceu: ['#050b2a', '#1d3678', '#8b86dc'], nevoa: '#4d5fa6', hemi: ['#a9c4ff', '#3d3764', .85], sol: ['#d3e0ff', 2.8, [-9, 13, -5]], amb: .8, expo: 1.12, topo: '#e8efff', topo2: '#cfdcf6', borda: '#ffffff', corpo: ['#64598a', '#514874', '#40395f'], pedra: '#3f3c68', nuvem: '#8f9be0', estrelas: 1, aurora: .55, neve: .9, luz: '#ffb85c', astro: ['#f4f1ff', .3, .07] },
 };
-const PISCAS = { luar: ['#ffd98a', '#8fd0ff', '#ffbe26', '#ff6a7a'], vila: ['#ff2f3a', '#ffbe26', '#2f97ff'], fabrica: ['#ffd24a', '#ff4a3c', '#49e08a', '#ffd24a', '#57b6ff'], floresta: ['#5ff5ff', '#7dffb4', '#c79bff', '#ffffff', '#ffd35c'], castelo: ['#ff3a2a', '#ff9a2e', '#c44bff', '#ff3a6a', '#ffd24a'] };
+const PISCAS = { aldeia: ['#b58cff', '#ffd98a', '#ff9ac2', '#ffbe26'], luar: ['#ffd98a', '#8fd0ff', '#ffbe26', '#ff6a7a'], vila: ['#ff2f3a', '#ffbe26', '#2f97ff'], fabrica: ['#ffd24a', '#ff4a3c', '#49e08a', '#ffd24a', '#57b6ff'], floresta: ['#5ff5ff', '#7dffb4', '#c79bff', '#ffffff', '#ffd35c'], castelo: ['#ff3a2a', '#ff9a2e', '#c44bff', '#ff3a6a', '#ffd24a'] };
 let sem = 7; const rnd = () => (sem = sem * 48271 % 2147483647) / 2147483647;
 // Listas fixas do laço: nada disto é alocado por quadro.
 const PASSOS = [['perna_d', 1], ['perna_e', -1], ['perna_1', 1], ['perna_2', -1], ['perna_3', -1], ['perna_4', 1]], FOGO = ['#ffd257', '#ff7a2a', '#ffffff'], porDist = (a, b) => a.d - b.d, _cana = [0, 0, .06];
@@ -43,7 +45,7 @@ function ilha(pl, i, M, tema, id) {
   }
   for (const e of M.estal) if (e.pl === i) { f.cone(tema.pedra, e.x - pl.x, 6.1, -(e.s - pl.s), .5, .9, .7, 6); f.cone('#e9fcff', e.x - pl.x, 6.5, -(e.s - pl.s), .92, .5, .2, 6); }
   for (const m of pl.mola || []) f.cone('#a01c30', m[0], .06, -m[1], .95, .95, .12, 12, { v: 0 });
-  for (const d of M.deco) if (d.pl === i) f.modelo(d.m, d.x, d.y, -d.s, d.e, d.r);
+  for (const d of M.deco) if (d.pl === i) { const q = d.m === 'nicolau' || d.m === 'pastor' ? pessoa(d.m) : SIMBOLOS[d.m] && simbolo(d.m); if (q) f.junta(q, d.x, d.y, -d.s, d.e, d.r); else f.modelo(d.m, d.x, d.y, -d.s, d.e, d.r); }
   return f.malha({ mat: pl.gelo ? MAT.gelo : MAT.base });
 }
 
@@ -203,6 +205,11 @@ export function criaCena(canvas) {
     M.pres.forEach((d, i) => { const m = boneco('presente'); m.position.set(d.x, d.y, -d.s); m.scale.setScalar(1.15); cena.add(m); const h = halo(d.x, d.y + .6, d.s, '#ffd257', 4); const f = new Forma(); f.cone('#ffe9a0', 0, 4, 0, .5, .5, 8, 10, { b: 1, v: 0 }); const feixe = new T.Mesh(f.geo(1), new T.MeshBasicMaterial({ color: '#ffd257', transparent: true, opacity: .16, depthWrite: false, blending: T.AdditiveBlending })); feixe.position.copy(m.position); cena.add(feixe); g.pres.push({ m, h, feixe, d, i }); });
     M.choc.forEach((d, i) => { const m = boneco('chocolate'); m.scale.setScalar(1.5); m.position.set(d.x, d.y, -d.s); cena.add(m); g.choc.push({ m, d, i, h: halo(d.x, d.y, d.s, '#ff9ab0', 1.8) }); });
     if (M.caca) { const m = boneco('rei'); m.scale.setScalar(1.7); m.visible = false; cena.add(m); g.rei = m; }
+    // Quem precisa de ajuda: um sinal dourado flutua em cima até ser atendido
+    g.obras = M.obras.map((o, i) => { const n = new T.Group(), corpo = pessoa(o.tipo).malha(), f = new Forma(); f.cone('#ffd257', 0, .16, 0, .15, .005, .22, 4, { b: 1, v: 0 }).cone('#ffd257', 0, -.06, 0, .005, .15, .22, 4, { b: 1, v: 0 }); const sinal = f.malha({ sombra: false }), h = halo(o.x, o.y + .9, o.s, '#ffd98a', .01), F = { x: o.x, y: o.y + 1.6, s: o.s + -.6, cor: '#ffcf87', f: 7, fora: true }; n.position.set(o.x, o.y, -o.s); n.add(corpo, sinal); cena.add(n); g.fontes.push(F); let e = 0;
+      g.tick.push((st, dt, p) => { n.visible = abs(o.s - p.s) < 60; const feito = st.obras[i], d = Math.atan2(p.x - o.x, o.s - p.s); e = lerp(e, feito, min(1, dt * 3)); F.fora = !feito; sinal.visible = !feito; sinal.position.y = (o.tipo === 'ovelha' ? 1.35 : 2) + sin(t * 3) * .08; sinal.rotation.y = t * 2; corpo.rotation.y = hypot(o.x - p.x, o.s - p.s) < 7 ? lerp(corpo.rotation.y, lim(d, -1.1, 1.1), min(1, dt * 5)) : corpo.rotation.y; corpo.rotation.x = .1 * (1 - e); corpo.rotation.z = feito ? sin(t * 5) * .05 : sin(t * 17) * .012; corpo.position.y = feito ? abs(sin(t * 5)) * .1 : 0; h.scale.setScalar(.01 + e * 2.2); }); return n; });
+    // A Estrela de Belém: sempre adiante, com o raio de baixo mais longo
+    if (M.mundo) { const n = new T.Group(); for (const [w, h, y, o] of [[7, 7, 0, .8], [.9, 24, -3.5, .85], [13, .8, 0, .7], [3, 3, 0, 1]]) { const q = new T.Sprite(new T.SpriteMaterial({ map: texHalo, color: '#fff1c4', transparent: true, opacity: o, depthWrite: false, blending: T.AdditiveBlending, fog: false })); q.scale.set(w, h, 1); q.position.y = y; n.add(q); } cena.add(n); g.estrela = n; }
     // neve
     if (tema.neve) { const n = floor(420 * tema.neve), p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = Math.random() * 40; const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.BufferAttribute(p, 3)); const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, c: { value: new T.Vector3() }, e: { value: 1 } }, vertexShader: 'uniform float t,e;uniform vec3 c;varying float a;void main(){vec3 p=position;p.y-=t*(2.+fract(p.x)*1.6);p.x+=sin(t*.8+p.z)*1.2;p=mod(p-c+20.,40.)-20.+c;vec4 v=modelViewMatrix*vec4(p,1.);a=smoothstep(26.,10.,-v.z)*smoothstep(1.,4.,-v.z);gl_PointSize=e*(.5+fract(position.z))*70./-v.z;gl_Position=projectionMatrix*v;}', fragmentShader: 'varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(1.,1.,1.,a*smoothstep(.5,.2,d)*.85);}' }); g.neve = new T.Points(ge, m); g.neve.frustumCulled = false; cena.add(g.neve); }
     cena.add(giraPipo, arco, sombra, chama, pcs, bolas, bum, faiscas, geada, ...globos); for (const q of part) q.v = 0;
@@ -295,7 +302,7 @@ export function criaCena(canvas) {
 
   function animaIni(st, dt, p) {
     for (const e of st.ini) {
-      let m = G.ini.get(e.k); const perto = abs(e.s - p.s) < 46, vivo = e.hp > 0 || st.t - e.morto < (CHEFES.includes(e.tipo) ? 2.6 : .45);
+      let m = G.ini.get(e.k); const perto = abs(e.s - p.s) < 46, vivo = e.hp > 0 || st.t - e.morto < (CHEFES.includes(e.tipo) ? (G.M.gesto ? 1e9 : 2.6) : .45);
       if (!perto || !vivo) { if (m) { m.visible = m.b.visible = false; if (m.bloco) m.bloco.visible = false; } continue; }
       if (!m) { m = boneco(e.tipo); m.b = new T.Mesh(sombra.geometry, sombra.material); m.b.rotation.x = -PI / 2; G.cena.add(m, m.b); G.ini.set(e.k, m); }
       const f = FICHAS[e.tipo], E = f.esc || 1, P = m.partes, ch = CHEFES.includes(e.tipo), d = hypot(p.x - e.x, p.s - e.s);
@@ -323,7 +330,7 @@ export function criaCena(canvas) {
         else if (P.cabeca) P.cabeca.rotation.x = 0;
         if (P.lamina) P.lamina.rotation.x = 0; if (P.sino) P.sino.rotation.z = sin(t * 5) * .3;
       }
-      if (e.hp <= 0) { const q = (st.t - e.morto) / (ch ? 2.4 : .42); if (ch) { rz = q * 1.4; esc *= 1 - suave(lim(q * 1.6 - .6, 0, 1)); m.position.x += sin(t * 50) * .08 * (1 - q); if (Math.random() < dt * 30) particulas(e.x + (Math.random() - .5) * 2, e.y + Math.random() * 3, e.s, 3, PAPEL, { tam: .24 }); } else { esc *= max(.01, 1 - q); m.position.y += sin(q * PI) * .8; m.dir += dt * 20; } }
+      if (e.hp <= 0) { const q = (st.t - e.morto) / (ch ? 2.4 : .42); if (ch && G.M.gesto) { /* ajoelha e espera a mão estendida; livre, levanta e toca o sino */ const j = min(1, q * 3); m.solto = lerp(m.solto || 0, st.fim ? 1 : 0, min(1, dt * 2.5)); const k = j * (1 - m.solto); rx = .42 * k; sy = 1 - .16 * k; rz = 0; br(.5 * k - 2.3 * m.solto, .5 * k - 2.3 * m.solto, .3, .3); if (P.cabeca) P.cabeca.rotation.x = .5 * k; if (P.sino) P.sino.rotation.z = sin(t * 7) * .7 * m.solto; if (Math.random() < dt * (st.fim ? 40 : 6)) particulas(e.x + (Math.random() - .5) * 2.4, e.y + Math.random() * 3, e.s, 1, ['#ffe9a0', '#ffffff'], { up: 3, g: 1, t: 1.1, tam: .16 }); } else if (ch) { rz = q * 1.4; esc *= 1 - suave(lim(q * 1.6 - .6, 0, 1)); m.position.x += sin(t * 50) * .08 * (1 - q); if (Math.random() < dt * 30) particulas(e.x + (Math.random() - .5) * 2, e.y + Math.random() * 3, e.s, 3, PAPEL, { tam: .24 }); } else { esc *= max(.01, 1 - q); m.position.y += sin(q * PI) * .8; m.dir += dt * 20; } }
       m.rotation.set(0, PI - m.dir, 0); m.rotateX(rx); m.rotateZ(rz); m.scale.set(esc * (2 - sy), esc * sy, esc * (2 - sy));
       m.b.visible = m.visible && e.hp > 0; const y0 = e.tipo === 'corvo' ? e.y - 2.7 : G.M.pl[e.pl].y; m.b.position.set(e.x, y0 + .05, -e.s); m.b.scale.setScalar(f.r * 2.2);
     }
@@ -337,6 +344,8 @@ export function criaCena(canvas) {
       const at = (n, cor, op) => particulas(o.x, o.y + .3, o.s, n, cor, op);
       if (nome === 'doce') particulas(o.x, o.y, o.s, 6, PAPEL, { v: 2.4, up: 2.5, tam: .11 });
       else if (nome === 'presente') { particulas(o.x, o.y + .5, o.s, 34, ['#ffd257', ...PAPEL], { v: 5, up: 6, t: .9 }); }
+      else if (nome === 'ajuda') particulas(o.x, o.y + 1, o.s, 30, ['#ffe9a0', '#ffffff', '#ffc94a'], { v: 3, up: 5, t: 1.1 });
+      else if (nome === 'perdao') { particulas(o.x, o.y + 2, o.s, 70, ['#ffe9a0', '#ffffff', '#ffc94a'], { v: 7, up: 8, t: 1.4, tam: .22 }); }
       else if (nome === 'cura') at(14, ['#ff8aa8', '#ffffff'], { up: 5 });
       else if (nome === 'pousa') particulas(o.x, o.y + .05, o.s, 5, G.tema.topo, { v: 2.2, up: 1.2, t: .3, tam: .12 });
       else if (nome === 'duplo') particulas(o.x, o.y, o.s, 8, '#ffffff', { v: 2.6, up: .6, t: .35, tam: .13 });
@@ -348,7 +357,7 @@ export function criaCena(canvas) {
       else if (nome === 'explode') { api.treme = .4; visual.imp = .35; visual.ix = o.x; visual.iy = o.y - .2; visual.is = o.s; particulas(o.x, o.y + .4, o.s, 44, PAPEL, { v: 8, up: 6, t: .9, tam: .22 }); }
       else if (nome === 'defesa') particulas(o.x, o.y + 1.4, o.s, 7, ['#cfe0ff', '#ffffff'], { v: 4, t: .25 });
       else if (nome === 'acerto') { at(8, ['#ffffff', '#ffd257']); api.treme = max(api.treme, .1); }
-      else if (nome === 'abate') { at(18, [...PAPEL, '#ffffff'], { v: 4.5, up: 5 }); api.treme = max(api.treme, .14); }
+      else if (nome === 'abate') { at(18, G.M.mundo ? ['#ffe9a0', '#ffffff', '#ffc94a'] : [...PAPEL, '#ffffff'], { v: G.M.mundo ? 2.6 : 4.5, up: G.M.mundo ? 7 : 5 }); api.treme = max(api.treme, .14); }
       else if (nome === 'chefeMorto') { particulas(o.x, o.y + 2, o.s, 60, PAPEL, { v: 8, up: 8, t: 1.2, tam: .26 }); api.treme = .7; }
       else if (nome === 'dor') { api.treme = .3; at(8, '#ff5a6a'); }
       else if (nome === 'mola') { at(10, OURO); for (const q of G.mov) if (hypot(q.x - o.x, q.s - o.s) < 1.3) q.t = 0; }
@@ -409,7 +418,7 @@ export function criaCena(canvas) {
         if (M.lat) { const e = giro.v, D = ret ? 11.5 : 8.8; X = ax2 = molaX.v; Y = lerp(Y, molaY.v + 2.4, e); Z = lerp(Z, cz + D, e); ay = lerp(ay, molaY.v + 1.2, e); az = lerp(az, cz, e); }
         cam.position.set(X + (Math.random() - .5) * q, Y + (Math.random() - .5) * q, Z); cam.lookAt(ax2, ay, az);
       }
-      { const [a, b, c] = G.tema.sol[2], u = 30 / G.sol.shadow.mapSize.x, sx = Math.round(p.x / u) * u, sz = Math.round((-p.s - 3) / u) * u; G.sol.target.position.set(sx, p.y, sz); G.sol.position.set(sx + a * 1.4, p.y + b * 1.4, sz + c * 1.4); } G.ceu.position.copy(cam.position); G.ceu.material.uniforms.t.value = t;
+      { const [a, b, c] = G.tema.sol[2], u = 30 / G.sol.shadow.mapSize.x, sx = Math.round(p.x / u) * u, sz = Math.round((-p.s - 3) / u) * u; G.sol.target.position.set(sx, p.y, sz); G.sol.position.set(sx + a * 1.4, p.y + b * 1.4, sz + c * 1.4); } G.ceu.position.copy(cam.position); if (G.estrela) { const alto = modo === 'menu' ? 1 : M.lat ? giro.v : 0; G.estrela.position.set(cam.position.x + (ret ? 8 : 24) * (1 - alto) + 16 * alto, cam.position.y + lerp(ret ? 4 : 1.5, ret ? 30 : 17, alto), cam.position.z - 84); } // na câmera de cima fica rente ao horizonte, para caber no quadro G.ceu.material.uniforms.t.value = t;
       if (G.neve) { const u = G.neve.material.uniforms; u.t.value = t; u.c.value.copy(cam.position); u.c.value.z -= 10; u.e.value = R.getPixelRatio() * HH / 700; }
       if (api.mudo) return; // medições de câmera, sem desenhar
       if (comp) comp.render(dt); else R.render(cena, cam);

@@ -1,9 +1,9 @@
 // As quatro fases. Cada p() acrescenta uma ilha à frente da anterior:
 // p(x, vão, y, largura, comprimento, extras). lado() põe uma ilha fora do caminho.
-const SOLIDO = { casa: [2.1, 4], capela: [1.9, 5], arvore: [1, 5], pinheiro: [.4, 3], boneco: [.6, 1.7], lampiao: [.25, 2.6], treno: [1, 1.2], bancada: [.7, 1], pilha: [.8, 1.1], serraria: [2.2, 4], fogueira: [.6, .9], sinos: [.5, 2], estrelao: [.4, 2.3], gelo: [.45, 1.2], bengala: [.22, 1.6], poste: [.18, 1.3] };
+const SOLIDO = { casa: [2.1, 4], capela: [1.9, 5], arvore: [1, 5], pinheiro: [.4, 3], boneco: [.6, 1.7], lampiao: [.25, 2.6], treno: [1, 1.2], bancada: [.7, 1], pilha: [.8, 1.1], serraria: [2.2, 4], fogueira: [.6, .9], sinos: [.5, 2], estrelao: [.4, 2.3], gelo: [.45, 1.2], bengala: [.22, 1.6], poste: [.18, 1.3], ancora: [.5, 2], peixe: [.8, 1.2], coroa: [.8, 1.4], poco: [.9, 1.2], porta: [.8, 2.6], nicolau: [.45, 1.8], pastor: [.4, 1.5] };
 
 function monta(nome, faz) {
-  const M = { ...nome, pl: [], doces: [], pres: [], choc: [], ini: [], per: [], estal: [], tir: [], armas: [], sol: [], deco: [], caca: null };
+  const M = { ...nome, pl: [], doces: [], pres: [], choc: [], ini: [], per: [], estal: [], tir: [], armas: [], sol: [], deco: [], caca: null, obras: [] };
   let ult = null;
   const poe = (x, y, s, w, l, o) => {
     const i = M.pl.length, pl = { x, y, s, w, l, h: o.h || 1.3, mv: o.mv, gelo: o.gelo, esteira: o.esteira, vento: o.vento, cai: o.cai, pisca: o.pisca, mola: o.mola, cp: o.cp, chefe: o.chefe, dica: o.dica, lado: o.lado, lat: o.lat, fina: o.fina, fim: o.fim };
@@ -16,6 +16,7 @@ function monta(nome, faz) {
     for (const [a, b, c = 0] of d) M.doces.push({ x: x + a, y: y + .7 + c, s: s + b, pl: i });
     for (const [t, a, b, alt = 0] of o.ini || []) M.ini.push({ tipo: t, pl: i, x: x + a, y: y + (t === 'corvo' ? 2.7 : 0) + alt, s: s + b });
     if (o.pres) M.pres.push({ x: x + o.pres[0], y: y + .1 + (o.pres[2] || 0), s: s + o.pres[1], pl: i });
+    if (o.obra) M.obras.push({ tipo: o.obra[0], pl: i, x: x + o.obra[1], y, s: s + o.obra[2], custo: o.obra[3] ?? 8 }); // alguém que precisa de ajuda
     if (o.choc) M.choc.push({ x: x + o.choc[0], y: y + .55, s: s + o.choc[1] });
     if (o.arma) M.armas.push({ tipo: o.arma[0], pl: i, x: x + o.arma[1], y: y + .1, s: s + o.arma[2] });
     const h = (t, a, b, r) => M.per.push({ t, pl: i, x: x + a, y, s: s + b, ...r });
@@ -60,21 +61,21 @@ function monta(nome, faz) {
   return M;
 }
 
-const vila = () => monta({ id: 'vila', nome: 'Vila Nevada', chefeNome: 'Golem Sineiro', sub: 'Telhados, luzinhas e biscoitos zangados', musica: 'jingle', meta: 60 }, ({ p, lado, tir }) => {
+const vila = () => monta({ id: 'vila', mundo: 'vila', gesto: true, nome: 'Vila Nevada', chefeNome: 'Golem Sineiro', sub: 'Telhados, luzinhas e biscoitos zangados', musica: 'jingle', meta: 60 }, ({ p, lado, tir }) => {
   p(0, 0, 0, 12, 13, { dica: 'andar', deco: [['casa', -3.7, 2.2, .85, .5], ['pinheiro', 4.7, 4, 1, 0], ['boneco', 3.9, .6, 1, -.4], ['poste', -2.2, 5.9], ['poste', 2.2, 5.9], ['presente', -4.2, -3.2, 1, .4]] });
   p(0, 2, .3, 7, 6, { arco: 3, deco: [['pinheiro', -2.7, 1.8, .7]] });
   p(1.5, 2.6, .9, 7, 7, { arco: 3, ini: [['biscoito', 0, 1.4]], dica: 'golpe', deco: [['lampiao', 2.8, 2.5]] });
-  p(-1, 3, 1.6, 6, 5.5, { arco: 3, dica: 'duplo', deco: [['bengala', 2.4, 2, .9, 2.6]] });
-  p(-1.5, 6.4, 1.7, 8, 7, { arco: 5, alto: 2.6, ini: [['biscoito', -1.5, 1], ['biscoito', 1.5, 1.8]], cp: 1, deco: [['pilha', 3, 2.4, .9, .5]] });
+  p(-1, 3, 1.6, 6, 5.5, { arco: 3, dica: 'duplo', deco: [['peixe', 2, 2, .8, -.4]] });
+  p(-1.5, 6.4, 1.7, 8, 7, { arco: 5, alto: 2.6, ini: [['biscoito', -1.5, 1], ['biscoito', 1.5, 1.8]], cp: 1, deco: [['ancora', 3, 2.2, .9, -.4]] });
   lado(-9.2, .8, 2.6, 4.5, 4.5, { pres: [0, 0], d: 'o', deco: [['pinheiro', -1.6, 1.5, .8]] });
   p(1, 2.8, 2.4, 3.4, 4, { arco: 3, mv: { e: 'x', a: 2, v: 1.1 }, dica: 'move' });
   p(1, 2.6, 3, 7, 7, { ini: [['artilheiro', 1.5, 2.2], ['biscoito', -1.6, 2]], arma: ['estrela', -.6, -1.6], deco: [['poste', -3, 3], ['poste', 3, -3]] });
   p(-2, 3, 3.6, 3.6, 3.6, { cai: 1, dica: 'cai' });
   p(-3.5, 2.4, 4, 3.6, 3.6, { cai: 1 });
-  p(-2, 2.6, 4.2, 8, 8, { cp: 1, choc: [-3, 2.5], ini: [['carvoeiro', 0, 2]], deco: [['casa', 2.9, 2.3, .6, -.6]] });
+  p(-2, 2.6, 4.2, 8, 8, { cp: 1, obra: ['sineiro', -2.8, .4], choc: [-3, 2.5], ini: [['carvoeiro', 0, 2]], deco: [['casa', 2.9, 2.3, .6, -.6]] });
   p(0, 3, 4.2, 9, 11, { arco: 3, barra: [[0, 0, 3.7, 1.5]], dica: 'barra', d: [[-3.6, 0], [3.6, 0], [0, 4]], deco: [['poste', -4.1, -5], ['poste', 4.1, -5]] });
   const a = p(3, 3, 4.6, 7, 7, { mola: [[0, 2, 16.5]], dica: 'mola', ini: [['biscoito', -2, 0]], d: [[0, 2, 2.4], [0, 2, 3.6], [0, 3.6, 4.8]] });
-  p(3, 2.6, 8.6, 7, 7, { cp: 1, dica: 'tirolesa', arma: ['estrela', 2.2, 0], deco: [['boneco', -2.6, 2.3, .9, .5]] });
+  p(3, 2.6, 8.6, 7, 7, { cp: 1, dica: 'tirolesa', arma: ['estrela', 2.2, 0], deco: [['pomba', -2.6, 2.3, 1, .5]] });
   const b = p(0, 2.6, 9.2, 7, 6, { ini: [['corvo', 0, 1]] });
   const c = p(-3, 19, 6.4, 8, 8, { ini: [['biscoito', -1, 1], ['biscoito', 1.5, 1.5]], cp: 1, deco: [['arvore', -2.6, 2.4, .6]] });
   tir(b, c);
@@ -83,7 +84,7 @@ const vila = () => monta({ id: 'vila', nome: 'Vila Nevada', chefeNome: 'Golem Si
   p(1.5, 3, 7.6, 8, 9, { esp: [[-1.4, 0, 5, 1.2]], dica: 'espinho', ini: [['artilheiro', 0, 3]], d: [[2.6, 0], [2.6, 1.6], [-2, 3]] });
   lado(9.4, 0, 8.6, 4, 4, { pres: [0, 0], deco: [['estrelao', 1, 1, .8, -.6]] });
   p(0, 6.6, 7.6, 7, 6, { arco: 5, alto: 2.6, ini: [['carvoeiro', -1, 1], ['carvoeiro', 1.6, 1]] });
-  p(0, 2.6, 7.6, 9, 7, { cp: 1, choc: [3, 1.5], dica: 'chefe', deco: [['capela', -3, 1.2, .6, .7], ['poste', 3.8, 2.8]] });
+  p(0, 2.6, 7.6, 9, 7, { cp: 1, obra: ['viajante', -1.2, .2], choc: [3, 1.5], dica: 'chefe', deco: [['capela', -3, 1.6, .6, .5], ['luzcruz', -2.2, -1.2, .8, .3], ['porta', 3.4, 2.6, .8, -.3]] });
   p(0, 3, 7.6, 17, 16, { arco: 3, chefe: 'golem', arma: ['estrela', 6.4, -4.5], deco: [['sinos', -7.3, 6.6, 1.2, .5], ['sinos', 7.3, 6.6, 1.2, -.5], ['poste', -8, -7.5], ['poste', 8, -7.5], ['arvore', 0, 7.2, .8]] });
 });
 
@@ -182,15 +183,15 @@ const castelo = () => monta({ id: 'castelo', nome: 'Castelo do Krampus', chefeNo
 
 export const FASES = [vila, fabrica, floresta, castelo];
 
-// Fase extra, sem chefe: começa em 3D, o caminho faz uma curva para a direita e segue de perfil, e no fim volta ao 3D. Fica fora das quatro fases da história.
-export const LUAR = () => monta({ id: 'luar', estilo: 'vila', faixa: 'floresta', extra: true, nome: 'Trilha do Luar', musica: 'sinos' }, ({ p, lado, dir, alto, tirLat, lateral }) => {
+// Segunda etapa da Vila Nevada e a única em perfil: começa em 3D, o caminho faz uma curva para a direita e segue de perfil, e no fim volta ao 3D.
+export const LUAR = () => monta({ id: 'luar', mundo: 'vila', estilo: 'vila', faixa: 'floresta', extra: true, nome: 'Trilha do Luar', musica: 'sinos' }, ({ p, lado, dir, alto, tirLat, lateral }) => {
   // de frente, com o caminho já puxando para a direita
   p(0, 0, 0, 12, 13, { dica: 'andar', deco: [['casa', -3.7, 2.2, .85, .5], ['pinheiro', 4.7, 4, 1, 0], ['boneco', 3.9, .6, 1, -.4], ['poste', -2.2, 5.9], ['poste', 2.2, 5.9]] });
   p(.6, 2.2, .3, 7, 6, { arco: 3, deco: [['pinheiro', -2.6, 1.8, .7]] });
-  p(1.8, 2.6, .8, 7.5, 7, { arco: 3, ini: [['biscoito', 0, 1.4]] });
+  p(1.8, 2.6, .8, 7.5, 7, { arco: 3, ini: [['biscoito', 0, 1.4]], deco: [['pomba', 2.9, 2.6, 1, -.4]] });
   lado(-8.4, 1, 1.6, 4, 4, { d: 'o', pres: [0, 0], deco: [['pinheiro', -1.3, 1.2, .7]] });
   p(3.6, 2.8, 1.2, 4, 4, { arco: 3, mv: { e: 'x', a: 1.4, v: 1 } });
-  const a = p(6, 2.6, 1.4, 13, 11, { cp: 1, dica: 'lat', d: [[-1, -3], [-.4, -1], [1.2, 0], [3, 0], [4.8, 0]], deco: [['casa', -3.6, 3.4, .75, .6], ['pinheiro', .6, 4.2, 1], ['boneco', -4.6, -.6, 1, .8], ['poste', 5.4, 2.4]] });
+  const a = p(6, 2.6, 1.4, 13, 11, { cp: 1, dica: 'lat', d: [[-1, -3], [-.4, -1], [1.2, 0], [3, 0], [4.8, 0]], deco: [['casa', -3.6, 3.4, .75, .6], ['pinheiro', .6, 4.2, 1], ['ancora', -4.4, -.8, 1, .5], ['poste', 5.4, 2.4]] });
   // de perfil: degraus e prateleiras
   dir(2.2, 1.4, 7, 4, { arco: 3 });
   dir(2.4, 2.4, 4.6, 4, { arco: 2 });
@@ -200,7 +201,7 @@ export const LUAR = () => monta({ id: 'luar', estilo: 'vila', faixa: 'floresta',
   dir(2.4, 3.6, 3, 3.4, { cai: 1, dica: 'cai' });
   dir(2, 4, 3, 3.4, { cai: 1 });
   dir(2, 4.4, 3, 3.4, { cai: 1 });
-  dir(2.4, 4.2, 8.5, 4.6, { cp: 1, choc: [1.5, 0], deco: [['pinheiro', 2.8, 1.6, .7], ['boneco', -.6, 1.5, .7, .3]] });
+  dir(2.4, 4.2, 8.5, 4.6, { cp: 1, choc: [2, 0], obra: ['viajante', -.4, .9], deco: [['pinheiro', 3, 1.6, .7], ['peixe', 1.4, 1.7, .7]] });
   // enfeites que balançam e ilhas que sobem
   dir(2.6, 4.2, 11, 4.4, { arco: 3, pend: [[0, 0, 2.6, 1.7]], dica: 'pend', d: [[-4, 0], [4, 0]] });
   dir(2.2, 5.6, 3.6, 3.6, { mv: { e: 'y', a: 1.5, v: 1.2 }, dica: 'move' });
@@ -208,7 +209,7 @@ export const LUAR = () => monta({ id: 'luar', estilo: 'vila', faixa: 'floresta',
   dir(2.6, 7, 3.6, 3.6, { mv: { e: 'x', a: 1, v: 1.1 }, arco: 2 });
   dir(2.8, 7.4, 9, 4.4, { arma: ['estrela', -2.6, 0], ini: [['biscoito', 1, 0], ['artilheiro', 3.2, 0]] });
   alto(.6, 2.8, 3.4, { d: [[-.9, 0], [0, 0], [.9, 0]] });
-  dir(2.4, 7.4, 9.5, 4.6, { cp: 1, prensa: [[1.4, 0, 2.2, 3.4, 3.2]], dica: 'prensa', d: [[-1.4, 0], [3.8, 0]], deco: [['pilha', -2.6, 1.5, .7, .4]] });
+  dir(2.4, 7.4, 9.5, 4.6, { cp: 1, prensa: [[1.4, 0, 2.2, 3.4, 3.2]], dica: 'prensa', d: [[-1.4, 0], [3.8, 0]], deco: [['trigo', -2.4, 1.5, 1]] });
   // mola, mirante e tirolesa
   dir(2.4, 7.8, 5.4, 4, { arco: 2, mola: [[1, 0]], dica: 'mola', d: [[1, 0, 2.2], [1.6, 0, 3.6], [2.6, 0, 4.6]] });
   const c = dir(2.2, 11.2, 10, 4.4, { dica: 'tirolesa', ini: [['biscoito', .4, 0]], deco: [['poste', -4.4, 1.7]] });
@@ -217,10 +218,41 @@ export const LUAR = () => monta({ id: 'luar', estilo: 'vila', faixa: 'floresta',
   tirLat(c, d);
   dir(2.4, 6.8, 3.2, 3.6, { pisca: [3.4, 0], dica: 'pisca' });
   dir(2, 7.2, 3.2, 3.6, { pisca: [3.4, .5] });
-  dir(2.2, 7.4, 10, 4.4, { cp: 1, arco: 2, ini: [['rato', 3, 0]] });
+  dir(2.2, 7.4, 10, 4.4, { cp: 1, arco: 2, obra: ['mae', -1.6, .9], ini: [['rato', 3.4, 0]], deco: [['porta', .6, 1.6, .8]] });
   // a curva de volta e a chegada
   const b = dir(2.4, 7.4, 13, 11, { lat: false, dica: 'reto', d: [[-3.6, 0], [-1.4, 0], [.4, .6], [1, 3]], deco: [['pinheiro', 5, -3.6, 1], ['boneco', 4.8, .8, 1, -.8], ['casa', -3.8, 3.4, .75, .6]] });
   lateral(a, b);
   p(b.x + 1, 2.6, 7.8, 7, 7, { arco: 3, ini: [['biscoito', -1, 1.4], ['biscoito', 1.2, 1.8]] });
-  p(b.x + 1, 2.6, 8.2, 13, 13, { arco: 3, fim: 1, d: 'o', deco: [['arvore', 0, 4, 1.25], ['poste', -5.4, -5.2], ['poste', 5.4, -5.2], ['boneco', -4, 1.6, 1, .7], ['pilha', 3.8, 1.8, 1, -.4]] });
+  p(b.x + 1, 2.6, 8.2, 13, 13, { arco: 3, fim: 1, d: 'o', deco: [['estabulo', 0, 4, 1.15], ['pinheiro', -5, 4.2, 1.1], ['pinheiro', 5, 4.4, 1.2], ['poste', -5.4, -5.2], ['poste', 5.4, -5.2], ['ovelha', 3.4, 2, 1, -.8], ['ovelha', -3.6, 1.4, .8, .9], ['trigo', 3.9, 4, 1]] });
 });
+
+// Primeira etapa da Vila Nevada, sem chefe: a chegada. Conhece-se a vila e quem precisa de ajuda nela.
+export const ALDEIA = () => monta({ id: 'aldeia', mundo: 'vila', estilo: 'vila', faixa: 'vila', extra: true, nome: 'Caminho do Sino', musica: 'jingle' }, ({ p, lado, tir }) => {
+  p(0, 0, 0, 13, 14, { dica: 'nicolau', deco: [['casa', -3.9, 3, .85, .5], ['nicolau', -1.7, 1.6, 1, .35], ['coroa', 2.6, 2.4, 1], ['pinheiro', 5, 4.2, 1, 0], ['poste', -2.2, 6.4], ['poste', 2.2, 6.4]] });
+  p(0, 2, .2, 7, 6, { arco: 3, dica: 'andar', deco: [['peixe', -2.4, 1.8, .8, .4]] });
+  p(1, 2.4, .6, 10, 9, { arco: 3, cp: 1, obra: ['viuva', 1.8, .8, 5], dica: 'obra', deco: [['casa', 3.1, 2.7, .7, -.6], ['cesto', .5, 1.6, .9], ['boneco', -3.6, 2.4, .9, .5]] });
+  p(-1.5, 2.6, 1.1, 6.5, 6.5, { arco: 3, ini: [['biscoito', 0, 1.2]], dica: 'golpe' });
+  lado(-8, .6, 2, 4.5, 4.5, { pres: [0, 0], d: 'o', deco: [['pinheiro', -1.6, 1.5, .8], ['pomba', 1.5, 1.5, .9, -.4]] });
+  p(0, 2.8, 1.6, 4, 4, { arco: 3, mv: { e: 'x', a: 1.8, v: 1 }, dica: 'move' });
+  p(0, 2.6, 2, 10, 9, { d: 'o', ini: [['biscoito', -2.6, 2], ['biscoito', 2.6, 2]], deco: [['poco', 0, 2.6, .95, .3], ['poste', -4.4, -3.6], ['poste', 4.4, -3.6]] });
+  p(2, 2.8, 2.6, 9, 8, { arco: 3, cp: 1, obra: ['crianca', -1.4, 1], choc: [3, -1.6], deco: [['porta', -3, 2.4, .9, .35], ['serraria', 2.8, 2.4, .6, -.5]] });
+  p(3, 2.4, 3, 3.6, 3.6, { cai: 1, dica: 'cai' });
+  p(1.6, 2.4, 3.4, 3.6, 3.6, { cai: 1 });
+  p(0, 2.4, 3.6, 9, 10, { arma: ['estrela', -3, -2.6], barra: [[0, .8, 3.2, 1.3]], dica: 'barra', d: [[-3.6, 1], [3.6, 1], [0, 4.2]] });
+  p(0, 2.8, 4, 10, 9, { arco: 3, d: 'o', dica: 'pastor', deco: [['pastor', -2.4, .8, 1, .5], ['ovelha', -3.6, 1.8, 1, .9], ['ovelha', -3.4, -.4, .85, 1.6], ['ovelha', -1.4, 2.6, .9, -.5], ['trigo', 3.4, 2.6, 1]] });
+  p(-1, 2.8, 4.4, 7, 7, { arco: 3, ini: [['rato', 0, 1.6]], dica: 'rato' });
+  lado(7.4, .4, 5.4, 4.5, 4.5, { d: 'o', obra: ['ovelha', .4, .6, 0], deco: [['pinheiro', 1.6, 1.5, .8]] });
+  const a = p(-1, 2.8, 5.2, 7, 7, { mola: [[0, 1.8, 15.5]], dica: 'mola', d: [[0, 1.8, 2.4], [0, 1.8, 3.6], [0, 3.4, 4.8]] });
+  p(-1, 2.6, 8.4, 8, 7.5, { cp: 1, ini: [['corvo', 0, 1.5]], dica: 'tirolesa', deco: [['ancora', 2.8, 2.4, 1, -.4]] });
+  const b = p(0, 2.6, 8.8, 7, 6, { deco: [['pomba', -2.6, 1.8, 1, .5]] });
+  const c = p(2, 17, 6, 9, 8, { ini: [['biscoito', -1.4, 1.4], ['carvoeiro', 1.8, 2]], deco: [['pinheiro', 3.6, 2.8, .9], ['peixe', -3.2, 2.8, .8, .4]] });
+  tir(b, c);
+  lado(-6.4, .4, 7.4, 4.2, 4.2, { pres: [0, 0], deco: [['pinheiro', -1.5, 1.4, .8]] });
+  p(.6, 2.8, 6.4, 4, 4, { arco: 3, mv: { e: 'y', a: .9, v: 1.2 } });
+  p(0, 2.8, 6.8, 8.5, 8, { arco: 3, cp: 1, ini: [['artilheiro', 1.6, 2.4], ['biscoito', -1.8, 1.8]] });
+  lado(8.4, .8, 8, 4.2, 4.2, { pres: [0, 0], deco: [['luzcruz', -.6, -.4, .7, .3], ['pinheiro', 1.4, 1.5, .8]] });
+  p(0, 2.8, 7, 14, 13, { arco: 3, fim: 1, d: 'o', deco: [['videira', 0, 5.4, 1.1], ['sinos', -4.4, 2.6, 1.2, .5], ['capela', 4.6, 3, .9, -.5], ['luzcruz', 2.6, .4, 1, -.4], ['poste', -6, -5.6], ['poste', 6, -5.6]] });
+});
+export const TODAS = [...FASES, LUAR, ALDEIA];
+// Cada mundo tem etapas; só a última tem chefe. Os outros três mundos ainda têm só a do chefe.
+export const MUNDOS = [{ id: 'vila', fases: ['aldeia', 'luar', 'vila'] }, { id: 'fabrica', fases: ['fabrica'] }, { id: 'floresta', fases: ['floresta'] }, { id: 'castelo', fases: ['castelo'] }];
