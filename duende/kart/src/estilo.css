@@ -56,3 +56,5 @@ fieldset button{min-width:44px;height:44px;padding:0 14px;border-radius:12px;bac
 @media(max-height:430px){.cx h2{font-size:26px}.cx{gap:8px;padding-block:12px}.podio li{padding-block:0}.podio img{height:42px}.escolha{gap:7px}#vez{font-size:17px}fieldset button{height:40px}}
 @media(prefers-reduced-motion:reduce){.meio.ve{animation:none}.pil{transition:none}}
 @media(orientation:portrait){.toque .carga{bottom:calc(150px + var(--ab))}}
+.pil em{font:normal 700 14px/1.1 inherit;font-size:14px;font-style:normal;color:#ffe08a}.pil img{grid-row:1/5}@media(max-width:900px){.pil img{grid-row:auto}}
+.sala .pil img{grid-row:auto}
