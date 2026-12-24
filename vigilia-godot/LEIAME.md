@@ -17,6 +17,8 @@ RPG de ação visto de cima, feito na **Godot 4.3**. As regras são as mesmas da
 | Formato e tamanho das catacumbas | `jogo/mapa.gd` |
 | Vale aberto: tamanho, lugares, estradas, riacho | `jogo/vale.gd` |
 | Vale aberto: grupos de inimigos e patrulhas | `jogo/regras.gd` (`BANDOS`, `_povoa_vale`) |
+| Mosteiro: custos, obras, melhorias, bênçãos, santinhos, quem está preso e o mapa do pátio | `jogo/mosteiro.gd` |
+| Mosteiro: aparência das casas | `jogo/cena_mosteiro.gd` |
 | Vale aberto: aparência | `jogo/cena_vale.gd`; a luz do dia fica em `_ve_clima`, em `jogo/cena.gd` |
 | Aparência dos personagens | `jogo/modelos.gd` |
 | Animações | `jogo/boneco.gd` |
@@ -40,6 +42,7 @@ Para a página com o motor compactado: `node ferramentas/pagina.mjs <executável
 
 - `godot --headless --fixed-fps 60 --path . -s testes/teste.gd` — joga o treino por toque, as telas, o progresso salvo e dois andares com o robô.
 - `godot --headless --path . -s testes/vale.gd -- 1` — o robô termina dez vales sorteados.
+- `godot --headless --path . -s testes/mosteiro.gd -- 1` — o robô vive três campanhas do mosteiro: sai, colhe, liberta, volta e constrói.
 - `godot --headless --path . -s testes/compara.gd -- saida.json` e `node testes/compara.mjs saida.json` — comparam as regras com a versão web.
 - `node testes/navegador.mjs <página> <fotos> pc|deitado|pe` — abre a versão web exportada num navegador.
-- `godot --path . --resolution 1280x720 -s testes/fotos.gd -- <pasta> pc|toque` — tira fotos das telas.
+- `godot --path . --resolution 1280x720 -s testes/fotos.gd -- <pasta> pc|toque` — tira fotos das telas. `testes/fotos_vale.gd` faz o mesmo no mosteiro e no vale.

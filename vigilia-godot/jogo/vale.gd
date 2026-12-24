@@ -11,7 +11,8 @@ const MEIO := 32
 const LUGARES := [[Vector2i(18, 18), 5], [Vector2i(46, 46), 4], [Vector2i(20, 41), 4], [Vector2i(43, 21), 4], [Vector2i(30, 28), 4]]
 
 
-static func gera(rnd: Callable) -> Mapa:
+## completo: com ferro, ervas e oratórios, para as saídas do mosteiro
+static func gera(rnd: Callable, completo := false) -> Mapa:
 	var m := Mapa.new()
 	m.aberto = true
 	m._rnd = rnd
@@ -50,7 +51,9 @@ static func gera(rnd: Callable) -> Mapa:
 	for par in [[1, 2], [1, 3], [1, 4], [2, 0], [4, 0], [3, 0]]:
 		_estrada(m, m.salas[par[0]], m.salas[par[1]])
 	_capela(m)
-	_enche(m)
+	if completo:
+		_oratorios(m)
+	_enche(m, completo)
 	m._rnd = Callable()
 	return m
 
@@ -101,7 +104,24 @@ static func _cabe(m: Mapa, x: float, z: float, r: float, folga: float) -> bool:
 	return m.redondos.all(func(q): return Vector2(q.x - x, q.z - z).length() > q.r + r + folga)
 
 
-static func _enche(m: Mapa) -> void:
+## Três oratórios de estrada, longe da chegada e uns dos outros
+static func _oratorios(m: Mapa) -> void:
+	for k in 600:
+		if m.oratorios.size() == 3:
+			return
+		var x: float = (Mapa.cel((6 + m._rnd.call() * (N - 12)) * T) + .5) * T
+		var z: float = (Mapa.cel((6 + m._rnd.call() * (N - 12)) * T) + .5) * T
+		if m.corr[Mapa.cel(z) * N + Mapa.cel(x)] or not _cabe(m, x, z, .8, 3):
+			continue
+		if m.salas.any(func(q): return Vector2(q.cx - x, q.cz - z).length() < q.w * T / 2 + 2):
+			continue
+		if Vector2(m.inicio.cx - x, m.inicio.cz - z).length() < 22 or m.oratorios.any(func(q): return Vector2(q.x - x, q.z - z).length() < 20):
+			continue
+		m.poe_redondo(x, z, .8, "oratorio")
+		m.oratorios.append({"x": x, "z": z, "usado": false})
+
+
+static func _enche(m: Mapa, completo: bool) -> void:
 	var s := m.inicio
 	m.poe_redondo(s.cx - 5, s.cz - 5, .9, "cruzeiro")
 	for k in [2, 3, 4]:
@@ -120,8 +140,18 @@ static func _enche(m: Mapa) -> void:
 		z = (j + .5) * T + (z - (j + .5) * T) * .3
 		var sorte: float = m._rnd.call()
 		var tipo := "arvore" if sorte < .74 else "pedra"
+		if completo:  # nas saídas do mosteiro há mais pedra, e ferro só longe da chegada
+			tipo = "arvore" if sorte < .5 else "ferro" if sorte > .8 and Vector2(m.inicio.cx - x, m.inicio.cz - z).length() > 24 else "pedra"
 		var r := .45 if tipo == "arvore" else .95
 		if m.corr[j * N + i] or m.salas.any(func(q): return Vector2(q.cx - x, q.cz - z).length() < q.w * T / 2 - 1):
 			continue
 		if m.redondos.size() < 130 and _cabe(m, x, z, r, 2.6):
 			m.poe_redondo(x, z, r, tipo)
+	if completo:
+		for k in 300:
+			var x: float = (6 + m._rnd.call() * (N - 12)) * T
+			var z: float = (6 + m._rnd.call() * (N - 12)) * T
+			if m.recursos.filter(func(q): return q.tipo == "erva").size() == 18:
+				return
+			if not m.corr[Mapa.cel(z) * N + Mapa.cel(x)] and _cabe(m, x, z, .35, .9):
+				m.poe_erva(x, z)

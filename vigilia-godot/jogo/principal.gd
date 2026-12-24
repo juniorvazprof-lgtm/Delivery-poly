@@ -3,9 +3,11 @@ extends Node
 ## Junta tudo: comandos do jogador, passo das regras, desenho, telas e progresso salvo.
 
 const ARQUIVO := "user://vigilia.save"
+const MOSTEIRO := "user://mosteiro.save"
 const DT := 1 / 60.0
 const CORM := {"esqueleto": "#e8dfc8", "arqueiro": "#6d9a5a", "diabrete": "#ff6a3a", "bruto": "#8a7590", "xama": "#8a5ac0", "chefe": "#ff5a3a"}
 const TECLAS := {KEY_SPACE: "esq", KEY_Q: "poc", KEY_E: "pod"}
+const COISA := {"madeira": "#a8794a", "pedra": "#a8a5a0", "ferro": "#e08a5a", "ervas": "#8fd07a"}
 
 @onready var tela3d: SubViewport = $Tela3D
 @onready var cena: Cena = $Tela3D/Cena
@@ -42,7 +44,10 @@ var _t_salva := 0.0
 var _t_dica := 0.0
 var _poc_antes := 0
 var _ultimo := {}
-var _sem_treino := false  ## foi ao vale antes de fazer o treino
+var base: Variant = null  ## o mosteiro, quando se está nele ou no vale; ver Mosteiro
+var _casa := false
+var _her_base: Variant = null
+var _rec: Variant = null  ## árvore, pedra ou erva clicada
 var _pronta := false  ## a fase atrás do menu já é a que vai ser jogada
 # ajuste de qualidade: ver _ve_desempenho
 var _escala := 1.0
@@ -93,27 +98,19 @@ func _ajusta_tela() -> void:
 
 # ---------- progresso salvo ----------
 func salva() -> void:
-	if st.vale:  # do vale fica guardado o herói; o andar das catacumbas continua onde estava
-		var her := Regras.guarda(st.h)
-		if _sem_treino:
-			her.dicas.erase("treino")
-		salvo = {"v": 1, "prof": prof, "her": her, "fase": salvo.fase if salvo else null}
-		_grava()
+	if base != null:
+		_salva_mosteiro()
 		return
 	salvo = {"v": 1, "prof": prof, "her": Regras.guarda(st.h), "fase": st.guarda_fase().duplicate(true)}
-	_grava()
-
-
-func _grava() -> void:
 	var f := FileAccess.open(ARQUIVO, FileAccess.WRITE)
 	if f:
 		f.store_var(salvo)
 
 
-func _le() -> Variant:
-	if not FileAccess.file_exists(ARQUIVO):
+func _le(arquivo := ARQUIVO) -> Variant:
+	if not FileAccess.file_exists(arquivo):
 		return null
-	var f := FileAccess.open(ARQUIVO, FileAccess.READ)
+	var f := FileAccess.open(arquivo, FileAccess.READ)
 	var g: Variant = f.get_var() if f and f.get_length() > 8 else null
 	if not g is Dictionary or not g.get("prof") is int or g.prof < 1 or not g.get("her") is Dictionary:
 		return null
@@ -142,7 +139,7 @@ func _cria_fase(her: Dictionary, f: Variant, vale := false) -> void:
 	if _pronta and not her.is_empty():
 		_pronta = false
 		return
-	st = Regras.nova_fase(her, prof, f.sem if f else randi() & 0x7FFFFFFF, f, vale)
+	st = Regras.nova_fase(her, prof, f.sem if f else randi() & 0x7FFFFFFF, f, vale, base, _casa)
 	st.sorte_livre = true
 	st.evento.connect(_evento)
 	cena.fase(st)
@@ -151,6 +148,8 @@ func _cria_fase(her: Dictionary, f: Variant, vale := false) -> void:
 
 func menu() -> void:
 	modo = "menu"
+	base = null
+	_casa = false
 	treino.passo = 0
 	treino.espera = ""
 	prof = salvo.prof if salvo else 1
@@ -177,8 +176,8 @@ func _comeca(her: Dictionary, f: Variant = null, vale := false) -> void:
 	painel.visible = true
 	painel.dica("")
 	modo = "jogo"
+	_rec = null
 	if vale:
-		painel.fala("Vale do Mosteiro", "Acenda as 3 candeias, na ordem que quiser.", 4)
 		return
 	if not st.h.dicas.has("treino") and prof == 1 and (not f or f.mortos.is_empty()):
 		treino.inicia()
@@ -199,14 +198,140 @@ func continua() -> void:
 	_comeca(salvo.her, salvo.fase)
 
 
-## Área aberta de teste: usa o herói salvo, ou um novo
-func vai_ao_vale() -> void:
-	prof = salvo.prof if salvo else 1
-	var her: Dictionary = salvo.her.duplicate(true) if salvo else Regras.novo_heroi()
-	_sem_treino = not her.dicas.has("treino")
-	her.dicas.merge({"treino": 1, "esq": 1, "pod": 1, "poc": 1}, true)
+# ---------- mosteiro: tem herói e progresso próprios, separados das catacumbas ----------
+func vai_ao_mosteiro() -> void:
+	var g: Variant = _le(MOSTEIRO)
+	var novo: bool = g == null or not Mosteiro.valida(g.get("base"))
+	base = Mosteiro.nova() if novo else g.base
+	_her_base = Regras.novo_heroi() if novo else g.her
+	_her_base.dicas.merge({"treino": 1, "esq": 1, "pod": 1, "poc": 1}, true)
+	_em_casa()
+	if novo:
+		salva()
+		telas.abertura()
+	else:
+		painel.fala("Mosteiro", telas.proximo_passo(), 4)
+
+
+func recomeca_mosteiro() -> void:
+	DirAccess.remove_absolute(MOSTEIRO)
+	vai_ao_mosteiro()
+
+
+func _em_casa() -> void:
+	_casa = true
+	prof = 1 + base.vitorias
 	_pronta = false
-	_comeca(her, null, true)
+	_comeca(_her_base, null, true)
+
+
+func parte() -> void:
+	_casa = false
+	_her_base = Regras.guarda(st.h)
+	base.saidas += 1
+	_comeca(_her_base, null, true)
+	painel.fala("Vale do Mosteiro" if not base.vitorias else "Vale do Mosteiro %d" % prof, "Bênção: " + Mosteiro.BENCAOS[base.bencao].n if base.bencao else "Segure Atacar perto de árvores e pedras para colher." if base.saidas < 3 else "", 4)
+	salva()
+
+
+## Fim da saída. Quem cai traz só metade do que juntou
+func volta_casa(caiu := false) -> void:
+	var trouxe := _metade() if caiu else st.mochila
+	var L := []
+	for k in trouxe:
+		base.estoque[k] += trouxe[k]
+		if trouxe[k]:
+			L.append("+%d %s" % [trouxe[k], Mosteiro.REC[k].n.to_lower()])
+	if st.portal:
+		base.vitorias += 1
+	base.bencao = ""
+	base.oferta = []
+	_her_base = Regras.guarda(st.h)
+	_em_casa()
+	salva()
+	painel.fala("De volta ao mosteiro", ", ".join(L), 4)
+	_ve_fim.call_deferred()
+
+
+func _metade() -> Dictionary:
+	var r := {}
+	for k in st.mochila:
+		r[k] = st.mochila[k] / 2
+	return r
+
+
+## Sair no meio de uma saída vale como cair: fica guardada metade do que está na mochila
+func _salva_mosteiro() -> void:
+	var b: Dictionary = base.duplicate(true)
+	if not _casa:
+		var m := _metade()
+		for k in m:
+			b.estoque[k] += m[k]
+		b.bencao = ""
+		b.oferta = []
+	var f := FileAccess.open(MOSTEIRO, FileAccess.WRITE)
+	if f:
+		f.store_var({"v": 1, "prof": prof, "her": Regras.guarda(st.h), "fase": null, "base": b})
+
+
+func _ve_fim() -> void:
+	if modo == "jogo" and _casa and not base.fim and base.obras.size() == 3 and base.gente.size() == 3:
+		base.fim = true
+		salva()
+		telas.fim_do_teste()
+
+
+func constroi(k: String) -> void:
+	if not Mosteiro.constroi(base, k):
+		som.fx("nega")
+		return
+	salva()
+	volta()
+	som.fx("portal")
+	cena.treme(.5)
+	for o in st.m.obras:
+		if o.k == k:
+			cena.poe_obra(o, true, true)
+	var q: Dictionary = Mosteiro.OBRAS[k]
+	painel.fala("%s de pé" % q.n, q.t if Mosteiro.funciona(base, k) else "Agora falta trazer %s." % Mosteiro.GENTE[q.quem].o, 3.5)
+	get_tree().create_timer(3).timeout.connect(_ve_fim)
+
+
+func melhora(k: String) -> void:
+	if Mosteiro.melhora(base, k):
+		som.fx("lendario")
+		st.atualiza_base()
+		salva()
+	telas.obra(Mosteiro.MELHORIAS[k].o)
+
+
+func abencoa(k: String) -> void:
+	base.bencao = k
+	som.fx("candeia")
+	st.atualiza_base()
+	salva()
+	volta()
+	painel.fala(Mosteiro.BENCAOS[k].n, Mosteiro.BENCAOS[k].t + " na próxima saída.", 3)
+
+
+func santinho(k: String, oratorio: Dictionary) -> void:
+	st.ganha_santinho(k, oratorio)
+	som.fx("lendario")
+	volta()
+	cena.solta(oratorio.x, 1.8, oratorio.z, "#ffe9b0", 24, 4, 1, 1.2)
+	painel.fala(Mosteiro.SANTOS[k].n, Mosteiro.SANTOS[k].t, 3)
+
+
+## O botão de ação: aparece só quando há algo a fazer ali
+func age() -> void:
+	if modo != "jogo" or not st.acao:
+		return
+	_solta()
+	match st.acao.k:
+		"obra": telas.obra(st.acao.q)
+		"parte": parte()
+		"oratorio": telas.oratorio(st.acao.q)
+		"volta": telas.confirma_volta()
 
 
 func volta() -> void:
@@ -338,7 +463,9 @@ func _tecla(ev: InputEventKey) -> void:
 			telas.bolsa()
 		get_viewport().set_input_as_handled()
 	elif modo == "jogo":
-		if k == KEY_C:
+		if k in [KEY_F, KEY_ENTER, KEY_KP_ENTER]:
+			age()
+		elif k == KEY_C:
 			telas.melhorias()
 		elif TECLAS.has(k):
 			_uma[TECLAS[k]] = true
@@ -372,6 +499,7 @@ func _larga(dedo: int, p: Vector2) -> void:
 		"pausa": _pausa()
 		"sobe": telas.melhorias()
 		"pula": pula_treino()
+		"acao": age()
 
 
 func _toca(dedo: int, p: Vector2, desceu: bool) -> void:
@@ -414,6 +542,12 @@ func _clica(ev: InputEventMouseButton) -> void:
 		var a: Variant = _sob_cursor()
 		_rato_alvo = a.id if a else null
 		_rato_chao = a == null
+		_rec = null
+		if not a and base != null and not _casa:
+			var p := cena.no_chao(_rato, .5)
+			for q in st.m.recursos:
+				if Regras.dist(q, p) < q.r + .7:
+					_rec = q
 	elif ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
 		_uma.pod = true
 	elif ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -490,6 +624,19 @@ func _entrada() -> Dictionary:
 				o.alvo = e.id
 				o.atacar = true
 				o.mira = {"x": e.x, "z": e.z}
+	if _rec:  # clicou numa árvore ou pedra: vai até lá e trabalha até acabar
+		if _rec.hp <= 0 or tempo - _t_tecla < .1 or st.leva() >= st.cabe() or st.mais_perto(5) and st.mais_perto(5).est != "dorme":
+			_rec = null
+			_destino = null
+		elif Regras.dist(_rec, h) - _rec.r > 1.4:
+			_destino = {"x": _rec.x, "z": _rec.z}
+			o.atacar = false
+			o.novo = false
+		else:
+			_destino = null
+			o.atacar = true
+			o.parado = true
+			o.mira = {"x": _rec.x, "z": _rec.z}
 	if _destino and Regras.dist(_destino, h) < .4:
 		_destino = null
 	o.destino = _destino
@@ -534,8 +681,8 @@ func _evento(n: String, a: Variant, b: Variant) -> void:
 			if not st.h.dicas.has("treino") or treino.passo:
 				return
 			if painel._t_aviso <= 0 or painel._aviso.text != "Treino completo":
-				if st.vale and b:
-					painel.fala("Candeia acesa", "Falta 1." if st.faltam() == 1 else "Faltam %d." % st.faltam(), 2.6)
+				if st.vale:
+					painel.fala("Candeia acesa" if b else "Descanso", "Por ela você volta ao mosteiro quando quiser.", 2.6)
 				else:
 					painel.fala("Candeia acesa" if b else "Descanso", "Vida cheia e jogo salvo aqui.", 2.6)
 			salva()
@@ -665,17 +812,38 @@ func _evento(n: String, a: Variant, b: Variant) -> void:
 		"portal":
 			som.fx("portal")
 			if st.vale:
-				painel.fala("Vale em paz", "Pegue os itens e entre na luz para voltar.", 4)
+				painel.fala("Vale em paz", "+6 de ferro. Pegue os itens e entre na luz.", 4)
 			else:
 				painel.fala("Andar vencido", "Pegue os itens e entre na luz para descer.", 4)
 			salva.call_deferred()
 		"desce":
 			modo = "passa"
 			if st.vale:
-				salva()
-				telas.fim_do_vale.call_deferred()
+				volta_casa.call_deferred()
 				return
 			_desce.call_deferred()
+		"livre":
+			_trava = .15
+			som.fx("portal")
+			cena.treme(.6)
+			var g: Dictionary = Mosteiro.GENTE[b]
+			painel.fala("%s, %s" % [g.n, g.o], "“%s”" % g.livre, 5)
+			salva.call_deferred()
+		"bate":
+			som.fx("pancada")
+			_trava = .03
+			cena.balanca(a, false)
+			cena.solta(a.x, 1, a.z, COISA[Mosteiro.COLHE[a.tipo].rec], 5, 4, .4)
+		"colhe":
+			som.fx("pega")
+			cena.balanca(a, true)
+			cena.solta(a.x, .8, a.z, COISA[b.rec], 12, 5, .6, 1.2)
+			painel.numero(a.x, 1.8, a.z, "+%d %s" % [b.n, Mosteiro.REC[b.rec].n.to_lower()], Mosteiro.REC[b.rec].c, 1.05)
+			if st.leva() >= st.cabe():
+				painel.fala("Mochila cheia", "Volte ao mosteiro por uma candeia acesa.", 3)
+		"cheia":
+			som.fx("nega")
+			painel.numero(h.x, 2.6, h.z, "Mochila cheia", "#f0a43c", .95)
 		"morreu":
 			som.fx("morreu")
 			_trava = .3

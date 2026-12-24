@@ -16,7 +16,11 @@ func monta(c: Cena, st: Regras) -> void:
 	c._fogos.clear()
 	_chao()
 	_encostas()
-	_capela()
+	_muros()
+	if st.casa:
+		_mosteiro(st)
+	else:
+		_capela()
 	_enfeites()
 
 
@@ -124,8 +128,7 @@ func _encostas() -> void:
 	_c._espalha(Formas.uma(Formas.esfera(.75, 6)), moita, false)
 
 
-func _capela() -> void:
-	var s := _m.chefe
+func _muros() -> void:
 	var muro := []
 	var k := 0
 	for j in N:
@@ -135,6 +138,19 @@ func _capela() -> void:
 				muro.append([(i + .5) * T, (j + .5) * T, alt / 2, alt, "#8b8681" if k % 2 else "#7f7a77"])
 				k += 1
 	_c._copias(Formas.caixa(T, 1, T), muro, true)
+
+
+func _mosteiro(st: Regras) -> void:
+	var o := Cena._malha(CenaMosteiro.portao(), Cena._pedra(), true)
+	o.position = Vector3(_m.portao.x + .8, 0, _m.portao.z + .8)
+	o.rotation.y = PI / 4
+	_c._mapa.add_child(o)
+	for q in _m.obras:
+		_c.poe_obra(q, st.base.obras.has(q.k))
+
+
+func _capela() -> void:
+	var s := _m.chefe
 	# o arco do fundo ficou de pé, com a cruz no alto
 	var arco := Formas.junta([
 		[Formas.caixa(.9, 4.6, 1), "#928c86", -2.6, 2.3, 0], [Formas.caixa(.9, 4.6, 1), "#928c86", 2.6, 2.3, 0], [Formas.caixa(6.1, .8, 1.1), "#9b958e", 0, 4.9, 0],
@@ -147,8 +163,8 @@ func _capela() -> void:
 
 
 func _enfeites() -> void:
-	var por := {"arvore": [], "pedra": [], "tenda": [], "fogueira": [], "cruzeiro": []}
-	for q in _m.redondos:
+	var por := {"arvore": [], "pedra": [], "tenda": [], "fogueira": [], "cruzeiro": [], "ferro": [], "oratorio": [], "erva": [], "obra": []}
+	for q in _m.redondos + _m.recursos.filter(func(e): return e.tipo == "erva"):
 		var b := Basis(Vector3.UP, randf() * TAU)
 		var cor := "#ffffff"
 		match q.tipo:
@@ -162,11 +178,11 @@ func _enfeites() -> void:
 				var s := _m.sala_de(q.x, q.z)
 				b = Basis(Vector3.UP, atan2(s.cx - q.x, s.cz - q.z) if s else 0.0)
 				cor = "#a08058" if randf() < .5 else "#8a5a4a"
-			"cruzeiro":
+			"cruzeiro", "oratorio":
 				b = Basis(Vector3.UP, PI / 4)  # de frente para a câmera
 			"fogueira":
 				_c._fogos.append(Vector3(q.x, .45, q.z))
-		por[q.tipo].append([Transform3D(b, Vector3(q.x, 0, q.z)), cor])
+		por[q.tipo].append([Transform3D(b, Vector3(q.x, 0, q.z)), cor, q.id])
 	var lenha := []
 	for a in 5:
 		lenha.append([Formas.cil(.1, .1, 1.2, 5), "#5a3a26", 0, .14, 0, PI / 2, a * PI / 5])
@@ -177,3 +193,8 @@ func _enfeites() -> void:
 	_c._espalha(Formas.junta([[Formas.cone(1.75, 2.5, 6), "#ffffff", 0, 1.25, 0], [Formas.caixa(.75, 1.2, .1), "#2a2028", 0, .55, 1.28, -.5], [Formas.cil(.05, .05, .7, 5), "#5a3a26", 0, 2.7, 0]]), por.tenda, true)
 	_c._espalha(Formas.junta(lenha), por.fogueira, false)
 	_c._espalha(Formas.junta([[Formas.caixa(1.7, .3, 1.7), "#8b8681", 0, .15, 0], [Formas.caixa(1.1, .4, 1.1), "#9b958e", 0, .5, 0], [Formas.caixa(.26, 3.4, .26), "#8a6238", 0, 2.4, 0], [Formas.caixa(1.7, .26, .26), "#8a6238", 0, 3.2, 0]]), por.cruzeiro, true)
+	_c._espalha(CenaMosteiro.ferro(), por.ferro, true)
+	_c._espalha(CenaMosteiro.erva(), por.erva, false)
+	_c._espalha(CenaMosteiro.oratorio(), por.oratorio, true)
+	for q in _m.oratorios:
+		_c._fogos.append(Vector3(q.x + .35, 1.6, q.z + .35))

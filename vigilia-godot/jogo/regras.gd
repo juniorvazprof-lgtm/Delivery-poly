@@ -50,6 +50,14 @@ var ids_mortos := {}
 var mortos := 0
 var treino := false
 var vale := false  ## área aberta
+var base: Variant = null  ## o mosteiro (ver Mosteiro), ou null fora dele
+var casa := false  ## no pátio do mosteiro, sem inimigos
+var mochila := Mosteiro.vazio()
+var santos: Array = []  ## santinhos desta saída
+var gente: Array = []  ## pessoas livres à vista
+var acao: Variant = null  ## o que o botão de ação faz aqui: {k, t}
+var _tac := 0.0
+var _cheia := 0.0
 var sorte_livre := false  ## depois de montar o andar, o acaso deixa de seguir a semente
 
 var _s := 0
@@ -116,7 +124,7 @@ static func atributos(her: Dictionary) -> Dictionary:
 			for a in i.st:
 				s[a] += i.st[a]
 	var mel := func(k: String) -> int: return her.mel.get(k, 0)
-	return {
+	var A := {
 		"dano": (9 + her.nivel * 1.7 + base.arma) * (1 + s.dano / 100.0) * (1 + mel.call("forca") * .12),
 		"vida": roundi((105 + her.nivel * 13 + s.vida + base.anel) * (1 + mel.call("vigor") * .15)),
 		"arm": base.arm,
@@ -130,8 +138,18 @@ static func atributos(her: Dictionary) -> Dictionary:
 		"sede": mel.call("sede") * .02,
 		"esp": mel.call("espinhos") * .5,
 		"esq": 1 + mel.call("folego"),
-		"asp": asp,
+		"asp": asp, "def": 0.0, "cura": 0.0,
 	}
+	if her.has("bon"):  # o que o mosteiro dá
+		var b: Dictionary = her.bon
+		A.dano *= 1 + b.dano
+		A.vida = roundi(A.vida * (1 + b.vida))
+		A.vel *= 1 + b.vel
+		A.furia += b.furia
+		A.esq += b.esq
+		A.def = b.def
+		A.cura = b.cura
+	return A
 
 
 static func recalcula(her: Dictionary) -> void:
@@ -154,9 +172,11 @@ static func guarda(her: Dictionary) -> Dictionary:
 
 
 # ---------- montar o andar ----------
-static func nova_fase(her: Dictionary, profundidade: int, semente: int, salvo: Variant = null, vale := false) -> Regras:
+static func nova_fase(her: Dictionary, profundidade: int, semente: int, salvo: Variant = null, vale := false, mosteiro: Variant = null, em_casa := false) -> Regras:
 	var st := Regras.new()
 	st.vale = vale
+	st.base = mosteiro
+	st.casa = em_casa
 	st._monta(her, profundidade, semente, salvo)
 	return st
 
@@ -165,7 +185,7 @@ func _monta(her: Dictionary, profundidade: int, semente: int, salvo: Variant) ->
 	prof = profundidade
 	sem = semente
 	_s = semente & 0xFFFFFFFF
-	m = Vale.gera(rnd) if vale else Mapa.gera(rnd, prof)
+	m = Mosteiro.gera() if casa else Vale.gera(rnd, base != null) if vale else Mapa.gera(rnd, prof)
 	vistas = {m.inicio.i: true}
 	h = guarda(her)
 	h.merge({
@@ -173,11 +193,19 @@ func _monta(her: Dictionary, profundidade: int, semente: int, salvo: Variant) ->
 		"buf": 0.0, "bufA": 0.0, "esq": 1, "esqT": 0.0, "acao": null, "invul": 0.0, "combo": 0, "comboT": 0.0, "fila": null, "dor": 0.0,
 		"cura": 0.0, "morto": false, "anda": 0.0, "ultDano": 9.0, "alvoId": null, "g1": {}, "g2": {}, "hp": 0.0, "bx": null, "bz": null,
 	}, true)
+	if base != null:
+		h.bon = Mosteiro.bonus(base, santos)
+		h.poc = _pocoes()
 	recalcula(h)
 	h.hp = float(h.A.vida)
 	h.esq = h.A.esq
 	if vale:
-		_povoa_vale()
+		if casa:
+			cand.append({"i": 0, "x": m.inicio.cx - 2.5, "z": m.inicio.cz - 2.5, "acesa": true, "dentro": true, "fechada": true, "av": 0.0})
+			for k in base.gente:
+				poe_gente(k)
+		else:
+			_povoa_vale()
 		h.merge(no_ponto(), true)
 		cand[ponto].dentro = true
 		return
@@ -245,6 +273,15 @@ func _povoa_vale() -> void:
 	for k in 3:
 		var s: Dictionary = m.salas[2 + k]
 		var bando: Array = BANDOS[(k + gira) % 3]
+		var quem: String = Mosteiro.GENTE.keys()[(k + gira) % 3]
+		if base != null and not base.gente.has(quem):  # alguém do mosteiro, preso pela sombra, no lugar do elite
+			var g: Dictionary = Mosteiro.GENTE[quem]
+			bando = bando.filter(func(t): return t[0] != "+" and t != g.tipo)
+			var e := poe_inimigo(g.tipo, s.cx + 2.6, s.cz + 2.6, s.i, g.elite)
+			e.hp *= g.hp
+			e.hpM = e.hp
+			e.nome = "%s, preso pela sombra" % g.n if quem != "herborista" else "%s, presa pela sombra" % g.n
+			e.pessoa = quem
 		for n in bando.size():
 			var a := (n + rnd() * .5) * TAU / bando.size()
 			var tipo: String = bando[n]
@@ -306,6 +343,147 @@ func _desiste(e: Dictionary) -> void:
 		e.vai = clampi(b, 1, e.rota.size() - 2)
 		e.x = e.rota[e.vai][0]
 		e.z = e.rota[e.vai][1]
+
+
+# ---------- mosteiro: gente, coleta e ação ----------
+func _pocoes() -> int:
+	return mini(5, 3 + h.bon.poc) if base != null else 3
+
+
+func cabe() -> int:
+	return Mosteiro.MOCHILA + h.bon.mochila
+
+
+func leva() -> int:
+	return mochila.values().reduce(func(a, b): return a + b, 0)
+
+
+func sorteia_santinhos() -> Array:
+	var L := Mosteiro.SANTOS.keys().filter(func(k): return not santos.has(k))
+	L.shuffle()
+	return L.slice(0, 2)
+
+
+func ganha_santinho(k: String, oratorio: Dictionary) -> void:
+	oratorio.usado = true
+	acao = null
+	santos.append(k)
+	h.bon = Mosteiro.bonus(base, santos)
+	recalcula(h)
+
+
+## Refaz os números do herói depois de uma melhoria ou bênção
+func atualiza_base() -> void:
+	h.bon = Mosteiro.bonus(base, santos)
+	h.poc = _pocoes()
+	recalcula(h)
+	h.hp = float(h.A.vida)
+	h.esq = h.A.esq
+
+
+func poe_gente(quem: String, onde: Variant = null) -> void:
+	var g := {"id": _id(), "tipo": quem, "x": 0.0, "z": 0.0, "a": PI / 4, "anda": 0.0, "v": 2.0, "est": "calmo", "r": .5, "queb": 0.0, "tonto": 0.0,
+		"pausa": 0.0, "postM": 0.0, "esc": 0.0, "dor": 0.0, "t": 0.0, "tr": false, "cd": rnd() * 3, "vai": null, "some": onde != null}
+	if onde:
+		g.x = onde.x
+		g.z = onde.z
+	else:
+		for o in m.obras:
+			if Mosteiro.OBRAS[o.k].quem == quem:
+				g.casa = {"x": o.x + o.r * .75 + 1.1, "z": o.z + o.r * .75 + 1.1}
+				g.x = g.casa.x
+				g.z = g.casa.z
+	gente.append(g)
+
+
+## No pátio, cada um anda em volta do seu trabalho e para quando você chega. No vale, despede-se e vai na frente
+func _move_gente(dt: float) -> void:
+	for g in gente:
+		g.t += dt
+		g.anda = 0.0
+		var p := 1.0 - dist(g, h)
+		if p > 0 and p < 1:  # dá passagem
+			var f := para(h, g)
+			g.x += sin(f) * p
+			g.z += cos(f) * p
+			m.colide(g, .5)
+		if dist(g, h) < 4.5:
+			g.a = volta(g.a + volta(para(g, h) - g.a) * (1 - exp(-dt * 6)))
+			continue
+		if g.some:
+			continue
+		g.cd -= dt
+		if g.cd > 0:
+			continue
+		if not g.vai:
+			g.vai = {"x": g.casa.x + (rnd() - .5) * 5, "z": g.casa.z + (rnd() - .5) * 5}
+		var a := para(g, g.vai)
+		g.a = volta(g.a + volta(a - g.a) * (1 - exp(-dt * 6)))
+		_anda(g, sin(a), cos(a), .55, dt)
+		if m.colide(g, .5) or dist(g, g.vai) < .3:
+			g.vai = null
+			g.cd = 2 + rnd() * 4
+	gente = gente.filter(func(g): return not g.some or g.t < 5)
+
+
+## O recurso mais perto, de preferência na direção do ângulo
+func recurso_perto(r: float, ang: float) -> Variant:
+	if base == null or casa or leva() >= cabe():
+		return null
+	var b: Variant = null
+	var menor := 1e9
+	for q in m.recursos:
+		var d: float = dist(h, q) - q.r
+		if d < r:
+			d += absf(volta(para(h, q) - ang)) * .8
+			if d < menor:
+				menor = d
+				b = q
+	return b
+
+
+func _colhe(alc: float, forca: int) -> void:
+	for q in m.recursos.duplicate():
+		var d: float = dist(h, q) - q.r
+		if d > alc * .8 or absf(volta(para(h, q) - h.a)) > 1.1 and d > .7:
+			continue
+		if leva() >= cabe():
+			if t > _cheia:
+				_cheia = t + 4
+				_ev("cheia", q)
+			return
+		q.hp -= forca
+		if q.hp > 0:
+			_ev("bate", q)
+			continue
+		var c: Dictionary = Mosteiro.COLHE[q.tipo]
+		var n := mini(c.q + h.bon.colhe, cabe() - leva())
+		mochila[c.rec] += n
+		m.tira(q)
+		_ev("colhe", q, {"rec": c.rec, "n": n})
+
+
+func _ve_acao() -> void:
+	acao = null
+	if h.morto:
+		return
+	if casa:
+		for o in m.obras:
+			if dist(h, o) < o.r + 2.4:
+				var q: Dictionary = Mosteiro.OBRAS[o.k]
+				acao = {"k": "obra", "q": o.k, "t": ("Entrar n" if base.obras.has(o.k) else "Reconstruir ") + q.a}
+		if dist(h, m.portao) < 3.6:
+			acao = {"k": "parte", "t": "Sair para o vale"}
+		return
+	if ini.any(func(e): return e.hp > 0 and e.est != "dorme" and dist(e, h) < 13):
+		return
+	for o in m.oratorios:
+		if not o.usado and dist(h, o) < 3:
+			acao = {"k": "oratorio", "q": o, "t": "Abrir o oratório"}
+			return
+	for c in cand:
+		if c.acesa and dist(h, c) < 3.4:
+			acao = {"k": "volta", "t": "Voltar ao mosteiro"}
 
 
 func _abre_portal() -> void:
@@ -464,7 +642,12 @@ func _morre(e: Dictionary, hab: String) -> void:
 	e.hp = 0.0
 	mortos += 1
 	ids_mortos[e.id] = true
-	_ev("morre", e, hab)
+	if e.has("pessoa"):
+		base.gente.append(e.pessoa)
+		poe_gente(e.pessoa, e)
+		_ev("livre", e, e.pessoa)
+	else:
+		_ev("morre", e, hab)
 	if e.treino:
 		return
 	if hab == "contra" and h.A.asp.has("cacador"):
@@ -488,6 +671,8 @@ func _morre(e: Dictionary, hab: String) -> void:
 				q.hp = 0.0
 				ids_mortos[q.id] = true
 				_ev("morre", q, "")
+		if base != null:
+			mochila.ferro += 6
 		_abre_portal()
 		for p in proj:
 			if not p.meu:
@@ -515,7 +700,7 @@ func _fere_heroi(d: float, de: Variant) -> void:
 		_perfeita(de)
 		return
 	var A: Dictionary = h.A
-	d *= 1 - A.arm / (A.arm + 60.0 + prof * 22)
+	d *= (1 - A.arm / (A.arm + 60.0 + prof * 22)) * (1 - A.def)
 	if h.acao and h.acao.tipo == "giro":
 		d *= .75
 	h.hp -= d
@@ -635,8 +820,11 @@ func _heroi(inp: Dictionary, dt: float) -> void:
 	else:
 		alvo = _acha(inp.alvo)
 	var mira: float = h.a
+	var rec: Variant = null
 	if inp.auto:
-		mira = para(h, alvo) if alvo else vira_p
+		if not alvo and inp.atacar and base != null:  # sem inimigo por perto, atacar serve para colher
+			rec = recurso_perto(2.2 if anda else 5.0, vira_p)
+		mira = para(h, alvo) if alvo else para(h, rec) if rec else vira_p
 	elif inp.mira:
 		mira = para(h, inp.mira)
 	if inp.atacar:
@@ -665,6 +853,11 @@ func _heroi(inp: Dictionary, dt: float) -> void:
 		var d: Array = []
 		if alvo and inp.atacar and not inp.parado and dist(h, alvo) > (7.0 if h.contra > 0 else alc + alvo.r - .5):
 			d = _rumo(h, alvo.x, alvo.z, .5, h.g1)
+			quer = false
+		elif rec and dist(h, rec) - rec.r > 1.5:
+			d = _rumo(h, rec.x, rec.z, .5, h.g1)
+			if not d[0] and not d[1]:
+				d = [sin(mira), cos(mira)]
 			quer = false
 		elif inp.destino and not inp.atacar and dist(inp.destino, h) > .35:
 			d = _rumo(h, inp.destino.x, inp.destino.z, .5, h.g2)
@@ -702,7 +895,7 @@ func _bebe() -> void:
 	if h.poc <= 0 or h.hp >= A.vida:
 		return
 	h.poc -= 1
-	h.cura += A.vida * .45
+	h.cura += A.vida * .45 * (1 + A.cura)
 	_ev("pocao", h)
 	if A.asp.has("sentinela"):
 		for e in _area(h.x, h.z, 5):
@@ -804,6 +997,8 @@ func _age(q: Dictionary, mov: Array, alc: float, dt: float) -> void:
 				for e in _area(h.x, h.z, alc * 1.35 if f else alc):
 					if absf(volta(para(h, e) - h.a)) < (.55 if f else 1.1) or dist(h, e) < e.r + .7:
 						n += int(fere(e, A.dano * (2 if f else 1), {"emp": 13 if f else 4, "tonto": .5 if f else .2, "furia": 9 if f else 6, "a": h.a + lado, "post": 8.0 if f else 2.5, "hab": "golpe"}))
+				if base != null and not casa:
+					_colhe(alc, 2 if f else 1)
 				_ev("corte", h, {"n": n, "f": f})
 				if f and A.asp.has("lume"):
 					proj.append({"id": _id(), "meu": true, "luz": true, "fogo": false, "x": h.x, "z": h.z, "a": h.a, "v": 17.0, "r": 1.1, "d": A.dano * 1.2, "t": 0.0, "vida": .6, "pegos": {}, "fora": false})
@@ -1195,6 +1390,12 @@ func passo(comando: Dictionary, dt: float) -> void:
 		var s := m.inicio
 		h.x = clampf(h.x, s.x * T + .6, (s.x + s.w) * T - .6)
 		h.z = clampf(h.z, s.z * T + .6, (s.z + s.h) * T - .6)
+	if base != null:
+		_move_gente(dt)
+		_tac -= dt
+		if _tac <= 0:
+			_tac = .15
+			_ve_acao()
 	if not h.morto:
 		_ve_candeias(dt)
 	if portal:
@@ -1329,7 +1530,7 @@ func _ve_candeias(dt: float) -> void:
 			ponto = c.i
 			h.hp = float(h.A.vida)
 			h.cura = 0.0
-			h.poc = maxi(h.poc, 3)
+			h.poc = maxi(h.poc, _pocoes())
 			_ev("candeia", c, nova)
 			if vale and nova and not faltam():
 				var e := poe_inimigo("chefe", m.chefe.cx, m.chefe.cz, 0)

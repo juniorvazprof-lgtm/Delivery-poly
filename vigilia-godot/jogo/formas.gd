@@ -51,6 +51,15 @@ static func caps(r: float, h: float) -> PackedVector3Array:
 	return _solta(m)
 
 
+## Telhado de duas águas: base w × d, altura h, cumeeira ao longo de z
+static func prisma(w: float, h: float, d: float) -> PackedVector3Array:
+	var a := Vector3(-w / 2, 0, d / 2)
+	var b := Vector3(w / 2, 0, d / 2)
+	var c := Vector3(0, h, d / 2)
+	var f := Vector3(0, 0, -d)
+	return PackedVector3Array([a, c, b, a + f, b + f, c + f, b, c, c + f, b, c + f, b + f, a, a + f, c + f, a, c + f, c])
+
+
 ## Aro de raio r e grossura t, em pé (plano XY); com arco menor que a volta, vira meia-lua
 static func aro(r: float, t: float, arco := TAU) -> PackedVector3Array:
 	var p := func(i: int, j: int) -> Vector3:

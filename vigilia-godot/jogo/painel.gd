@@ -16,6 +16,7 @@ const ICONES := {
 	"golpe": preload("res://icones/golpe.svg"), "esq": preload("res://icones/esq.svg"), "poc": preload("res://icones/poc.svg"), "sal": preload("res://icones/sal.svg"),
 	"giro": preload("res://icones/giro.svg"), "luz": preload("res://icones/luz.svg"), "bolsa": preload("res://icones/bolsa.svg"), "pausa": preload("res://icones/pausa.svg"),
 	"arma": preload("res://icones/golpe.svg"), "arm": preload("res://icones/arm.svg"), "anel": preload("res://icones/anel.svg"),
+	"madeira": preload("res://icones/madeira.svg"), "pedra": preload("res://icones/pedra.svg"), "ferro": preload("res://icones/ferro.svg"), "ervas": preload("res://icones/ervas.svg"),
 }
 
 var jogo: Principal
@@ -128,6 +129,7 @@ func _ready() -> void:
 
 func comeca() -> void:
 	_nums.clear()
+	_perigo.modulate.a = 0
 	apertados.clear()
 	_t_aviso = 0
 	_visto = PackedByteArray()
@@ -210,7 +212,7 @@ func _arruma_dica() -> void:
 # ---------- lugar de cada coisa ----------
 func _arruma_se_preciso() -> void:
 	var h := jogo.st.h
-	var k := [size, jogo.toque, h.dicas.size(), h.pontos, _aviso.text, _dica.visible, _texto_dica, _pular.visible]
+	var k := [size, jogo.toque, h.dicas.size(), h.pontos, _aviso.text, _dica.visible, _texto_dica, _pular.visible, _texto_acao()]
 	if k != _feito:
 		_feito = k
 		_arruma()
@@ -258,7 +260,13 @@ func _arruma() -> void:
 		var l := TI.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 32
 		alvos.sobe = Rect2((w - l) / 2, h - 194, l, 42)
 		if toque:
-			alvos.sobe.position = Vector2(16, 112) if h <= 440 else Vector2(16, 126)
+			alvos.sobe.position = Vector2(16, 112 + (22 if jogo.base != null else 0)) if h <= 440 else Vector2(16, 126 + (22 if jogo.base != null else 0))
+	var ta := _texto_acao()
+	if ta:  # sempre no mesmo lugar, entre o direcional e os botões
+		var l := TI.get_string_size(ta, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40
+		var y := h - 250 if not toque and jogo.st.h.pontos else h - 198 if not toque else h - 62 if h <= 440 else h - 282
+		alvos.acao = Rect2((172 + w - 246 - l) / 2 if toque and h <= 440 else (w - l) / 2, y, l, 46)
+	_mini.visible = not jogo.st.casa
 	pau_base = Vector2(70 if w <= 480 else 96, h - 34 - 62)
 	var topo := 58.0 if h <= 440 else h * (.27 if w <= 480 else .15)
 	var fonte := 20 if h <= 440 and toque else int(clampf(w * .05, 24, 42))
@@ -286,6 +294,11 @@ func acha(p: Vector2) -> String:
 		elif r.has_point(p):
 			return k
 	return ""
+
+
+func _texto_acao() -> String:
+	var a: Variant = jogo.st.acao
+	return "" if not a or jogo.modo != "jogo" else a.t if jogo.toque else a.t + "  (F)"
 
 
 func _texto_sobe() -> String:
@@ -392,9 +405,9 @@ func _ve_camadas() -> void:
 	var h := jogo.st.h
 	var pisca := int(jogo.tempo * 15) if pulsa or h.contra > 0 or h.pontos else 0
 	_camadas.mundo.queue_redraw()
-	_se_mudou("topo", [size, jogo.toque, jogo.st.prof, h.nivel, ceili(h.hp), h.A.vida, int(h.fur), h.xp, alvos.size(), _segunda_linha()])
+	_se_mudou("topo", [size, jogo.toque, jogo.st.prof, h.nivel, ceili(h.hp), h.A.vida, int(h.fur), h.xp, alvos.size(), _segunda_linha(), st_recursos().values()])
 	_se_mudou("pau", [size, jogo.toque, jogo.pau_id, pau_centro, pau_ponta] if jogo.pau_id != -1 else [size, jogo.toque])
-	_se_mudou("botoes", [size, jogo.toque, alvos.size(), apertados.keys(), novo_item, h.pontos, h.fur >= Regras.LUZ, h.esq, h.poc, h.poder, h.contra > 0, pulsa, pisca, 0 if h.esq else int(h.esqT * 12)])
+	_se_mudou("botoes", [size, jogo.toque, alvos.size(), apertados.keys(), novo_item, _texto_acao(), h.pontos, h.fur >= Regras.LUZ, h.esq, h.poc, h.poder, h.contra > 0, pulsa, pisca, 0 if h.esq else int(h.esqT * 12)])
 	var g := []
 	for e in jogo.st.ini:
 		if e.tipo == "chefe" and e.hp > 0 and e.est != "dorme":
@@ -405,7 +418,15 @@ func _ve_camadas() -> void:
 func _segunda_linha() -> String:
 	var st := jogo.st
 	var n := "Nível %d" % st.h.nivel
+	if st.casa:
+		return "%s · Casas %d de 3" % [n, st.base.obras.size()]
+	if st.base != null:
+		return "%s · Mochila %d/%d" % [n, st.leva(), st.cabe()]
 	return n if not st.vale else "%s · %s" % [n, "Candeias %d de 3" % (3 - st.faltam()) if st.faltam() else "Vale em paz" if st.portal else "Vá à capela"]
+
+
+func st_recursos() -> Dictionary:
+	return {} if jogo.base == null else jogo.base.estoque if jogo.st.casa else jogo.st.mochila
 
 
 func _desenha_topo() -> void:
@@ -414,7 +435,7 @@ func _desenha_topo() -> void:
 	var w := size.x
 	var vida: float = h.hp / h.A.vida
 	var pode: bool = h.fur >= Regras.LUZ
-	_txt(TI, Vector2(16, 30), "Vale do Mosteiro" if st.vale else "Andar %d" % st.prof, 17, TEXTO, 3, 1)
+	_txt(TI, Vector2(16, 30), "Mosteiro" if st.casa else "Vale do Mosteiro" if st.vale else "Andar %d" % st.prof, 17, TEXTO, 3, 1)
 	_txt(TX, Vector2(16, 49), _segunda_linha(), 15, FRACO, 3, 1)
 	var tv := "%d/%d" % [ceili(h.hp), h.A.vida]
 	if jogo.toque:
@@ -433,6 +454,13 @@ func _desenha_topo() -> void:
 		_orbe(Vector2(esq - 66, size.y - 66), 52, vida, Color("#b3202c"), tv)
 		if h.dicas.has("pod"):
 			_orbe(Vector2(ult + 66, size.y - 66), 52, h.fur / 100, Color("#f0a43c") if pode else Color("#a8651f"), str(int(h.fur)))
+	var rx := 16.0
+	var ry := 102.0 if jogo.toque else 62.0
+	var rec := st_recursos()
+	for k in rec:
+		_c.draw_texture_rect(ICONES[k], Rect2(rx, ry, 18, 18), false, Color(Mosteiro.REC[k].c))
+		_txt(TXF, Vector2(rx + 22, ry + 15), str(rec[k]), 15, TEXTO, 3, 1)
+		rx += 50
 	_c.draw_rect(Rect2(0, size.y - 4, w, 4), Color("#1a1722"))
 	_c.draw_rect(Rect2(0, size.y - 4, w * h.xp / Regras.xp_para(h.nivel), 4), OURO)
 
@@ -446,6 +474,9 @@ func _desenha_botoes() -> void:
 		_c.draw_texture_rect(ICONES[k], alvos[k].grow(-11), false, OURO)
 	if novo_item:
 		_c.draw_circle(Vector2(alvos.bolsa.end.x - 2, alvos.bolsa.position.y + 2), 6.5, Color("#ff8a3c"))
+	if alvos.has("acao"):
+		_caixa(alvos.acao, Color("#2a2314f2") if not apertados.has("acao") else Color("#5a4a24"), OURO, 10)
+		_txt(TI, alvos.acao.get_center() + Vector2(0, 6), _texto_acao(), 17, Color("#ffe2a0"), 0)
 	if alvos.has("sobe"):
 		_caixa(alvos.sobe.grow(3 + roundf(2 * sin(jogo.tempo * 5))), Color("#d9b35c44"), Color("#d9b35c00"), 11)
 		_caixa(alvos.sobe, OURO, OURO)
@@ -536,6 +567,12 @@ func _desenha_mundo() -> void:
 			_c.draw_rect(Rect2(p.x - l / 2, p.y + 7, l * (1.0 if e.queb > 0 else e.post / e.postM), 3), Color.WHITE if e.queb > 0 else Color("#6fa8ff"))
 		if e.elite:
 			_txt(TXF, p + Vector2(0, -7), e.nome, 14, Color("#ffb070"))
+	if st.casa:  # nome de cada casa; dourado quando há algo a fazer nela
+		for o in st.m.obras:
+			var pronta: bool = st.base.obras.has(o.k)
+			var chama := Mosteiro.chama(st.base, o.k)
+			var alt := 2.6 if not pronta else 8.6 if o.k == "capela" else 4.6 if o.k == "forja" else 3.4
+			_txt(TI, cena.na_tela(o.x, alt, o.z), Mosteiro.OBRAS[o.k].n + (" !" if chama else ""), 17, OURO if chama else TEXTO if pronta else FRACO)
 	for i in st.itens:
 		if not i.poc and i.it.rar > 1:
 			_txt(TXF, cena.na_tela(i.x, 1.3, i.z), i.it.nome, 15, Color(Itens.RAR[i.it.rar].c))
@@ -607,6 +644,15 @@ func _desenha_mini() -> void:
 			if not q.acesa:
 				pt.call(p[0], p[1], 1.7, "#1a1410")
 				pt.call(p[0], p[1], 1.2, "#e9e2d2")
+		for q in st.ini:
+			if q.hp > 0 and q.has("pessoa"):
+				var p: Array = longe.call(q.x, q.z)
+				pt.call(p[0], p[1], 1.9, "#1a1410")
+				pt.call(p[0], p[1], 1.4, "#7fc4ff")
+		for q in st.m.oratorios:
+			if not q.usado and _visto[Mapa.cel(q.z) * Mapa.N + Mapa.cel(q.x)]:
+				pt.call(q.x, q.z, 1.3, "#1a1410")
+				pt.call(q.x, q.z, .95, "#d9b3ff")
 		if not st.faltam() and not st.portal:
 			var p: Array = longe.call(st.m.chefe.cx, st.m.chefe.cz)
 			pt.call(p[0], p[1], 1.9, "#1a1410")

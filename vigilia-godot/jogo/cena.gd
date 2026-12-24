@@ -26,6 +26,9 @@ var _mapa: Node3D
 var _cerca: Node3D
 var _cands: Array = []
 var _fogos: Array[Vector3] = []
+var _inst := {}  ## id de árvore, pedra ou erva -> onde está desenhada
+var _obras := {}
+var _gente := {}
 var _perto: Array = []
 var _bon := {}
 var _vivos := {"avisos": {}, "ondas": {}, "proj": {}, "itens": {}}
@@ -167,6 +170,11 @@ func fase(st: Regras) -> void:
 		_vivos[k].clear()
 	for o in _bon.values() + _mortos.map(func(q): return q.b) + _ef.map(func(q): return q.o):
 		o.queue_free()
+	for o in _gente.values():
+		o.queue_free()
+	_gente.clear()
+	_inst.clear()
+	_obras.clear()
 	_bon.clear()
 	_mortos.clear()
 	_ef.clear()
@@ -191,6 +199,7 @@ func fase(st: Regras) -> void:
 	var mc := _malha(g, _pedra())
 	mc.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mc.position = Vector3(s.cx, .03, s.cz)
+	mc.visible = not st.casa
 	_mapa.add_child(mc)
 	# paredes de luz do treino
 	_cerca = Node3D.new()
@@ -235,6 +244,8 @@ func _espalha(malha: Mesh, L: Array, sombra_: bool) -> void:
 		mm.instance_count = B.size()
 		for i in B.size():
 			mm.set_instance_transform(i, B[i][0])
+			if B[i].size() > 2:
+				_inst[B[i][2]] = [mm, i, B[i][0]]
 			mm.set_instance_color(i, Color(Color(B[i][1]) * randf_range(.95, 1.05), 1))
 		var o := MultiMeshInstance3D.new()
 		o.multimesh = mm
@@ -242,6 +253,62 @@ func _espalha(malha: Mesh, L: Array, sombra_: bool) -> void:
 		if not sombra_:
 			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_mapa.add_child(o)
+
+
+## Golpe numa árvore ou pedra: ela balança; no último, cai
+func balanca(q: Dictionary, acabou: bool) -> void:
+	if not _inst.has(q.id):
+		return
+	var mm: MultiMesh = _inst[q.id][0]
+	var i: int = _inst[q.id][1]
+	var t: Transform3D = _inst[q.id][2]
+	var eixo := Vector3(cos(_st.h.a), 0, -sin(_st.h.a))
+	_efeito(Node3D.new(), .5 if acabou else .2, func(u: float):
+		if not acabou:
+			mm.set_instance_transform(i, Transform3D(Basis(eixo, sin(u * PI) * .12) * t.basis, t.origin))
+		elif q.tipo == "arvore":
+			mm.set_instance_transform(i, Transform3D(Basis(eixo, minf(1, u * 1.3) * minf(1, u * 1.3) * 1.5) * t.basis.scaled(Vector3.ONE * (1.0 if u < .8 else .001)), t.origin))
+		else:
+			mm.set_instance_transform(i, Transform3D(t.basis.scaled(Vector3.ONE * maxf(.001, 1 - u * 3)), t.origin)))
+	_ef[-1].fim = 1.0  # termina sempre na pose final
+
+
+## Uma obra do mosteiro, em ruínas ou de pé. Com festa, ela sobe do chão
+func poe_obra(q: Dictionary, pronta: bool, festa := false) -> void:
+	if _obras.has(q.k):
+		_obras[q.k].queue_free()
+	var o := _malha(CenaMosteiro.obra(q.k, pronta), _pedra(), true)
+	o.position = Vector3(q.x, 0, q.z)
+	o.rotation.y = PI / 4
+	_mapa.add_child(o)
+	_obras[q.k] = o
+	if pronta:
+		var l: Vector2 = {"capela": Vector2(1.5, 2.6), "forja": Vector2(-2.2, 1.85), "horto": Vector2(.35, -.35)}[q.k]
+		_fogos.append(Vector3(q.x + (l.x + l.y) * sqrt(.5), 1.9, q.z + (l.y - l.x) * sqrt(.5)))
+	if festa:
+		_monta_fogos([_fogos[-1]])
+		_efeito(Node3D.new(), .9, func(u: float): o.scale = Vector3(1, maxf(.02, 1 - pow(1 - u, 3)), 1))
+		_ef[-1].fim = 1.0
+		onda(q.x, q.z, q.r + 3, "#ffe2a0", .9)
+		for k in 5:
+			solta(q.x + randf_range(-2, 2), .4, q.z + randf_range(-2, 2), "#c9bfa8", 12, 5, .9, 1.7)
+
+
+func _ve_gente(st: Regras, dt: float) -> void:
+	for g in st.gente:
+		if not _gente.has(g.id):
+			_gente[g.id] = Boneco.cria(g.tipo)
+			add_child(_gente[g.id])
+			if g.some:
+				onda(g.x, g.z, 4, "#ffe9b0", .8)
+				solta(g.x, 1.2, g.z, "#ffe9b0", 34, 6, 1, 1.3)
+		_gente[g.id].anima(g, dt, false, _tt)
+	for k in _gente.keys():
+		if not st.gente.any(func(g): return g.id == k):
+			var p: Vector3 = _gente[k].position
+			solta(p.x, 1, p.z, "#ffe9b0", 24, 4, .9, 1.1)
+			_gente[k].queue_free()
+			_gente.erase(k)
 
 
 func _monta_mapa(st: Regras) -> void:
@@ -295,14 +362,14 @@ func _monta_mapa(st: Regras) -> void:
 
 
 ## A chama e o suporte de cada tocha em _fogos
-func _monta_fogos() -> void:
+func _monta_fogos(L: Array = _fogos) -> void:
 	for q in [[Formas.junta([[Formas.cone(.16, .5, 6), "#ffb84a", 0, .2, 0], [Formas.esfera(.15, 6), "#ff7a2a", 0, 0, 0]]), true], [Formas.junta([[Formas.cone(.13, .5, 6), "#4a3324", 0, -.3, 0, PI]]), false]]:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = q[0]
-		mm.instance_count = _fogos.size()
-		for k in _fogos.size():
-			mm.set_instance_transform(k, Transform3D(Basis(), _fogos[k]))
+		mm.instance_count = L.size()
+		for k in L.size():
+			mm.set_instance_transform(k, Transform3D(Basis(), L[k]))
 		var o := MultiMeshInstance3D.new()
 		o.multimesh = mm
 		o.material_override = _pedra()
@@ -578,7 +645,10 @@ func quadro(st: Regras, dt: float, inp: Dictionary) -> void:
 		if e.hp <= 0:
 			if b:
 				_bon.erase(e.id)
-				_mortos.append({"b": b, "t": 0.0})
+				if e.has("pessoa"):  # não morre: a sombra se desfaz e a pessoa aparece no lugar
+					b.queue_free()
+				else:
+					_mortos.append({"b": b, "t": 0.0})
 			continue
 		var perto := Vector2(e.x - foco.x, e.z - foco.z).length_squared() < 30 * 30
 		if not b:
@@ -606,6 +676,7 @@ func quadro(st: Regras, dt: float, inp: Dictionary) -> void:
 		o.rotation.y = p.a)
 	_sinc("itens", st.itens, _cria_item, _mexe_item)
 	_ve_portal(st)
+	_ve_gente(st, dt)
 	_giro.visible = h.acao != null and h.acao.tipo == "giro"
 	if _giro.visible:
 		_giro.transform = Transform3D(Basis(Vector3.UP, her.rotation.y).scaled(Vector3.ONE * h.A.area), Vector3(h.x, .95, h.z))
@@ -623,6 +694,8 @@ func quadro(st: Regras, dt: float, inp: Dictionary) -> void:
 	for q in _ef:
 		q.t += dt
 		if q.t >= q.dur:
+			if q.has("fim"):
+				q.f.call(1.0)
 			q.o.queue_free()
 		else:
 			q.f.call(q.t / q.dur)
@@ -671,7 +744,7 @@ func _move_camera(h: Dictionary, dt: float) -> void:
 func _ve_clima(st: Regras, dt: float) -> void:
 	var quer := 0.0
 	if st.vale:
-		quer = 1.0 if st.portal else .8 * (1 - st.faltam() / 3.0)
+		quer = .15 + .18 * st.base.obras.size() if st.casa else 1.0 if st.portal else .8 * (1 - st.faltam() / 3.0)
 	if _clima == quer:
 		return
 	_clima = quer if _clima < 0 else move_toward(_clima, quer, dt * .16)

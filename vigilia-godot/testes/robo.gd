@@ -89,3 +89,72 @@ static func arruma(st: Regras) -> void:
 			var usa: Variant = h.eq[h.bolsa[i].e]
 			if h.bolsa[i].poder > (usa.poder if usa else 0):
 				Regras.equipa(h, i)
+
+
+# ---------- mosteiro ----------
+## Uma saída inteira: liberta, colhe, abre oratórios e volta quando a mochila enche. Devolve o resultado
+func expedicao(st: Regras, maximo := 600) -> Dictionary:
+	var parado := 0.0
+	var antes := Vector2()
+	var ini := n
+	var faltava: int = 3 - st.base.gente.size()
+	while n - ini < 60 * maximo:
+		n += 1
+		var c := decide(st)
+		var luta := st.ini.any(func(e): return e.hp > 0 and e.est != "dorme" and Regras.dist(e, st.h) < 13)
+		if not luta and not st.portal:
+			var alvo: Variant = _quer(st, faltava)
+			if alvo:
+				c = {"auto": true, "mx": 0.0, "mz": 0.0, "destino": alvo}
+				if alvo.has("hp") and Regras.dist(alvo, st.h) - alvo.r < 4:
+					c = {"auto": true, "mx": 0.0, "mz": 0.0, "atacar": true}
+		st.passo(c, 1 / 60.0)
+		if st.h.morto:
+			return {"fim": "caiu", "s": (n - ini) / 60}
+		if st.portal and st.portal.usado:
+			return {"fim": "venceu", "s": (n - ini) / 60}
+		if st.acao and st.acao.k == "oratorio":
+			st.ganha_santinho(st.sorteia_santinhos()[0], st.acao.q)
+		if st.acao and st.acao.k == "volta" and _cheio(st, faltava):
+			return {"fim": "voltou", "s": (n - ini) / 60}
+		if n % 60 == 0:
+			arruma(st)
+			var p := Vector2(st.h.x, st.h.z)
+			parado = parado + 1 if p.distance_to(antes) < .3 else 0.0
+			antes = p
+			if parado > 15:
+				return {"fim": "PRESO em %s, quer %s | rec %s acao %s c %s perto %s alvo %s" % [p, _quer(st, faltava), st.recurso_perto(5, st.h.a), st.h.acao, c, st.m.redondos.filter(func(q): return Regras.dist(q, st.h) - q.r < 1.5), st.mais_perto(9)], "s": (n - ini) / 60}
+	return {"fim": "TEMPO", "s": maximo}
+
+
+func _cheio(st: Regras, faltava: int) -> bool:
+	return st.leva() >= st.cabe() - 1 and (not faltava or 3 - st.base.gente.size() < faltava)
+
+
+func _quer(st: Regras, faltava: int) -> Variant:
+	var perto := func(L: Array) -> Variant:
+		var b: Variant = null
+		for q in L:
+			if not b or Regras.dist(q, st.h) < Regras.dist(b, st.h):
+				b = q
+		return b
+	if _cheio(st, faltava):
+		return perto.call(st.cand.filter(func(c): return c.acesa))
+	if st.leva() < st.cabe():
+		var b: Dictionary = st.base
+		var falta := {}  # colhe mais do que mais faz falta
+		for k in Mosteiro.OBRAS:
+			if not b.obras.has(k):
+				for r in Mosteiro.OBRAS[k].custo:
+					falta[r] = falta.get(r, 0) + Mosteiro.OBRAS[k].custo[r]
+		var util := st.m.recursos.filter(func(q):
+			var r: String = Mosteiro.COLHE[q.tipo].rec
+			return Regras.dist(q, st.h) < 14 and (falta.is_empty() or falta.get(r, 0) > b.estoque[r] + st.mochila[r]))
+		if util:
+			return perto.call(util)
+	var o: Variant = perto.call(st.m.oratorios.filter(func(q): return not q.usado and Regras.dist(q, st.h) < 16))
+	if o:
+		return o
+	if faltava and 3 - st.base.gente.size() == faltava:
+		return perto.call(st.ini.filter(func(e): return e.hp > 0 and e.has("pessoa")))
+	return perto.call(st.m.recursos)

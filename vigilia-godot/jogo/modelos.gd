@@ -61,6 +61,17 @@ static func _faz(tipo: String) -> Dictionary:
 			return {"mao": Vector3(-.45, 1.05, .35), "olhos": _olhos("#ff7af0", .05, .08, 1.62, .23) + [[Formas.esfera(.15, 8), "#ff6a2a", -.45, 2.12, .35]],
 				"arma": Formas.junta([[Formas.cil(.04, .05, 2.0, 6), "#5a3a26", 0, -.05, 0]]), "corpo": [
 				[Formas.cone(.52, 1.5, 8), "#4b2f6a", 0, .85, 0], [Formas.esfera(.25, 9), "#2c1c40", 0, 1.62, 0], [Formas.cone(.32, .7, 8), "#4b2f6a", 0, 2.0, -.05, -.15], [Formas.caixa(.5, .08, .4), "#c9a44a", 0, 1.42, 0]]}
+		"ferreiro":
+			return {"pernas": _perna("#3a3230", .15), "mao": Vector3(-.5, 1.1, .15), "arma": Formas.junta([[Formas.cil(.05, .05, .8, 6), "#5a3a26", 0, 0, .3, PI / 2], [Formas.caixa(.34, .24, .22), "#57525f", 0, 0, .7]]), "corpo": [
+				[Formas.caps(.4, .45), "#8a5a3c", 0, 1.15, 0], [Formas.caixa(.56, .9, .1), "#4a3626", 0, .95, .38], [Formas.esfera(.25, 10), "#d9a87e", 0, 1.82, 0], [Formas.esfera(.2, 8), "#5a3a26", 0, 1.68, .12],
+				[Formas.esfera(.19, 8), "#d9a87e", .46, 1.35, 0], [Formas.esfera(.19, 8), "#d9a87e", -.46, 1.35, 0], [Formas.caixa(.38, .1, .36), "#4a3626", 0, 2.02, -.02]]}
+		"capelao":
+			return {"corpo": [[Formas.cone(.55, 1.9, 9), "#5d432e", 0, .95, 0], [Formas.cil(.3, .4, .5, 9), "#5d432e", 0, 1.3, 0], [Formas.cil(.44, .46, .08, 9), "#e9e2cf", 0, .92, 0], [Formas.caixa(.07, .5, .05), "#e9e2cf", .16, .66, .42],
+				[Formas.esfera(.25, 10), "#d9a87e", 0, 1.78, 0], [Formas.cil(.27, .27, .12, 10), "#8a8580", 0, 1.84, -.02], [Formas.esfera(.18, 8), "#cfcac2", 0, 1.64, .12], [Formas.cil(.32, .4, .22, 9), "#4a3524", 0, 1.52, -.04],
+				[Formas.caixa(.36, .28, .1), "#8f1d2c", 0, 1.2, .42, -.4]]}
+		"herborista":
+			return {"corpo": [[Formas.cone(.55, 1.8, 9), "#6b7a5a", 0, .9, 0], [Formas.cil(.28, .38, .5, 9), "#6b7a5a", 0, 1.25, 0], [Formas.esfera(.23, 10), "#d9a87e", 0, 1.72, .04], [Formas.esfera(.27, 10), "#f0ebe0", 0, 1.76, -.06],
+				[Formas.cone(.36, .7, 9), "#f0ebe0", 0, 1.5, -.12], [Formas.cil(.24, .18, .22, 8), "#8a6238", .38, 1.05, .28], [Formas.esfera(.16, 6), "#7cc05a", .38, 1.2, .28]]}
 	# chefe
 	return {"pernas": _perna("#20222e", .3), "mao": Vector3(-1.25, 2.1, .4),
 		"olhos": [[Formas.caixa(.16, .08, .06), "#ff4a2a", .17, 3.66, .56], [Formas.caixa(.16, .08, .06), "#ff4a2a", -.17, 3.66, .56], [Formas.esfera(.24, 8), "#ff4a2a", 0, 2.55, .82]],

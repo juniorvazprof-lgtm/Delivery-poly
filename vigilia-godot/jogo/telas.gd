@@ -180,7 +180,7 @@ func menu() -> void:
 		L = [_bt("Continuar · Andar %d, nível %d" % [s.prof, s.her.nivel], jogo.continua, true), _bt("Novo herói", confirma_novo)]
 	else:
 		L = [_bt("Descer", jogo.novo_jogo, true)]
-	L.append(_bt("Vale aberto (teste)", jogo.vai_ao_vale))
+	L.append(_bt("Mosteiro (teste)", jogo.vai_ao_mosteiro))
 	L.append(_bt("Como jogar", ajuda))
 	col.add_child(_linha(L))
 
@@ -198,21 +198,170 @@ func pausa() -> void:
 		pausa()), _bt("Como jogar", ajuda)]
 	if not jogo.treino.passo and not jogo.st.vale:
 		L.append(_bt("Refazer o treino", jogo.refaz_treino))
-	L.append(_bt("Salvar e sair", jogo.sai))
-	_janela("Pausa", [_linha(L)], 640)
+	if jogo.base == null or jogo.st.casa:
+		L.append(_bt("Salvar e sair", jogo.sai))
+		if jogo.base != null:
+			L.append(_bt("Recomeçar o mosteiro", confirma_recomeco))
+		_janela("Pausa", [_linha(L)], 640)
+		return
+	L.append(_bt("Sair do jogo", jogo.sai))
+	_janela("Pausa", [_linha(L), _lb("Se sair agora, só metade da mochila chega ao mosteiro. Para levar tudo, volte por uma candeia acesa.", 15, Painel.FRACO)], 640)
 
 
 func morto() -> void:
 	_atual = morto
 	jogo.modo = "morto"
+	if jogo.base != null:
+		_janela("Você caiu", [_lb("Você acorda no mosteiro, com metade do que juntou. Quem você libertou já está lá.", 17, Painel.FRACO),
+			_linha([_bt("Voltar ao mosteiro", jogo.volta_casa.bind(true), true)])], 560)
+		return
 	_janela("Você caiu", [_lb("Você volta à última candeia acesa. Os inimigos vencidos continuam vencidos, mas o guardião recupera as forças.", 17, Painel.FRACO),
 		_linha([_bt("Levantar", jogo.levanta, true), _bt("Sair", jogo.sai)])], 560)
 
 
-func fim_do_vale() -> void:
-	_atual = fim_do_vale
-	_janela("O vale amanheceu", [_lb("As candeias estão acesas e o caminho até o mosteiro está livre. O nível e os itens que você ganhou continuam com o seu herói.", 17, Painel.FRACO),
-		_linha([_bt("Voltar ao menu", jogo.sai, true)])], 560)
+# ---------- mosteiro ----------
+func abertura() -> void:
+	_atual = abertura
+	jogo.modo = "pausa"
+	_janela("O mosteiro", [
+		_lb("A sombra levou os que viviam aqui, e das casas sobraram as paredes. Só a candeia do pátio continuou acesa."),
+		_lb("Saia pelo portão e junte madeira, pedra, ferro e ervas no vale."),
+		_lb("Três dos nossos estão presos nos acampamentos. Vença a sombra que os prende e eles voltam para casa."),
+		_linha([_bt("Começar", jogo.volta, true)])], 600)
+
+
+func proximo_passo() -> String:
+	var b: Dictionary = jogo.base
+	for k in Mosteiro.OBRAS:
+		if not b.obras.has(k) and Mosteiro.pode(b, Mosteiro.OBRAS[k].custo):
+			return "Você já pode reconstruir %s." % Mosteiro.OBRAS[k].a
+	for k in Mosteiro.OBRAS:
+		if b.obras.has(k) and not b.gente.has(Mosteiro.OBRAS[k].quem):
+			return "Falta trazer %s de volta." % Mosteiro.GENTE[Mosteiro.OBRAS[k].quem].o
+	return "Saia pelo portão para juntar recursos." if b.obras.size() < 3 else "O vale ainda precisa de você."
+
+
+func confirma_recomeco() -> void:
+	_atual = confirma_recomeco
+	_janela("Recomeçar o mosteiro", [_lb("As obras, os recursos e o herói do mosteiro serão apagados. As catacumbas não mudam.", 17, Painel.FRACO),
+		_linha([_bt("Manter", pausa, true), _bt("Apagar e recomeçar", jogo.recomeca_mosteiro)])], 560)
+
+
+func confirma_volta() -> void:
+	_atual = confirma_volta
+	jogo.modo = "pausa"
+	var st := jogo.st
+	_janela("Voltar ao mosteiro?", [_lb("Você leva tudo o que está na mochila. O vale muda a cada saída.", 17, Painel.FRACO), _recursos(st.mochila),
+		_linha([_bt("Voltar", jogo.volta_casa, true), _bt("Continuar no vale", jogo.volta)])], 560)
+
+
+func fim_do_teste() -> void:
+	_atual = fim_do_teste
+	jogo.modo = "pausa"
+	_janela("O mosteiro vive de novo", [_lb("As três casas estão de pé e os três voltaram. Este é o fim do teste."),
+		_lb("Dá para continuar: melhore a forja e o horto, acenda as três candeias numa mesma saída e enfrente o Gigante do Vale." if not jogo.base.vitorias else "Dá para continuar saindo: o vale fica mais perigoso a cada Gigante vencido.", 17, Painel.FRACO),
+		_linha([_bt("Continuar", jogo.volta, true)])], 600)
+
+
+## Fila de recursos. Com custo, mostra "tenho / preciso" e o que falta em vermelho
+func _recursos(q: Dictionary, preco := false) -> Control:
+	var L := []
+	for k in q:
+		var l := HBoxContainer.new()
+		l.add_theme_constant_override("separation", 4)
+		l.mouse_filter = MOUSE_FILTER_IGNORE
+		var ic := TextureRect.new()
+		ic.texture = Painel.ICONES[k]
+		ic.modulate = Color(Mosteiro.REC[k].c)
+		ic.custom_minimum_size = Vector2(20, 20)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = MOUSE_FILTER_IGNORE
+		l.add_child(ic)
+		var tem: int = jogo.base.estoque[k]
+		var t := _lb("%s %d/%d" % [Mosteiro.REC[k].n, tem, q[k]] if preco else "%s %d" % [Mosteiro.REC[k].n, q[k]], 15, Color("#ff8a7a") if preco and tem < q[k] else Painel.TEXTO)
+		t.autowrap_mode = TextServer.AUTOWRAP_OFF
+		t.mouse_filter = MOUSE_FILTER_IGNORE
+		l.add_child(t)
+		L.append(l)
+	var f := _linha(L)
+	f.add_theme_constant_override("h_separation", 14)
+	f.mouse_filter = MOUSE_FILTER_IGNORE
+	return f
+
+
+func obra(k: String) -> void:
+	_atual = obra.bind(k)
+	jogo.modo = "pausa"
+	var b: Dictionary = jogo.base
+	var q: Dictionary = Mosteiro.OBRAS[k]
+	var g: Dictionary = Mosteiro.GENTE[q.quem]
+	if not b.obras.has(k):
+		var bt := _bt("Reconstruir", jogo.constroi.bind(k), true)
+		bt.disabled = not Mosteiro.pode(b, q.custo)
+		if bt.disabled:
+			bt.add_theme_color_override("font_disabled_color", Painel.FRACO)
+		var L := [_lb(q.t), _recursos(q.custo, true)]
+		if not b.gente.has(q.quem):
+			L.append(_lb("Para funcionar, precisa de %s, que está num acampamento do vale." % g.o, 15, Painel.FRACO))
+		_janela(q.n, L + [_linha([bt, _bt("Fechar", jogo.volta)])], 560)
+	elif not Mosteiro.funciona(b, k):
+		_janela(q.n, [_lb("A casa está pronta, mas vazia. Falta %s, que está num acampamento do vale." % g.o), _linha([_bt("Fechar", jogo.volta, true)])], 560)
+	elif k == "capela":
+		if b.bencao:
+			_janela(q.n, [_lb("%s: “Vá em paz.”" % g.n, 17, Painel.FRACO), _lb("%s: %s na próxima saída." % [Mosteiro.BENCAOS[b.bencao].n, Mosteiro.BENCAOS[b.bencao].t]), _linha([_bt("Fechar", jogo.volta, true)])], 560)
+		else:
+			_janela(q.n, [_lb("%s: “Reze conosco antes de sair. O que você pede hoje?”" % g.n, 17, Painel.FRACO), _cartas(Mosteiro.bencaos(b), Mosteiro.BENCAOS, jogo.abencoa), _linha([_bt("Depois", jogo.volta)])], 640)
+	else:
+		var L := [_lb("%s: “%s”" % [g.n, {"forja": "Traga ferro que eu dou um jeito.", "horto": "Com boas ervas, quase tudo tem remédio."}[k]], 17, Painel.FRACO), _recursos(b.estoque)]
+		for m in Mosteiro.MELHORIAS:
+			if Mosteiro.MELHORIAS[m].o == k:
+				L.append(_carta_obra(m))
+		_janela(q.n, L + [_linha([_bt("Fechar", jogo.volta, true)])], 640)
+
+
+func _carta_obra(m: String) -> Button:
+	var b: Dictionary = jogo.base
+	var q: Dictionary = Mosteiro.MELHORIAS[m]
+	var nv: int = b.nv.get(m, 0)
+	var custo := Mosteiro.custo(b, m)
+	var bt := _bt("", jogo.melhora.bind(m))
+	bt.custom_minimum_size.y = 84
+	var L := [_lb("%s · %s" % [q.n, q.t], 17, Painel.OURO, Painel.TXF)]
+	if nv < q.max:
+		L.append(_recursos(custo, true))
+	L.append(_lb("%d de %d" % [nv, q.max] if nv < q.max else "Completo", 14, Painel.FRACO))
+	bt.disabled = nv >= q.max or not Mosteiro.pode(b, custo)
+	_dentro(bt, L)
+	return bt
+
+
+func _cartas(L: Array, fonte: Dictionary, escolhe: Callable) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 1 if size.x < 520 else 2
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 10)
+	for k in L:
+		var b := _bt("", escolhe.bind(k))
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 96
+		_dentro(b, [_lb(fonte[k].n, 19, Painel.OURO, Painel.TI), _lb(fonte[k].t)])
+		g.add_child(b)
+	return g
+
+
+var _dupla := []  ## os santinhos do oratório aberto
+var _de: Variant = null
+
+
+func oratorio(q: Dictionary) -> void:
+	_atual = oratorio.bind(q)
+	jogo.modo = "pausa"
+	if not is_same(_de, q):
+		_de = q
+		_dupla = jogo.st.sorteia_santinhos()
+	_janela("Oratório", [_lb("Dois santinhos foram deixados aqui. Leve um: ele acompanha você até o fim desta saída.", 17, Painel.FRACO),
+		_cartas(_dupla, Mosteiro.SANTOS, func(k): jogo.santinho(k, q)), _linha([_bt("Depois", jogo.volta)])], 640)
 
 
 func ajuda() -> void:
@@ -230,8 +379,8 @@ func ajuda() -> void:
 		["Barra azul", "É a postura de brutos, elites e chefes. Contragolpes a enchem. Cheia, o inimigo cai: ataque para o golpe final."],
 		["Poder" if t else "Poder (botão direito)", "Gasta metade da luz, que vem dos golpes. Troque de poder na bolsa."],
 		["Curar" if t else "Curar (Q)", "Bebe uma poção."],
-		["Candeias", "Chegue perto para acender. Curam, enchem as poções até 3 e salvam o jogo. Ao cair ou sair, você volta à última."],
-	]:
+		["Candeias", "Chegue perto para acender. Curam, enchem as poções até 3 e salvam o jogo. Ao cair ou sair, você volta à última."] if jogo.base == null else ["Candeias", "Chegue perto para acender. Curam, enchem as poções e levam você de volta ao mosteiro."],
+	] + ([] if jogo.base == null else [["Colher", "Segure Atacar perto de árvores, pedras, ferro e ervas." if t else "Clique em árvores, pedras, ferro e ervas."], ["Agir" if t else "Agir (F)", "O botão dourado aparece perto das casas, do portão, dos oratórios e das candeias."]]):
 		var a := _lb(q[0], 17, Painel.OURO, Painel.TXF, false)
 		if g.columns == 2:
 			a.custom_minimum_size.x = 190
@@ -356,11 +505,23 @@ func bolsa() -> void:
 		pods.add_child(_carta_poder(k))
 	var A: Dictionary = h.A
 	var atr := _lb("Dano %d   Vida %d   Armadura %d   Crítico %d%%   Ataque %d%%" % [roundi(A.dano), A.vida, A.arm, roundi(A.crit * 100), roundi(A.velAtq * 100)], 16, Painel.FRACO)
-	_janela("Equipamento", [duas, _lb("Poder", 17, Painel.OURO, Painel.TI, false), pods, atr, _linha([_bt("Equipar os melhores", jogo.equipa_melhores), _bt("Fechar", jogo.volta, true)])])
+	_janela("Equipamento", [duas, _lb("Poder", 17, Painel.OURO, Painel.TI, false), pods, atr] + _do_mosteiro() + [_linha([_bt("Equipar os melhores", jogo.equipa_melhores), _bt("Fechar", jogo.volta, true)])])
 	var rolo := _rolo
 	await get_tree().process_frame
 	if is_instance_valid(rolo):
 		rolo.scroll_vertical = rolagem
+
+
+## Na bolsa, o que a bênção e os santinhos estão dando agora
+func _do_mosteiro() -> Array:
+	if jogo.base == null:
+		return []
+	var L := []
+	if jogo.base.bencao:
+		L.append(Mosteiro.BENCAOS[jogo.base.bencao].n)
+	for k in jogo.st.santos:
+		L.append(Mosteiro.SANTOS[k].n)
+	return [_lb("Com você: " + ", ".join(L), 16, Painel.OURO)] if L else []
 
 
 func _detalhe(i: Variant) -> Control:

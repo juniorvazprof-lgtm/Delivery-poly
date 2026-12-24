@@ -16,6 +16,11 @@ var aberto := false  ## área ao ar livre, montada por Vale
 var redondos: Array[Dictionary] = []  ## árvores, pedras e tendas: {x, z, r, tipo}
 var rotas: Array = []  ## caminho das patrulhas
 var passa := PackedByteArray()  ## chao para quem procura caminho: conta também tendas, pedras e fogueiras
+var recursos: Array[Dictionary] = []  ## o que dá para colher: parte dos redondos e as ervas
+var oratorios: Array[Dictionary] = []
+var obras: Array[Dictionary] = []  ## terrenos do mosteiro
+var portao := {}
+var _nid := 0
 var _perto_de := {}  ## célula -> redondos que alcançam a célula
 
 var _rnd: Callable
@@ -254,21 +259,51 @@ func desce(dist: PackedInt32Array, x: float, z: float) -> Array:
 	return [dx / h, dz / h]
 
 
-func poe_redondo(x: float, z: float, r: float, tipo: String) -> void:
-	var q := {"x": x, "z": z, "r": r, "tipo": tipo}
+func poe_redondo(x: float, z: float, r: float, tipo: String) -> Dictionary:
+	_nid += 1
+	var q := {"id": _nid, "x": x, "z": z, "r": r, "tipo": tipo, "hp": 0}
 	redondos.append(q)
-	if passa.is_empty():
-		passa = chao.duplicate()
-	passa[cel(z) * N + cel(x)] = 2
-	if r > .6:
-		for j in range(cel(z - r), cel(z + r) + 1):
-			for i in range(cel(x - r), cel(x + r) + 1):
-				if Vector2((i + .5) * T - x, (j + .5) * T - z).length() < r + .5:
-					passa[j * N + i] = 2
+	if Mosteiro.COLHE.has(tipo):
+		q.hp = Mosteiro.COLHE[tipo].hp
+		recursos.append(q)
 	var a := r + 1.7  # 1,7 = o maior corpo que anda por aí
 	for j in range(cel(z - a), cel(z + a) + 1):
 		for i in range(cel(x - a), cel(x + a) + 1):
 			_perto_de.get_or_add(j * N + i, []).append(q)
+	if passa.is_empty():
+		passa = chao.duplicate()
+	_marca(q)
+	return q
+
+
+func _marca(q: Dictionary) -> void:
+	passa[cel(q.z) * N + cel(q.x)] = 2
+	if q.r > .6:
+		for j in range(cel(q.z - q.r), cel(q.z + q.r) + 1):
+			for i in range(cel(q.x - q.r), cel(q.x + q.r) + 1):
+				if Vector2((i + .5) * T - q.x, (j + .5) * T - q.z).length() < q.r + .5:
+					passa[j * N + i] = 2
+
+
+## Moita rasteira: dá para colher e não atrapalha a passagem
+func poe_erva(x: float, z: float) -> void:
+	_nid += 1
+	recursos.append({"id": _nid, "x": x, "z": z, "r": .35, "tipo": "erva", "hp": Mosteiro.COLHE.erva.hp})
+
+
+## Árvore cortada ou pedra quebrada: o caminho fica livre
+func tira(q: Dictionary) -> void:
+	recursos.erase(q)
+	if q.tipo == "erva":
+		return
+	redondos.erase(q)
+	for j in range(cel(q.z) - 2, cel(q.z) + 3):
+		for i in range(cel(q.x) - 2, cel(q.x) + 3):
+			if _perto_de.has(j * N + i):
+				_perto_de[j * N + i].erase(q)
+	passa = chao.duplicate()
+	for o in redondos:
+		_marca(o)
 
 
 ## Indo de frente contra um obstáculo redondo, passa a andar em volta dele

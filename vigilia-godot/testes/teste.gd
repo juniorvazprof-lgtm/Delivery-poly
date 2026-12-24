@@ -90,7 +90,7 @@ func _roda() -> void:
 	await _treino()
 	await _telas()
 	await _salvo()
-	await _vale()
+	await _mosteiro()
 	await _robo()
 	print("FALHAS: %d" % falhas)
 	quit(falhas)
@@ -193,32 +193,126 @@ func _salvo() -> void:
 	p.salva()
 
 
-## Ida e volta à área aberta: o herói leva o que ganhou e o andar salvo continua onde estava
-func _vale() -> void:
+## Põe o herói num lugar e espera o botão de ação aparecer
+func _vai(x: float, z: float) -> void:
+	p.st.h.x = x
+	p.st.h.z = z
+	p.st.h.bx = null
+	p.cena.centra(x, z)
+	await _espera(20)
+
+
+## O ciclo do mosteiro pela tela: abertura, casas, saída, coleta, resgate, oratório, volta, bênção e queda
+func _mosteiro() -> void:
 	p.sai()
-	var antes: Dictionary = p.salvo.fase.duplicate(true)
-	await _menu("Vale")
-	_ok(p.st.vale and p.modo == "jogo" and p.st.faltam() == 3, "entra no vale pelo menu")
-	p.set_process(false)
-	var R := Robo.new()
-	while p.modo == "jogo" and R.n < 30000:
-		R.n += 1
-		p.st.h.hp = maxf(p.st.h.hp, 30)
-		p.st.passo(R.decide(p.st), 1 / 60.0)
-		if R.n % 60 == 0:
-			R.arruma(p.st)
-		if R.n % 4 == 0:
-			p.cena.quadro(p.st, 1 / 15.0, {})
-			p.painel.atualiza(1 / 15.0, 1 / 15.0)
-	p.set_process(true)
+	var antes: Dictionary = p.salvo.duplicate(true)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(p.MOSTEIRO))
+	await _menu("Mosteiro")
+	_ok(p.st.casa and p.modo == "pausa", "entra no mosteiro e vê a abertura")
+	await _menu("Começar")
+	_ok(p.modo == "jogo", "abertura fecha")
+	var o: Dictionary = p.st.m.obras[0]
+	await _vai(o.x + 4.2, o.z + 4.2)
+	_ok(p.painel.alvos.has("acao") and p.st.acao.q == "capela", "botão de ação na capela")
+	await _botao("acao")
+	await _menu("Reconstruir")
+	_ok(p.base.obras.is_empty(), "sem recursos não constrói")
+	await _menu("Fechar")
+	await _vai(p.st.m.portao.x - 1, p.st.m.portao.z - 1)
+	await _botao("acao")
+	await _espera(5)
+	_ok(p.modo == "jogo" and not p.st.casa and p.st.m.oratorios.size() > 0, "portão leva ao vale")
+	# colhe uma árvore segurando Atacar
+	for e in p.st.ini:
+		e.hp = 0.0 if not e.has("pessoa") else 1.0
+	var q: Dictionary = p.st.m.recursos.filter(func(r): return r.tipo == "arvore")[0]
+	await _vai(q.x + 1.3, q.z + 1.3)
+	_dedo(p.painel.alvos.golpe.get_center(), true, 3)
+	await _ate(func(): return p.st.mochila.madeira > 0, 400)
+	_dedo(p.painel.alvos.golpe.get_center(), false, 3)
+	_ok(p.st.mochila.madeira > 0, "segurar Atacar colhe madeira")
+	# com o mouse, um clique basta: vai até a pedra e trabalha até acabar
+	var pd: Dictionary = p.st.m.recursos.filter(func(r): return r.tipo == "pedra")[0]
+	await _vai(pd.x + 4, pd.z + 1)
+	p.toque = false
+	p._rato = p.cena.na_tela(pd.x, .5, pd.z)
+	var clique := InputEventMouseButton.new()
+	clique.button_index = MOUSE_BUTTON_LEFT
+	clique.position = p._rato
+	clique.pressed = true
+	p._clica(clique)
+	await _espera(2)
+	clique.pressed = false
+	p._clica(clique)
+	await _ate(func(): return p.st.mochila.pedra > 0, 500)
+	p.toque = true
+	_ok(p.st.mochila.pedra > 0 and pd.hp <= 0, "um clique colhe a pedra")
+	await _espera(5)
+	var preso: Dictionary = p.st.ini.filter(func(e): return e.has("pessoa"))[0]
+	p.st.fere(preso, 50)
+	await _espera(5)
+	_ok(p.base.gente == [preso.pessoa] and p.st.gente.size() == 1, "quem estava preso volta a si")
+	var or_: Dictionary = p.st.m.oratorios[0]
+	await _vai(or_.x + 1.6, or_.z + 1.6)
+	for e in p.st.ini:
+		e.hp = 0.0
+	await _espera(15)
+	await _botao("acao")
 	await _espera(4)
-	_ok(p.modo == "passa" and p.st.portal != null, "vale terminado em %d s" % (R.n / 60))
-	var nivel: int = p.st.h.nivel
-	await _menu("Voltar ao menu")
-	_ok(p.modo == "menu" and p.salvo.her.nivel == nivel and p.salvo.fase == antes, "volta ao menu com o nível ganho e o andar intacto")
-	_ok(p._le() != null, "progresso continua legível")
+	var cartas: Array = p.telas.find_children("*", "Button", true, false).filter(func(b): return b.text == "")
+	_ok(cartas.size() == 2, "oratório mostra dois santinhos")
+	await _toca(cartas[0].get_global_rect().get_center())
+	_ok(p.st.santos.size() == 1 and or_.usado and p.modo == "jogo", "leva um santinho")
+	# sair no meio guarda metade
+	p.st.mochila = {"madeira": 20, "pedra": 20, "ferro": 9, "ervas": 11}
+	p.salva()
+	_ok(p._le(p.MOSTEIRO).base.estoque == {"madeira": 10, "pedra": 10, "ferro": 4, "ervas": 5}, "no meio da saída fica guardada metade")
+	var c: Dictionary = p.st.cand[0]
+	await _vai(c.x + 1.6, c.z + 1.6)
+	await _botao("acao")
+	await _menu("Voltar")
+	await _espera(5)
+	_ok(p.st.casa and p.base.estoque.madeira == 20 and p.st.gente.size() == 1, "volta com tudo e a pessoa está lá")
+	p.base.gente = ["capelao", "ferreiro", "herborista"]
+	await _vai(o.x + 4.2, o.z + 4.2)
+	await _botao("acao")
+	await _menu("Reconstruir")
+	_ok(p.base.obras == ["capela"] and p.base.estoque.pedra == 8 and p.modo == "jogo", "reconstrói a capela")
+	await _espera(20)
+	await _botao("acao")
+	await _espera(4)
+	cartas = p.telas.find_children("*", "Button", true, false).filter(func(b): return b.text == "")
+	await _toca(cartas[0].get_global_rect().get_center())
+	_ok(p.base.bencao != "", "recebe uma bênção")
+	p.base.obras = ["capela", "forja", "horto"]
+	p.telas.obra("forja")
+	await _espera(4)
+	cartas = p.telas.find_children("*", "Button", true, false).filter(func(b): return b.text == "" and not b.disabled)
+	var dano: float = p.st.h.A.dano
+	await _toca(cartas[0].get_global_rect().get_center())
+	_ok(p.base.nv.get("arma") == 1 and p.st.h.A.dano > dano, "forja melhora a arma")
+	await _menu("Fechar")
+	# cair traz metade para casa
+	p.parte()
+	await _espera(5)
+	p.st.mochila.pedra = 9
+	var pedra: int = p.base.estoque.pedra
+	p.st.h.hp = 0.0
+	p.st.h.morto = true
+	p._evento("morreu", p.st.h, null)
+	await _ate(func(): return p.modo == "morto", 300)
+	await _menu("Voltar")
+	await _espera(5)
+	_ok(p.st.casa and p.base.estoque.pedra == pedra + 4 and not p.st.h.morto, "cair traz metade para casa")
+	await _menu("Continuar")  # fim do teste: três casas e três pessoas
+	_ok(p.base.fim and p.modo == "jogo", "mensagem de fim do teste")
+	p.sai()
+	_ok(p.salvo.her == antes.her and p.salvo.fase == antes.fase, "herói e andar das catacumbas intactos")
+	await _menu("Mosteiro")
+	_ok(p.st.casa and p.base.obras.size() == 3 and p.modo == "jogo", "mosteiro continua de onde parou")
+	p.sai()
 	await _menu("Continuar")
-	_ok(p.modo == "jogo" and not p.st.vale and p.st.h.nivel == nivel, "catacumbas continuam")
+	_ok(p.modo == "jogo" and not p.st.vale, "catacumbas continuam")
 
 
 ## O robô joga com desenho, sons e painel ligados, descendo dois andares
