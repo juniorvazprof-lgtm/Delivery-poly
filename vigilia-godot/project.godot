@@ -1,0 +1,29 @@
+; Vigília nas Catacumbas — projeto da Godot 4.3
+config_version=5
+
+[application]
+config/name="Vigília nas Catacumbas"
+config/description="RPG de ação visto de cima, em catacumbas geradas."
+run/main_scene="res://jogo/principal.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+boot_splash/bg_color=Color(0.027, 0.027, 0.051, 1)
+boot_splash/show_image=false
+config/icon="res://icones/icone.svg"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/dpi/allow_hidpi=true
+window/handheld/orientation=6
+
+[input_devices]
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.027, 0.027, 0.051, 1)
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=1024
+anti_aliasing/quality/msaa_3d=1

@@ -1,0 +1,6 @@
+// Compara o resumo de testes/compara.gd com a versão web: node testes/compara.mjs saida.json
+import fs from 'node:fs'; import * as S from '../../catacumbas/src/sim.js'; import { decide, arruma } from '../../catacumbas/testes/robo.mjs';
+const G = JSON.parse(fs.readFileSync(process.argv[2])); [7, 21, 99, 1234].forEach((s, k) => { const st = S.novaFase(S.novoHeroi(), 1 + s % 3, S.semente(s)), g = G[k], ev = [], pos = [], B = { n: 0 }; const ini = st.ini.map(e => [e.id, e.tipo, e.elite || '', e.x, e.z, e.hp]), chao = Buffer.from(st.m.chao).toString('base64'), cand = st.cand.map(c => [c.x, c.z]);
+while (B.n < 9000 && !st.portal?.usado) { B.n++; S.passo(st, decide(st, B), 1 / 60, n => ev.push(B.n + ' ' + n)); if (st.h.morto) S.renasce(st); if (B.n % 60 === 0) { arruma(st); pos.push([st.h.x, st.h.z, st.h.hp, st.h.nivel]); } }
+let i = 0; while (i < ev.length && ev[i] === g.ev[i]) i++; const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b); let p = 0; while (p < pos.length && g.pos[p] && pos[p].every((v, q) => Math.abs(v - g.pos[p][q]) < 1e-6)) p++;
+console.log(s, 'mapa', chao === g.chao, 'inimigos', eq(ini, g.ini) || JSON.stringify([ini[0], g.ini[0]]), 'candeias', eq(cand, g.cand), 'eventos iguais', i, 'de', ev.length, g.ev.length, ev[i], '|', g.ev[i], 'segundos iguais', p, 'de', pos.length); });
