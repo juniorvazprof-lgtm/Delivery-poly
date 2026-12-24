@@ -5,6 +5,7 @@ export function decide(st, B) {
   if (h.hp < h.A.vida * .42 && !h.cura) inp.poc = true;
   const mal = ac.find(e => e.est === 'arma' && e.dur - e.t < .2 && e.tr && d(e) < (e.tipo === 'chefe' ? 7 : e.r + 3.2)), on = st.ondas.find(w => d(w) - w.r > 0 && d(w) - w.r < 1.7), chave = mal ? mal.id + ':' + Math.round(st.t - mal.t) : on && 'w' + on.id;
   if (chave && B.chave !== chave) { B.chave = chave; if (st.rnd() < (B.reflexo ?? .6)) { const o = mal || on, a = Math.atan2(o.x - h.x, o.z - h.z) + (mal ? 1.5 : 0); inp.mx = Math.sin(a); inp.mz = Math.cos(a); inp.esq = true; return inp; } }
+  if (st.ch) { const b = st.bras.filter(b => (!b.acesa || b.origem && !st.ch.pegou) && d(b) < (alvo || !st.ch.pegou ? 25 : 9) && S.salaDe(st.m, b.x, b.z) === S.salaDe(st.m, h.x, h.z)).sort((a, b) => d(a) - d(b))[0]; if (b && (h.fur >= (b.quente ? 10 : 20) || !st.ch.pegou || !alvo && !st.ini.some(e => e.hp > 0 && e.sala === b.sala)) && (B.acende ?? true)) { inp.mx = (b.x - h.x) / d(b); inp.mz = (b.z - h.z) / d(b); return inp; } }
   if (alvo) { inp.atacar = true; const n = ac.filter(e => d(e) < 4.5).length; if (h.fur >= 50 && (n >= 3 || alvo.postM) && B.n % 20 === 0) { inp.pod = true; const p = S.poderes(h); h.poder = p[B.n / 20 % p.length | 0]; } return inp; }
   const it = st.itens.find(i => d(i) < 9 && !(i.poc && h.poc >= 5)); if (it) { inp.destino = it; return inp; }
   const p = ac[0] || vivos.sort((a, b) => (a.tipo === 'chefe') - (b.tipo === 'chefe') || d(a) - d(b))[0]; if (p) inp.destino = p; return inp;
