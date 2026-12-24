@@ -29,7 +29,7 @@ func _foto(nome: String) -> void:
 func _roda(toque: bool) -> void:
 	await _espera(3)
 	p.toque = toque
-	p._ajusta_tela()
+	p._qualidade()
 	await _foto("1-menu")
 	p.telas.ajuda()
 	await _foto("2-ajuda")

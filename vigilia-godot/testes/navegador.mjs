@@ -13,7 +13,7 @@ const s = http.createServer((r, o) => {
 	o.end(fs.readFileSync(f));
 }).listen(0);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const c = await b.newContext({ viewport: { width: w, height: h }, ...(q === 'pc' ? {} : { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }) });
+const c = await b.newContext({ viewport: { width: w, height: h }, ...(q === 'pc' ? {} : { hasTouch: true, isMobile: true, deviceScaleFactor: 3 }) });
 const p = await c.newPage();
 p.on('console', m => { if (!/GL Driver/.test(m.text())) console.log(q, '>', m.text().slice(0, 200)); });
 p.on('pageerror', e => console.log(q, 'ERRO', e.message));
@@ -34,6 +34,15 @@ if (q === 'pc') {
 	const toque = (type, pts) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y]) => ({ x, y })) });
 	await toque('touchStart', [[90, h - 100]]); await toque('touchMove', [[90, h - 50]]);
 	await p.waitForTimeout(6000); await foto('3-pau'); await toque('touchEnd', []);
+	if (q === 'deitado') { // pula o treino, abre a bolsa, arrasta em cima do detalhe do item e gira o aparelho
+		const usa = async (x, y) => { await p.touchscreen.tap(x, y); await p.waitForTimeout(1500); };
+		await usa(560, 352); await foto('6-pulou'); await usa(807, 35); await foto('7-bolsa');
+		await toque('touchStart', [[640, 150]]);
+		for (let y = 140; y >= 20; y -= 10) { await toque('touchMove', [[640, y]]); await p.waitForTimeout(40); }
+		await toque('touchEnd', []); await p.waitForTimeout(1200); await foto('8-rolou');
+		await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(1500); await foto('9-girou');
+		await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(1500);
+	}
 }
 await p.waitForTimeout(3000);
 await foto('4-passo2');

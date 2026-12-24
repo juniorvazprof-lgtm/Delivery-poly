@@ -6,11 +6,13 @@ const T := Mapa.T
 const N := Mapa.N
 const LUZ := 1 / PI  ## converte as intensidades da versão web
 const N_PART := 360
+const BLOCO := 24.0  ## lado de cada bloco do mapa
 const TONS := [["#4d4f5e", "#41434f", "#575968"], ["#5b4c44", "#4d403a", "#66564c"], ["#465a58", "#3a4c4b", "#506664"], ["#564559", "#48394b", "#625065"]]
 
 var cam := Camera3D.new()
 var foco := Vector3.ZERO
 var zoom := 1.0
+var escala := 1.0  ## pontos da imagem 3D para cada ponto da interface
 var her: Boneco
 
 var _st: Regras
@@ -38,6 +40,8 @@ var _pp: Array = []
 var _ip := 0
 var _malhas := {}
 var _lamina := preload("res://jogo/lamina.gdshader")
+var _amostras := Node3D.new()  ## um exemplar de cada material, sempre vivo: ver aquece()
+var _aquecendo := 0
 
 
 func _ready() -> void:
@@ -190,8 +194,6 @@ func fase(st: Regras) -> void:
 	_mapa.add_child(_cerca)
 	her = Boneco.cria("heroi")
 	add_child(her)
-	for e in st.ini:
-		_novo(e)
 	centra(st.h.x, st.h.z)
 	_quadros = 0
 
@@ -203,26 +205,30 @@ func _novo(e: Dictionary) -> Boneco:
 	return b
 
 
-## Muitas cópias da mesma forma num objeto só. L tem [x, z, y do centro, escala vertical, cor]
-func _copias(forma: PackedVector3Array, L: Array, sombra: bool) -> void:
-	if L.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = Formas.uma(forma)
-	mm.instance_count = L.size()
-	for i in L.size():
-		var q: Array = L[i]
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(1, q[3], 1)), Vector3(q[0], q[2], q[1])))
-		var c := Color(q[4]) * randf_range(.95, 1.05)
-		mm.set_instance_color(i, Color(c, 1))
-	var o := MultiMeshInstance3D.new()
-	o.multimesh = mm
-	o.material_override = _pedra()
-	if not sombra:
-		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mapa.add_child(o)
+## Muitas cópias da mesma forma, num objeto por bloco do mapa: o que está longe nem é desenhado.
+## L tem [x, z, y do centro, escala vertical, cor]
+func _copias(forma: PackedVector3Array, L: Array, sombra_: bool) -> void:
+	var malha := Formas.uma(forma)
+	var mat := _pedra()
+	var blocos := {}
+	for q in L:
+		blocos.get_or_add(Vector2i(int(q[0] / BLOCO), int(q[1] / BLOCO)), []).append(q)
+	for B: Array in blocos.values():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = malha
+		mm.instance_count = B.size()
+		for i in B.size():
+			var q: Array = B[i]
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(1, q[3], 1)), Vector3(q[0], q[2], q[1])))
+			mm.set_instance_color(i, Color(Color(q[4]) * randf_range(.95, 1.05), 1))
+		var o := MultiMeshInstance3D.new()
+		o.multimesh = mm
+		o.material_override = mat
+		if not sombra_:
+			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_mapa.add_child(o)
 
 
 func _monta_mapa(st: Regras) -> void:
@@ -396,6 +402,11 @@ func brilho(e: Dictionary) -> void:
 		m.albedo_color.a = 1 - u * u)
 
 
+func sombra(v: bool) -> void:
+	_lua.shadow_enabled = v
+	Boneco.mancha = not v  # sem sombra de verdade, uma mancha suave sob cada um
+
+
 func treme(v: float) -> void:
 	_treme = maxf(_treme, v)
 
@@ -408,13 +419,36 @@ func centra(x: float, z: float) -> void:
 	foco = Vector3(x, 0, z)
 
 
-## Usa cada tipo de efeito uma vez, fora de vista, para o aparelho não engasgar no primeiro golpe
+## Mostra por instantes um exemplar minúsculo de cada material, para o aparelho preparar tudo no menu.
+## Os exemplares continuam existindo, escondidos: sem isso o motor joga fora o que preparou
+## assim que o último efeito some, e engasga de novo no golpe seguinte.
 func aquece() -> void:
-	var h := {"x": foco.x, "z": foco.z, "a": 0.0, "A": {"area": .02}}
-	for n in [1, 3]:
-		corte(h, n)
-	onda(h.x, h.z, .02, "#111111")
-	solta(h.x, -.3, h.z, "#111111", 2, 0, .1, .1)
+	if _amostras.get_child_count():
+		return
+	add_child(_amostras)
+	var m := Formas.uma(Formas.caixa(.01, .01, .01))
+	var br := luz("#ffffff")
+	br.no_depth_test = true
+	var la := ShaderMaterial.new()
+	la.shader = _lamina
+	for q in [luz("#ffffff"), br, _liso("#ffffff", .5), _liso("#ffffff", 1), la, _brilhante("#ffffff"), _pedra()]:
+		_amostras.add_child(_malha(m, q, true))
+	for t in ["esqueleto", "arqueiro", "diabrete", "bruto", "xama", "chefe"]:  # e deixa os modelos montados
+		var b := Boneco.cria(t)
+		b.scale = Vector3.ONE * .01
+		_amostras.add_child(b)
+	_amostras.position = foco + Vector3(0, .3, 0)
+	_aquecendo = 4
+
+
+static func _brilhante(c: String) -> StandardMaterial3D:
+	var m := _pedra(c)
+	m.metallic = .12
+	m.roughness = .4
+	m.emission_enabled = true
+	m.emission = Color(c)
+	m.emission_energy_multiplier = .6
+	return m
 
 
 # ---------- objetos que vêm e vão ----------
@@ -435,20 +469,22 @@ func _sinc(chave: String, L: Array, cria: Callable, mexe: Callable) -> void:
 
 func _cria_aviso(q: Dictionary) -> Node3D:
 	var r := Node3D.new()
-	r.add_child(_malha(Formas.uma(Formas.disco(0, q.r, 40)), _liso("#ffd27a", .25)))
-	r.add_child(_malha(Formas.uma(Formas.disco(q.r - .08, q.r, 44)), _liso("#ffd27a", .7)))
+	r.add_child(_malha(_guarda("cheio%.1f" % q.r, func(): return Formas.uma(Formas.disco(0, q.r, 40))), _liso("#ffd27a", .25)))
+	r.add_child(_malha(_guarda("borda%.1f" % q.r, func(): return Formas.uma(Formas.disco(q.r - .08, q.r, 44))), _liso("#ffd27a", .7)))
 	r.position = Vector3(q.x, .05, q.z)
 	return r
 
 
 func _cria_onda(w: Dictionary) -> Node3D:
 	var r := Node3D.new()
-	var faixa := PackedVector3Array()
-	for i in 56:
-		var a := Vector3(cos(i * TAU / 56), 0, sin(i * TAU / 56))
-		var b := Vector3(cos((i + 1) * TAU / 56), 0, sin((i + 1) * TAU / 56))
-		faixa.append_array([a, b, b + Vector3.UP, a, b + Vector3.UP, a + Vector3.UP])
-	r.add_child(_malha(_guarda("faixa", func(): return Formas.uma(faixa)), luz("#ff6a2a", .5)))
+	var faixa := func() -> Mesh:
+		var v := PackedVector3Array()
+		for i in 56:
+			var a := Vector3(cos(i * TAU / 56), 0, sin(i * TAU / 56))
+			var b := Vector3(cos((i + 1) * TAU / 56), 0, sin((i + 1) * TAU / 56))
+			v.append_array([a, b, b + Vector3.UP, a, b + Vector3.UP, a + Vector3.UP])
+		return Formas.uma(v)
+	r.add_child(_malha(_guarda("faixa", faixa), luz("#ff6a2a", .5)))
 	var c := _malha(_guarda("onda2", func(): return Formas.uma(Formas.disco(.94, 1, 56))), luz("#ffb060", .9))
 	c.position.y = .06
 	r.add_child(c)
@@ -465,7 +501,7 @@ func _mexe_onda(r: Node3D, w: Dictionary) -> void:
 
 func _cria_proj(p: Dictionary) -> Node3D:
 	if p.luz:
-		return _malha(Formas.lamina(1.6, PI, .56), luz("#ffe2a0", .9))
+		return _malha(_guarda("meia", func(): return Formas.lamina(1.6, PI, .56)), luz("#ffe2a0", .9))
 	if p.fogo:
 		return _malha(_guarda("fogo", func(): return Formas.uma(Formas.esfera(.34, 8))), _liso("#ff7a3a", 1))
 	return _malha(_guarda("flecha", func(): return Formas.uma(Formas.caixa(.09, .09, 1.1))), _liso("#e8ffb0", 1))
@@ -474,22 +510,17 @@ func _cria_proj(p: Dictionary) -> Node3D:
 func _cria_item(i: Dictionary) -> Node3D:
 	var r := Node3D.new()
 	var c: String = "#ff4a5a" if i.poc else Itens.RAR[i.it.rar].c
-	var forma: PackedVector3Array = Formas.esfera(.24, 10)
-	if not i.poc:
-		match i.it.e:
-			"arma": forma = Formas.caixa(.14, .14, 1.0)
-			"arm": forma = Formas.caixa(.55, .5, .3)
-			"anel": forma = Formas.aro(.22, .07)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(c)
-	m.emission_enabled = true
-	m.emission = Color(c)
-	m.emission_energy_multiplier = .6
-	m.roughness = .4
-	r.add_child(_malha(Formas.uma(forma), m, true))
+	var tipo: String = "poc" if i.poc else i.it.e
+	var forma := func() -> Mesh:
+		match tipo:
+			"arma": return Formas.uma(Formas.caixa(.14, .14, 1.0))
+			"arm": return Formas.uma(Formas.caixa(.55, .5, .3))
+			"anel": return Formas.uma(Formas.aro(.22, .07))
+		return Formas.uma(Formas.esfera(.24, 10))
+	r.add_child(_malha(_guarda("item-" + tipo, forma), _brilhante(c), true))
 	if not i.poc:
 		var h: float = [1.2, 2.4, 4.2, 6.5][i.it.rar]
-		r.add_child(_malha(Formas.uma(Formas.cil(.09, .16, h, 8), h / 2), luz(c, .3 + i.it.rar * .1)))
+		r.add_child(_malha(_guarda("facho%.1f" % h, func(): return Formas.uma(Formas.cil(.09, .16, h, 8), h / 2)), luz(c, .3 + i.it.rar * .1)))
 	r.position = Vector3(i.x, 0, i.z)
 	return r
 
@@ -531,11 +562,15 @@ func quadro(st: Regras, dt: float, inp: Dictionary) -> void:
 				_bon.erase(e.id)
 				_mortos.append({"b": b, "t": 0.0})
 			continue
+		var perto := Vector2(e.x - foco.x, e.z - foco.z).length_squared() < 27 * 27
 		if not b:
+			if not perto:
+				continue
 			b = _novo(e)
-		b.visible = Vector2(e.x - foco.x, e.z - foco.z).length() < 27
-		if b.visible:
+		b.visible = perto
+		if perto and (e.est != "dorme" or not b.parado):  # quem dorme não se mexe
 			b.anima(e, dt, false, _tt)
+			b.parado = e.est == "dorme" and e.dor <= 0
 			if e.nasce > 0:
 				b.position.y = -e.nasce * 3
 	for q in _mortos:
@@ -578,6 +613,9 @@ func quadro(st: Regras, dt: float, inp: Dictionary) -> void:
 	_move_camera(h, dt)
 	_move_luzes(st, h)
 	_quadros += 1
+	if _aquecendo:
+		_aquecendo -= 1
+		_amostras.visible = _aquecendo > 0
 
 
 func _move_particulas(dt: float) -> void:
@@ -600,7 +638,7 @@ func _move_camera(h: Dictionary, dt: float) -> void:
 	var k := 1 - exp(-dt * 7)
 	foco.x += (h.x + sin(h.a) * h.anda * .7 - foco.x) * k
 	foco.z += (h.z + cos(h.a) * h.anda * .7 - foco.z) * k
-	var tela := get_viewport().get_visible_rect().size
+	var tela := Vector2(get_viewport().size)
 	var asp := tela.x / maxf(1, tela.y)
 	var dist := (25.0 if asp < .8 else 22.0 if asp < 1.3 else 19.5) * zoom
 	_treme = maxf(0, _treme - dt * 2.6)
@@ -638,11 +676,11 @@ func _move_luzes(st: Regras, h: Dictionary) -> void:
 
 # ---------- da tela para o chão e de volta ----------
 func na_tela(x: float, y: float, z: float) -> Vector2:
-	return cam.unproject_position(Vector3(x, y, z))
+	return cam.unproject_position(Vector3(x, y, z)) / escala
 
 
 func no_chao(p: Vector2, y := 0.0) -> Dictionary:
-	var o := cam.project_ray_origin(p)
-	var d := cam.project_ray_normal(p)
+	var o := cam.project_ray_origin(p * escala)
+	var d := cam.project_ray_normal(p * escala)
 	var k := (y - o.y) / d.y
 	return {"x": o.x + d.x * k, "z": o.z + d.z * k}

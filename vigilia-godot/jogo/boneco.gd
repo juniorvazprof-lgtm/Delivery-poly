@@ -3,6 +3,9 @@ extends Node3D
 ## Um personagem na tela. As poses são calculadas a partir do que as regras dizem que ele está fazendo.
 
 static var _mat_olho: StandardMaterial3D
+static var mancha := false
+static var _mat_mancha: StandardMaterial3D
+static var _malha_mancha: ArrayMesh
 
 var mat := StandardMaterial3D.new()
 var corpo := Node3D.new()
@@ -11,6 +14,8 @@ var pernas: Array[MeshInstance3D] = []
 var base := 0.0  ## brilho fixo dos elites
 var cor := Color("#ff3a1a")
 var cai := 0.0  ## há quanto tempo o herói caiu
+var _sombra: MeshInstance3D
+var parado := false  ## dormindo, já na pose
 var _passo := randf() * 7
 var _bate := 0.0
 var _bate_g := ""
@@ -32,6 +37,7 @@ static func cria(tipo: String, elite := "") -> Boneco:
 	b.mat.emission_enabled = true
 	b.mat.emission_energy_multiplier = 0
 	b.add_child(b.corpo)
+	b._poe_mancha({"chefe": 1.7, "bruto": 1.15, "diabrete": .5}.get(tipo, .7))
 	b._poe(m.corpo, b.corpo)
 	if m.olhos:
 		b._poe(m.olhos, b.corpo, _mat_olho)
@@ -62,6 +68,27 @@ func _poe(malha: Mesh, pai: Node3D, material: Material = mat) -> MeshInstance3D:
 		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pai.add_child(o)
 	return o
+
+
+func _poe_mancha(raio: float) -> void:
+	if not _mat_mancha:
+		_mat_mancha = StandardMaterial3D.new()
+		_mat_mancha.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat_mancha.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_mat_mancha.vertex_color_use_as_albedo = true
+		var vs := PackedVector3Array()
+		var cs := PackedColorArray()
+		for i in 20:
+			vs.append_array([Vector3.ZERO, Vector3(cos(i * TAU / 20), 0, sin(i * TAU / 20)), Vector3(cos((i + 1) * TAU / 20), 0, sin((i + 1) * TAU / 20))])
+			cs.append_array([Color(0, 0, 0, .75), Color(0, 0, 0, 0), Color(0, 0, 0, 0)])
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = vs
+		a[Mesh.ARRAY_COLOR] = cs
+		_malha_mancha = ArrayMesh.new()
+		_malha_mancha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_sombra = _poe(_malha_mancha, self, _mat_mancha)
+	_sombra.scale = Vector3(raio, 1, raio)
 
 
 ## Preparo (0 a 1) até o instante i, depois a batida (0 a 1), rápida
@@ -205,6 +232,8 @@ func anima(o: Dictionary, dt: float, heroi: bool, tt: float) -> void:
 		rx = -.15
 	var rola: bool = q != null and q.tipo == "esq"
 	rotation.y = ry
+	_sombra.visible = mancha
+	_sombra.position.y = .04 - position.y
 	corpo.rotation.x = rx if rola else lerpf(corpo.rotation.x, rx, vel)
 	corpo.rotation.z = lerpf(corpo.rotation.z, rz, vel)
 	corpo.position.y = y

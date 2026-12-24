@@ -856,7 +856,13 @@ func _ronda(e: Dictionary, rec: float, dt: float) -> void:
 		e.lado *= -1
 
 
+## Depois de uma queda, quem voltou a dormir ainda tem contagens correndo; até lá ninguém é pulado
+var _agitado := -1.0
+
+
 func _inimigo(e: Dictionary, dt: float) -> void:
+	if t > _agitado and e.est == "dorme" and (absf(e.x - h.x) > 12 or absf(e.z - h.z) > 12):
+		return
 	for k in ["dor", "tonto", "esc", "nasce", "queb", "pausa"]:
 		if e[k] > 0:
 			e[k] = maxf(0, e[k] - dt)
@@ -1113,6 +1119,8 @@ func _separa() -> void:
 			var b: Dictionary = V[j]
 			var dx: float = b.x - a.x
 			var dz: float = b.z - a.z
+			if absf(dx) > 4 or absf(dz) > 4:
+				continue
 			var d := sqrt(dx * dx + dz * dz)
 			var f: float = a.r + b.r - d
 			if f <= 0 or d < .001:
@@ -1260,6 +1268,7 @@ static func escolhe(her: Dictionary, k: String) -> void:
 
 ## Volta à última candeia; os inimigos vivos adormecem e o guardião recupera as forças
 func renasce() -> void:
+	_agitado = t + 60
 	h.merge(no_ponto(), true)
 	h.merge({"hp": float(h.A.vida), "morto": false, "acao": null, "invul": 2.0, "cura": 0.0, "alt": 0.0, "poc": maxi(h.poc, 2)}, true)
 	proj = []

@@ -164,9 +164,16 @@ func visao(ax: float, az: float, bx: float, bz: float, r := 0.0) -> bool:
 	var d := sqrt(dx * dx + dz * dz)
 	if d < .01:
 		return true
+	var n := ceili(d / .4)
+	if r == 0:  # o caso comum, chamado o tempo todo
+		for k in n + 1:
+			var i := floori((ax + dx * k / n) / T)
+			var j := floori((az + dz * k / n) / T)
+			if i < 0 or j < 0 or i >= N or j >= N or chao[j * N + i] != 1:
+				return false
+		return true
 	var nx := -dz / d * r
 	var nz := dx / d * r
-	var n := ceili(d / .4)
 	for k in n + 1:
 		var x := ax + dx * k / n
 		var z := az + dz * k / n
@@ -192,10 +199,18 @@ func campo(x: float, z: float, alcance := 60) -> PackedInt32Array:
 		var d := dist[k] + 1
 		if d > alcance:
 			break
-		for q: int in [k - 1, k + 1, k - N, k + N]:
-			if chao[q] == 1 and dist[q] < 0:
-				dist[q] = d
-				f.append(q)
+		if chao[k - 1] == 1 and dist[k - 1] < 0:
+			dist[k - 1] = d
+			f.append(k - 1)
+		if chao[k + 1] == 1 and dist[k + 1] < 0:
+			dist[k + 1] = d
+			f.append(k + 1)
+		if chao[k - N] == 1 and dist[k - N] < 0:
+			dist[k - N] = d
+			f.append(k - N)
+		if chao[k + N] == 1 and dist[k + N] < 0:
+			dist[k + N] = d
+			f.append(k + N)
 	return dist
 
 

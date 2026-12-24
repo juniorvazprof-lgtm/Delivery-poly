@@ -164,6 +164,11 @@ func _telas() -> void:
 	p.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	_ok(p.modo == "pausa", "pausa ao sair da janela")
 	p.volta()
+	p.refaz_treino()
+	await _espera(5)
+	_ok(p.treino.passo == 1, "refaz o treino")
+	await _botao("pula")
+	_ok(p.treino.passo == 0, "pula o treino pelo botão")
 	h.hp = 1.0
 	p.st.poe_inimigo("esqueleto", h.x + 1, h.z, -1, "", true)
 	_ok(await _ate(func(): return p.modo == "morto", 1500), "cair mostra a tela")

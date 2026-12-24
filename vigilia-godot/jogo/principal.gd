@@ -7,7 +7,8 @@ const DT := 1 / 60.0
 const CORM := {"esqueleto": "#e8dfc8", "arqueiro": "#6d9a5a", "diabrete": "#ff6a3a", "bruto": "#8a7590", "xama": "#8a5ac0", "chefe": "#ff5a3a"}
 const TECLAS := {KEY_SPACE: "esq", KEY_Q: "poc", KEY_E: "pod"}
 
-@onready var cena: Cena = $Cena
+@onready var tela3d: SubViewport = $Tela3D
+@onready var cena: Cena = $Tela3D/Cena
 @onready var painel: Painel = $Interface/Painel
 @onready var telas: Telas = $Interface/Telas
 @onready var som: Som = $Som
@@ -41,8 +42,15 @@ var _t_salva := 0.0
 var _t_dica := 0.0
 var _poc_antes := 0
 var _ultimo := {}
-var _lento := 0.0
+var _pronta := false  ## a fase atrás do menu já é a que vai ser jogada
+# ajuste de qualidade: ver _ve_desempenho
 var _escala := 1.0
+var _degrau := 0
+var _redesenha := 0
+var _tq := 0.0
+var _nq := 0
+var _antes := 0.0
+var _fixo := false
 
 
 func _ready() -> void:
@@ -50,8 +58,11 @@ func _ready() -> void:
 	painel.jogo = self
 	telas.jogo = self
 	toque = _tem_toque()
+	get_viewport().disable_3d = true  # o 3D é desenhado à parte, em $Tela3D
+	tela3d.msaa_3d = Viewport.MSAA_2X
+	$Fundo/Imagem.texture = tela3d.get_texture()
 	get_window().size_changed.connect(_ajusta_tela)
-	_ajusta_tela()
+	_qualidade()
 	salvo = _le()
 	menu()
 
@@ -70,9 +81,13 @@ func _ajusta_tela() -> void:
 	if OS.has_feature("mobile"):
 		d = maxf(1, DisplayServer.screen_get_dpi() / 160.0)
 	get_window().content_scale_factor = d
-	get_viewport().scaling_3d_scale = clampf((1.5 if toque else 2.0) / d, .4, 1) * _escala
-	if modo == "menu" and is_node_ready() and st:
-		telas.call_deferred("menu")
+	var pontos := Vector2(get_window().size) / d
+	var dens := minf(d, 1.5 if toque else 2.0)
+	dens = minf(dens, sqrt(2.6e6 / maxf(1, pontos.x * pontos.y))) * _escala
+	tela3d.size = Vector2i((pontos * dens).round()).max(Vector2i(2, 2))
+	cena.escala = tela3d.size.x / maxf(1, pontos.x)
+	_redesenha = 2
+	telas.ajusta.call_deferred()
 
 
 # ---------- progresso salvo ----------
@@ -112,6 +127,9 @@ func _le() -> Variant:
 
 # ---------- começar, continuar, sair ----------
 func _cria_fase(her: Dictionary, f: Variant) -> void:
+	if _pronta and not her.is_empty():
+		_pronta = false
+		return
 	st = Regras.nova_fase(her, prof, f.sem if f else randi() & 0x7FFFFFFF, f)
 	st.sorte_livre = true
 	st.evento.connect(_evento)
@@ -124,7 +142,9 @@ func menu() -> void:
 	treino.passo = 0
 	treino.espera = ""
 	prof = salvo.prof if salvo else 1
+	_pronta = false
 	_cria_fase(salvo.her if salvo else Regras.novo_heroi(), salvo.fase if salvo else null)
+	_pronta = true
 	painel.visible = false
 	telas.menu()
 	cena.aquece()
@@ -154,6 +174,7 @@ func _comeca(her: Dictionary, f: Variant = null) -> void:
 
 func novo_jogo() -> void:
 	prof = 1
+	_pronta = _pronta and salvo == null
 	_comeca(Regras.novo_heroi())
 	salva()
 
@@ -261,7 +282,8 @@ func _input(ev: InputEvent) -> void:
 	elif ev is InputEventScreenTouch:
 		if not toque:  # alguém tocou numa tela que parecia não ter toque
 			toque = true
-			_ajusta_tela()
+			_degrau = 0
+			_qualidade()
 		if modo == "jogo" or not ev.pressed:
 			_toca(ev.index, ev.position, ev.pressed)
 	elif ev is InputEventScreenDrag:
@@ -661,7 +683,14 @@ func _dicas(dt: float) -> void:
 func _process(delta: float) -> void:
 	var dt := minf(.1, delta)
 	var q := avanca(dt)
-	cena.quadro(st, q if modo in ["jogo", "menu", "morto"] else 0.0, _ultimo if modo == "jogo" else {})
+	if modo in ["jogo", "menu", "morto"]:
+		cena.quadro(st, q, _ultimo if modo == "jogo" else {})
+		tela3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	else:  # com uma janela aberta, a última imagem fica parada no fundo e o aparelho descansa
+		if _redesenha:  # a janela mudou de tamanho: refaz a imagem do fundo
+			cena.quadro(st, 0, {})
+		tela3d.render_target_update_mode = SubViewport.UPDATE_ONCE if _redesenha else SubViewport.UPDATE_DISABLED
+		_redesenha = maxi(0, _redesenha - 1)
 	if painel.visible:
 		if modo == "jogo":
 			_dicas(dt)
@@ -688,7 +717,7 @@ func avanca(dt: float) -> float:
 	elif _lenta > 0:
 		_lenta -= dt
 		dt *= .4
-	_sobra = minf(.1, _sobra + dt)
+	_sobra = minf(.051, _sobra + dt)  # no máximo 3 passos: num aparelho lento o jogo desacelera em vez de travar
 	while _sobra >= DT and modo == "jogo" and not treino.espera:
 		_sobra -= DT
 		_ultimo = _entrada()
@@ -705,14 +734,32 @@ func avanca(dt: float) -> float:
 	return dt
 
 
-## Aparelho lento: baixa a resolução do 3D aos poucos e, por fim, desliga a sombra
+## Aparelho lento: tira resolução e sombra aos poucos, e só fica com o que de fato ajudou.
+## Se o quadro não ficou mais rápido, o peso não era da imagem: devolve a qualidade e para de tentar.
 func _ve_desempenho(dt: float) -> void:
-	_lento = maxf(0, _lento + (1.0 if dt > .026 else -.6))
-	if _lento < 90:
+	if _fixo or dt > .12:  # uma parada isolada não conta
 		return
-	_lento = 0
-	if _escala > .55:
-		_escala *= .85
-		_ajusta_tela()
+	_tq += dt
+	_nq += 1
+	if _nq < 100:
+		return
+	var media := _tq / _nq
+	_tq = 0
+	_nq = 0
+	if _antes and media > _antes * .92:
+		_degrau -= 1
+		_fixo = true
+		_qualidade()
+	elif media > 1 / 42.0 and _degrau < (2 if toque else 3):
+		_antes = media
+		_degrau += 1
+		_qualidade()
 	else:
-		cena._lua.shadow_enabled = false
+		_antes = 0
+
+
+## No celular a sombra de verdade fica desligada desde o começo: ela faz o aparelho desenhar tudo duas vezes
+func _qualidade() -> void:
+	_escala = ([1.0, .85, .7] if toque else [1.0, 1.0, .85, .7])[_degrau]
+	cena.sombra(not toque and _degrau == 0)
+	_ajusta_tela()

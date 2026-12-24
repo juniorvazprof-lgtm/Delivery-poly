@@ -9,11 +9,25 @@
 [node name="Principal" type="Node"]
 script = ExtResource("1")
 
-[node name="Cena" type="Node3D" parent="."]
+[node name="Tela3D" type="SubViewport" parent="."]
+own_world_3d = true
+render_target_update_mode = 4
+
+[node name="Cena" type="Node3D" parent="Tela3D"]
 script = ExtResource("2")
 
 [node name="Som" type="Node" parent="."]
 script = ExtResource("5")
+
+[node name="Fundo" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Imagem" type="TextureRect" parent="Fundo"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
 
 [node name="Interface" type="CanvasLayer" parent="."]
 

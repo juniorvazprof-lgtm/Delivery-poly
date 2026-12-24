@@ -32,9 +32,10 @@ body, #status { background: #07070d; }
 #nota small { color: #a89f8c; font-weight: 400; }
 		</style>`);
 troca('<div id="status">', '<p id="nota">Vigília nas Catacumbas<br><small>Carregando…</small></p>\n<div id="status">');
+// telas de celular têm até 4 pontos por pixel: 2 já ficam nítidos e pesam bem menos
 // o navegador recebe o motor compactado e abre na hora
 troca('<script src="index.js"></script>', `<script src="index.js"></script>
-<script>{const f=window.fetch;window.fetch=async(u,o)=>{if(!String(u.url||u).includes('index.wasm'))return f(u,o);const r=await f('motor.bin');if(!r.ok)throw new Error('o motor do jogo não foi encontrado');return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'application/wasm'}})}}</script>`);
+<script>{Object.defineProperty(window,'devicePixelRatio',{configurable:true,value:Math.min(2,window.devicePixelRatio||1)});const f=window.fetch;window.fetch=async(u,o)=>{if(!String(u.url||u).includes('index.wasm'))return f(u,o);const r=await f('motor.bin');if(!r.ok)throw new Error('o motor do jogo não foi encontrado');return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'application/wasm'}})}}</script>`);
 troca("setStatusMode('hidden');\n		}, displayFailureNotice);", "setStatusMode('hidden');\n			document.getElementById('nota').remove();\n		}, e => {\n			document.querySelector('#nota small').textContent = 'O jogo não abriu neste navegador. Tente atualizá-lo ou usar outro.';\n			displayFailureNotice(e);\n		});");
 fs.writeFileSync(arq, h);
 for (const f of fs.readdirSync(pasta)) console.log(f, (fs.statSync(path.join(pasta, f)).size / 1e6).toFixed(2) + ' MB');

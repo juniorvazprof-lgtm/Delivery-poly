@@ -5,6 +5,8 @@ extends Control
 var jogo: Principal
 var sel := ""  ## item escolhido na bolsa: "e-arma" (em uso) ou "3" (posição)
 var _rolo: ScrollContainer
+var _atual := Callable()  ## refaz a tela aberta quando a janela muda de tamanho
+var _tam := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -84,7 +86,13 @@ func _linha(itens: Array) -> HFlowContainer:
 	return f
 
 
+func ajusta() -> void:
+	if visible and _atual.is_valid() and size != _tam:
+		_atual.call()
+
+
 func _limpa() -> void:
+	_tam = size
 	for c in get_children():
 		c.queue_free()
 	visible = true
@@ -115,6 +123,7 @@ func _janela(titulo: String, conteudo: Array, larg := 860.0) -> void:
 	cx.add_theme_stylebox_override("panel", _placa(Color("#0d0c14f2"), Painel.LINHA, 12, 14.0 if size.x < 640 else 20.0, my))
 	meio.add_child(cx)
 	_rolo = ScrollContainer.new()
+	_rolo.scroll_deadzone = 8
 	_rolo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	cx.add_child(_rolo)
 	var col := VBoxContainer.new()
@@ -135,6 +144,7 @@ func _janela(titulo: String, conteudo: Array, larg := 860.0) -> void:
 # ---------- telas ----------
 func menu() -> void:
 	_limpa()
+	_atual = menu
 	var g := Gradient.new()
 	g.set_color(0, Color("#07070d40"))
 	g.set_color(1, Color("#07070df0"))
@@ -175,10 +185,12 @@ func menu() -> void:
 
 
 func confirma_novo() -> void:
+	_atual = confirma_novo
 	_janela("Novo herói", [_lb("O herói atual e os itens dele serão apagados.", 17, Painel.FRACO), _linha([_bt("Manter o atual", menu, true), _bt("Apagar e começar", jogo.novo_jogo)])], 560)
 
 
 func pausa() -> void:
+	_atual = pausa
 	jogo.modo = "pausa"
 	var L := [_bt("Continuar", jogo.volta, true), _bt("Som: " + ("ligado" if jogo.som.ligado else "desligado"), func():
 		jogo.som.muda(not jogo.som.ligado)
@@ -190,12 +202,14 @@ func pausa() -> void:
 
 
 func morto() -> void:
+	_atual = morto
 	jogo.modo = "morto"
 	_janela("Você caiu", [_lb("Você volta à última candeia acesa. Os inimigos vencidos continuam vencidos, mas o guardião recupera as forças.", 17, Painel.FRACO),
 		_linha([_bt("Levantar", jogo.levanta, true), _bt("Sair", jogo.sai)])], 560)
 
 
 func ajuda() -> void:
+	_atual = ajuda
 	var t := jogo.toque
 	var no_menu := jogo.modo == "menu"
 	var g := GridContainer.new()
@@ -232,6 +246,7 @@ func melhorias() -> void:
 		jogo.volta()
 		return
 	jogo.modo = "mel"
+	_atual = melhorias
 	var g := GridContainer.new()
 	g.columns = 1 if size.x < 640 else 3
 	g.add_theme_constant_override("h_separation", 12)
@@ -299,6 +314,7 @@ func bolsa() -> void:
 		return
 	var rolagem := _rolo.scroll_vertical if jogo.modo == "bolsa" and is_instance_valid(_rolo) else 0
 	jogo.modo = "bolsa"
+	_atual = bolsa
 	jogo.painel.novo_item = false
 	var h := jogo.st.h
 	var i: Variant = _pega(sel)
@@ -343,6 +359,7 @@ func bolsa() -> void:
 func _detalhe(i: Variant) -> Control:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", _placa(Color(0, 0, 0, 0), Painel.LINHA, 10, 14, 10))
+	p.mouse_filter = MOUSE_FILTER_PASS  # senão arrastar aqui em cima não rola a tela
 	p.size_flags_horizontal = SIZE_EXPAND_FILL
 	p.custom_minimum_size.y = 170
 	var v := VBoxContainer.new()

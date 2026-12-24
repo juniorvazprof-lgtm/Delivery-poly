@@ -26,6 +26,10 @@ var pau_ponta := Vector2.ZERO
 var novo_item := false
 var pulsa := ""
 var _nums: Array = []
+var _camadas := {}
+var _c: CanvasItem  ## camada sendo desenhada agora
+var _placas := {}
+var _feito: Variant = null
 var _mini: Control
 var _mapa_img: Image
 var _mapa_tex: ImageTexture
@@ -60,6 +64,7 @@ func _ready() -> void:
 	_perigo.mouse_filter = MOUSE_FILTER_IGNORE
 	_perigo.show_behind_parent = true
 	add_child(_perigo)
+	_cria_camadas()
 	_mini = Control.new()
 	_mini.clip_contents = true
 	_mini.mouse_filter = MOUSE_FILTER_IGNORE
@@ -203,6 +208,14 @@ func _arruma_dica() -> void:
 
 
 # ---------- lugar de cada coisa ----------
+func _arruma_se_preciso() -> void:
+	var h := jogo.st.h
+	var k := [size, jogo.toque, h.dicas.size(), h.pontos, _aviso.text, _dica.visible, _texto_dica, _pular.visible]
+	if k != _feito:
+		_feito = k
+		_arruma()
+
+
 func _arruma() -> void:
 	var w := size.x
 	var h := size.y
@@ -246,8 +259,6 @@ func _arruma() -> void:
 		alvos.sobe = Rect2((w - l) / 2, h - 194, l, 42)
 		if toque:
 			alvos.sobe.position = Vector2(16, 112) if h <= 440 else Vector2(16, 126)
-	if _dica.visible and _pular.visible:
-		alvos.pula = _pular.get_global_rect().grow(8)
 	pau_base = Vector2(70 if w <= 480 else 96, h - 34 - 62)
 	var topo := 58.0 if h <= 440 else h * (.27 if w <= 480 else .15)
 	var fonte := 20 if h <= 440 and toque else int(clampf(w * .05, 24, 42))
@@ -282,7 +293,11 @@ func _texto_sobe() -> String:
 
 
 func atualiza(dt: float, dt_jogo: float) -> void:
-	_arruma()
+	_arruma_se_preciso()
+	if _dica.visible and _pular.visible:  # a caixa se ajeita sozinha depois; vale sempre o lugar atual
+		alvos.pula = _pular.get_global_rect().grow(8)
+	else:
+		alvos.erase("pula")
 	for n in _nums:
 		n.v += dt_jogo
 	_nums = _nums.filter(func(n): return n.v < .85)
@@ -297,7 +312,8 @@ func atualiza(dt: float, dt_jogo: float) -> void:
 		_t_mini = .12
 		_ve_mapa()
 		_mini.queue_redraw()
-	queue_redraw()
+	_perigo.visible = _perigo.modulate.a > 0
+	_ve_camadas()
 
 
 # ---------- desenho ----------
@@ -305,29 +321,33 @@ func _txt(f: Font, p: Vector2, t: String, tam: int, c: Color, borda := 4, alinha
 	var l := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 	var o := p - Vector2(l / 2 if alinha == 0 else 0.0, 0)
 	if borda:
-		draw_string_outline(f, o, t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, borda * 2, Color(0, 0, 0, .8 * c.a))
-	draw_string(f, o, t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, c)
+		_c.draw_string_outline(f, o, t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, borda * 2, Color(0, 0, 0, .8 * c.a))
+	_c.draw_string(f, o, t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, c)
 
 
 func _caixa(r: Rect2, fundo: Color, borda: Color, raio := 9, grossa := 2) -> void:
-	var s := StyleBoxFlat.new()
-	s.bg_color = fundo
-	s.border_color = borda
-	s.set_border_width_all(grossa)
-	s.set_corner_radius_all(raio)
-	s.corner_detail = 16 if raio > 20 else 6
-	draw_style_box(s, r)
+	var k := [fundo, borda, raio, grossa]
+	var s: StyleBoxFlat = _placas.get(k)
+	if not s:
+		s = StyleBoxFlat.new()
+		s.bg_color = fundo
+		s.border_color = borda
+		s.set_border_width_all(grossa)
+		s.set_corner_radius_all(raio)
+		s.corner_detail = 16 if raio > 20 else 6
+		_placas[k] = s
+	_c.draw_style_box(s, r)
 
 
 func _barra(r: Rect2, u: float, c: Color, borda := 2) -> void:
 	_caixa(r, Color("#0b0a10"), LINHA, 4, borda)
 	var d := r.grow(-borda)
-	draw_rect(Rect2(d.position, Vector2(d.size.x * clampf(u, 0, 1), d.size.y)), c)
+	_c.draw_rect(Rect2(d.position, Vector2(d.size.x * clampf(u, 0, 1), d.size.y)), c)
 
 
 func _orbe(c: Vector2, raio: float, u: float, cor: Color, t: String) -> void:
-	draw_circle(c, raio, LINHA)
-	draw_circle(c, raio - 3, Color("#0b0a10"))
+	_c.draw_circle(c, raio, LINHA)
+	_c.draw_circle(c, raio - 3, Color("#0b0a10"))
 	var r := raio - 3
 	var a := acos(clampf(u * 2 - 1, -1, 1))
 	if u > .01:
@@ -335,14 +355,54 @@ func _orbe(c: Vector2, raio: float, u: float, cor: Color, t: String) -> void:
 		for i in 41:
 			var g := PI / 2 - (PI - a) + i / 40.0 * 2 * (PI - a)
 			p.append(c + Vector2(cos(g), sin(g)) * r)
-		draw_colored_polygon(p, cor) if u < .995 else draw_circle(c, r, cor)
+		_c.draw_colored_polygon(p, cor) if u < .995 else _c.draw_circle(c, r, cor)
 	_txt(TXF, c + Vector2(0, 6), t, 16, TEXTO, 3)
 
 
-func _draw() -> void:
-	if not jogo or not jogo.st:
-		return
-	_desenha_mundo()
+## O painel é dividido em camadas. Cada uma só é redesenhada quando o que ela mostra muda
+class Camada extends Control:
+	var faz: Callable
+	var chave: Variant = null
+	func _draw() -> void:
+		faz.call(self)
+
+
+func _cria_camadas() -> void:
+	for q in [["mundo", _desenha_mundo], ["topo", _desenha_topo], ["pau", _desenha_pau], ["botoes", _desenha_botoes], ["chefe", _desenha_chefes]]:
+		var c := Camada.new()
+		var f: Callable = q[1]
+		c.set_anchors_preset(PRESET_FULL_RECT)
+		c.mouse_filter = MOUSE_FILTER_IGNORE
+		c.faz = func(quem: Camada):
+			if jogo and jogo.st and not alvos.is_empty():
+				_c = quem
+				f.call()
+		_camadas[q[0]] = c
+		add_child(c)
+
+
+func _se_mudou(nome: String, chave: Array) -> void:
+	var c: Camada = _camadas[nome]
+	if chave != c.chave:
+		c.chave = chave
+		c.queue_redraw()
+
+
+func _ve_camadas() -> void:
+	var h := jogo.st.h
+	var pisca := int(jogo.tempo * 15) if pulsa or h.contra > 0 or h.pontos else 0
+	_camadas.mundo.queue_redraw()
+	_se_mudou("topo", [size, jogo.toque, jogo.st.prof, h.nivel, ceili(h.hp), h.A.vida, int(h.fur), h.xp, alvos.size()])
+	_se_mudou("pau", [size, jogo.toque, jogo.pau_id, pau_centro, pau_ponta] if jogo.pau_id != -1 else [size, jogo.toque])
+	_se_mudou("botoes", [size, jogo.toque, alvos.size(), apertados.keys(), novo_item, h.pontos, h.fur >= Regras.LUZ, h.esq, h.poc, h.poder, h.contra > 0, pulsa, pisca, 0 if h.esq else int(h.esqT * 12)])
+	var g := []
+	for e in jogo.st.ini:
+		if e.tipo == "chefe" and e.hp > 0 and e.est != "dorme":
+			g = [size, alvos.has("sobe"), ceili(e.hp), int(e.post), e.queb > 0]
+	_se_mudou("chefe", g)
+
+
+func _desenha_topo() -> void:
 	var st := jogo.st
 	var h := st.h
 	var w := size.x
@@ -357,8 +417,7 @@ func _draw() -> void:
 		_txt(TXF, Vector2(16 + l / 2, 74), tv, 13, TEXTO, 2)
 		if h.dicas.has("pod"):
 			_barra(Rect2(16, 83, l, 13), h.fur / 100, Color("#f0a43c") if pode else Color("#a8651f"))
-			draw_rect(Rect2(16 + l / 2 - 1, 85, 2, 9), Color("#0b0a10"))
-		_desenha_pau()
+			_c.draw_rect(Rect2(16 + l / 2 - 1, 85, 2, 9), Color("#0b0a10"))
 	else:
 		var esq: float = alvos.golpe.position.x
 		var ult: float = esq
@@ -367,22 +426,28 @@ func _draw() -> void:
 				ult = alvos[k].end.x
 		_orbe(Vector2(esq - 66, size.y - 66), 52, vida, Color("#b3202c"), tv)
 		if h.dicas.has("pod"):
-			_orbe(Vector2(ult + 66, size.y - 66), 52, h.fur / 100, Color("#f0a43c") if pode else Color("#a8651f"), str(roundi(h.fur)))
+			_orbe(Vector2(ult + 66, size.y - 66), 52, h.fur / 100, Color("#f0a43c") if pode else Color("#a8651f"), str(int(h.fur)))
+	_c.draw_rect(Rect2(0, size.y - 4, w, 4), Color("#1a1722"))
+	_c.draw_rect(Rect2(0, size.y - 4, w * h.xp / Regras.xp_para(h.nivel), 4), OURO)
+
+
+func _desenha_botoes() -> void:
 	for q in HABS:
 		if alvos.has(q[0]):
 			_desenha_botao(q[0], q[1], q[2])
 	for k in ["bolsa", "pausa"]:
 		_caixa(alvos[k], FUNDO, Color.WHITE if apertados.has(k) else LINHA)
-		draw_texture_rect(ICONES[k], alvos[k].grow(-11), false, OURO)
+		_c.draw_texture_rect(ICONES[k], alvos[k].grow(-11), false, OURO)
 	if novo_item:
-		draw_circle(Vector2(alvos.bolsa.end.x - 2, alvos.bolsa.position.y + 2), 6.5, Color("#ff8a3c"))
+		_c.draw_circle(Vector2(alvos.bolsa.end.x - 2, alvos.bolsa.position.y + 2), 6.5, Color("#ff8a3c"))
 	if alvos.has("sobe"):
-		_caixa(alvos.sobe.grow(3 + 2 * sin(jogo.tempo * 5)), Color("#d9b35c44"), Color("#d9b35c00"), 11)
+		_caixa(alvos.sobe.grow(3 + roundf(2 * sin(jogo.tempo * 5))), Color("#d9b35c44"), Color("#d9b35c00"), 11)
 		_caixa(alvos.sobe, OURO, OURO)
 		_txt(TI, alvos.sobe.get_center() + Vector2(0, 6), _texto_sobe(), 16, Color("#241a08"), 0)
-	draw_rect(Rect2(0, size.y - 4, w, 4), Color("#1a1722"))
-	draw_rect(Rect2(0, size.y - 4, w * h.xp / Regras.xp_para(h.nivel), 4), OURO)
-	for e in st.ini:
+
+
+func _desenha_chefes() -> void:
+	for e in jogo.st.ini:
 		if e.tipo == "chefe" and e.hp > 0 and e.est != "dorme":
 			_desenha_chefe(e)
 
@@ -397,11 +462,13 @@ func _desenha_chefe(e: Dictionary) -> void:
 
 
 func _desenha_pau() -> void:
+	if not jogo.toque:
+		return
 	var c := pau_centro if jogo.pau_id != -1 else pau_base
 	var r := 52.0 if size.x <= 480 else 62.0
-	draw_circle(c, r, Color("#e9e2d20f"))
-	draw_arc(c, r, 0, TAU, 48, Color("#e9e2d255"), 2, true)
-	draw_circle(c + (pau_ponta if jogo.pau_id != -1 else Vector2.ZERO), 27, Color("#e9e2d266"))
+	_c.draw_circle(c, r, Color("#e9e2d20f"))
+	_c.draw_arc(c, r, 0, TAU, 48, Color("#e9e2d255"), 2, true)
+	_c.draw_circle(c + (pau_ponta if jogo.pau_id != -1 else Vector2.ZERO), 27, Color("#e9e2d266"))
 
 
 func _desenha_botao(k: String, nome: String, tecla: String) -> void:
@@ -416,12 +483,12 @@ func _desenha_botao(k: String, nome: String, tecla: String) -> void:
 	var fundo := Color("#6b4a12") if contra else FUNDO
 	var raio := int(r.size.x / 2) if toque else 9
 	if contra or pulsa == k:
-		var g := 4 + 4 * absf(sin(jogo.tempo * 5))
+		var g := roundf(4 + 4 * absf(sin(jogo.tempo * 5)))
 		_caixa(r.grow(g), Color("#ffd27a55"), Color("#ffd27a99"), raio + int(g))
 	_caixa(r, fundo, borda, raio)
 	var ic: Texture2D = ICONES[h.poder if k == "pod" else k]
 	var t := 50.0 if k == "golpe" and toque else 36.0 if toque else 30.0
-	draw_texture_rect(ic, Rect2(c - Vector2(t, t) / 2, Vector2(t, t)), false, Color("#77705f") if sem else Color("#ffd27a") if pronto or contra else OURO)
+	_c.draw_texture_rect(ic, Rect2(c - Vector2(t, t) / 2, Vector2(t, t)), false, Color("#77705f") if sem else Color("#ffd27a") if pronto or contra else OURO)
 	if k == "esq" and not h.esq:
 		var u: float = 1 - h.esqT / (Regras.RECESQ * h.A.rec)
 		var p := PackedVector2Array([c])
@@ -429,7 +496,7 @@ func _desenha_botao(k: String, nome: String, tecla: String) -> void:
 			var a := -PI / 2 + TAU * u * i / 24
 			p.append(c + Vector2(cos(a), sin(a)) * (r.size.x / 2 - 2 if toque else 30.0))
 		if u > .02:
-			draw_colored_polygon(p, Color(0, 0, 0, .65))
+			_c.draw_colored_polygon(p, Color(0, 0, 0, .65))
 	var rotulo: String = Regras.PODERES[h.poder].n if k == "pod" else nome
 	var larg := maxf(TXF.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, 0.0 if toque else TX.get_string_size(tecla, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 12
 	var alto := 18.0 if toque else 32.0
@@ -440,7 +507,7 @@ func _desenha_botao(k: String, nome: String, tecla: String) -> void:
 		_txt(TX, Vector2(c.x, y + 27), tecla, 12, TEXTO, 0)
 	if k in ["esq", "poc"]:
 		var p := Vector2(r.end.x - 6, r.position.y + 4)
-		draw_circle(p, 10.5, Color("#b3202c"))
+		_c.draw_circle(p, 10.5, Color("#b3202c"))
 		_txt(TXF, p + Vector2(0, 5), str(h[k]), 13, Color.WHITE, 0)
 
 
@@ -456,19 +523,20 @@ func _desenha_mundo() -> void:
 		if not Rect2(-50, -30, size.x + 100, size.y + 30).has_point(p):
 			continue
 		var l := 74.0 if e.elite else 42.0
-		draw_rect(Rect2(p.x - l / 2 - 1, p.y - 1, l + 2, 7), Color(0, 0, 0, .73))
-		draw_rect(Rect2(p.x - l / 2, p.y, l * e.hp / e.hpM, 5), Color("#ffd24a") if e.esc > 0 else Color("#ff8a3c") if e.elite else Color("#d8323e"))
+		_c.draw_rect(Rect2(p.x - l / 2 - 1, p.y - 1, l + 2, 7), Color(0, 0, 0, .73))
+		_c.draw_rect(Rect2(p.x - l / 2, p.y, l * e.hp / e.hpM, 5), Color("#ffd24a") if e.esc > 0 else Color("#ff8a3c") if e.elite else Color("#d8323e"))
 		if e.postM:
-			draw_rect(Rect2(p.x - l / 2 - 1, p.y + 6, l + 2, 5), Color(0, 0, 0, .73))
-			draw_rect(Rect2(p.x - l / 2, p.y + 7, l * (1.0 if e.queb > 0 else e.post / e.postM), 3), Color.WHITE if e.queb > 0 else Color("#6fa8ff"))
+			_c.draw_rect(Rect2(p.x - l / 2 - 1, p.y + 6, l + 2, 5), Color(0, 0, 0, .73))
+			_c.draw_rect(Rect2(p.x - l / 2, p.y + 7, l * (1.0 if e.queb > 0 else e.post / e.postM), 3), Color.WHITE if e.queb > 0 else Color("#6fa8ff"))
 		if e.elite:
 			_txt(TXF, p + Vector2(0, -7), e.nome, 14, Color("#ffb070"))
 	for i in st.itens:
 		if not i.poc and i.it.rar > 1:
 			_txt(TXF, cena.na_tela(i.x, 1.3, i.z), i.it.nome, 15, Color(Itens.RAR[i.it.rar].c))
-	for n in _nums:
+	for n in _nums:  # sempre a mesma letra, só esticada: mudar o tamanho da letra custa caro
 		var k: float = .6 + n.v * 6 if n.v < .1 else 1.2 - minf(.2, n.v)
-		_txt(TXF, cena.na_tela(n.x, n.y + n.v * 1.6, n.z), n.t, int(19 * n.e * k), Color(n.c, clampf((.85 - n.v) * 4, 0, 1)))
+		_c.draw_set_transform(cena.na_tela(n.x, n.y + n.v * 1.6, n.z), 0, Vector2.ONE * n.e * k)
+		_txt(TXF, Vector2.ZERO, n.t, 19, Color(n.c, clampf((.85 - n.v) * 4, 0, 1)))
 
 
 # ---------- mapa pequeno: só mostra o que já foi visto ----------
