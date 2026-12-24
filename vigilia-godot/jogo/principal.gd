@@ -42,6 +42,7 @@ var _t_salva := 0.0
 var _t_dica := 0.0
 var _poc_antes := 0
 var _ultimo := {}
+var _sem_treino := false  ## foi ao vale antes de fazer o treino
 var _pronta := false  ## a fase atrás do menu já é a que vai ser jogada
 # ajuste de qualidade: ver _ve_desempenho
 var _escala := 1.0
@@ -92,7 +93,18 @@ func _ajusta_tela() -> void:
 
 # ---------- progresso salvo ----------
 func salva() -> void:
+	if st.vale:  # do vale fica guardado o herói; o andar das catacumbas continua onde estava
+		var her := Regras.guarda(st.h)
+		if _sem_treino:
+			her.dicas.erase("treino")
+		salvo = {"v": 1, "prof": prof, "her": her, "fase": salvo.fase if salvo else null}
+		_grava()
+		return
 	salvo = {"v": 1, "prof": prof, "her": Regras.guarda(st.h), "fase": st.guarda_fase().duplicate(true)}
+	_grava()
+
+
+func _grava() -> void:
 	var f := FileAccess.open(ARQUIVO, FileAccess.WRITE)
 	if f:
 		f.store_var(salvo)
@@ -126,11 +138,11 @@ func _le() -> Variant:
 
 
 # ---------- começar, continuar, sair ----------
-func _cria_fase(her: Dictionary, f: Variant) -> void:
+func _cria_fase(her: Dictionary, f: Variant, vale := false) -> void:
 	if _pronta and not her.is_empty():
 		_pronta = false
 		return
-	st = Regras.nova_fase(her, prof, f.sem if f else randi() & 0x7FFFFFFF, f)
+	st = Regras.nova_fase(her, prof, f.sem if f else randi() & 0x7FFFFFFF, f, vale)
 	st.sorte_livre = true
 	st.evento.connect(_evento)
 	cena.fase(st)
@@ -150,10 +162,10 @@ func menu() -> void:
 	cena.aquece()
 
 
-func _comeca(her: Dictionary, f: Variant = null) -> void:
+func _comeca(her: Dictionary, f: Variant = null, vale := false) -> void:
 	treino.passo = 0
 	treino.espera = ""
-	_cria_fase(her, f)
+	_cria_fase(her, f, vale)
 	_destino = null
 	_lenta = 0
 	_trava = 0
@@ -165,6 +177,9 @@ func _comeca(her: Dictionary, f: Variant = null) -> void:
 	painel.visible = true
 	painel.dica("")
 	modo = "jogo"
+	if vale:
+		painel.fala("Vale do Mosteiro", "Acenda as 3 candeias, na ordem que quiser.", 4)
+		return
 	if not st.h.dicas.has("treino") and prof == 1 and (not f or f.mortos.is_empty()):
 		treino.inicia()
 		return
@@ -182,6 +197,16 @@ func novo_jogo() -> void:
 func continua() -> void:
 	prof = salvo.prof
 	_comeca(salvo.her, salvo.fase)
+
+
+## Área aberta de teste: usa o herói salvo, ou um novo
+func vai_ao_vale() -> void:
+	prof = salvo.prof if salvo else 1
+	var her: Dictionary = salvo.her.duplicate(true) if salvo else Regras.novo_heroi()
+	_sem_treino = not her.dicas.has("treino")
+	her.dicas.merge({"treino": 1, "esq": 1, "pod": 1, "poc": 1}, true)
+	_pronta = false
+	_comeca(her, null, true)
 
 
 func volta() -> void:
@@ -509,7 +534,10 @@ func _evento(n: String, a: Variant, b: Variant) -> void:
 			if not st.h.dicas.has("treino") or treino.passo:
 				return
 			if painel._t_aviso <= 0 or painel._aviso.text != "Treino completo":
-				painel.fala("Candeia acesa" if b else "Descanso", "Vida cheia e jogo salvo aqui.", 2.6)
+				if st.vale and b:
+					painel.fala("Candeia acesa", "Falta 1." if st.faltam() == 1 else "Faltam %d." % st.faltam(), 2.6)
+				else:
+					painel.fala("Candeia acesa" if b else "Descanso", "Vida cheia e jogo salvo aqui.", 2.6)
 			salva()
 		"candPerigo": painel.numero(h.x, 2.8, h.z, "Inimigos por perto", "#ff9a7a")
 		"golpe": som.fx("golpe")
@@ -624,18 +652,29 @@ func _evento(n: String, a: Variant, b: Variant) -> void:
 					painel.novo_item = true
 		"chefe":
 			som.fx("chefe")
-			painel.fala(a.nome, "Guardião deste andar", 3)
+			painel.fala(a.nome, "Guardião do vale" if st.vale else "Guardião deste andar", 3)
 			cena.treme(1)
+		"desperta":
+			som.fx("chefe")
+			painel.fala.call_deferred("O guardião despertou", "Ele espera nas ruínas da capela.", 4)
+			cena.treme(.8)
 		"fase":
 			som.fx("chefe")
 			cena.onda(a.x, a.z, 9, "#ff5a3a", .8)
 			cena.treme(1)
 		"portal":
 			som.fx("portal")
-			painel.fala("Andar vencido", "Pegue os itens e entre na luz para descer.", 4)
+			if st.vale:
+				painel.fala("Vale em paz", "Pegue os itens e entre na luz para voltar.", 4)
+			else:
+				painel.fala("Andar vencido", "Pegue os itens e entre na luz para descer.", 4)
 			salva.call_deferred()
 		"desce":
 			modo = "passa"
+			if st.vale:
+				salva()
+				telas.fim_do_vale.call_deferred()
+				return
 			_desce.call_deferred()
 		"morreu":
 			som.fx("morreu")

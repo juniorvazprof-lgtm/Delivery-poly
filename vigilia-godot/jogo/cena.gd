@@ -16,6 +16,9 @@ var escala := 1.0  ## pontos da imagem 3D para cada ponto da interface
 var her: Boneco
 
 var _st: Regras
+var _vale: CenaVale
+var _amb := Environment.new()
+var _clima := -1.0  ## 0 = noite, 1 = dia claro; -1 = ainda não ajustado
 var _lua := DirectionalLight3D.new()
 var _lamp := OmniLight3D.new()
 var _tochas: Array[OmniLight3D] = []
@@ -46,7 +49,7 @@ var _aquecendo := 0
 
 func _ready() -> void:
 	var amb := WorldEnvironment.new()
-	var e := Environment.new()
+	var e := _amb
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color("#07070d")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -73,7 +76,7 @@ func _ready() -> void:
 	_lua.shadow_bias = .06
 	_lua.shadow_normal_bias = 1.2
 	_lua.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	_lua.directional_shadow_max_distance = 42
+	_lua.directional_shadow_max_distance = 46
 	add_child(_lua)
 	_lua.look_at_from_position(Vector3(-6, 26, 9), Vector3.ZERO)
 	_lamp.light_color = Color("#ffb870")
@@ -174,7 +177,14 @@ func fase(st: Regras) -> void:
 		her.queue_free()
 	_mapa = Node3D.new()
 	add_child(_mapa)
-	_monta_mapa(st)
+	_vale = null
+	if st.vale:
+		_vale = CenaVale.new()
+		_vale.monta(self, st)
+		_monta_fogos()
+	else:
+		_monta_mapa(st)
+	_clima = -1.0
 	_monta_candeias(st)
 	var s := st.m.inicio
 	var g := Formas.junta([[Formas.disco(2.2, 2.6, 32), "#8a7a52"], [Formas.disco(.5, .8, 24), "#8a7a52"]])
@@ -205,14 +215,18 @@ func _novo(e: Dictionary) -> Boneco:
 	return b
 
 
-## Muitas cópias da mesma forma, num objeto por bloco do mapa: o que está longe nem é desenhado.
-## L tem [x, z, y do centro, escala vertical, cor]
+## Muitas cópias da mesma forma. L tem [x, z, y do centro, escala vertical, cor]
 func _copias(forma: PackedVector3Array, L: Array, sombra_: bool) -> void:
-	var malha := Formas.uma(forma)
+	_espalha(Formas.uma(forma), L.map(func(q): return [Transform3D(Basis.from_scale(Vector3(1, q[3], 1)), Vector3(q[0], q[2], q[1])), q[4]]), sombra_)
+
+
+## Um objeto por bloco do mapa: o que está longe nem é desenhado. L tem [posição, cor]
+func _espalha(malha: Mesh, L: Array, sombra_: bool) -> void:
 	var mat := _pedra()
 	var blocos := {}
 	for q in L:
-		blocos.get_or_add(Vector2i(int(q[0] / BLOCO), int(q[1] / BLOCO)), []).append(q)
+		var o: Vector3 = q[0].origin
+		blocos.get_or_add(Vector2i(int(o.x / BLOCO), int(o.z / BLOCO)), []).append(q)
 	for B: Array in blocos.values():
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -220,9 +234,8 @@ func _copias(forma: PackedVector3Array, L: Array, sombra_: bool) -> void:
 		mm.mesh = malha
 		mm.instance_count = B.size()
 		for i in B.size():
-			var q: Array = B[i]
-			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(1, q[3], 1)), Vector3(q[0], q[2], q[1])))
-			mm.set_instance_color(i, Color(Color(q[4]) * randf_range(.95, 1.05), 1))
+			mm.set_instance_transform(i, B[i][0])
+			mm.set_instance_color(i, Color(Color(B[i][1]) * randf_range(.95, 1.05), 1))
 		var o := MultiMeshInstance3D.new()
 		o.multimesh = mm
 		o.material_override = mat
@@ -275,9 +288,14 @@ func _monta_mapa(st: Regras) -> void:
 	_copias(Formas.caixa(T, 1, T), parede, true)
 	_copias(Formas.cil(.72, .8, 1, 8), coluna, true)
 	_copias(Formas.caixa(2, 1, 2), pe, true)
+	_monta_fogos()
 	var fundo := _malha(Formas.uma(Formas.caixa(N * T, .02, N * T)), _pedra("#15141c"))
 	fundo.position = Vector3(N, -.35, N)
 	_mapa.add_child(fundo)
+
+
+## A chama e o suporte de cada tocha em _fogos
+func _monta_fogos() -> void:
 	for q in [[Formas.junta([[Formas.cone(.16, .5, 6), "#ffb84a", 0, .2, 0], [Formas.esfera(.15, 6), "#ff7a2a", 0, 0, 0]]), true], [Formas.junta([[Formas.cone(.13, .5, 6), "#4a3324", 0, -.3, 0, PI]]), false]]:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -562,13 +580,13 @@ func quadro(st: Regras, dt: float, inp: Dictionary) -> void:
 				_bon.erase(e.id)
 				_mortos.append({"b": b, "t": 0.0})
 			continue
-		var perto := Vector2(e.x - foco.x, e.z - foco.z).length_squared() < 27 * 27
+		var perto := Vector2(e.x - foco.x, e.z - foco.z).length_squared() < 30 * 30
 		if not b:
 			if not perto:
 				continue
 			b = _novo(e)
 		b.visible = perto
-		if perto and (e.est != "dorme" or not b.parado):  # quem dorme não se mexe
+		if perto and (e.est != "dorme" or not b.parado or e.has("rota")):  # quem dorme não se mexe
 			b.anima(e, dt, false, _tt)
 			b.parado = e.est == "dorme" and e.dor <= 0
 			if e.nasce > 0:
@@ -611,6 +629,7 @@ func quadro(st: Regras, dt: float, inp: Dictionary) -> void:
 	_ef = _ef.filter(func(q): return q.t < q.dur)
 	_move_particulas(dt)
 	_move_camera(h, dt)
+	_ve_clima(st, dt)
 	_move_luzes(st, h)
 	_quadros += 1
 	if _aquecendo:
@@ -640,7 +659,7 @@ func _move_camera(h: Dictionary, dt: float) -> void:
 	foco.z += (h.z + cos(h.a) * h.anda * .7 - foco.z) * k
 	var tela := Vector2(get_viewport().size)
 	var asp := tela.x / maxf(1, tela.y)
-	var dist := (25.0 if asp < .8 else 22.0 if asp < 1.3 else 19.5) * zoom
+	var dist := (25.0 if asp < .8 else 22.0 if asp < 1.3 else 19.5) * zoom * (1.18 if _vale else 1.0)
 	_treme = maxf(0, _treme - dt * 2.6)
 	var s := _treme * _treme * .55
 	var lado := sqrt(.5) * cos(.92) * dist
@@ -648,9 +667,36 @@ func _move_camera(h: Dictionary, dt: float) -> void:
 	cam.look_at_from_position(p, Vector3(foco.x, .6, foco.z))
 
 
+## Na masmorra a luz é fixa. No vale, cada candeia acesa traz um pouco do dia
+func _ve_clima(st: Regras, dt: float) -> void:
+	var quer := 0.0
+	if st.vale:
+		quer = 1.0 if st.portal else .8 * (1 - st.faltam() / 3.0)
+	if _clima == quer:
+		return
+	_clima = quer if _clima < 0 else move_toward(_clima, quer, dt * .16)
+	var c := _clima
+	var fundo := Color("#07070d")
+	if st.vale:
+		fundo = Color("#121a2e").lerp(Color("#c98f62"), c * c)
+		_amb.ambient_light_color = Color("#7f92c4").lerp(Color("#ffe6c8"), c)
+		_amb.ambient_light_energy = lerpf(.5, .42, c)
+		_lua.light_color = Color("#a9bcf0").lerp(Color("#ffd9a0"), c)
+		_lua.light_energy = lerpf(.6, .85, c)
+	else:
+		_amb.ambient_light_color = Color("#8d8fa8")
+		_amb.ambient_light_energy = .95 * LUZ
+		_lua.light_color = Color("#b9c4e2")
+		_lua.light_energy = 1.25 * LUZ
+	_amb.background_color = fundo
+	_amb.fog_light_color = fundo
+	_amb.fog_depth_begin = 30 if st.vale else 24
+	_amb.fog_depth_end = 58 if st.vale else 42
+
+
 func _move_luzes(st: Regras, h: Dictionary) -> void:
 	_lamp.position = Vector3(h.x + .4, 3.4, h.z + .4)
-	_lamp.light_energy = (42 + sin(_tt * 11) * 3 + sin(_tt * 17) * 3) * LUZ
+	_lamp.light_energy = (42 + sin(_tt * 11) * 3 + sin(_tt * 17) * 3) * LUZ * ((.8 - .68 * _clima) if st.vale else 1.0)
 	_cerca.visible = st.treino
 	for r in _cands:
 		r.fogo.visible = r.c.acesa
@@ -671,7 +717,7 @@ func _move_luzes(st: Regras, h: Dictionary) -> void:
 		if l.visible:
 			var p: Vector3 = _perto[i][1]
 			l.position = p
-			l.light_energy = 34 * LUZ * clampf((17 - Vector2(p.x - foco.x, p.z - foco.z).length()) / 6, 0, 1) * (1 + .14 * sin(_tt * (9 + i * 2) + i))
+			l.light_energy = 34 * LUZ * ((.8 - .6 * _clima) if st.vale else 1.0) * clampf((17 - Vector2(p.x - foco.x, p.z - foco.z).length()) / 6, 0, 1) * (1 + .14 * sin(_tt * (9 + i * 2) + i))
 
 
 # ---------- da tela para o chão e de volta ----------

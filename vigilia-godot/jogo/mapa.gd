@@ -12,6 +12,12 @@ var chefe: Dictionary
 var inicio: Dictionary
 var perto: Dictionary  ## sala ligada à do chefe
 
+var aberto := false  ## área ao ar livre, montada por Vale
+var redondos: Array[Dictionary] = []  ## árvores, pedras e tendas: {x, z, r, tipo}
+var rotas: Array = []  ## caminho das patrulhas
+var passa := PackedByteArray()  ## chao para quem procura caminho: conta também tendas, pedras e fogueiras
+var _perto_de := {}  ## célula -> redondos que alcançam a célula
+
 var _rnd: Callable
 
 
@@ -179,16 +185,22 @@ func visao(ax: float, az: float, bx: float, bz: float, r := 0.0) -> bool:
 		var z := az + dz * k / n
 		if not livre(x + nx, z + nz) or r > 0 and not livre(x - nx, z - nz):
 			return false
+		if aberto:
+			var c := cel(z) * N + cel(x)
+			if passa[c] != 1 and c != cel(bz) * N + cel(bx) and c != cel(az) * N + cel(ax):
+				return false
 	return true
 
 
 ## Distância em passos até um ponto, para quem precisa contornar paredes
 func campo(x: float, z: float, alcance := 60) -> PackedInt32Array:
+	if passa.is_empty():
+		passa = chao
 	var dist := PackedInt32Array()
 	dist.resize(N * N)
 	dist.fill(-1)
 	var k0 := cel(z) * N + cel(x)
-	if chao[k0] != 1:
+	if chao[k0] != 1:  # o alvo pode estar encostado numa tenda: aí vale assim mesmo
 		return dist
 	dist[k0] = 0
 	var f := PackedInt32Array([k0])
@@ -199,16 +211,16 @@ func campo(x: float, z: float, alcance := 60) -> PackedInt32Array:
 		var d := dist[k] + 1
 		if d > alcance:
 			break
-		if chao[k - 1] == 1 and dist[k - 1] < 0:
+		if passa[k - 1] == 1 and dist[k - 1] < 0:
 			dist[k - 1] = d
 			f.append(k - 1)
-		if chao[k + 1] == 1 and dist[k + 1] < 0:
+		if passa[k + 1] == 1 and dist[k + 1] < 0:
 			dist[k + 1] = d
 			f.append(k + 1)
-		if chao[k - N] == 1 and dist[k - N] < 0:
+		if passa[k - N] == 1 and dist[k - N] < 0:
 			dist[k - N] = d
 			f.append(k - N)
-		if chao[k + N] == 1 and dist[k + N] < 0:
+		if passa[k + N] == 1 and dist[k + N] < 0:
 			dist[k + N] = d
 			f.append(k + N)
 	return dist
@@ -228,7 +240,7 @@ func desce(dist: PackedInt32Array, x: float, z: float) -> Array:
 		var u: int = p[0]
 		var v: int = p[1]
 		var n := dist[(j + v) * N + i + u]
-		if n < 0 or n >= b or u and v and (chao[j * N + i + u] != 1 or chao[(j + v) * N + i] != 1):
+		if n < 0 or n >= b or u and v and (passa[j * N + i + u] != 1 or passa[(j + v) * N + i] != 1):
 			continue
 		b = n
 		q = p
@@ -242,8 +254,65 @@ func desce(dist: PackedInt32Array, x: float, z: float) -> Array:
 	return [dx / h, dz / h]
 
 
-## Empurra o círculo para fora das paredes
+func poe_redondo(x: float, z: float, r: float, tipo: String) -> void:
+	var q := {"x": x, "z": z, "r": r, "tipo": tipo}
+	redondos.append(q)
+	if passa.is_empty():
+		passa = chao.duplicate()
+	passa[cel(z) * N + cel(x)] = 2
+	if r > .6:
+		for j in range(cel(z - r), cel(z + r) + 1):
+			for i in range(cel(x - r), cel(x + r) + 1):
+				if Vector2((i + .5) * T - x, (j + .5) * T - z).length() < r + .5:
+					passa[j * N + i] = 2
+	var a := r + 1.7  # 1,7 = o maior corpo que anda por aí
+	for j in range(cel(z - a), cel(z + a) + 1):
+		for i in range(cel(x - a), cel(x + a) + 1):
+			_perto_de.get_or_add(j * N + i, []).append(q)
+
+
+## Indo de frente contra um obstáculo redondo, passa a andar em volta dele
+func contorna(o: Dictionary, x: float, z: float, r: float) -> Array:
+	var v := sqrt(x * x + z * z)
+	if v < .01:
+		return [x, z]
+	for q in _perto_de.get(cel(o.z) * N + cel(o.x), []):
+		var ax: float = q.x - o.x
+		var az: float = q.z - o.z
+		var d := sqrt(ax * ax + az * az)
+		if d > q.r + r + .25 or d < .01 or (ax * x + az * z) / (d * v) < .35:
+			continue
+		var s := 1.0 if ax * z - az * x >= 0 else -1.0
+		return [-az / d * v * s, ax / d * v * s]
+	return [x, z]
+
+
+## Uma flecha bate aqui?
+func tapa(x: float, z: float) -> bool:
+	if not livre(x, z):
+		return true
+	for q in _perto_de.get(cel(z) * N + cel(x), []):
+		if (x - q.x) * (x - q.x) + (z - q.z) * (z - q.z) < q.r * q.r:
+			return true
+	return false
+
+
+## Empurra o círculo para fora das paredes e dos obstáculos redondos
 func colide(o: Dictionary, r: float) -> bool:
+	var tronco := false
+	if aberto:
+		for q in _perto_de.get(cel(o.z) * N + cel(o.x), []):
+			var ax: float = o.x - q.x
+			var az: float = o.z - q.z
+			var d := sqrt(ax * ax + az * az)
+			if d < q.r + r and d > .001:
+				o.x = q.x + ax / d * (q.r + r)
+				o.z = q.z + az / d * (q.r + r)
+				tronco = true
+	return _paredes(o, r) or tronco
+
+
+func _paredes(o: Dictionary, r: float) -> bool:
 	var ox: float = o.x
 	var oz: float = o.z
 	var bateu := false

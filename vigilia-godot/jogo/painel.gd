@@ -392,7 +392,7 @@ func _ve_camadas() -> void:
 	var h := jogo.st.h
 	var pisca := int(jogo.tempo * 15) if pulsa or h.contra > 0 or h.pontos else 0
 	_camadas.mundo.queue_redraw()
-	_se_mudou("topo", [size, jogo.toque, jogo.st.prof, h.nivel, ceili(h.hp), h.A.vida, int(h.fur), h.xp, alvos.size()])
+	_se_mudou("topo", [size, jogo.toque, jogo.st.prof, h.nivel, ceili(h.hp), h.A.vida, int(h.fur), h.xp, alvos.size(), _segunda_linha()])
 	_se_mudou("pau", [size, jogo.toque, jogo.pau_id, pau_centro, pau_ponta] if jogo.pau_id != -1 else [size, jogo.toque])
 	_se_mudou("botoes", [size, jogo.toque, alvos.size(), apertados.keys(), novo_item, h.pontos, h.fur >= Regras.LUZ, h.esq, h.poc, h.poder, h.contra > 0, pulsa, pisca, 0 if h.esq else int(h.esqT * 12)])
 	var g := []
@@ -402,14 +402,20 @@ func _ve_camadas() -> void:
 	_se_mudou("chefe", g)
 
 
+func _segunda_linha() -> String:
+	var st := jogo.st
+	var n := "Nível %d" % st.h.nivel
+	return n if not st.vale else "%s · %s" % [n, "Candeias %d de 3" % (3 - st.faltam()) if st.faltam() else "Vale em paz" if st.portal else "Vá à capela"]
+
+
 func _desenha_topo() -> void:
 	var st := jogo.st
 	var h := st.h
 	var w := size.x
 	var vida: float = h.hp / h.A.vida
 	var pode: bool = h.fur >= Regras.LUZ
-	_txt(TI, Vector2(16, 30), "Andar %d" % st.prof, 17, TEXTO, 3, 1)
-	_txt(TX, Vector2(16, 49), "Nível %d" % h.nivel, 15, FRACO, 3, 1)
+	_txt(TI, Vector2(16, 30), "Vale do Mosteiro" if st.vale else "Andar %d" % st.prof, 17, TEXTO, 3, 1)
+	_txt(TX, Vector2(16, 49), _segunda_linha(), 15, FRACO, 3, 1)
 	var tv := "%d/%d" % [ceili(h.hp), h.A.vida]
 	if jogo.toque:
 		var l := minf(200, w * .38)
@@ -550,11 +556,13 @@ func _ve_mapa() -> void:
 		if i < 0 or j < 0 or i >= N or j >= N or _visto[j * N + i]:
 			return
 		_visto[j * N + i] = 1
-		if st.m.chao[j * N + i] == 1:
-			_mapa_img.set_pixel(i, j, Color("#8d8671"))
+		var v := st.m.chao[j * N + i]
+		if v == 1 or v == 3:
+			_mapa_img.set_pixel(i, j, Color("#8d8671") if not st.vale else Color("#3f6f94") if v == 3 else Color("#b09a6c") if st.m.corr[j * N + i] else Color("#5f7247"))
 			mudou[0] = true
-	for v in range(-6, 7):
-		for u in range(-6, 7):
+	var raio := 9 if st.vale else 6
+	for v in range(-raio, raio + 1):
+		for u in range(-raio, raio + 1):
 			marca.call(hi + u, hj + v)
 	for s in st.m.salas:
 		if st.vistas.has(s.i) and not _visto[s.z * N + s.x]:
@@ -587,8 +595,24 @@ func _desenha_mini() -> void:
 			pt.call(i.x, i.z, .8, Itens.RAR[i.it.rar].c)
 	if st.portal:
 		pt.call(st.portal.x, st.portal.z, 1.4, "#ffe2a0")
+	if st.vale:  # o que falta fazer aparece sempre; se estiver longe, encosta na borda
+		var longe := func(x: float, z: float) -> Array:
+			var d := (Vector2(x, z) - Vector2(st.h.x, st.h.z)) / Mapa.T
+			var g := d.rotated(PI / 4)
+			var k := maxf(absf(g.x), absf(g.y)) / (t / 2 / e - 1.6)
+			d /= maxf(1, k)
+			return [st.h.x + d.x * Mapa.T, st.h.z + d.y * Mapa.T]
+		for q in st.cand:
+			var p: Array = longe.call(q.x, q.z)
+			if not q.acesa:
+				pt.call(p[0], p[1], 1.7, "#1a1410")
+				pt.call(p[0], p[1], 1.2, "#e9e2d2")
+		if not st.faltam() and not st.portal:
+			var p: Array = longe.call(st.m.chefe.cx, st.m.chefe.cz)
+			pt.call(p[0], p[1], 1.9, "#1a1410")
+			pt.call(p[0], p[1], 1.4, "#ff4a3a")
 	for q in st.cand:
-		if q.acesa or _visto[Mapa.cel(q.z) * Mapa.N + Mapa.cel(q.x)]:
+		if q.acesa or not st.vale and _visto[Mapa.cel(q.z) * Mapa.N + Mapa.cel(q.x)]:
 			pt.call(q.x, q.z, 1.3, "#1a1410")
 			pt.call(q.x, q.z, .95, "#ffc23a" if q.acesa else "#6b6048")
 	pt.call(st.h.x, st.h.z, 1.1, "#ffffff")

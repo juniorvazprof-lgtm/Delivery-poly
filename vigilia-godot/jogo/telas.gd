@@ -180,6 +180,7 @@ func menu() -> void:
 		L = [_bt("Continuar · Andar %d, nível %d" % [s.prof, s.her.nivel], jogo.continua, true), _bt("Novo herói", confirma_novo)]
 	else:
 		L = [_bt("Descer", jogo.novo_jogo, true)]
+	L.append(_bt("Vale aberto (teste)", jogo.vai_ao_vale))
 	L.append(_bt("Como jogar", ajuda))
 	col.add_child(_linha(L))
 
@@ -195,7 +196,7 @@ func pausa() -> void:
 	var L := [_bt("Continuar", jogo.volta, true), _bt("Som: " + ("ligado" if jogo.som.ligado else "desligado"), func():
 		jogo.som.muda(not jogo.som.ligado)
 		pausa()), _bt("Como jogar", ajuda)]
-	if not jogo.treino.passo:
+	if not jogo.treino.passo and not jogo.st.vale:
 		L.append(_bt("Refazer o treino", jogo.refaz_treino))
 	L.append(_bt("Salvar e sair", jogo.sai))
 	_janela("Pausa", [_linha(L)], 640)
@@ -206,6 +207,12 @@ func morto() -> void:
 	jogo.modo = "morto"
 	_janela("Você caiu", [_lb("Você volta à última candeia acesa. Os inimigos vencidos continuam vencidos, mas o guardião recupera as forças.", 17, Painel.FRACO),
 		_linha([_bt("Levantar", jogo.levanta, true), _bt("Sair", jogo.sai)])], 560)
+
+
+func fim_do_vale() -> void:
+	_atual = fim_do_vale
+	_janela("O vale amanheceu", [_lb("As candeias estão acesas e o caminho até o mosteiro está livre. O nível e os itens que você ganhou continuam com o seu herói.", 17, Painel.FRACO),
+		_linha([_bt("Voltar ao menu", jogo.sai, true)])], 560)
 
 
 func ajuda() -> void:

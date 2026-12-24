@@ -90,6 +90,7 @@ func _roda() -> void:
 	await _treino()
 	await _telas()
 	await _salvo()
+	await _vale()
 	await _robo()
 	print("FALHAS: %d" % falhas)
 	quit(falhas)
@@ -190,6 +191,34 @@ func _salvo() -> void:
 		f.close()
 		_ok(p._le() == null, "arquivo estragado é ignorado")
 	p.salva()
+
+
+## Ida e volta à área aberta: o herói leva o que ganhou e o andar salvo continua onde estava
+func _vale() -> void:
+	p.sai()
+	var antes: Dictionary = p.salvo.fase.duplicate(true)
+	await _menu("Vale")
+	_ok(p.st.vale and p.modo == "jogo" and p.st.faltam() == 3, "entra no vale pelo menu")
+	p.set_process(false)
+	var R := Robo.new()
+	while p.modo == "jogo" and R.n < 30000:
+		R.n += 1
+		p.st.h.hp = maxf(p.st.h.hp, 30)
+		p.st.passo(R.decide(p.st), 1 / 60.0)
+		if R.n % 60 == 0:
+			R.arruma(p.st)
+		if R.n % 4 == 0:
+			p.cena.quadro(p.st, 1 / 15.0, {})
+			p.painel.atualiza(1 / 15.0, 1 / 15.0)
+	p.set_process(true)
+	await _espera(4)
+	_ok(p.modo == "passa" and p.st.portal != null, "vale terminado em %d s" % (R.n / 60))
+	var nivel: int = p.st.h.nivel
+	await _menu("Voltar ao menu")
+	_ok(p.modo == "menu" and p.salvo.her.nivel == nivel and p.salvo.fase == antes, "volta ao menu com o nível ganho e o andar intacto")
+	_ok(p._le() != null, "progresso continua legível")
+	await _menu("Continuar")
+	_ok(p.modo == "jogo" and not p.st.vale and p.st.h.nivel == nivel, "catacumbas continuam")
 
 
 ## O robô joga com desenho, sons e painel ligados, descendo dois andares

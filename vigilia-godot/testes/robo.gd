@@ -61,6 +61,12 @@ func decide(st: Regras) -> Dictionary:
 			return inp
 	if ac:
 		inp.destino = ac[0]
+	elif st.vale and st.faltam():
+		var b: Variant = null
+		for c in st.cand:
+			if not c.acesa and (not b or Regras.dist(c, h) < Regras.dist(b, h)):
+				b = c
+		inp.destino = b
 	elif vivos:
 		var b: Dictionary = vivos[0]
 		for e in vivos:

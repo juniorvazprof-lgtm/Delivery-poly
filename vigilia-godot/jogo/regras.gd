@@ -49,6 +49,7 @@ var vistas := {}
 var ids_mortos := {}
 var mortos := 0
 var treino := false
+var vale := false  ## área aberta
 var sorte_livre := false  ## depois de montar o andar, o acaso deixa de seguir a semente
 
 var _s := 0
@@ -153,8 +154,9 @@ static func guarda(her: Dictionary) -> Dictionary:
 
 
 # ---------- montar o andar ----------
-static func nova_fase(her: Dictionary, profundidade: int, semente: int, salvo: Variant = null) -> Regras:
+static func nova_fase(her: Dictionary, profundidade: int, semente: int, salvo: Variant = null, vale := false) -> Regras:
 	var st := Regras.new()
+	st.vale = vale
 	st._monta(her, profundidade, semente, salvo)
 	return st
 
@@ -163,7 +165,7 @@ func _monta(her: Dictionary, profundidade: int, semente: int, salvo: Variant) ->
 	prof = profundidade
 	sem = semente
 	_s = semente & 0xFFFFFFFF
-	m = Mapa.gera(rnd, prof)
+	m = Vale.gera(rnd) if vale else Mapa.gera(rnd, prof)
 	vistas = {m.inicio.i: true}
 	h = guarda(her)
 	h.merge({
@@ -174,6 +176,11 @@ func _monta(her: Dictionary, profundidade: int, semente: int, salvo: Variant) ->
 	recalcula(h)
 	h.hp = float(h.A.vida)
 	h.esq = h.A.esq
+	if vale:
+		_povoa_vale()
+		h.merge(no_ponto(), true)
+		cand[ponto].dentro = true
+		return
 	for s in m.salas:
 		if s.i == m.inicio.i:
 			continue
@@ -222,6 +229,83 @@ func _monta(her: Dictionary, profundidade: int, semente: int, salvo: Variant) ->
 			_abre_portal()
 	h.merge(no_ponto(), true)
 	cand[ponto].dentro = true
+
+
+# ---------- área aberta ----------
+const BANDOS := [
+	["esqueleto", "esqueleto", "esqueleto", "esqueleto", "esqueleto", "+esqueleto"],
+	["arqueiro", "arqueiro", "arqueiro", "esqueleto", "esqueleto", "bruto"],
+	["diabrete", "diabrete", "diabrete", "diabrete", "xama", "esqueleto", "+diabrete"],
+]
+
+
+## Um bando diferente em cada acampamento, sorteado, e patrulhas de três nas estradas
+func _povoa_vale() -> void:
+	var gira := int(rnd() * 3)
+	for k in 3:
+		var s: Dictionary = m.salas[2 + k]
+		var bando: Array = BANDOS[(k + gira) % 3]
+		for n in bando.size():
+			var a := (n + rnd() * .5) * TAU / bando.size()
+			var tipo: String = bando[n]
+			poe_inimigo(tipo.trim_prefix("+"), s.cx + sin(a) * 3.6, s.cz + cos(a) * 3.6, s.i, ELITES.keys()[int(rnd() * 3)] if tipo[0] == "+" else "")
+	for k in m.rotas.size():
+		if k in [0, 2]:  # as duas primeiras saídas ficam livres para respirar no começo
+			continue
+		var rota: Array = m.rotas[k]
+		var meio := rota.size() / 2
+		for n in 3:
+			var e := poe_inimigo(["esqueleto", "arqueiro" if k % 2 else "diabrete", "esqueleto"][n], rota[meio][0], rota[meio][1] + n * 1.4 - 1.4, 10 + k)
+			e.merge({"rota": rota, "vai": meio, "sent": 1, "desvio": n * 1.5 - 1.5}, true)
+	for s in [m.inicio, m.salas[2], m.salas[3], m.salas[4]]:
+		var i := cand.size()
+		var x: float = s.cx - 5
+		var z: float = s.cz + 2
+		if i:  # no acampamento, o canto mais longe das tendas
+			var melhor := -1.0
+			for k in 8:
+				var a := k * TAU / 8
+				var p := Vector2(s.cx + sin(a) * 5.4, s.cz + cos(a) * 5.4)
+				var folga := 99.0
+				for q in m.redondos:
+					folga = minf(folga, p.distance_to(Vector2(q.x, q.z)) - q.r)
+				if folga > melhor and m.livre(p.x, p.y):
+					melhor = folga
+					x = p.x
+					z = p.y
+		cand.append({"i": i, "x": x, "z": z, "acesa": i == 0, "dentro": false, "fechada": false, "av": 0.0})
+
+
+func faltam() -> int:
+	return cand.filter(func(c): return not c.acesa).size()
+
+
+## Quem está de patrulha anda pela estrada até ver o herói
+func _patrulha(e: Dictionary, dt: float) -> void:
+	var p: Array = e.rota[e.vai]
+	var alvo := {"x": p[0] + e.desvio, "z": p[1] - e.desvio}
+	if dist(e, alvo) < 1:
+		if e.vai + e.sent < 1 or e.vai + e.sent > e.rota.size() - 2:
+			e.sent = -e.sent
+		e.vai += e.sent
+	var a := para(e, alvo)
+	e.a = volta(e.a + volta(a - e.a) * (1 - exp(-dt * 5)))
+	_anda(e, sin(a), cos(a), .36, dt)
+	m.colide(e, e.r)
+
+
+## No vale, quem perde o herói de vista desiste e volta ao que fazia
+func _desiste(e: Dictionary) -> void:
+	e.est = "dorme"
+	e.anda = 0.0
+	if e.has("rota"):
+		var b := 0
+		for i in e.rota.size():
+			if Vector2(e.rota[i][0] - e.x, e.rota[i][1] - e.z).length() < Vector2(e.rota[b][0] - e.x, e.rota[b][1] - e.z).length():
+				b = i
+		e.vai = clampi(b, 1, e.rota.size() - 2)
+		e.x = e.rota[e.vai][0]
+		e.z = e.rota[e.vai][1]
 
 
 func _abre_portal() -> void:
@@ -303,7 +387,7 @@ func poe_inimigo(tipo: String, x: float, z: float, sala: int, elite := "", acord
 	}
 	e.hpM = e.hp
 	e.postM = 150.0 if tipo == "chefe" else 75.0 if elite else 50.0 if tipo == "bruto" else 0.0
-	e.nome = CHEFES[(prof - 1) % 4] if tipo == "chefe" else "%s %s" % [f.n, ELITES[elite]] if elite else f.n
+	e.nome = "O Gigante do Vale" if vale and tipo == "chefe" else CHEFES[(prof - 1) % 4] if tipo == "chefe" else "%s %s" % [f.n, ELITES[elite]] if elite else f.n
 	ini.append(e)
 	return e
 
@@ -594,6 +678,10 @@ func _heroi(inp: Dictionary, dt: float) -> void:
 		_age(h.acao, mov, alc, dt)
 	mx = mov[0]
 	mz = mov[1]
+	if vale:
+		var p := m.contorna(h, mx, mz, .5)
+		mx = p[0]
+		mz = p[1]
 	var n := sqrt(mx * mx + mz * mz)
 	if n > 0:
 		var k := maxf(1, n)
@@ -838,6 +926,10 @@ func _vira(e: Dictionary, dt: float, q := 9.0) -> void:
 
 
 func _anda(e: Dictionary, x: float, z: float, k: float, dt: float) -> void:
+	if vale:
+		var p := m.contorna(e, x, z, e.r)
+		x = p[0]
+		z = p[1]
 	e.x += x * e.v * k * dt
 	e.z += z * e.v * k * dt
 	e.anda = k
@@ -861,6 +953,11 @@ var _agitado := -1.0
 
 
 func _inimigo(e: Dictionary, dt: float) -> void:
+	if vale:
+		if e.est == "dorme" and e.has("rota"):
+			_patrulha(e, dt)
+		elif e.est == "segue" and e.tipo != "chefe" and (absf(e.x - h.x) > 27 or absf(e.z - h.z) > 27):
+			_desiste(e)
 	if t > _agitado and e.est == "dorme" and (absf(e.x - h.x) > 12 or absf(e.z - h.z) > 12):
 		return
 	for k in ["dor", "tonto", "esc", "nasce", "queb", "pausa"]:
@@ -1176,7 +1273,7 @@ func _move_perigos(dt: float) -> void:
 		p.t += dt
 		p.x += sin(p.a) * p.v * dt
 		p.z += cos(p.a) * p.v * dt
-		if p.t > p.vida or not m.livre(p.x, p.z):
+		if p.t > p.vida or (not m.livre(p.x, p.z) if p.meu else m.tapa(p.x, p.z)):
 			p.fora = true
 			continue
 		if p.meu:
@@ -1234,6 +1331,11 @@ func _ve_candeias(dt: float) -> void:
 			h.cura = 0.0
 			h.poc = maxi(h.poc, 3)
 			_ev("candeia", c, nova)
+			if vale and nova and not faltam():
+				var e := poe_inimigo("chefe", m.chefe.cx, m.chefe.cz, 0)
+				e.hp *= .7
+				e.hpM = e.hp
+				_ev("desperta", e)
 
 
 # ---------- escolhas do jogador ----------
@@ -1276,7 +1378,7 @@ func renasce() -> void:
 	ondas = []
 	for e in ini:
 		if e.hp > 0:
-			e.est = "dorme"
+			_desiste(e)
 			if e.tipo == "chefe":
 				e.hp = e.hpM
 				e.fase = 0
