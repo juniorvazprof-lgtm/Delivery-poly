@@ -1,12 +1,12 @@
 // Regras do jogo: herói, inimigos, golpes, itens. Sem desenho nem som, para poder ser testado.
-import { geraMapa, livre, visao, campo, desce, colide, salaDe, cel, N, T } from './mapa.js'; import { criaItem, itemValido, MELHORIAS } from './itens.js';
+import { geraMapa, livre, visao, campo, desce, colide, salaDe, cel, N, T } from './mapa.js'; import { preparaChama, passoChama, forca, faixa, CUSTO } from './chama.js'; import { criaItem, itemValido, MELHORIAS } from './itens.js';
 const { sin, cos, hypot, atan2, min, max, abs, exp, PI, round } = Math, lim = (v, a, b) => max(a, min(b, v));
 export const giro = a => { a = (a + PI) % (2 * PI); return a < 0 ? a + PI : a - PI; };
 const dist = (a, b) => hypot(a.x - b.x, a.z - b.z), para = (a, b) => atan2(b.x - a.x, b.z - a.z);
 export const RECESQ = 1.7, PODERES = { sal: { n: 'Salto', niv: 1, t: 'Pula no alvo e abala quem estiver em volta.' }, giro: { n: 'Redemoinho', niv: 3, t: 'Gira e corta tudo ao redor enquanto você anda.' }, luz: { n: 'Clarão', niv: 5, t: 'Afasta e atordoa todos, apaga flechas e cura um pouco.' } };
 export const TIPOS = {
   esqueleto: { n: 'Ossada', hp: 52, d: 21, v: 4.4, r: .5, alc: 1.5, xp: 8 }, arqueiro: { n: 'Arqueiro', hp: 34, d: 15, v: 3.2, r: .5, alc: 10, xp: 9 }, diabrete: { n: 'Diabrete', hp: 22, d: 30, v: 5.8, r: .4, alc: 1.6, xp: 6 },
-  bruto: { n: 'Bruto', hp: 190, d: 52, v: 3, r: .95, alc: 2.7, xp: 22 }, xama: { n: 'Herege', hp: 58, d: 26, v: 2.8, r: .5, alc: 11, xp: 14 }, chefe: { n: 'Guardião', hp: 4300, d: 56, v: 3.6, r: 1.6, alc: 4, xp: 160 },
+  bruto: { n: 'Bruto', hp: 190, d: 52, v: 3, r: .95, alc: 2.7, xp: 22 }, xama: { n: 'Herege', hp: 58, d: 26, v: 2.8, r: .5, alc: 11, xp: 14 }, chefe: { n: 'Guardião', hp: 4300, d: 56, v: 3.6, r: 1.6, alc: 4, xp: 160 }, sombra: { n: 'Sombra', hp: 30, d: 15, v: 5, r: .45, alc: 1.5, xp: 2 },
 };
 export const ELITES = { veloz: 'Veloz', brasa: 'Flamejante', escudo: 'Blindado' }, CHEFES = ['Mórbius, o Carcereiro', 'A Sombra do Claustro', 'Azarel, Rei das Cinzas', 'O Colosso Esquecido'];
 export const xpPara = n => round(55 * 1.27 ** (n - 1));
@@ -24,14 +24,14 @@ function poeCandeias(st) { // uma no começo, uma antes do chefe e algumas no ca
 export const guardaFase = st => ({ v: 1, sem: st.sem, mortos: [...st.idsMortos], acesas: st.cand.filter(c => c.acesa).map(c => c.i), ponto: st.ponto, vistas: [...st.vistas], itens: st.itens.map(({ x, z, it, poc }) => ({ x, z, it, poc })) });
 export const faseValida = f => !!f && f.v === 1 && Number.isInteger(f.sem) && ['mortos', 'acesas', 'vistas', 'itens'].every(k => Array.isArray(f[k])) && Number.isInteger(f.ponto) && f.itens.every(i => Number.isFinite(i.x) && Number.isFinite(i.z) && (i.poc || itemValido(i.it)));
 export const noPonto = st => { const c = st.cand[st.ponto] || st.cand[0], s = salaDe(st.m, c.x, c.z), a = para(c, { x: s.cx, z: s.cz }); return { x: c.x + sin(a) * 1.7, z: c.z + cos(a) * 1.7, a }; };
-export function novaFase(her, prof = 1, rnd = Math.random, salvo = null) {
+export function novaFase(her, prof = 1, rnd = Math.random, salvo = null, chama = false) {
   const m = geraMapa(rnd, prof), st = { m, prof, rnd, t: 0, ini: [], proj: [], avisos: [], ondas: [], itens: [], nid: 0, portal: null, campo: null, tc: 0, vistas: new Set([m.inicio.i]), mortos: 0 };
   const h = st.h = Object.assign({}, her, { x: m.inicio.cx, z: m.inicio.cz, a: PI * .75, fur: 0, contra: 0, buf: 0, esq: 1, esqT: 0, acao: null, invul: 0, combo: 0, comboT: 0, fila: null, dor: 0, cura: 0, morto: false, anda: 0, giro: 0, ultDano: 9 }); recalcula(h); h.hp = h.A.vida; h.esq = h.A.esq;
   for (const s of m.salas) { if (s === m.inicio) continue; if (s === m.chefe) { poeInimigo(st, 'chefe', s.cx, s.cz, s.i); continue; }
     const n = 5 + min(5, prof) * .5 + rnd() * 3 + min(2, s.w * s.h / 60) | 0, p = [['esqueleto', 5], ['arqueiro', 2.2], ['diabrete', prof > 1 || s.dist > 1 ? 2 : 0], ['bruto', prof > 1 || s.dist > 1 ? 1 : 0], ['xama', prof > 1 || s.dist > 2 ? 1.2 : 0]], tot = p.reduce((a, b) => a + b[1], 0);
     const max1 = { arqueiro: 2, xama: 1, bruto: 1, diabrete: 3 }; for (let k = 0; k < n; k++) { let r = rnd() * tot, tipo = p.find(q => (r -= q[1]) < 0)?.[0] || 'esqueleto'; if (tipo in max1 && max1[tipo]-- <= 0) tipo = 'esqueleto'; const q = lugar(st, s); poeInimigo(st, tipo, q.x, q.z, s.i); }
     if (rnd() < .38 + prof * .04) { const q = lugar(st, s), E = Object.keys(ELITES); poeInimigo(st, rnd() < .5 ? 'bruto' : 'esqueleto', q.x, q.z, s.i, E[rnd() * E.length | 0]); } }
-  poeCandeias(st); st.ponto = 0; st.idsMortos = new Set();
+  poeCandeias(st); if (chama) preparaChama(st); st.ponto = 0; st.idsMortos = new Set();
   if (salvo) { st.idsMortos = new Set(salvo.mortos); st.ini = st.ini.filter(e => !st.idsMortos.has(e.id)); for (const c of st.cand) c.acesa = c.i === 0 || salvo.acesas.includes(c.i); st.ponto = st.cand[salvo.ponto]?.acesa ? salvo.ponto : 0; for (const i of salvo.vistas) if (m.salas[i]) st.vistas.add(i); st.itens = salvo.itens.map(i => ({ id: ++st.nid, t: 1, x: i.x, z: i.z, ...(i.poc ? { poc: 1 } : { it: i.it }) })); if (!st.ini.some(e => e.tipo === 'chefe')) st.portal = { x: m.chefe.cx, z: m.chefe.cz, t: 0 }; }
   Object.assign(h, noPonto(st)); (st.cand[st.ponto]).dentro = true; return st;
 }
@@ -42,21 +42,21 @@ export function poeInimigo(st, tipo, x, z, sala, elite = null, acordado = false)
 export function recalcula(h) { const v = h.A?.vida; h.A = atributos(h); if (v && h.hp) h.hp = min(h.A.vida, h.hp * h.A.vida / v); h.esq = min(h.esq ?? 1, h.A.esq); }
 // ---------- dano ----------
 function fere(st, e, base, ev, { emp = 0, a = null, tonto = 0, hab = '', furia = 0, post = 0 } = {}) {
-  if (e.hp <= 0 || e.nasce > 0) return false; const h = st.h, A = h.A, crit = st.rnd() < A.crit; let d = base * (.9 + st.rnd() * .2) * (crit ? A.critd : 1); if (e.esc > 0) d *= .25; if (e.queb > 0) d *= 1.35; e.hp -= d; if (e.imortal) e.hp = max(1, e.hp); e.dor = .14; const F = e.tipo === 'chefe' ? 0 : e.elite || e.tipo === 'bruto' ? .35 : 1, ang = a ?? para(h, e); e.vx += sin(ang) * emp * F; e.vz += cos(ang) * emp * F;
-  if (tonto && e.tipo !== 'chefe' && !(e.est === 'arma' && tonto < .4)) { e.tonto = max(e.tonto, tonto * (e.elite ? .5 : 1)); cancela(st, e); } if (e.postM && !e.queb && e.est !== 'dorme' && (e.post += post) >= e.postM && e.hp > 0) { e.post = 0; e.queb = e.tipo === 'chefe' ? 3.4 : 2.6; e.est = 'segue'; e.cd = .5; ev('quebra', e); } acorda(st, e, ev); if (A.sede) h.hp = min(A.vida, h.hp + d * A.sede); if (furia) h.fur = min(100, h.fur + furia * A.furia); ev('acerta', e, { d: max(1, round(d)), crit, bloq: e.esc > 0 }); if (e.hp <= 0) morre(st, e, ev, hab); return true;
+  if (e.hp <= 0 || e.nasce > 0) return false; const h = st.h, A = h.A, crit = st.rnd() < A.crit; let d = base * (.9 + st.rnd() * .2) * (crit ? A.critd : 1); if (e.esc > 0) d *= .25; if (e.queb > 0) d *= 1.35; if (st.ch) d *= forca(h.fur); e.hp -= d; if (e.imortal) e.hp = max(1, e.hp); e.dor = .14; const F = e.tipo === 'chefe' ? 0 : e.elite || e.tipo === 'bruto' ? .35 : 1, ang = a ?? para(h, e); e.vx += sin(ang) * emp * F; e.vz += cos(ang) * emp * F;
+  if (tonto && e.tipo !== 'chefe' && !(e.est === 'arma' && tonto < .4)) { e.tonto = max(e.tonto, tonto * (e.elite ? .5 : 1)); cancela(st, e); } if (e.postM && !e.queb && e.est !== 'dorme' && (e.post += post) >= e.postM && e.hp > 0) { e.post = 0; e.queb = e.tipo === 'chefe' ? 3.4 : 2.6; e.est = 'segue'; e.cd = .5; ev('quebra', e); } acorda(st, e, ev); if (A.sede) h.hp = min(A.vida, h.hp + d * A.sede); if (furia && !st.ch) h.fur = min(100, h.fur + furia * A.furia); ev('acerta', e, { d: max(1, round(d)), crit, bloq: e.esc > 0 }); if (e.hp <= 0) morre(st, e, ev, hab); return true;
 }
 function cancela(st, e) { if (e.est === 'arma' && !e.postM) { e.est = 'segue'; e.cd = .5; } }
 function acorda(st, e, ev) { if (e.est !== 'dorme') return; if (e.tipo === 'chefe') ev('chefe', e); for (const q of st.ini) if (q.sala === e.sala && q.est === 'dorme') { q.est = 'segue'; q.cd = .3 + st.rnd() * .9; } }
 function morre(st, e, ev, hab) {
-  e.hp = 0; st.mortos++; st.idsMortos.add(e.id); if (e.treino) { ev('morre', e, hab); return; } const h = st.h, c = e.tipo === 'chefe'; ev('morre', e, hab); if (hab === 'contra' && h.A.asp.has('cacador')) h.esq = min(h.A.esq, h.esq + 1);
+  e.hp = 0; st.mortos++; st.idsMortos.add(e.id); if (e.treino) { ev('morre', e, hab); return; } if (st.ch && e.tipo !== 'sombra') st.h.fur = min(100, st.h.fur + 1.5 * st.h.A.furia); const h = st.h, sorte = st.ch && faixa(h.fur) < 2 ? 2.6 : 1, c = e.tipo === 'chefe'; ev('morre', e, hab); if (hab === 'contra' && h.A.asp.has('cacador')) h.esq = min(h.A.esq, h.esq + 1);
   h.xp += TIPOS[e.tipo].xp * 1.22 ** (st.prof - 1) * (e.elite ? 4 : 1); while (h.xp >= xpPara(h.nivel)) { h.xp -= xpPara(h.nivel); h.nivel++; h.pontos++; recalcula(h); h.hp = h.A.vida; ev('nivel', h); }
   const nv = st.prof * 2 - 1 + (h.nivel >> 2), cai = o => { const a = st.rnd() * 7, d = .6 + st.rnd() * 1.2, p = { x: e.x + sin(a) * d, z: e.z + cos(a) * d }; colide(st.m, p, .5); if (!livre(st.m, p.x, p.z) || !visao(st.m, e.x, e.z, p.x, p.z)) { p.x = e.x; p.z = e.z; } st.itens.push({ id: ++st.nid, x: p.x, z: p.z, t: 0, ...o }); };
   if (c) { cai({ it: criaItem(st.rnd, nv + 1, { minRar: 3 }) }); cai({ it: criaItem(st.rnd, nv, { minRar: 1 }) }); cai({ it: criaItem(st.rnd, nv, { minRar: 1 }) }); cai({ poc: 1 }); for (const q of st.ini) if (q.hp > 0 && q.sala === e.sala) { q.hp = 0; st.idsMortos.add(q.id); ev('morre', q, ''); } st.portal = { x: st.m.chefe.cx, z: st.m.chefe.cz, t: 0 }; for (const p of st.proj) if (!p.meu) p.fora = true; st.ondas = []; ev('portal', st.portal); }
-  else if (e.elite) { cai({ it: criaItem(st.rnd, nv, { minRar: 1 }) }); if (st.rnd() < .5) cai({ poc: 1 }); } else { if (st.rnd() < .085) cai({ it: criaItem(st.rnd, nv) }); if (st.rnd() < .07) cai({ poc: 1 }); }
+  else if (e.elite) { cai({ it: criaItem(st.rnd, nv, { minRar: 1 }) }); if (st.rnd() < .5) cai({ poc: 1 }); } else { if (st.rnd() < .085 * sorte) cai({ it: criaItem(st.rnd, nv, { minRar: sorte > 1 && st.rnd() < .5 ? 1 : 0 }) }); if (st.rnd() < .07) cai({ poc: 1 }); }
   if (e.elite === 'brasa') for (let i = 0; i < 8; i++) fogo(st, e, i / 8 * PI * 2, 5.5);
 }
 function fereHeroi(st, d, ev, de) {
-  const h = st.h; if (h.morto) return; if (h.invul > 0) { perfeita(st, de, ev); return; } const A = h.A; d *= 1 - A.arm / (A.arm + 60 + st.prof * 22); if (h.acao?.tipo === 'giro') d *= .75; h.hp -= d; if (st.treino) h.hp = max(h.hp, A.vida * .4); h.dor = .25; h.ultDano = 0; ev('ferido', h, round(d)); if (A.esp && de && dist(de, h) < 3.5) fere(st, de, d * A.esp * 2, ev); if (h.hp <= 0) { h.hp = 0; h.morto = true; h.acao = null; ev('morreu', h); }
+  const h = st.h; if (h.morto) return; if (h.invul > 0) { perfeita(st, de, ev); return; } const A = h.A; d *= 1 - A.arm / (A.arm + 60 + st.prof * 22); if (h.acao?.tipo === 'giro') d *= .75; h.hp -= d; if (st.treino) h.hp = max(h.hp, A.vida * .4); h.dor = .25; h.ultDano = 0; if (st.ch) h.fur = max(0, h.fur - 4); ev('ferido', h, round(d)); if (A.esp && de && dist(de, h) < 3.5) fere(st, de, d * A.esp * 2, ev); if (h.hp <= 0) { h.hp = 0; h.morto = true; h.acao = null; ev('morreu', h); }
 }
 const area = (st, x, z, r, f) => { for (const e of [...st.ini]) if (e.hp > 0 && hypot(e.x - x, e.z - z) < r + e.r) f(e); };
 // ---------- herói ----------
@@ -65,7 +65,7 @@ function rumo(st, o, x, z, r, guarda) { if (visao(st.m, o.x, o.z, x, z, r * .9))
 const LUZ = 50;
 export const poderes = h => Object.keys(PODERES).filter(k => h.nivel >= PODERES[k].niv);
 // Esquivar no instante do golpe: ganha luz e abre o contragolpe
-function perfeita(st, de, ev) { const h = st.h; if (!(h.janela > 0)) return; h.janela = 0; h.contra = 2; h.contraId = de?.id ?? null; h.fur = min(100, h.fur + 15 * h.A.furia); ev('perfeita', h, de); }
+function perfeita(st, de, ev) { const h = st.h; if (!(h.janela > 0)) return; h.janela = 0; h.contra = 2; h.contraId = de?.id ?? null; h.fur = min(100, h.fur + (st.ch ? 7 : 15) * h.A.furia); ev('perfeita', h, de); }
 function heroi(st, inp, dt, ev) {
   const h = st.h, A = h.A; for (const k of ['invul', 'dor', 'comboT', 'contra', 'buf', 'janela']) h[k] = max(0, (h[k] || 0) - dt); if (!h.comboT) h.combo = 0; h.ultDano += dt;
   if (h.esq < A.esq) { h.esqT += dt; if (h.esqT >= RECESQ * A.rec) { h.esqT = 0; h.esq++; } } if (h.cura > 0) { const q = min(h.cura, A.vida * .4 * dt); h.cura -= q; h.hp = min(A.vida, h.hp + q); }
@@ -78,7 +78,7 @@ function heroi(st, inp, dt, ev) {
   const preso = ['sal', 'final', 'contra', 'luz'].includes(ac?.tipo);
   if (h.fila && !preso) { const k = h.fila.k;
     if (k === 'esq') { if (ac?.tipo !== 'esq') { h.fila = null; if (h.esq > 0) { h.esq--; h.janela = .45; h.esqDe = { x: h.x, z: h.z }; const a = anda ? viraP : inp.auto ? h.a : mira; h.acao = { tipo: 'esq', t: 0, dur: .3, a }; h.a = a; h.invul = max(h.invul, .36); if (A.asp.has('brasa')) st.avisos.push({ x: h.x, z: h.z, r: 3 * A.area, t: 0, dur: .55, d: A.dano * 1.6 }); ev('esquiva', h); } } }
-    else if (!ac || ac.tipo === 'golpe' && ac.feito) { h.fila = null; const p = poderes(h).includes(h.poder) ? h.poder : 'sal'; if (h.fur < LUZ) ev('semLuz', h); else { h.fur -= LUZ; h.a = mira; ev('poder', h, p);
+    else if (!ac || ac.tipo === 'golpe' && ac.feito) { h.fila = null; const p = poderes(h).includes(h.poder) ? h.poder : 'sal'; const custo = st.ch ? CUSTO : LUZ; if (h.fur < custo) ev('semLuz', h); else { h.fur -= custo; h.a = mira; ev('poder', h, p);
       if (p === 'giro') h.acao = { tipo: 'giro', t: 0, tic: 0, dur: 1.5 }; if (p === 'luz') { h.acao = { tipo: 'luz', t: 0, dur: .6 }; h.invul = max(h.invul, .6); }
       if (p === 'sal') { const o = inp.auto ? alvo || { x: h.x + sin(h.a) * 4, z: h.z + cos(h.a) * 4 } : inp.mira || h; let q = { x: h.x, z: h.z }; for (let u = min(9.5, dist(h, o)); u > 0; u -= .4) { const c = { x: h.x + sin(mira) * u, z: h.z + cos(mira) * u }; if (livre(st.m, c.x, c.z)) { q = c; break; } } colide(st.m, q, .55); h.acao = { tipo: 'sal', t: 0, dur: .52, de: { x: h.x, z: h.z }, ate: q }; h.invul = max(h.invul, .56); } } } }
   let mx = inp.mx || 0, mz = inp.mz || 0, vel = A.vel, quer = h.buf > 0; const alc = 2.5 * A.area;
@@ -102,7 +102,7 @@ function heroi(st, inp, dt, ev) {
 }
 // ---------- inimigos ----------
 // Todo golpe tem preparo; TRAVA segundos antes de bater a arma brilha e a direção não muda mais
-const TRAVA = .34, arma = (e, t, g) => { e.est = 'arma'; e.t = 0; e.dur = t; e.g = g; e.tr = false; }, CORPO = ['esqueleto', 'bruto', 'diabrete'];
+const TRAVA = .34, arma = (e, t, g) => { e.est = 'arma'; e.t = 0; e.dur = t; e.g = g; e.tr = false; }, CORPO = ['sombra', 'esqueleto', 'bruto', 'diabrete'];
 const vaga = (st, e) => { const c = CORPO.includes(e.tipo); return st.ini.filter(q => q.hp > 0 && q.est === 'arma' && q.tipo !== 'chefe' && CORPO.includes(q.tipo) === c).length < (st.prof > 2 ? 3 : 2); };
 function golpeia(st, e, r, ab, d, ev) { const h = st.h, q = dist(e, h); if (q < r + .45 && (abs(giro(para(e, h) - e.a)) < ab || q < e.r + .6)) fereHeroi(st, d, ev, e); else if (h.janela > 0 && dist(e, h.esqDe) < r + 1) perfeita(st, e, ev); }
 const fogo = (st, e, a, v = 7) => st.proj.push({ id: ++st.nid, x: e.x, z: e.z, a, v, r: .38, d: e.d * .7, t: 0, vida: 2.4, fogo: true });
@@ -120,7 +120,7 @@ function inimigo(st, e, dt, ev) {
       if (g === 'flecha') { st.proj.push({ id: ++st.nid, x: e.x, z: e.z, a: e.a, v: 13.5, r: .3, d: e.d, t: 0, vida: 1.6 }); ev('flecha', e); e.cd = 1.7 + st.rnd(); } if (g === 'fogo') { for (const o of st.prof > 1 ? [-.3, 0, .3] : [0]) fogo(st, e, e.a + o, 7.5); ev('flecha', e); e.cd = 2 + st.rnd(); }
       if (g === 'explode') { golpeia(st, e, 2.4, 7, e.d, ev); e.hp = 0; st.idsMortos.add(e.id); ev('morre', e, 'explode'); st.mortos++; } } }
   else { const pode = e.cd <= 0 && v && vaga(st, e);
-    if (CORPO.includes(e.tipo)) { const al = e.r + { esqueleto: 1.35, bruto: 2.1, diabrete: 1.3 }[e.tipo]; if (d < al && v) { if (pode) { arma(e, { esqueleto: e.elite ? .7 : .6, bruto: .95, diabrete: .62 }[e.tipo], { esqueleto: 'corte', bruto: 'pancada', diabrete: 'explode' }[e.tipo]); ev('prepAtaque', e); } else ronda(e.cd <= 0 ? .8 : .15); } else if (v && d < 3.6 && e.cd <= 0 && !vaga(st, e)) ronda(); else segue(); }
+    if (CORPO.includes(e.tipo)) { const al = e.r + { sombra: 1.3, esqueleto: 1.35, bruto: 2.1, diabrete: 1.3 }[e.tipo]; if (d < al && v) { if (pode) { arma(e, { sombra: .6, esqueleto: e.elite ? .7 : .6, bruto: .95, diabrete: .62 }[e.tipo], { sombra: 'corte', esqueleto: 'corte', bruto: 'pancada', diabrete: 'explode' }[e.tipo]); ev('prepAtaque', e); } else ronda(e.cd <= 0 ? .8 : .15); } else if (v && d < 3.6 && e.cd <= 0 && !vaga(st, e)) ronda(); else segue(); }
     else { vira(); if (!v || d > F.alc) segue(); else if (pode) { arma(e, .7, e.tipo === 'arqueiro' ? 'flecha' : 'fogo'); ev('prepAtaque', e); } else if (d < 5.5) ronda(.8); else ronda(); } }
   if (colide(st.m, e, e.r) && st.rnd() < dt * 4) e.lado *= -1;
 }
@@ -151,7 +151,8 @@ export function passo(st, inp, dt, ev = () => {}) {
   for (const p of st.proj) { p.t += dt; p.x += sin(p.a) * p.v * dt; p.z += cos(p.a) * p.v * dt; if (p.t > p.vida || !livre(st.m, p.x, p.z)) { p.fora = true; continue; } if (p.meu) area(st, p.x, p.z, p.r, e => { if (!p.pegos.has(e.id)) { p.pegos.add(e.id); fere(st, e, p.d, ev, { emp: 4, a: p.a }); } }); else if (dist(p, h) < p.r + .45 && !(h.alt > .8)) { const pr = h.invul > 0; fereHeroi(st, p.d, ev, null); if (!pr) p.fora = true; } } st.proj = st.proj.filter(p => !p.fora);
   for (const i of st.itens) { i.t += dt; if (i.t < .45 || h.morto || dist(i, h) > 1.5) continue; if (i.poc) { if (h.poc >= 5) continue; h.poc++; } else { if (h.bolsa.length >= 20) { h.bolsa.sort((a, b) => b.poder - a.poder); h.bolsa.pop(); } h.bolsa.push(i.it); } i.fora = true; ev('pega', h, i); } st.itens = st.itens.filter(i => !i.fora);
   if (st.treino) { const s = st.m.inicio; h.x = lim(h.x, s.x * T + .6, (s.x + s.w) * T - .6); h.z = lim(h.z, s.z * T + .6, (s.z + s.h) * T - .6); }
-  if (!h.morto) for (const c of st.cand) { const d = dist(c, h); c.av = max(0, (c.av || 0) - dt); if (d > 3) c.dentro = false; else if (d < 1.7 && !c.dentro && !c.fechada) { if (st.ini.some(e => e.hp > 0 && e.est !== 'dorme' && dist(e, h) < 13)) { if (!c.av) { c.av = 3; ev('candPerigo', c); } continue; } const nova = !c.acesa; c.acesa = c.dentro = true; st.ponto = c.i; h.hp = h.A.vida; h.cura = 0; h.poc = max(h.poc, 3); ev('candeia', c, nova); } }
+  if (!h.morto) for (const c of st.cand) { const d = dist(c, h); c.av = max(0, (c.av || 0) - dt); if (d > 3) c.dentro = false; else if (d < 1.7 && !c.dentro && !c.fechada) { if (st.ini.some(e => e.hp > 0 && e.est !== 'dorme' && dist(e, h) < 13)) { if (!c.av) { c.av = 3; ev('candPerigo', c); } continue; } const nova = !c.acesa; c.acesa = c.dentro = true; st.ponto = c.i; h.hp = h.A.vida; h.cura = 0; h.poc = max(h.poc, 3); if (st.ch) h.fur = nova ? 100 : max(h.fur, 60); ev('candeia', c, nova); } }
+  if (st.ch) passoChama(st, dt, ev, { poeInimigo, solta: (o, it) => { const a = para(o, h), p = { x: o.x + sin(a) * 1.2, z: o.z + cos(a) * 1.2 }; colide(st.m, p, .5); st.itens.push({ id: ++st.nid, t: 0, x: p.x, z: p.z, it }); } });
   if (st.portal) { st.portal.t += dt; if (!h.morto && !st.portal.usado && st.portal.t > 2 && dist(st.portal, h) < 1.4) { st.portal.usado = true; ev('desce', h); } }
   if (st.ini.length > 90) st.ini = st.ini.filter(e => e.hp > 0);
 }
@@ -159,5 +160,5 @@ export function equipa(h, i) { const n = h.bolsa[i]; if (!n) return; const v = h
 export const descarta = (h, i) => { h.bolsa.splice(i, 1); };
 export function sorteiaMelhorias(st) { const h = st.h, L = Object.keys(MELHORIAS).filter(k => (h.mel[k] || 0) < MELHORIAS[k].max), o = []; while (o.length < 3 && L.length) o.push(L.splice(st.rnd() * L.length | 0, 1)[0]); return o; }
 export function escolhe(h, k) { if (h.pontos < 1) return; h.pontos--; h.mel[k] = (h.mel[k] || 0) + 1; recalcula(h); if (k === 'folego') h.esq = min(h.A.esq, h.esq + 1); }
-export function renasce(st) { const h = st.h; Object.assign(h, { ...noPonto(st), hp: h.A.vida, morto: false, acao: null, invul: 2, cura: 0, alt: 0, poc: max(h.poc, 2) }); st.proj = []; st.avisos = []; st.ondas = []; for (const e of st.ini) if (e.hp > 0) { e.est = 'dorme'; if (e.tipo === 'chefe') { e.hp = e.hpM; e.fase = 0; e.post = 0; e.queb = 0; } } }
+export function renasce(st) { const h = st.h; Object.assign(h, { ...noPonto(st), hp: h.A.vida, morto: false, acao: null, invul: 2, cura: 0, alt: 0, poc: max(h.poc, 2) }); if (st.ch) { h.fur = max(h.fur, 60); st.ini = st.ini.filter(e => e.tipo !== 'sombra'); } st.proj = []; st.avisos = []; st.ondas = []; for (const e of st.ini) if (e.hp > 0) { e.est = 'dorme'; if (e.tipo === 'chefe') { e.hp = e.hpM; e.fase = 0; e.post = 0; e.queb = 0; } } }
 export const guarda = h => ({ nivel: h.nivel, xp: h.xp, pontos: h.pontos, mel: h.mel, eq: h.eq, bolsa: h.bolsa, poc: h.poc, poder: h.poder, dicas: h.dicas });

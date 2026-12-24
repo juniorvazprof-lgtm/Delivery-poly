@@ -1,0 +1,24 @@
+// Teste da chama: a luz do herói é visão, força e poder ao mesmo tempo. Ela é guardada em h.fur (0 a 100).
+import { livre, visao, salaDe, colide, T, N } from './mapa.js'; import { criaItem } from './itens.js';
+const { min, max, hypot, sin, cos, PI, round } = Math;
+export const CUSTO = 12, OFERTA = 30, raio = v => v < 33 ? 4.6 + v * .055 : v < 66 ? 7.2 + (v - 33) * .055 : 11 + (v - 66) * .1, faixa = v => v >= 66 ? 3 : v >= 33 ? 2 : v > 0 ? 1 : 0, FAIXAS = ['Apagada', 'Fraca', 'Firme', 'Viva'];
+export const forca = v => [.85, 1, 1, 1.25][faixa(v)];
+export const naLuz = (st, o) => { const s = salaDe(st.m, o.x, o.z); return !!s && st.ch.acesas.has(s.i) || st.cand.some(c => c.acesa && hypot(c.x - o.x, c.z - o.z) < 5); };
+export function preparaChama(st) {
+  const { m, rnd } = st, usados = st.cand.map(c => c.x + ',' + c.z), canto = s => { const L = [[1, 1], [s.w - 2, 1], [1, s.h - 2], [s.w - 2, s.h - 2]].map(([u, v]) => [s.x + u, s.z + v]).filter(([a, b]) => m.chao[b * N + a] === 1).map(([a, b]) => ({ x: (a + .5) * T, z: (b + .5) * T, sala: s.i, corr: m.corr[(b) * N + a] })).filter(p => !usados.includes(p.x + ',' + p.z)).sort((a, b) => a.corr - b.corr || rnd() - .5); const p = L[0] || { x: s.cx, z: s.cz, sala: s.i }; usados.push(p.x + ',' + p.z); return p; };
+  const comC = new Set(st.cand.map(c => salaDe(m, c.x, c.z).i)), meio = m.salas.filter(s => s !== m.inicio && s !== m.chefe).sort((a, b) => a.dist - b.dist);
+  st.ch = { acesas: new Map([[m.inicio.i, -9]]), ts: 4, tempo: [0, 0, 0, 0], arcasN: 0, ofertasN: 0, sombrasN: 0 }; st.bras = meio.filter(s => !comC.has(s.i)).map(s => ({ ...canto(s), acesa: false }));
+  const em = f => meio[min(meio.length - 1, f * meio.length | 0)]; st.arcas = [em(.3), em(.8)].map(s => ({ ...canto(s), aberta: false })); st.ofertas = [em(.5)].map(s => ({ ...canto(s), feita: false, t: 0 })); st.h.fur = 80;
+}
+const acendeSala = (st, i) => { if (!st.ch.acesas.has(i)) st.ch.acesas.set(i, st.t); };
+export function passoChama(st, dt, ev, { poeInimigo, solta }) {
+  const h = st.h, c = st.ch, luz = naLuz(st, h), antes = c.f ?? faixa(h.fur), chefe = st.ini.some(e => e.tipo === 'chefe' && e.hp > 0 && e.est !== 'dorme'); if (h.morto) return; if (!luz && !st.portal) h.fur = max(0, h.fur - dt * (chefe ? .25 : .55));
+  const f = c.f = faixa(h.fur); c.tempo[f] += dt; if (f !== antes) ev('faixa', h, { f, antes }); const S = st.ini.filter(e => e.tipo === 'sombra' && e.hp > 0);
+  if (f < 2 && !luz && !st.portal) { if ((c.ts -= dt) <= 0) { c.ts = f ? 8 : 4.5; if (S.length < (f ? 2 : 4)) for (let t = 0; t < 12; t++) { const a = h.a + PI + (st.rnd() - .5) * 3, p = { x: h.x + sin(a) * 6.5, z: h.z + cos(a) * 6.5 }; if (livre(st.m, p.x, p.z) && visao(st.m, h.x, h.z, p.x, p.z)) { const e = poeInimigo(st, 'sombra', p.x, p.z, -2, null, true); e.nasce = .8; c.sombrasN++; ev('sombra', e); break; } } } } else c.ts = max(c.ts, 3);
+  for (const e of S) { e.some = f > 1 || luz ? (e.some || 0) + dt : 0; if (e.some > 1) { e.hp = 0; ev('some', e); } }
+  for (const b of st.bras) if (!b.acesa && st.vistas.has(b.sala) && !st.ini.some(e => e.hp > 0 && e.sala === b.sala)) { b.acesa = true; acendeSala(st, b.sala); h.fur = min(100, h.fur + 22); ev('braseiro', b); }
+  for (const q of st.cand) if (q.acesa) { const s = salaDe(st.m, q.x, q.z); if (s) acendeSala(st, s.i); } if (st.portal) acendeSala(st, st.m.chefe.i);
+  for (const a of st.arcas) if (!a.aberta && f < 2 && hypot(a.x - h.x, a.z - h.z) < 1.6) { a.aberta = true; c.arcasN++; solta(a, criaItem(st.rnd, st.prof * 2 + (h.nivel >> 1), { minRar: st.rnd() < .4 ? 3 : 2 })); ev('arca', a); }
+  for (const o of st.ofertas) { if (o.feita) continue; if (!o.vista && hypot(o.x - h.x, o.z - h.z) < 6) { o.vista = true; ev('verOferta', o); } if (hypot(o.x - h.x, o.z - h.z) < 1.6 && h.fur > OFERTA) { o.t += dt; if (o.t > 1.4) { o.feita = true; h.fur -= OFERTA; h.pontos++; c.ofertasN++; ev('oferta', o); } } else o.t = max(0, o.t - dt * 2); }
+}
+export const heroiTeste = novo => ({ ...novo, nivel: 3, dicas: { treino: 1, esq: 1, pod: 1, poc: 1 }, mel: { vigor: 1, forca: 1 }, poder: 'giro', bolsa: [], eq: { arma: { e: 'arma', rar: 1, nv: 2, st: { crit: 4 }, base: 12, nome: 'Espada da Vigília', poder: 70 }, arm: { e: 'arm', rar: 0, nv: 2, st: { vida: 15 }, base: 16, nome: 'Cota da Vigília', poder: 47 }, anel: null } });
