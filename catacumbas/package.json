@@ -1,0 +1,7 @@
+{
+  "name": "catacumbas",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node tools/build.mjs", "test": "node --test testes/sim.test.mjs" },
+  "devDependencies": { "@fontsource/alegreya-sans": "^5.0.0", "@fontsource/cinzel": "^5.0.0", "esbuild": "^0.24.0", "three": "0.170.0" }
+}

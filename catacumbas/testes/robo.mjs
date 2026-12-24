@@ -1,0 +1,13 @@
+// Um jogador automático, mediano: vai de sala em sala, ataca o mais próximo, sai das marcas vermelhas com algum atraso.
+import * as S from '../src/sim.js';
+export function decide(st, B) {
+  const h = st.h, inp = { auto: true }, vivos = st.ini.filter(e => e.hp > 0), ac = vivos.filter(e => e.est !== 'dorme'), alvo = S.maisPerto(st, 9); if (st.portal) { inp.destino = st.itens.find(i => i.it) || st.portal; return inp; }
+  const mal = st.avisos.find(q => !q.meu && q.t > .3 && (q.f === 'circ' ? Math.hypot(h.x - q.x, h.z - q.z) < q.r + .4 : Math.hypot(h.x - q.x, h.z - q.z) < q.r));
+  if (h.hp < h.A.vida * .42 && !h.cura) inp.poc = true;
+  if (mal) { let a = Math.atan2(h.x - mal.x, h.z - mal.z); if (mal.f !== 'circ') a = mal.a + Math.PI / 2; inp.mx = Math.sin(a); inp.mz = Math.cos(a); if (h.esq > 0 && mal.dur - mal.t < .28) inp.esq = true; return inp; }
+  if (alvo) { inp.atacar = true; const n = ac.filter(e => Math.hypot(e.x - h.x, e.z - h.z) < 4).length; if (n >= 2 && h.fur > 45 || h.acao?.tipo === 'giro' && n) { inp.giro = true; inp.atacar = false; if (B.n % 30 < 15) { const a = Math.atan2(alvo.x - h.x, alvo.z - h.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a); } } if (B.n % 45 === 0) { inp.inv = !h.cd.inv; inp.sal = !inp.inv && n >= 2; inp.luz = !inp.inv && !inp.sal && (n >= 5 || alvo.tipo === 'chefe'); } return inp; }
+  const it = st.itens.find(i => Math.hypot(i.x - h.x, i.z - h.z) < 9 && !(i.poc && h.poc >= 5)); if (it) { inp.destino = it; return inp; }
+  const p = ac[0] || vivos.sort((a, b) => (a.tipo === 'chefe') - (b.tipo === 'chefe') || Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0]; if (p) inp.destino = p; return inp;
+}
+export const arruma = st => { const h = st.h; while (h.pontos) { const o = S.sorteiaMelhorias(st); if (!o.length) break; S.escolhe(h, o[0]); } for (let i = 0; i < h.bolsa.length; i++) if (h.bolsa[i].poder > (h.eq[h.bolsa[i].e]?.poder || 0)) S.equipa(h, i); };
+export function robo(rnd, andares) { let her = S.novoHeroi(); const R = []; for (let prof = 1; prof <= andares; prof++) { const st = S.novaFase(her, prof, rnd), B = { n: 0 }, r = { prof, mortes: 0, poc: 0, chefe: 0 }; let fim = false, t0 = 0; while (!fim && st.t < 900) { B.n++; S.passo(st, decide(st, B), 1 / 60, n => { if (n === 'desce') fim = true; if (n === 'morreu') r.mortes++; if (n === 'pocao') r.poc++; if (n === 'chefe') t0 = st.t; if (n === 'portal') r.chefe = st.t - t0; }); if (st.h.morto) S.renasce(st); if (B.n % 60 === 0) arruma(st); } if (!fim) { console.log('preso', st.h.x, st.h.z, st.ini.filter(e => e.hp > 0).length, st.portal, st.itens.length); break; } R.push({ ...r, t: st.t, nivel: st.h.nivel, abates: st.mortos }); her = S.guarda(st.h); } return R; }
