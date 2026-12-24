@@ -41,3 +41,7 @@ table{border-collapse:collapse;width:100%}td{padding:5px 8px;border-bottom:1px s
 @media(max-width:480px){.toque .habs{right:calc(10px + var(--ar))}}
 @media(prefers-reduced-motion:reduce){.hab.pulsa{animation:none;box-shadow:0 0 0 6px #ffd27a}}
 .cx{gap:11px;padding:16px 20px}.gr{grid-template-columns:repeat(7,1fr)}.eqs .sl{aspect-ratio:2}.det{min-height:170px}
+.dica small{display:block;color:var(--ouro);font-size:14px}.dica b{color:var(--ouro)}.dica button{display:block;margin:6px auto 0;padding:7px 14px;color:var(--fraco);font-size:14px;text-decoration:underline}
+/* celular deitado: avisos no rodapé, entre o direcional e os botões; o centro fica livre para o jogo */
+@media(max-height:440px){.toque .dica{top:auto;bottom:calc(10px + var(--ab));left:calc(172px + var(--al));right:calc(246px + var(--ar));transform:none;width:auto;max-width:none;margin:0 auto;padding:6px 12px;font-size:16px;line-height:1.2}.dica button{margin-top:2px;padding:4px 12px}.toque .aviso{top:calc(58px + var(--at));font-size:20px;padding:0 230px}.toque #sobe{left:calc(16px + var(--al));top:calc(112px + var(--at));transform:none;padding:9px 14px;font-size:15px}}
+@media(max-height:440px){.toque .dica{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;text-align:left}.toque .dica small{grid-column:1;font-size:13px;line-height:1}.toque .dica span{grid-column:1}.toque .dica button{grid-column:2;grid-row:1/3;margin:0;padding:10px 4px;width:52px;line-height:1.1}}

@@ -19,7 +19,7 @@ export function geraMapa(rnd, prof = 1) {
   const inicio = salas.slice(1).sort((a, b) => dist[b.i] - dist[a.i])[0]; salas.forEach(s => { s.dist = dist[inicio.i] - dist[s.i]; });
   // colunas soltas, nunca em cima de um corredor
   for (const s of salas) { const px = (s.w >> 1) - 2, pz = (s.h >> 1) - 2; if (px < 2 || pz < 2 || s === inicio) continue; if (s !== chefe && rnd() < .3) continue; for (const u of [-px, px]) for (const v of [-pz, pz]) { const k = (s.cj + v) * N + s.ci + u; if (!corr[k]) chao[k] = 2; } }
-  return { chao, salas, chefe, inicio, corr };
+  return { chao, salas, chefe, inicio, corr, perto };
 }
 export const salaDe = (m, x, z) => { const i = cel(x), j = cel(z); return m.salas.find(s => i >= s.x && i < s.x + s.w && j >= s.z && j < s.z + s.h); };
 // Linha reta livre para um corpo de raio r?
