@@ -1,6 +1,6 @@
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#7fc4d6;color:#fff;font:500 16px/1.4 "Pixelify Sans",ui-rounded,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
-:root{--e:max(12px,env(safe-area-inset-left));--d:max(12px,env(safe-area-inset-right));--c:max(10px,env(safe-area-inset-top));--b:max(12px,env(safe-area-inset-bottom));--s:54px}
+:root{--e:max(12px,env(safe-area-inset-left));--d:max(12px,env(safe-area-inset-right));--c:max(10px,env(safe-area-inset-top));--b:max(12px,env(safe-area-inset-bottom));--s:50px}
 #tela{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:none}
 button:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
@@ -21,18 +21,24 @@ button:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
 #alavanca{position:fixed;left:calc(var(--e) + 10px);bottom:calc(var(--b) + 6px);width:122px;height:122px;border-radius:50%;background:#10141a45;border:3px solid #ffffff80;touch-action:none}
 #alavanca i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffffffa8;pointer-events:none}
 #acoes{position:fixed;right:calc(var(--d) + 4px);bottom:calc(var(--b) + 6px);display:flex;align-items:flex-end;gap:12px}
-#acoes button{width:78px;height:78px;border-radius:50%;background:#10141a66;border:3px solid #ffffff90;display:grid;place-items:center;position:relative}
-#acoes #quebrar{width:88px;height:88px;margin-bottom:26px}
-#acoes button.on{background:#ffffff55}
-#acoes svg{width:38px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;margin-top:-10px}
-#acoes canvas{width:44px;height:44px;image-rendering:pixelated;margin-top:-10px}
-#acoes b{position:absolute;bottom:7px;font-size:13px;font-weight:500;text-shadow:0 1px 2px #000}
+#modo{width:98px;height:98px;border-radius:50%;background:#4f8f27e0;border:4px solid #d5f3a8;display:grid;place-items:center;position:relative;transition:background .15s}
+#modo svg{width:42px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;margin-top:-14px}
+#modo canvas{width:48px;height:48px;image-rendering:pixelated;margin-top:-14px;display:none}
+#modo b{position:absolute;bottom:14px;font-size:15px;font-weight:700;text-shadow:0 1px 2px #0008}
+.destruir #modo{background:#b8382ae8;border-color:#ffc4b8}.destruir #modo svg{display:none}.destruir #modo canvas{display:block}
+.destruir #barra,.destruir #formas{opacity:.55}
+#formas{position:fixed;left:50%;bottom:calc(var(--b) + var(--s) + 7px);transform:translateX(-50%);display:flex;gap:4px}
+#formas button{height:36px;padding:0 11px;border-radius:8px;background:#23272de0;border:2px solid #14171b;font-size:14px;white-space:nowrap}
+#formas button.on{background:#ffc83a;color:#22262c;border-color:#7d5a08}
+#formas{transition:opacity .15s}.arrasta #formas{opacity:0!important;pointer-events:none}
+#medida{position:fixed;left:0;top:0;background:#1b2026e6;padding:3px 10px;border-radius:7px;white-space:nowrap;pointer-events:none}
+#medida.falta{background:#a22c20}
 #barra{position:fixed;left:50%;bottom:var(--b);transform:translateX(-50%);display:flex;gap:4px}
 #barra button{width:var(--s);height:var(--s);border-radius:8px;background:#23272de8;border:3px solid #14171b;position:relative;display:grid;place-items:center}
 #barra button.on{border-color:#ffc83a;background:#3a3f47}
 #barra button.zero canvas{opacity:.35}
 #barra canvas{width:80%;height:80%;pointer-events:none}
-#barra span{position:absolute;right:4px;bottom:0;font-size:15px;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
+#barra span{position:absolute;right:3px;bottom:-1px;font-size:14px;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
 #barra button.pula canvas{animation:pula .25s}
 @keyframes pula{40%{transform:scale(1.25)}}
 #painel{position:fixed;inset:0;background:#0e1a14b0;display:grid;place-items:center;padding:16px}
@@ -43,10 +49,10 @@ button:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
 #painel button{min-height:46px;border-radius:9px;background:#454c57}
 #painel #segue{background:#5c9a2c;font-size:19px}
 @media(orientation:portrait){
-  #alavanca,#acoes{bottom:calc(var(--b) + var(--s) + 22px)}
+  #alavanca,#acoes{bottom:calc(var(--b) + var(--s) + 58px)}
   #dica{top:calc(var(--c) + 118px);max-width:calc(100vw - 84px);left:var(--e);transform:none}
-  :root{--s:min(56px,calc((100vw - 46px)/6))}
+  :root{--s:min(56px,calc((100vw - 48px)/8))}
 }
-@media(max-height:430px) and (orientation:landscape){:root{--s:48px}#acoes button{width:70px;height:70px}#acoes #quebrar{width:78px;height:78px}#alavanca{width:112px;height:112px}#mapa{width:92px;height:92px}#vida canvas{width:23px;height:23px}#menu{gap:5px}#menu button{width:42px;height:42px}}
-body.mouse #alavanca,body.mouse #acoes{display:none}
+@media(max-height:430px) and (orientation:landscape){:root{--s:44px}#modo{width:90px;height:90px}#alavanca{width:112px;height:112px}#mapa{width:92px;height:92px}#vida canvas{width:23px;height:23px}#menu{gap:5px}#menu button{width:42px;height:42px}}
+body.mouse #alavanca{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

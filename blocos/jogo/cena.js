@@ -25,16 +25,22 @@ export class Cena {
 
     const tex = this.tex = new THREE.CanvasTexture(Tx.atlas());
     tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace;
-    this.furo = { value: new THREE.Vector4(0, 0, 0, 0) };   // centro e raio na tela, distância: as folhas na frente da pessoa somem ali
-    const comLuz = mat => { // luz das tochas: já vem calculada em cada canto, custa quase nada
+    this.furo = { value: new THREE.Vector4(0, 0, 0, 0) };   // centro e raio na tela, distância: o que tapa a pessoa fica semi-transparente ali
+    this.veu = { value: new THREE.Vector2(0, 0) };         // força do efeito e altura dos pés
+    const comLuz = (mat, passe = 0) => {   // passe 1: desenha o que não está no véu; 2: só o véu // luz das tochas: já vem calculada em cada canto, custa quase nada
       mat.onBeforeCompile = s => {
-        s.uniforms.uFuro = this.furo;
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLuz; varying float vLuz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLuz = aLuz;');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLuz; uniform vec4 uFuro;').replace('#include <map_fragment>', '#include <map_fragment>\nbool folha = vLuz > 5.; float luz = folha ? vLuz - 10. : vLuz;\n#ifdef USE_ALPHATEST\nif (folha && vViewPosition.z < uFuro.w && distance(gl_FragCoord.xy, uFuro.xy) < uFuro.z) discard;\n#endif').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.35, .78, .34) * luz * luz;\n#include <opaque_fragment>');
+        s.uniforms.uFuro = this.furo; s.uniforms.uVeu = this.veu;
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLuz; varying float vLuz; varying float vAlto;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLuz = aLuz; vAlto = position.y;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLuz; varying float vAlto; uniform vec4 uFuro; uniform vec2 uVeu;').replace('#include <map_fragment>', '#include <map_fragment>' + (passe ? '\nfloat veu = vViewPosition.z < uFuro.w && vAlto > uVeu.y + .02 ? uVeu.x * (1. - smoothstep(.62, 1., distance(gl_FragCoord.xy, uFuro.xy) / uFuro.z)) : 0.;\nif (veu ' + (passe === 1 ? '>' : '<=') + ' .01) discard;' : '')).replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.35, .78, .34) * vLuz * vLuz;' + (passe === 2 ? '\ndiffuseColor.a = 1. - .74 * veu;' : '') + '\n#include <opaque_fragment>');
       };
+      mat.customProgramCacheKey = () => 'luz' + passe;
       return mat;
     };
-    this.matChao = comLuz(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: .5 }));
+    this.matChao = comLuz(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: .5 }), 1);
+    this.matVeu = comLuz(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: .5, transparent: true, depthWrite: false }), 2);
+    // antes da cor, marca a camada mais próxima: parede e telhado sobrepostos não se somam
+    this.matVeuZ = comLuz(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: .5, transparent: true, colorWrite: false }), 2);
+    this.matSob = comLuz(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true }));
     this.texAgua = new THREE.CanvasTexture(Tx.agua());
     this.texQueda = this.texAgua.clone();
     for (const t of [this.texAgua, this.texQueda]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; }
@@ -47,22 +53,27 @@ export class Cena {
       for (const [k, mat] of [['chao', this.matChao], ['agua', this.matAgua], ['queda', this.matQueda]]) {
         q[k] = new THREE.Mesh(new THREE.BufferGeometry(), mat); q[k].receiveShadow = true; q[k].castShadow = k === 'chao'; c.add(q[k]);
       }
+      q.veu = new THREE.Mesh(q.chao.geometry, this.matVeu); q.veu.receiveShadow = true; q.veu.renderOrder = 7; q.veu.visible = false; c.add(q.veu);
+      q.veuZ = new THREE.Mesh(q.chao.geometry, this.matVeuZ); q.veuZ.renderOrder = 6.5; q.veuZ.visible = false; c.add(q.veuZ);
       this.refaz(q); this.pedacos.push(q);
     }
+    this.sob = new THREE.Mesh(new THREE.BufferGeometry(), this.matSob); this.sob.receiveShadow = true; this.sob.visible = false; c.add(this.sob);
     this._heroi(); this._mira(); this._graos();
     this.tamanho();
   }
   refaz(q) {
-    q.sujo = 0;
+    q.sujo = 0; this.sobDe = '';
     const d = this.m.malha(q.x, q.z);
-    for (const k of ['chao', 'agua', 'queda']) {
-      const v = d[k], g = new THREE.BufferGeometry();
-      q[k].geometry.dispose(); q[k].geometry = g; q[k].visible = v.i.length > 0;
-      if (!v.i.length) continue;
+    for (const k of ['chao', 'agua', 'queda']) this.geo(q[k], d[k]);
+    q.veu.geometry = q.veuZ.geometry = q.chao.geometry;
+  }
+  geo(o, v) {
+      const g = new THREE.BufferGeometry();
+      o.geometry.dispose(); o.geometry = g; o.visible = v.i.length > 0;
+      if (!v.i.length) return;
       const at = (n, a, t) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), t));
       at('position', v.p, 3); at('normal', v.n, 3); at('uv', v.u, 2); at('color', v.c, 3); at('aLuz', v.l, 1);
       g.setIndex(v.i); g.computeBoundingSphere();
-    }
   }
   // o pedaço mexido e os encostados saem no mesmo quadro; a luz dos outros vem nos seguintes
   suja(x, z, raio = 0) {
@@ -102,8 +113,23 @@ export class Cena {
     this.cam.lookAt(this.alvo); this.cam.updateMatrixWorld();
     const [hx, hy] = this.ponto(heroi.x, heroi.y + .8, heroi.z), nd = this.r.getPixelRatio();
     this.cel = this.h / alto;
-    this.furo.value.set(hx * nd, (this.h - hy) * nd, this.cel * 2.6 * nd, this.fundo(heroi.x, heroi.y, heroi.z) - 1.2);
-    this.m.fura = (x, y, z) => { if (this.fundo(x + .5, y + .5, z + .5) > this.furo.value.w) return false; const [a, b] = this.ponto(x + .5, y + .5, z + .5); return Math.hypot(a - hx, b - hy) < this.cel * 2.6; };                                   // pontos da tela por bloco
+    // Alguém na frente? Três pontos do corpo; basta um tapado.
+    const F = heroi.y, meu = this.fundo(heroi.x, F + .75, heroi.z), o = this.cam.position; this.m.fura = null;
+    let tapa = false;
+    for (const e of [.25, .8, 1.35]) {
+      const d = [heroi.x - o.x, F + e - o.y, heroi.z - o.z], n = Math.hypot(...d), q = this.m.raio([o.x, o.y, o.z], d.map(v => v / n));
+      if (q && q.y + 1 > F + .1 && this.fundo(q.x + .5, q.y + .5, q.z + .5) < meu - .35) tapa = true;
+    }
+    this.forca = (this.forca || 0) + ((tapa ? 1 : 0) - (this.forca || 0)) * (1 - Math.exp(-dt * 10));
+    if (this.forca < .02 && !tapa) this.forca = 0;
+    const R = this.cel * 2.7, liga = this.forca > 0;
+    this.furo.value.set(hx * nd, (this.h - hy) * nd, R * nd, meu - .3); this.veu.value.set(this.forca, Math.floor(F + .1));
+    for (const q of this.pedacos) q.veu.visible = q.veuZ.visible = liga && q.chao.visible && Math.abs(q.x * CH + CH / 2 - heroi.x) < 16 && Math.abs(q.z * CH + CH / 2 - heroi.z) < 16;
+    const chave = [Math.floor(heroi.x / 2), Math.floor(heroi.z / 2), Math.floor(F + .1)].join();
+    if (liga && this.sobDe !== chave) { this.sobDe = chave; this.geo(this.sob, this.m.chaoSob(Math.floor(heroi.x), Math.floor(heroi.z), Math.floor(F + .1), 10)); this.temSob = this.sob.visible; }
+    this.sob.visible = liga && !!this.temSob;
+    // o dedo atravessa a copa que está semi-transparente
+    if (this.forca > .5) this.m.fura = (x, y, z) => { if (this.fundo(x + .5, y + .5, z + .5) > meu - .3) return false; const [a, b] = this.ponto(x + .5, y + .5, z + .5); return Math.hypot(a - hx, b - hy) < R; };
     const T = this.sol.target.position; T.set(Math.round(this.alvo.x), 5, Math.round(this.alvo.z));
     this.sol.position.set(T.x + 13, T.y + 22, T.z - 9);
     const a = Math.max(13, alto * .8 * Math.max(1, Math.min(1.35, this.cam.aspect * .7)));
@@ -156,7 +182,7 @@ export class Cena {
   geoBloco(b) {
     this._geos ||= {};
     if (this._geos[b]) return this._geos[b];
-    const g = new THREE.BoxGeometry(b === 30 ? .3 : 1, 1, b === 30 ? .3 : 1), uv = g.attributes.uv, T = INFO[b].t || ['chama', 'casca', 'casca'];
+    const g = new THREE.BoxGeometry(b >= 30 ? .3 : 1, 1, b >= 30 ? .3 : 1), uv = g.attributes.uv, T = INFO[b].t || (b === 31 ? ['tabua', 'tabua', 'tabua'] : ['chama', 'casca', 'casca']);
     for (let f = 0; f < 6; f++) { const [u, v] = uvDe(T[f === 2 ? 0 : f === 3 ? 2 : 1]); for (let k = f * 4; k < f * 4 + 4; k++) uv.setXY(k, u + (.02 + uv.getX(k) * .96) / 8, v + (.02 + uv.getY(k) * .96) / 8); }
     return this._geos[b] = g;
   }
@@ -177,6 +203,8 @@ export class Cena {
     this.frente = caixa(.03, '#ffffff', .38);
     this.fantasma = new THREE.Mesh(this.geoBloco(4), new THREE.MeshLambertMaterial({ map: this.tex, transparent: true, opacity: .82, emissive: '#3a3a30', depthTest: false }));
     this.fantasma.renderOrder = 8; this.fantasma.visible = false; this.c.add(this.fantasma);
+    this.obra = new THREE.InstancedMesh(this.geoBloco(4), new THREE.MeshLambertMaterial({ map: this.tex, transparent: true, opacity: .72, emissive: '#3a3a30' }), 400);
+    this.obra.renderOrder = 8; this.obra.visible = false; this.obra.frustumCulled = false; this.c.add(this.obra);
     // marca no chão, logo abaixo: mostra a que altura o bloco está
     this.prumo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#10202a', transparent: true, opacity: .34, depthWrite: false }));
     this.fio = new THREE.Mesh(new THREE.BoxGeometry(.05, 1, .05), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .5, depthWrite: false }));
@@ -193,7 +221,7 @@ export class Cena {
     this.lugar.lerp(q, 1 - Math.exp(-dt * 28));
     this.pulso = Math.max(0, this.pulso - dt * 7);
     M.visible = true; M.position.copy(this.lugar); M.scale.setScalar(1.01 + this.pulso * .12);
-    M.mat.color.set(b ? '#ffffff' : '#ffdf7a');
+    M.mat.color.set(b ? '#ffffff' : '#ff5a45');
     F.visible = !!b;
     if (b) { F.geometry = this.geoBloco(b); F.position.copy(this.lugar); F.scale.setScalar(.96); }
     let y = c[1]; while (b && y > 0 && !this.m.em(c[0], y - 1, c[2])) y--;
@@ -202,6 +230,14 @@ export class Cena {
     if (vao) { this.prumo.position.set(this.lugar.x, y + .03, this.lugar.z); this.fio.position.set(this.lugar.x, (y + c[1]) / 2, this.lugar.z); this.fio.scale.y = c[1] - y; }
     this.trinca.visible = !b && progresso > 0;
     if (this.trinca.visible) { this.trinca.position.copy(q); this.trinca.material.opacity = Math.floor(progresso * 5) / 5 * .55; }
+  }
+
+  // mostra de uma vez tudo o que o arrasto vai construir
+  planta(L, b) {
+    this.obra.visible = !!L; if (!L) return;
+    const M = new THREE.Matrix4(); this.obra.geometry = this.geoBloco(b); this.obra.count = Math.min(400, L.length);
+    for (let i = 0; i < this.obra.count; i++) this.obra.setMatrixAt(i, M.makeScale(.97, .97, .97).setPosition(L[i][0] + .5, L[i][1] + .5, L[i][2] + .5));
+    this.obra.instanceMatrix.needsUpdate = true;
   }
 
   _graos() {

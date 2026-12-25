@@ -23,10 +23,11 @@
 <p id="dica" role="status"></p>
 <div id="alavanca"><i></i></div>
 <div id="acoes">
-  <button id="colocar"><svg viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><b>Colocar</b></button>
-  <button id="quebrar"><canvas width="64" height="64"></canvas><b>Quebrar</b></button>
+  <button id="modo" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><canvas width="64" height="64"></canvas><b>Construir</b></button>
 </div>
+<div id="formas" role="group" aria-label="O que o arrasto constrói"></div>
 <div id="barra"></div>
+<p id="medida" hidden></p>
 <div id="painel" hidden>
   <section>
     <h1>Pausa</h1>

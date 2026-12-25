@@ -13,11 +13,11 @@ export const INFO = {
   2: { t: ['terra', 'terra', 'terra'], dura: .3, da: ['terra', 1], cor: '#8a5a34' },
   3: { t: ['pedra', 'pedra', 'pedra'], dura: .5, da: ['pedra', 1], cor: '#85868c' },
   4: { t: ['tabua', 'tabua', 'tabua'], dura: .35, da: ['tabua', 1], cor: '#b5753b' },
-  5: { t: ['anel', 'casca', 'anel'], dura: .45, da: ['tabua', 2], cor: '#6d4526' },
-  6: { t: ['folha', 'folha', 'folha'], dura: .15, da: null, cor: '#4e9a2b' },
+  5: { t: ['anel', 'casca', 'anel'], dura: .4, da: ['tronco', 1], cor: '#6d4526' },
+  6: { t: ['folha', 'folha', 'folha'], dura: .15, da: ['tabua', 1], cor: '#4e9a2b' },
   7: { t: ['minerio', 'minerio', 'minerio'], dura: .65, da: ['tocha', 2], cor: '#e8803c' },
   8: { t: ['telha', 'telha', 'telha'], dura: .4, da: ['telha', 1], cor: '#b5432c' },
-  9: { t: ['tabua', 'janela', 'tabua'], dura: .25, da: null, cor: '#ffd36a' },
+  9: { t: ['tabua', 'janela', 'tabua'], dura: .25, da: ['janela', 1], cor: '#ffd36a' },
   10: { t: ['areia', 'areia', 'areia'], dura: .3, da: ['terra', 1], cor: '#cdb878' },
   11: { t: ['paralelo', 'paralelo', 'paralelo'], dura: .5, da: ['pedra', 1], cor: '#77787e' },
   12: { t: ['lavrada', 'terra', 'terra'], dura: .3, da: ['terra', 1], cor: '#5d3a20' },
@@ -25,7 +25,7 @@ export const INFO = {
   14: { cor: '#2f8fb8' },
   20: { planta: 'capim', dura: .05 }, 21: { planta: 'margarida', dura: .05 }, 22: { planta: 'amarela', dura: .05 },
   23: { planta: 'roxa', dura: .05 }, 24: { planta: 'papoula', dura: .05 }, 25: { planta: 'cenoura', dura: .05 },
-  30: { dura: .05, da: ['tocha', 1] }, 31: { dura: .3, da: ['tabua', 1], cor: '#a56a35' }, 32: { dura: .2 },
+  30: { dura: .05, da: ['tocha', 1] }, 31: { dura: .25, da: ['cerca', 1], cor: '#a56a35' }, 32: { dura: .2 },
 };
 export const TILES = ['grama', 'gramaLado', 'terra', 'pedra', 'tabua', 'anel', 'casca', 'folha', 'minerio', 'telha', 'janela', 'areia',
   'paralelo', 'lavrada', 'base', 'capim', 'margarida', 'amarela', 'roxa', 'papoula', 'cenoura', 'tocha', 'trilho', 'chama'];
@@ -178,7 +178,7 @@ export class Mundo {
             const s1 = olha(ox + e[0], oy + e[1], oz + e[2]), s2 = olha(ox + g[0], oy + g[1], oz + g[2]);
             const s3 = olha(ox + e[0] + g[0], oy + e[1] + g[1], oz + e[2] + g[2]);
             s = s1 && s2 ? 0 : 3 - s1 - s2 - s3;
-            C.push(AOS[s] * claro(ce / Math.max(1, k))); L.push((b === 9 && !ny ? 1.1 : fo / Math.max(1, k) / 12) + (b === 6 ? 10 : 0));   // +10 marca folha
+            C.push(AOS[s] * claro(ce / Math.max(1, k))); L.push(b === 9 && !ny ? 1.1 : fo / Math.max(1, k) / 12);
           }
           const vira = C[0] + C[2] < C[1] + C[3];
           quad(chao, f.q.map(q => [x + q[0], y + q[1], z + q[2]]), f.n, uvs(T[ny > 0 ? 0 : ny < 0 ? 2 : 1]), C, L, vira);
@@ -207,6 +207,20 @@ export class Mundo {
       }
     }
     return { chao, agua, queda };
+  }
+
+  // Chão que fica debaixo das paredes, na altura y: só aparece quando a parede está semi-transparente
+  chaoSob(cx, cz, y, r) {
+    const m = { p: [], n: [], u: [], c: [], l: [], i: [] };
+    for (let z = Math.max(0, cz - r); z <= Math.min(N - 1, cz + r); z++) for (let x = Math.max(0, cx - r); x <= Math.min(N - 1, cx + r); x++) {
+      const b = this.ve(x, y - 1, z);
+      if (!cubo(b) || !cubo(this.ve(x, y, z))) continue;
+      const [u, v] = uvDe(INFO[b].t[0]), k = m.p.length / 3, e = .004, s = .125 - e;
+      m.p.push(x, y, z + 1, x + 1, y, z + 1, x + 1, y, z, x, y, z); m.u.push(u + e, v + e, u + s, v + e, u + s, v + s, u + e, v + s);
+      for (let j = 0; j < 4; j++) { m.n.push(0, 1, 0); m.c.push(.8, .8, .8); m.l.push(0); }
+      m.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    }
+    return m;
   }
 
   // Anda pelos blocos ao longo de um raio. passa(x,y,z,b,face) para cada casa vazia; devolve o que bateu.

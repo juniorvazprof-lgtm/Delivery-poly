@@ -26,3 +26,12 @@ test('quebrar o apoio derruba a tocha; cavar ao lado do rio enche de água; base
   m.muda(24, 4, 20, 0); m.muda(24, 3, 20, 0); assert.ok([0, 14].includes(m.em(24, 3, 20)));
   for (let i = 0; i < N * N; i++) assert.equal(m.b[i], B.base);
 });
+import { casas } from '../jogo/formas.js';
+test('formas: linha reta, cômodo oco, piso cheio, telhado fechado, limite de tamanho', () => {
+  assert.equal(casas('linha', [5, 5, 5], [9, 5, 7]).L.length, 5);
+  assert.equal(casas('parede', [5, 5, 5], [9, 5, 6], 3).L.length, 15);
+  assert.equal(casas('parede', [5, 5, 5], [9, 5, 8], 3).L.length, 14 * 3);
+  assert.equal(casas('piso', [9, 5, 8], [5, 5, 5]).L.length, 20);
+  const t = casas('telhado', [0, 0, 0], [6, 0, 4]).L; assert.equal(new Set(t.map(String)).size, t.length); assert.equal(Math.max(...t.map(c => c[1])), 2);
+  assert.equal(casas('piso', [0, 0, 0], [40, 0, 40]).w, 14);
+});

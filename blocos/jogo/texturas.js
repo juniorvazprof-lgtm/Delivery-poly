@@ -63,6 +63,7 @@ export function icone(b, w = 64) {
   const c = document.createElement('canvas'); c.width = c.height = w;
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
   if (b === 30) { g.drawImage(DESENHO.casca, 4, 0, 4, 10, w * .43, w * .4, w * .14, w * .48); g.drawImage(DESENHO.chama, w * .38, w * .14, w * .24, w * .28); return c; }
+  if (b === 31) { g.fillStyle = '#7d4c22'; for (const [x, y, l, k] of [[.2, .16, .14, .7], [.66, .16, .14, .7]]) g.drawImage(DESENHO.casca, w * x, w * y, w * l, w * k); for (const y of [.3, .56]) g.drawImage(DESENHO.tabua, 0, 0, 16, 4, w * .06, w * y, w * .88, w * .14); return c; }
   const T = INFO[b].t, a = w * .42, h = w * .22, s = w * .44, X = w / 2, Y = w * .06;
   const face = (nome, m, luz) => { g.setTransform(...m); g.drawImage(DESENHO[nome], 0, 0); g.fillStyle = `rgba(0,0,0,${luz})`; g.fillRect(0, 0, 16, 16); };
   face(T[0], [a / 16, h / 16, -a / 16, h / 16, X, Y], 0);

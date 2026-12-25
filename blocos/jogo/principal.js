@@ -1,18 +1,21 @@
 import { Mundo, N, B, INFO, cubo, trocavel } from './mundo.js';
 import { miraPor, miraTira } from './mira.js';
+import { casas, FORMAS } from './formas.js';
 import { Cena, PASSO_GIRO } from './cena.js';
 import * as Tx from './texturas.js';
 import * as Som from './som.js';
 
 const $ = id => document.getElementById(id);
 const CHAVE = 'vale-dos-blocos-1';
-const SLOTS = [{ k: 'quebrar', nome: 'Picareta' }, { k: 'tabua', b: B.tabua, nome: 'Tábua' }, { k: 'terra', b: B.grama, nome: 'Terra' }, { k: 'pedra', b: B.pedra, nome: 'Pedra' }, { k: 'telha', b: B.telha, nome: 'Telha' }, { k: 'tocha', b: B.tocha, nome: 'Tocha' }];
-const ONDE = { tabua: 'quebre troncos', terra: 'quebre o chão', pedra: 'quebre pedras', telha: 'quebre telhas', tocha: 'quebre o minério laranja' };
+const SLOTS = [{ k: 'tabua', b: B.tabua, nome: 'Tábua' }, { k: 'tronco', b: B.tronco, nome: 'Tronco' }, { k: 'pedra', b: B.pedra, nome: 'Pedra' }, { k: 'telha', b: B.telha, nome: 'Telha' }, { k: 'janela', b: B.janela, nome: 'Janela' }, { k: 'cerca', b: B.cerca, nome: 'Cerca' }, { k: 'terra', b: B.grama, nome: 'Terra' }, { k: 'tocha', b: B.tocha, nome: 'Tocha' }];
+const ONDE = { tabua: 'quebre as folhas das árvores', tronco: 'quebre troncos', janela: 'pegue as da casa', cerca: 'pegue as da horta', terra: 'quebre o chão', pedra: 'quebre pedras', telha: 'quebre telhas', tocha: 'quebre o minério laranja' };
 
 const m = new Mundo();
 const h = { x: 24.5, y: 5, z: 24.5, vy: 0, ang: Math.PI * .3, chao: true, vida: 6, cura: 0, topo: 5, anda: 0, golpe: 0, passo: 0 };
-let bolsa = { tabua: 24, terra: 12, pedra: 12, telha: 6, tocha: 4 };
-let slot = 1, historia = [], ultima = null, antes = null, pausado = false, licao = 0;
+const COMECO = { tabua: 200, tronco: 60, pedra: 200, telha: 150, janela: 30, cerca: 40, terra: 80, tocha: 20 };
+let bolsa = { ...COMECO };
+let modo = 'por', forma = 'bloco', altura = 3;   // o botão grande alterna 'por' e 'tirar'
+let slot = 0, historia = [], ultima = null, antes = null, pausado = false, licao = 0;
 
 // ---------- guardar ----------
 let porSalvar = false;
@@ -20,12 +23,12 @@ function salva() {
   porSalvar = false;
   try {
     const d = []; for (let i = 0; i < m.b.length; i++) if (m.b[i] !== m.original[i]) d.push(i, m.b[i]);
-    localStorage.setItem(CHAVE, JSON.stringify({ d, bolsa, slot, licao, h: [h.x, h.y, h.z], som: Som.ligado }));
+    localStorage.setItem(CHAVE, JSON.stringify({ v: 2, d, bolsa, slot, licao, h: [h.x, h.y, h.z], som: Som.ligado }));
   } catch { /* sem armazenamento: joga assim mesmo */ }
 }
 try {
   const s = JSON.parse(localStorage.getItem(CHAVE));
-  if (s) { for (let i = 0; i < s.d.length; i += 2) m.b[s.d[i]] = s.d[i + 1]; m.luz(); Object.assign(bolsa, s.bolsa); slot = s.slot; licao = s.licao; [h.x, h.y, h.z] = s.h; h.topo = h.y; Som.liga(s.som !== false); }
+  if (s) { for (let i = 0; i < s.d.length; i += 2) m.b[s.d[i]] = s.d[i + 1]; m.luz(); if (s.v === 2) { Object.assign(bolsa, s.bolsa); slot = s.slot; licao = s.licao; } else for (const k in s.bolsa) bolsa[k] = Math.max(bolsa[k], s.bolsa[k]); [h.x, h.y, h.z] = s.h; h.topo = h.y; Som.liga(s.som !== false); }
 } catch { /* começa do zero */ }
 addEventListener('pagehide', () => porSalvar && salva());
 
@@ -49,6 +52,18 @@ function poe(c) {
   h.golpe = 1; mostraBolsa(); aprende(1);
   return true;
 }
+// casas do arrasto que dá mesmo para preencher
+const cabem = L => L.filter(c => m.dentro(...c) && trocavel(m.em(...c)) && !ocupado(...c)).slice(0, 400);
+function ergue(L) {
+  const s = SLOTS[slot], falta = L.length - bolsa[s.k];
+  if (falta > 0) { L = L.slice(0, bolsa[s.k]); avisa(`Faltaram ${falta}: ${ONDE[s.k]}.`, 3); }
+  if (!L.length) { Som.nao(); return; }
+  const T = []; for (const c of L) T.push(...m.muda(...c, s.b));
+  bolsa[s.k] -= L.length; historia.push({ L: T, k: s.k, n: -L.length }); if (historia.length > 60) historia.shift();
+  ultima = antes = null; aplica(T); L.forEach((c, i) => i % Math.ceil(L.length / 12) === 0 && cena.pousou(...c, s.b));
+  for (let i = 0; i < Math.min(5, L.length); i++) setTimeout(() => Som.poe(s.b), i * 45);
+  navigator.vibrate?.(20); h.golpe = 1; mostraBolsa(); aprende(1); aprende(3);
+}
 function tira(c) {
   const b = m.em(...c), I = INFO[b];
   if (!b || b === B.base || b === B.agua) return;
@@ -69,26 +84,42 @@ function desfaz() {
 // ---------- barra, dicas, mapa ----------
 SLOTS.forEach((s, i) => {
   const b = document.createElement('button'); b.setAttribute('aria-label', s.nome); b.title = s.nome;
-  b.append(s.b ? Tx.icone(s.b, 96) : Tx.picareta(96)); if (s.b) b.append(document.createElement('span'));
+  b.append(Tx.icone(s.b, 96), document.createElement('span'));
   $('barra').append(b); s.el = b;
   b.addEventListener('pointerdown', e => { e.preventDefault(); escolhe(i); if (s.b) comeca(e, true); });
   b.addEventListener('click', () => escolhe(i));
 });
-$('quebrar').querySelector('canvas').getContext('2d').drawImage(Tx.picareta(64, '#ffffff'), 0, 0);
+$('modo').querySelector('canvas').getContext('2d').drawImage(Tx.picareta(64, '#ffffff'), 0, 0);
+function troca(v) {
+  if (v === modo) return;
+  modo = v; larga(); const t = v === 'tirar';
+  document.body.classList.toggle('destruir', t); $('modo').lastElementChild.textContent = t ? 'Destruir' : 'Construir';
+  $('modo').setAttribute('aria-pressed', t); cena.segura(t ? 0 : SLOTS[slot].b); Som.encaixa();
+}
+$('modo').onclick = () => { Som.acorda(); troca(modo === 'por' ? 'tirar' : 'por'); };
+FORMAS.forEach(([k, nome]) => {
+  const b = document.createElement('button'); b.dataset.k = k; b.textContent = nome; $('formas').append(b);
+  b.onclick = () => {
+    if (k === 'parede' && forma === k) altura = altura === 5 ? 2 : altura + 1;
+    else if (k === 'parede') avisa(`Altura ${altura}. Toque de novo em Parede para mudar.`, 3.5);
+    troca('por'); forma = k; mostraForma(); Som.encaixa();
+  };
+});
+function mostraForma() { for (const b of $('formas').children) { b.classList.toggle('on', b.dataset.k === forma); b.setAttribute('aria-pressed', b.dataset.k === forma); if (b.dataset.k === 'parede') b.textContent = 'Parede ' + altura; } }
 function mostraBolsa(pulo) {
-  for (const s of SLOTS) if (s.b) { s.el.lastChild.textContent = bolsa[s.k]; s.el.classList.toggle('zero', bolsa[s.k] < 1); if (s.k === pulo) { s.el.classList.remove('pula'); void s.el.offsetWidth; s.el.classList.add('pula'); } }
+  for (const s of SLOTS) { s.el.lastChild.textContent = bolsa[s.k]; s.el.classList.toggle('zero', bolsa[s.k] < 1); if (s.k === pulo) { s.el.classList.remove('pula'); void s.el.offsetWidth; s.el.classList.add('pula'); } }
   $('desfaz').disabled = !historia.length;
 }
-function escolhe(i) { if (i !== slot) { ultima = antes = null; porSalvar = true; } slot = i; SLOTS.forEach((s, k) => s.el.classList.toggle('on', k === i)); cena.segura(SLOTS[i].b); }
+function escolhe(i) { if (i !== slot) { ultima = antes = null; porSalvar = true; } slot = i; troca('por'); SLOTS.forEach((s, k) => s.el.classList.toggle('on', k === i)); cena.segura(SLOTS[i].b); }
 let tDica = 0;
 function avisa(t, dur) { $('dica').textContent = t; $('dica').classList.add('on'); tDica = dur; }
 const toque = matchMedia('(pointer:coarse)').matches;
 document.body.classList.toggle('mouse', !toque);
 const LICAO = toque
-  ? ['Arraste um bloco da barra até o vale e solte para colocar.', 'Escolha a picareta e segure o dedo em um bloco para quebrar.', 'Segure Colocar e ande: a ponte se faz sozinha.']
-  : ['Escolha um bloco na barra e clique no vale para colocar.', 'Segure o botão direito em um bloco para quebrar.', 'WASD anda, 1 a 6 escolhe, G gira a câmera, Z desfaz.'];
-function aprende(n) { if (licao === n - 1) { licao = n; avisa(LICAO[n], n === 2 ? 7 : 1e9); porSalvar = true; } }
-if (licao < 2) avisa(LICAO[licao], 1e9);
+  ? ['Arraste um bloco da barra até o vale e solte para colocar.', 'Toque em Construir para mudar para Destruir. Depois segure o dedo em um bloco.', 'Escolha Parede e arraste no chão, na diagonal: sai um cômodo inteiro.', '']
+  : ['Escolha um bloco na barra e clique no vale para colocar.', 'Segure o botão direito em um bloco para quebrar.', 'Escolha Parede e arraste no chão, na diagonal: sai um cômodo inteiro.', ''];
+function aprende(n) { if (licao === n - 1) { licao = n; avisa(LICAO[n], n === 3 ? .01 : 1e9); porSalvar = true; } }
+if (licao < 3) avisa(LICAO[licao], 1e9);
 
 const mg = document.querySelector('#mapa canvas').getContext('2d');
 function pintaMapa() {
@@ -111,38 +142,43 @@ function coracoes() {
 // ---------- dedos e mouse ----------
 // Um gesto de cada vez no vale: 'por' (arrasta o cubo), 'tirar' (segura) ou pinça de zoom.
 const G = { id: null, modo: null, x: 0, y: 0, x0: 0, y0: 0, folga: 0, toque: false, alvo: null, prog: 0, daBarra: false, saiu: true };
-const dedos = new Map(); let pinca = 0, rato = null;
-const barraTopo = () => $('barra').getBoundingClientRect().top - 6;
+const dedos = new Map(); let pinca = 0, meio = null, rato = null;
+const barraTopo = () => $('barra').getBoundingClientRect().top - 2;
 function comeca(e, daBarra, forca) {
   Som.acorda();
   if (pausado || G.id !== null) return;
-  const s = SLOTS[slot];
-  Object.assign(G, { id: e.pointerId, modo: forca || (s.b ? 'por' : 'tirar'), x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, folga: 0, toque: e.pointerType !== 'mouse', alvo: null, prog: 0, daBarra, saiu: !daBarra });
+  const qual = forca || (daBarra ? 'por' : modo);
+  Object.assign(G, { id: e.pointerId, modo: qual, forma: qual === 'por' && !daBarra && forma !== 'bloco' && SLOTS[slot].b !== B.tocha ? forma : null, ini: null, cels: null, longe: 0, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, folga: 0, toque: e.pointerType !== 'mouse', alvo: null, prog: 0, daBarra, saiu: !daBarra });
 }
-const larga = () => { G.id = null; G.modo = null; G.alvo = null; G.prog = 0; };
+const larga = () => { G.id = null; G.cels = G.ini = G.forma = null; $('medida').hidden = true; G.modo = null; G.alvo = null; G.prog = 0; };
 $('tela').addEventListener('pointerdown', e => {
   dedos.set(e.pointerId, [e.clientX, e.clientY]);
-  if (dedos.size === 2) { larga(); const [a, b] = [...dedos.values()]; pinca = Math.hypot(a[0] - b[0], a[1] - b[1]) * cena.zoomQuer; return; }
+  if (dedos.size === 2) { larga(); const [a, b] = [...dedos.values()]; meio = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; pinca = Math.hypot(a[0] - b[0], a[1] - b[1]) * cena.zoomQuer; return; }
   if (dedos.size === 1) comeca(e, false, e.button === 2 ? 'tirar' : null);
 });
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') rato = e.target === $('tela') ? [e.clientX, e.clientY] : null;
   if (dedos.has(e.pointerId)) {
     dedos.set(e.pointerId, [e.clientX, e.clientY]);
-    if (dedos.size === 2 && pinca) { const [a, b] = [...dedos.values()]; cena.zoomQuer = Math.min(1.7, Math.max(.6, pinca / Math.max(30, Math.hypot(a[0] - b[0], a[1] - b[1])))); }
+    if (dedos.size === 2 && pinca) {
+      const [a, b] = [...dedos.values()], q = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], P = cena.puxa;
+      P.x = lim(P.x - (q[0] - meio[0]) / cena.cel); P.y = lim(P.y - (q[1] - meio[1]) / cena.cel / .65); meio = q; cena.solto = true;
+      cena.zoomQuer = Math.min(1.7, Math.max(.6, pinca / Math.max(30, Math.hypot(a[0] - b[0], a[1] - b[1])))); }
   }
   if (e.pointerId === alav.id) return moveAlavanca(e);
   if (e.pointerId !== G.id) return;
   G.x = e.clientX; G.y = e.clientY;
   // o cubo sobe um pouco acima do dedo conforme ele arrasta, para a mão não tapar
-  if (G.toque && G.modo === 'por') G.folga = Math.max(G.folga, Math.min(62, Math.max(0, Math.hypot(G.x - G.x0, G.y - G.y0) - 10) * .8));
+  G.longe = Math.max(G.longe, Math.hypot(G.x - G.x0, G.y - G.y0));
+  if (G.toque && G.modo === 'por' && !G.forma) G.folga = Math.max(G.folga, Math.min(62, Math.max(0, Math.hypot(G.x - G.x0, G.y - G.y0) - 10) * .8));
   if (G.daBarra && G.y - G.folga < barraTopo()) G.saiu = true;
 });
+const lim = v => Math.max(-10, Math.min(10, v));
 function solta(e) {
   dedos.delete(e.pointerId); if (dedos.size < 2) pinca = 0;
   if (e.pointerId === alav.id) { alav.id = null; alav.x = alav.y = 0; $('alavanca').firstElementChild.style.transform = ''; }
   if (e.pointerId !== G.id) return;
-  if (G.modo === 'por' && e.type === 'pointerup' && G.saiu) { atualizaMira(); if (G.alvo) poe(G.alvo); else if (!naBarra()) Som.nao(); }
+  if (G.modo === 'por' && e.type === 'pointerup' && G.saiu) { atualizaMira(); if (G.cels) ergue(G.cels); else if (G.alvo) poe(G.alvo); else if (!naBarra()) Som.nao(); }
   larga();
 }
 addEventListener('pointerup', solta); addEventListener('pointercancel', solta);
@@ -150,10 +186,28 @@ addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { cena.zoomQuer = Math.min(1.7, Math.max(.6, cena.zoomQuer * (e.deltaY > 0 ? 1.1 : .91))); }, { passive: true });
 for (const t of ['touchmove', 'gesturestart']) document.addEventListener(t, e => { if (!e.target.closest?.('#painel')) e.preventDefault(); }, { passive: false });
 
-const naBarra = () => G.y > barraTopo();
+const naBarra = () => { const r = $('barra').getBoundingClientRect(); return G.y > r.top - 2 && G.x > r.left - 8 && G.x < r.right + 8; };
 const ctx = () => ({ raio: (x, y) => cena.raio(x, y), ponto: (x, y, z) => cena.ponto(x, y, z), cel: cena.cel, folga: G.toque ? cena.cel * .32 : 0, bloco: SLOTS[slot].b, atual: G.alvo, ultima, antes, ocupado, preso: G.prog > 0 });
+// arrasto de linha, parede, piso ou telhado: o começo fica preso e o fim segue o dedo na mesma altura
+const noPlano = y => { const [o, d] = cena.raio(G.x, G.y), t = (y - o[1]) / d[1]; return [o[0] + d[0] * t, o[2] + d[2] * t]; };
+function miraForma() {
+  if (!G.ini) {
+    G.ini = miraPor(m, G.x, G.y, ctx()); if (!G.ini) return null;
+    const p = noPlano(G.ini[1]); G.dif = [G.ini[0] + .5 - p[0], G.ini[2] + .5 - p[1]];
+  }
+  if (naBarra()) { G.alvo = G.cels = null; $('medida').hidden = true; return null; }
+  const p = noPlano(G.ini[1]), f = [Math.floor(p[0] + G.dif[0]), G.ini[1], Math.floor(p[1] + G.dif[1])], chave = f.join();
+  if (!G.cels || chave !== G.chave) {
+    if (G.cels) { Som.encaixa(); if (G.toque) navigator.vibrate?.(4); }
+    const r = casas(G.forma, G.ini, f, altura); G.chave = chave; G.cels = cabem(r.L); G.alvo = f;
+    const el = $('medida'); el.textContent = `${Math.max(r.w, r.d)} × ${Math.min(r.w, r.d)}  ·  ${G.cels.length}`; el.classList.toggle('falta', G.cels.length > bolsa[SLOTS[slot].k]);
+  }
+  const el = $('medida'); el.hidden = false; el.style.transform = `translate(${Math.max(60, Math.min(cena.w - 60, G.x))}px,${Math.max(70, G.y - 74)}px) translateX(-50%)`;
+  return G.alvo;
+}
 function atualizaMira() {
   const era = G.alvo;
+  if (G.forma) return miraForma();
   if (G.modo === 'por') G.alvo = !G.saiu || naBarra() ? null : miraPor(m, G.x, G.y - G.folga, ctx());
   else if (G.modo === 'tirar') G.alvo = miraTira(m, G.x, G.y, ctx());
   const mudou = G.alvo && (!era || era.some((v, k) => v !== G.alvo[k]));
@@ -170,15 +224,15 @@ function moveAlavanca(e) {
   $('alavanca').firstElementChild.style.transform = `translate(${x * R * .6}px,${y * R * .6}px)`;
 }
 const T = new Set();
-const segura = (id, k) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); Som.acorda(); T.add(k); novo.add(k); b.classList.add('on'); b.setPointerCapture(e.pointerId); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { T.delete(k); b.classList.remove('on'); }); };
-const novo = new Set(); segura('colocar', 'por'); segura('quebrar', 'tirar');
+const novo = new Set();
 const TECLA = { KeyW: 'c', ArrowUp: 'c', KeyS: 'b', ArrowDown: 'b', KeyA: 'e', ArrowLeft: 'e', KeyD: 'd', ArrowRight: 'd', Space: 'pula', KeyE: 'por', KeyQ: 'tirar' };
 addEventListener('keydown', e => {
   if (e.repeat) return; Som.acorda();
   if (e.code === 'Escape') return pausa(!pausado);
   if (pausado) return;
   if (e.code === 'KeyZ') desfaz(); if (e.code === 'KeyG') gira();
-  if (/^Digit[1-6]$/.test(e.code)) escolhe(+e.code[5] - 1);
+  if (e.code === 'KeyX') troca(modo === 'por' ? 'tirar' : 'por');
+  if (/^Digit[1-8]$/.test(e.code)) escolhe(+e.code[5] - 1);
   if (TECLA[e.code]) { T.add(TECLA[e.code]); novo.add(TECLA[e.code]); if (e.code === 'Space') e.preventDefault(); }
 });
 addEventListener('keyup', e => T.delete(TECLA[e.code]));
@@ -187,8 +241,8 @@ addEventListener('blur', () => { T.clear(); larga(); dedos.clear(); });
 const gira = () => { cena.giroQuer += PASSO_GIRO; };
 $('girar').onclick = gira; $('desfaz').onclick = desfaz; $('pausa').onclick = () => pausa(true); $('segue').onclick = () => pausa(false);
 $('ajuda').textContent = toque
-  ? 'Arraste um bloco da barra, ou direto no vale, e solte para colocar.\nPicareta: segure o dedo no bloco.\nColocar e Quebrar agem no que está à sua frente.\nDois dedos: aproxima e afasta. Também cancela o bloco.'
-  : 'Clique: usa o que está na mão. Botão direito: quebra.\nWASD anda, espaço pula, 1 a 6 escolhe.\nE coloca à frente, Q quebra à frente.\nRoda do mouse aproxima, G gira, Z desfaz.';
+  ? 'Construir: toque ou arraste no vale. Dá para arrastar da barra também.\nDestruir: segure o dedo no bloco e deslize para os próximos.\nLinha, Parede, Piso e Telhado: arraste de um canto ao outro.\nDois dedos: movem e aproximam a câmera, e cancelam a obra.'
+  : 'Clique constrói ou destrói, X alterna. Botão direito sempre quebra.\nLinha, Parede, Piso e Telhado: arraste de um canto ao outro.\nWASD anda, espaço pula, 1 a 8 escolhe.\nE coloca à frente, Q quebra à frente.\nRoda do mouse aproxima, G gira, Z desfaz.';
 let certeza = false;
 function pausa(v) { pausado = v; $('painel').hidden = !v; larga(); T.clear(); certeza = false; $('zera').textContent = 'Recomeçar o vale'; if (v) $('segue').focus({ preventScroll: true }); }
 const rotulo = () => { $('mudo').textContent = 'Som: ' + (Som.ligado ? 'ligado' : 'desligado'); };
@@ -316,28 +370,27 @@ function quadro(agora) {
   corte(dt);
   // dedo perto da borda com o cubo na mão: a câmera acompanha
   let px = 0, py = 0;
-  if (G.modo === 'por' && G.saiu && G.folga > 30) { const e = 56, X = G.x, Y = G.y - G.folga; px = X < e ? -1 : X > cena.w - e ? 1 : 0; py = Y < e ? -1 : 0; }
-  const P = cena.puxa; if (G.modo === 'por') { P.x = Math.max(-7, Math.min(7, P.x + px * dt * 7)); P.y = Math.max(-7, Math.min(7, P.y + py * dt * 7)); } else P.multiplyScalar(Math.exp(-dt * 3));
-  cena.camera(dt, h);
+  if (G.modo === 'por' && G.saiu && G.longe > 40) { const e = 56, X = G.x, Y = G.y - G.folga; px = X < e ? -1 : X > cena.w - e ? 1 : 0; py = Y < e ? -1 : 0; }
+  const P = cena.puxa; if (G.modo === 'por') { P.x = lim(P.x + px * dt * 7); P.y = lim(P.y + py * dt * 7); } else if (h.andando || !cena.solto) { P.multiplyScalar(Math.exp(-dt * 3)); if (P.length() < .1) cena.solto = false; }   // a câmera movida com dois dedos espera a pessoa andar
+  cena.camera(dt, h); document.body.classList.toggle('arrasta', G.modo !== null && (G.longe > 6 || G.modo === 'tirar'));
   if (G.modo) {
     atualizaMira();
     if (G.modo === 'tirar' && G.alvo) { const c = G.alvo; G.prog = bater(c, G.prog, dt); if (G.prog >= 1) { tira(c); G.alvo = null; G.prog = 0; } }
-    cena.aponta(G.alvo, G.modo === 'por' ? SLOTS[slot].b : 0, dt, G.prog);
-  } else if (frenteAlvo) cena.aponta(frenteAlvo.c, 0, dt, frenteProg);
-  else if (rato && !toque) { G.toque = false; const b = SLOTS[slot].b; cena.aponta(b ? miraPor(m, ...rato, { ...ctx(), folga: 0, atual: null }) : miraTira(m, ...rato, { ...ctx(), folga: 0, atual: null }), b, dt); }
+    cena.planta(G.cels, SLOTS[slot].b);
+    if (G.forma) cena.aponta(null); else cena.aponta(G.alvo, G.modo === 'por' ? SLOTS[slot].b : 0, dt, G.prog);
+  } else cena.planta(null);
+  if (G.modo); else if (frenteAlvo) cena.aponta(frenteAlvo.c, 0, dt, frenteProg);
+  else if (rato && !toque) { G.toque = false; const b = modo === 'por' ? SLOTS[slot].b : 0; cena.aponta(b ? miraPor(m, ...rato, { ...ctx(), folga: 0, atual: null }) : miraTira(m, ...rato, { ...ctx(), folga: 0, atual: null }), b, dt); }
   else cena.aponta(null);
   frente(dt);
-  const mostra = toque && !G.modo && !frenteAlvo && SLOTS[slot].b ? casaFrente('por', true) : null;
-  const vao = mostra && mostra[1] < Math.floor(h.y + .1);   // só quando há um vão à frente
-  cena.frente.visible = vao; if (vao) cena.frente.position.set(mostra[0] + .5, mostra[1] + .5, mostra[2] + .5);
   posa(dt); cena.anda(dt, tempo, h); if (faltaLuz && !cena.pedacos.some(q => q.sujo === 2)) { faltaLuz = false; cena.luz(); pintaMapa(); } else cena.limpa(); cena.desenha();
   document.querySelector('#mapa canvas').style.transform = `rotate(${cena.giro}rad) translate(${-h.x * 4}px,${-h.z * 4}px)`;
-  if (tDica < 1e8 && (tDica -= dt) < 0) { if (licao < 2) avisa(LICAO[licao], 1e9); else $('dica').classList.remove('on'); }
+  if (tDica < 1e8 && (tDica -= dt) < 0) { if (licao < 3) avisa(LICAO[licao], 1e9); else $('dica').classList.remove('on'); }
   if (porSalvar && (tSalva -= dt) < 0) { tSalva = 1.5; salva(); }
 }
 let tSalva = 1.5;
 addEventListener('resize', () => cena.tamanho());
-escolhe(slot); mostraBolsa(); coracoes(); pintaMapa();
+escolhe(slot); mostraForma(); mostraBolsa(); coracoes(); pintaMapa();
 requestAnimationFrame(t => { ant = t; quadro(t); $('carga').classList.add('foi'); });
 // para os testes
-window.jogo = { m, h, cena, G, get bolsa() { return bolsa; }, get slot() { return slot; }, escolhe, historia };
+window.jogo = { m, h, cena, G, get bolsa() { return bolsa; }, get slot() { return slot; }, get modo() { return modo; }, escolhe, historia };
