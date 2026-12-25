@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Noite em Seul</title>
+<meta name="claude:search" content="Jogo 3D em primeira pessoa numa loja de conveniência coreana à noite, com chuva na rua. A pessoa escolhe um lámen, paga no caixa automático, cozinha na máquina e come no balcão da janela, aprendendo palavras em coreano. Simulador de vida, konbini, pyeonuijeom, ramyeon.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="tela" aria-label="Loja de conveniência em 3D"></canvas>
+<div id="pinos"></div>
+<div id="hud" hidden>
+  <div id="missao"><b id="mko"></b><span id="mpt"></span><small id="cesta"></small></div>
+  <div id="relogio" hidden><b id="tempo"></b><div class="tr"><i id="barra"></i><em></em></div></div>
+  <div id="recibo" hidden></div>
+  <div id="palavra" aria-live="polite"></div>
+  <div id="dica" aria-live="polite"></div>
+  <div id="acoes"></div>
+  <div id="dir"><div id="bola"></div></div>
+</div>
+<div id="fps" hidden></div>
+<section id="inicio">
+  <div class="caixa">
+    <h1><span lang="ko">달빛편의점</span>Noite em Seul</h1>
+    <p>Chove lá fora, são duas da manhã e a loja está aberta. Hora de um lámen.</p>
+    <div class="niveis" role="group" aria-label="Qualidade gráfica"></div>
+    <div id="trilho"><i id="prog"></i></div><p id="carga">Abrindo a loja…</p>
+    <button id="entrar" hidden>Entrar na loja</button>
+    <p id="ajuda"></p>
+  </div>
+</section>
+<div id="fundo" hidden><div id="cartao" role="dialog" aria-modal="true"></div></div>
+<button id="bcfg" aria-label="Configurações"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+<aside id="cfg" hidden>
+  <h2>Configurações</h2>
+  <h3>Qualidade gráfica</h3><div class="niveis" role="group" aria-label="Qualidade gráfica"></div>
+  <label>Sensibilidade do olhar<input id="csens" type="range" min=".4" max="2" step=".1"></label>
+  <label class="ck"><input id="csom" type="checkbox">Som</label>
+  <label class="ck"><input id="cfps" type="checkbox">Mostrar desempenho</label>
+  <button id="fcfg">Voltar ao jogo</button>
+</aside>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+---
+name: cenario-3d-realista
+description: Criar ou alterar cenários 3D realistas deste jogo com Blender (bpy) e Three.js mantendo bom desempenho no celular. Use ao adicionar lojas, ruas, móveis, produtos, iluminação ou materiais.
+---
+
+# Cenário 3D realista e leve
+
+## Regras que dão realismo
+1. Medidas reais em metros (gôndola 1,46 m, balcão 0,90 m, porta 2,2 m, olhos a 1,60 m).
+2. Todo canto visível tem chanfro (`caixa(..., bev)`): é o chanfro que pega o brilho.
+3. Luz só de fontes que existem na cena (painel LED, geladeira, letreiro). Nada de luz ambiente inventada.
+4. Rugosidade variada por textura; nenhum material totalmente liso ou uniforme.
+5. Repetição com pequenas variações: giro, falhas na prateleira, alturas.
+6. Detalhes do lugar: etiquetas de preço, lixeiras seletivas, fios no poste, cartazes.
+7. Marcas e nomes sempre fictícios. Texto coreano revisado.
+
+## Fluxo
+1. Modele em `blender/loja.py`, no grupo certo: `room`, `fix`, `ext` (lightmap) ou `prod` (cor de vértice).
+2. Material novo: cor média em `CORES` ou `EMIT` no Blender e aparência final em `def` ou `emis` de `jogo/js/mundo.js`, com o mesmo nome.
+3. Rascunho: `loja.py 8 1024`. Confira capturas de tela antes da versão final `loja.py 32 2048`.
+4. Compacte com `compactar.mjs`.
+5. Mudou a disposição? Atualize `OBS` em `jogador.js` (colisão) e os pontos em `roteiro.js`.
+
+## Orçamento
+- Até cerca de 130 desenhos e 300 mil triângulos no nível Médio, sem contar o reflexo.
+- Nenhuma luz dinâmica. Objetos de mão usam as sondas (`ambiente(obj, 'estacao')`).
+- Atlas de no máximo 2048 px; download total abaixo de 15 MB.
+- Teste os três níveis e o celular em pé e deitado.
+
+## Armadilhas
+- Blender é Z para cima; no jogo `(x, y, z)` vira `(x, z, -y)`.
+- O lightmap guarda a raiz quadrada da luz dividida por 6. Mudou `ALC`? Mude `LUZ`.
+- `compactar.mjs` põe escala nos nós: não sobrescreva `position` ou `scale` de um nó vindo de `loja.glb`; envolva em um grupo.
