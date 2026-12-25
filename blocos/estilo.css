@@ -15,6 +15,7 @@ button:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
 #menu{display:grid;gap:8px}
 #menu button{width:44px;height:44px;border-radius:9px;background:#23272de0;border:2px solid #14171b;display:grid;place-items:center}
 #menu svg{width:22px;fill:#fff}
+#menu #lupa.on{background:#ffc83a;border-color:#7d5a08}#lupa.on svg{fill:#22262c}
 #desfaz:disabled{opacity:.4}
 #dica{position:fixed;left:50%;top:var(--c);transform:translateX(-50%);max-width:min(430px,calc(100vw - 370px));background:#1b2026e6;padding:8px 14px;border-radius:9px;text-align:center;pointer-events:none;transition:opacity .3s;opacity:0}
 #dica.on{opacity:1}

@@ -162,8 +162,12 @@ addEventListener('pointermove', e => {
     dedos.set(e.pointerId, [e.clientX, e.clientY]);
     if (dedos.size === 2 && pinca) {
       const [a, b] = [...dedos.values()], q = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], P = cena.puxa;
+      if (lupa) {   // o ponto entre os dedos fica no lugar enquanto aproxima
+        const era = cena.zoomQuer; cena.zoomQuer = limZ(pinca / Math.max(30, Math.hypot(a[0] - b[0], a[1] - b[1])));
+        const k = (era - cena.zoomQuer) / (cena.cel * cena.zoom); P.x = lim(P.x + (q[0] - cena.w / 2) * k); P.y = lim(P.y + (q[1] - cena.h / 2) * k / .65);
+      }
       P.x = lim(P.x - (q[0] - meio[0]) / cena.cel); P.y = lim(P.y - (q[1] - meio[1]) / cena.cel / .65); meio = q; cena.solto = true;
-      cena.zoomQuer = Math.min(1.7, Math.max(.6, pinca / Math.max(30, Math.hypot(a[0] - b[0], a[1] - b[1])))); }
+    }
   }
   if (e.pointerId === alav.id) return moveAlavanca(e);
   if (e.pointerId !== G.id) return;
@@ -173,6 +177,14 @@ addEventListener('pointermove', e => {
   if (G.toque && G.modo === 'por' && !G.forma) G.folga = Math.max(G.folga, Math.min(62, Math.max(0, Math.hypot(G.x - G.x0, G.y - G.y0) - 10) * .8));
   if (G.daBarra && G.y - G.folga < barraTopo()) G.saiu = true;
 });
+// Lupa: ligada, dois dedos aproximam; desligada, a vista volta ao normal
+let lupa = false;
+const limZ = v => Math.min(1.7, Math.max(.32, v));
+function mudaLupa(v, z = .62) {
+  lupa = v; $('lupa').classList.toggle('on', v); $('lupa').setAttribute('aria-pressed', v);
+  cena.zoomQuer = v ? z : 1; if (!v) cena.solto = false; pinca = 0;
+  if (v && z === .62) avisa(toque ? 'Abra dois dedos para aproximar. Toque na lupa de novo para voltar.' : 'Use a roda do mouse. Clique na lupa de novo para voltar.', 4);
+}
 const lim = v => Math.max(-10, Math.min(10, v));
 function solta(e) {
   dedos.delete(e.pointerId); if (dedos.size < 2) pinca = 0;
@@ -183,7 +195,7 @@ function solta(e) {
 }
 addEventListener('pointerup', solta); addEventListener('pointercancel', solta);
 addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('wheel', e => { cena.zoomQuer = Math.min(1.7, Math.max(.6, cena.zoomQuer * (e.deltaY > 0 ? 1.1 : .91))); }, { passive: true });
+addEventListener('wheel', e => { if (pausado) return; const z = limZ(cena.zoomQuer * (e.deltaY > 0 ? 1.1 : .91)); lupa ? cena.zoomQuer = z : mudaLupa(true, z); }, { passive: true });
 for (const t of ['touchmove', 'gesturestart']) document.addEventListener(t, e => { if (!e.target.closest?.('#painel')) e.preventDefault(); }, { passive: false });
 
 const naBarra = () => { const r = $('barra').getBoundingClientRect(); return G.y > r.top - 2 && G.x > r.left - 8 && G.x < r.right + 8; };
@@ -230,7 +242,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return; Som.acorda();
   if (e.code === 'Escape') return pausa(!pausado);
   if (pausado) return;
-  if (e.code === 'KeyZ') desfaz(); if (e.code === 'KeyG') gira();
+  if (e.code === 'KeyZ') desfaz(); if (e.code === 'KeyG') gira(); if (e.code === 'KeyF') mudaLupa(!lupa);
   if (e.code === 'KeyX') troca(modo === 'por' ? 'tirar' : 'por');
   if (/^Digit[1-8]$/.test(e.code)) escolhe(+e.code[5] - 1);
   if (TECLA[e.code]) { T.add(TECLA[e.code]); novo.add(TECLA[e.code]); if (e.code === 'Space') e.preventDefault(); }
@@ -239,10 +251,10 @@ addEventListener('keyup', e => T.delete(TECLA[e.code]));
 addEventListener('blur', () => { T.clear(); larga(); dedos.clear(); });
 
 const gira = () => { cena.giroQuer += PASSO_GIRO; };
-$('girar').onclick = gira; $('desfaz').onclick = desfaz; $('pausa').onclick = () => pausa(true); $('segue').onclick = () => pausa(false);
+$('girar').onclick = gira; $('lupa').onclick = () => mudaLupa(!lupa); $('desfaz').onclick = desfaz; $('pausa').onclick = () => pausa(true); $('segue').onclick = () => pausa(false);
 $('ajuda').textContent = toque
-  ? 'Construir: toque ou arraste no vale. Dá para arrastar da barra também.\nDestruir: segure o dedo no bloco e deslize para os próximos.\nLinha, Parede, Piso e Telhado: arraste de um canto ao outro.\nDois dedos: movem e aproximam a câmera, e cancelam a obra.'
-  : 'Clique constrói ou destrói, X alterna. Botão direito sempre quebra.\nLinha, Parede, Piso e Telhado: arraste de um canto ao outro.\nWASD anda, espaço pula, 1 a 8 escolhe.\nE coloca à frente, Q quebra à frente.\nRoda do mouse aproxima, G gira, Z desfaz.';
+  ? 'Construir: toque ou arraste no vale. Dá para arrastar da barra também.\nDestruir: segure o dedo no bloco e deslize para os próximos.\nLinha, Parede, Piso e Telhado: arraste de um canto ao outro.\nDois dedos movem a câmera e cancelam a obra.\nLupa: dois dedos também aproximam. Toque de novo para voltar.'
+  : 'Clique constrói ou destrói, X alterna. Botão direito sempre quebra.\nLinha, Parede, Piso e Telhado: arraste de um canto ao outro.\nWASD anda, espaço pula, 1 a 8 escolhe.\nE coloca à frente, Q quebra à frente.\nRoda do mouse aproxima, F ou a lupa volta ao normal, G gira, Z desfaz.';
 let certeza = false;
 function pausa(v) { pausado = v; $('painel').hidden = !v; larga(); T.clear(); certeza = false; $('zera').textContent = 'Recomeçar o vale'; if (v) $('segue').focus({ preventScroll: true }); }
 const rotulo = () => { $('mudo').textContent = 'Som: ' + (Som.ligado ? 'ligado' : 'desligado'); };

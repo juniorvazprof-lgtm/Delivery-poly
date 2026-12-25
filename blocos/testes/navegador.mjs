@@ -59,6 +59,12 @@ if (parte === 'passeio') { /* só anda pelo mapa */ } else if (!pc) {
   const [mx, my] = [w / 2, h / 2]; await dedo('touchStart', [[mx - 40, my, 1]]); await dedo('touchStart', [[mx - 40, my, 1], [mx + 40, my, 2]]);
   for (let k = 1; k <= 5; k++) await dedo('touchMove', [[mx - 40 - k * 10, my, 1], [mx + 40 - k * 10, my, 2]]); await dedo('touchEnd', []); await quieto(4);
   ok(await pg.evaluate(() => jogo.cena.puxa.x) > .7 && antes - usou === await pg.evaluate(() => jogo.bolsa.pedra), 'dois dedos movem a câmera e não constroem');
+  // lupa: só com ela ligada a pinça aproxima; um toque acerta de perto; desligar volta ao normal
+  const abre = async () => { await dedo('touchStart', [[mx - 30, my, 1]]); await dedo('touchStart', [[mx - 30, my, 1], [mx + 30, my, 2]]); for (let k = 1; k <= 5; k++) await dedo('touchMove', [[mx - 30 - k * 9, my, 1], [mx + 30 + k * 9, my, 2]]); await dedo('touchEnd', []); await quieto(4); };
+  const zoom = () => pg.evaluate(() => jogo.cena.zoomQuer);
+  await abre(); ok(await zoom() === 1, 'sem a lupa a pinça não aproxima');
+  await pg.tap('#lupa'); await quieto(2); await abre(); await pg.waitForTimeout(1200); ok(await zoom() < .4, `com a lupa a pinça aproxima (${(await zoom()).toFixed(2)})`); await foto('5-lupa');
+  await pg.tap('#lupa'); await pg.waitForTimeout(1800); ok(await pg.evaluate(() => Math.abs(jogo.cena.zoom - 1) < .02 && jogo.cena.puxa.length() < .3), 'lupa de novo volta ao normal');
   await pg.tap('#desfaz'); await quieto(3); ok(await bloco(26, 7, 19) === 0 && await pg.evaluate(() => jogo.bolsa.pedra) === antes, 'desfazer tira o cômodo inteiro');
 } else {
   const [x, y] = await ponto(27.5, 4.5, 23.5); await pg.mouse.move(x, y); await quieto(8); await foto('2-mira'); await pg.mouse.click(x, y); await quieto(3);

@@ -100,14 +100,15 @@ export class Cena {
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
   camera(dt, heroi) {
-    const k = 1 - Math.exp(-dt * 7), t = Math.tan(this.cam.fov * Math.PI / 360);
+    const k = 1 - Math.exp(-dt * 7), t = Math.tan(13 * Math.PI / 180);
     this.giro += (this.giroQuer - this.giro) * (1 - Math.exp(-dt * 9));
     this.zoom += (this.zoomQuer - this.zoom) * (1 - Math.exp(-dt * 10));
     const s = Math.sin(this.giro), co = Math.cos(this.giro);
     this.alvo.x += (heroi.x + co * this.puxa.x + s * this.puxa.y - this.alvo.x) * k;
     this.alvo.z += (heroi.z - s * this.puxa.x + co * this.puxa.y - this.alvo.z) * k;
     this.alvo.y += (heroi.y + .6 - this.alvo.y) * k * .6;
-    const alto = Math.max(11.5, 10.5 / this.cam.aspect) * this.zoom, d = alto / 2 / t, e = .7;
+    const alto = Math.max(11.5, 10.5 / this.cam.aspect) * this.zoom, d = alto / Math.min(1, this.zoom) / 2 / t, e = .7;
+    this.cam.fov = Math.atan(alto / 2 / d) * 360 / Math.PI;   // aproxima fechando a lente: a câmera não entra nas paredes
     this.cam.position.set(this.alvo.x + s * d * Math.cos(e), this.alvo.y + d * Math.sin(e), this.alvo.z + co * d * Math.cos(e));
     this.cam.near = Math.max(1, d - 26); this.cam.far = d + 50; this.cam.updateProjectionMatrix();
     this.cam.lookAt(this.alvo); this.cam.updateMatrixWorld();
