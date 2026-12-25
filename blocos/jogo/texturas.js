@@ -1,4 +1,5 @@
 // Texturas de 16x16 pintadas na hora, ponto a ponto. Nenhuma imagem de fora.
+import { casas } from './formas.js';
 import { TILES, INFO, sorteio } from './mundo.js';
 
 const mist = (L, r) => L[(r() * L.length) | 0];
@@ -76,5 +77,16 @@ export function picareta(w = 64, cor = '#d6dbe4') {
   const g = c.getContext('2d'), u = w / 16, p = (x, y, k) => { g.fillStyle = k; g.fillRect(x * u, y * u, u + .5, u + .5); };
   for (let i = 0; i < 10; i++) { p(3 + i, 13 - i, '#8a5527'); p(4 + i, 13 - i, '#6d4526'); }
   for (const [x, y] of [[5, 2], [6, 2], [7, 2], [8, 2], [9, 3], [10, 3], [11, 4], [12, 5], [12, 6], [13, 7], [13, 8], [13, 9], [13, 10]]) { p(x, y, cor); p(x + (y > 5 ? -1 : 0), y + (y > 5 ? 0 : 1), '#9aa1b0'); }
+  return c;
+}
+
+// Ícone de uma forma: a própria obra em miniatura
+export function miniatura(forma, w = 96) {
+  const M = { bloco: [0, 0, 1], linha: [3, 0, 1], parede: [3, 3, 2], piso: [2, 2, 1], telhado: [3, 4, 1] }[forma];
+  const L = casas(forma, [0, 0, 0], [M[0], 0, M[1]], M[2]).L.sort((a, b) => a[0] + a[2] + a[1] - b[0] - b[2] - b[1]);
+  const c = document.createElement('canvas'), g = c.getContext('2d'), cubo = icone(forma === 'telhado' ? 8 : 4, 64), t = 64;
+  const p = L.map(([x, y, z]) => [(x - z) * t * .42, (x + z) * t * .22 - y * t * .44]);
+  const x0 = Math.min(...p.map(q => q[0])), y0 = Math.min(...p.map(q => q[1])), l = Math.max(...p.map(q => q[0])) - x0 + t, a = Math.max(...p.map(q => q[1])) - y0 + t, k = w / Math.max(l, a);
+  c.width = c.height = w; g.setTransform(k, 0, 0, k, (w - l * k) / 2, (w - a * k) / 2); for (const [x, y] of p) g.drawImage(cubo, x - x0, y - y0);
   return c;
 }

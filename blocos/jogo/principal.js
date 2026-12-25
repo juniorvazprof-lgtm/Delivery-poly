@@ -97,15 +97,44 @@ function troca(v) {
   $('modo').setAttribute('aria-pressed', t); cena.segura(t ? 0 : SLOTS[slot].b); Som.encaixa();
 }
 $('modo').onclick = () => { Som.acorda(); troca(modo === 'por' ? 'tirar' : 'por'); };
-FORMAS.forEach(([k, nome]) => {
-  const b = document.createElement('button'); b.dataset.k = k; b.textContent = nome; $('formas').append(b);
-  b.onclick = () => {
-    if (k === 'parede' && forma === k) altura = altura === 5 ? 2 : altura + 1;
-    else if (k === 'parede') avisa(`Altura ${altura}. Toque de novo em Parede para mudar.`, 3.5);
-    troca('por'); forma = k; mostraForma(); Som.encaixa();
-  };
+// ---------- roda de construção ----------
+// Toque no botão e escolha, ou segure, deslize na direção da forma e solte.
+const passoRoda = Math.PI * 2 / FORMAS.length, roda = { id: null, x: 0, y: 0, mira: -1, abriu: false };
+{
+  const svg = $('roda').querySelector('svg'), P = (r, a) => `${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}`, NS = 'http://www.w3.org/2000/svg';
+  const novoSvg = (t, o) => { const e = document.createElementNS(NS, t); for (const k in o) e.setAttribute(k, o[k]); svg.append(e); return e; };
+  FORMAS.forEach(([k, nome], i) => {
+    const a = (i - .5) * passoRoda + .025, b = (i + .5) * passoRoda - .025, x = Math.sin(i * passoRoda) * 66, y = -Math.cos(i * passoRoda) * 66;
+    novoSvg('path', { d: `M${P(34, a)}L${P(98, a)}A98 98 0 0 1 ${P(98, b)}L${P(34, b)}A34 34 0 0 0 ${P(34, a)}Z`, 'data-k': k, role: 'button', tabindex: 0, 'aria-label': nome });
+    novoSvg('image', { href: Tx.miniatura(k, 96).toDataURL(), x: x - 18, y: y - 24, width: 36, height: 36 });
+    novoSvg('text', { x, y: y + 22 }).textContent = nome;
+  });
+  $('roda').addEventListener('keydown', e => { const i = [...svg.querySelectorAll('path')].indexOf(e.target); if (i >= 0 && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pegaForma(i); } });
+}
+const setor = (dx, dy) => ((Math.round(Math.atan2(dx, -dy) / passoRoda) % FORMAS.length) + FORMAS.length) % FORMAS.length;
+function miraRoda(i) {
+  if (i === roda.mira) return;
+  roda.mira = i; $('roda').querySelectorAll('path').forEach((p, k) => p.classList.toggle('mira', k === i)); if (i >= 0) { Som.encaixa(); navigator.vibrate?.(4); }
+}
+function abreRoda(v) { $('roda').hidden = !v; $('forma').setAttribute('aria-expanded', v); roda.id = null; miraRoda(-1); if (v) { larga(); mostraForma(); } }
+function pegaForma(i) { troca('por'); forma = FORMAS[i][0]; mostraForma(); abreRoda(false); Som.encaixa(); if (forma !== 'bloco') avisa(`${FORMAS[i][1]}: arraste de um canto ao outro.`, 3); }
+function mostraForma() {
+  $('forma').replaceChildren(Tx.miniatura(forma, 96)); $('forma').setAttribute('aria-label', 'Forma: ' + FORMAS.find(f => f[0] === forma)[1]);
+  $('roda').querySelectorAll('path').forEach(p => p.classList.toggle('on', p.dataset.k === forma)); $('alt').querySelector('b').textContent = altura;
+}
+$('forma').addEventListener('pointerdown', e => {
+  e.preventDefault(); Som.acorda(); if (!$('roda').hidden) return abreRoda(false);
+  abreRoda(true); Object.assign(roda, { id: e.pointerId, x: e.clientX, y: e.clientY });
 });
-function mostraForma() { for (const b of $('formas').children) { b.classList.toggle('on', b.dataset.k === forma); b.setAttribute('aria-pressed', b.dataset.k === forma); if (b.dataset.k === 'parede') b.textContent = 'Parede ' + altura; } }
+$('forma').addEventListener('click', e => { if (e.detail === 0) abreRoda($('roda').hidden); });   // teclado
+$('roda').addEventListener('pointerdown', e => {
+  if (e.target.closest('#alt')) return;
+  const r = $('roda').firstElementChild.getBoundingClientRect(), dx = e.clientX - r.x - r.width / 2, dy = e.clientY - r.y - r.height / 2;
+  Math.hypot(dx, dy) > r.width * .52 ? abreRoda(false) : pegaForma(setor(dx, dy));
+});
+$('alt').onclick = () => { altura = altura === 5 ? 2 : altura + 1; forma = 'parede'; troca('por'); mostraForma(); Som.encaixa(); };
+addEventListener('pointermove', e => { if (e.pointerId !== roda.id) return; const dx = e.clientX - roda.x, dy = e.clientY - roda.y; miraRoda(Math.hypot(dx, dy) > 26 ? setor(dx, dy) : -1); });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerId !== roda.id) return; roda.id = null; if (roda.mira >= 0 && t === 'pointerup') pegaForma(roda.mira); });
 function mostraBolsa(pulo) {
   for (const s of SLOTS) { s.el.lastChild.textContent = bolsa[s.k]; s.el.classList.toggle('zero', bolsa[s.k] < 1); if (s.k === pulo) { s.el.classList.remove('pula'); void s.el.offsetWidth; s.el.classList.add('pula'); } }
   $('desfaz').disabled = !historia.length;
@@ -116,8 +145,8 @@ function avisa(t, dur) { $('dica').textContent = t; $('dica').classList.add('on'
 const toque = matchMedia('(pointer:coarse)').matches;
 document.body.classList.toggle('mouse', !toque);
 const LICAO = toque
-  ? ['Arraste um bloco da barra até o vale e solte para colocar.', 'Toque em Construir para mudar para Destruir. Depois segure o dedo em um bloco.', 'Escolha Parede e arraste no chão, na diagonal: sai um cômodo inteiro.', '']
-  : ['Escolha um bloco na barra e clique no vale para colocar.', 'Segure o botão direito em um bloco para quebrar.', 'Escolha Parede e arraste no chão, na diagonal: sai um cômodo inteiro.', ''];
+  ? ['Arraste um bloco da barra até o vale e solte para colocar.', 'Toque em Construir para mudar para Destruir. Depois segure o dedo em um bloco.', 'Toque no botão redondo e escolha Parede. Arraste na diagonal: sai um cômodo.', '']
+  : ['Escolha um bloco na barra e clique no vale para colocar.', 'Segure o botão direito em um bloco para quebrar.', 'Toque no botão redondo e escolha Parede. Arraste na diagonal: sai um cômodo.', ''];
 function aprende(n) { if (licao === n - 1) { licao = n; avisa(LICAO[n], n === 3 ? .01 : 1e9); porSalvar = true; } }
 if (licao < 3) avisa(LICAO[licao], 1e9);
 
@@ -129,15 +158,7 @@ function pintaMapa() {
     if (b !== B.agua) { mg.fillStyle = y > 5 ? `rgba(255,255,255,${(y - 5) * .04})` : `rgba(0,0,0,${(5 - y) * .05 + .04})`; mg.fillRect(x, z, 1, 1); }
   }
 }
-function coracoes() {
-  const D = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
-  $('vida').replaceChildren(...Array.from({ length: 6 }, (_, k) => {
-    const c = document.createElement('canvas'); c.width = 9; c.height = 8; const g = c.getContext('2d');
-    D.forEach((l, y) => [...l].forEach((q, x) => { if (q === '#') { g.fillStyle = '#2a0d10'; g.fillRect(x, y, 3, 3); } }));
-    D.forEach((l, y) => [...l].forEach((q, x) => { if (q === '#') { g.fillStyle = k < h.vida ? (x === 1 && y === 1 ? '#ffb3b3' : '#e8303a') : '#4a3236'; g.fillRect(x + 1, y + 1, 1, 1); } }));
-    return c;
-  }));
-}
+function coracoes() { $('vida').firstElementChild.style.width = h.vida / 6 * 100 + '%'; $('vida').setAttribute('aria-valuenow', h.vida); }
 
 // ---------- dedos e mouse ----------
 // Um gesto de cada vez no vale: 'por' (arrasta o cubo), 'tirar' (segura) ou pinça de zoom.
@@ -174,7 +195,7 @@ addEventListener('pointermove', e => {
   G.x = e.clientX; G.y = e.clientY;
   // o cubo sobe um pouco acima do dedo conforme ele arrasta, para a mão não tapar
   G.longe = Math.max(G.longe, Math.hypot(G.x - G.x0, G.y - G.y0));
-  if (G.toque && G.modo === 'por' && !G.forma) G.folga = Math.max(G.folga, Math.min(62, Math.max(0, Math.hypot(G.x - G.x0, G.y - G.y0) - 10) * .8));
+  if (G.toque && G.modo === 'por' && !G.forma) G.folga = Math.max(G.folga, Math.min(Math.max(36, Math.min(62, cena.h * .13)), Math.max(0, Math.hypot(G.x - G.x0, G.y - G.y0) - 10) * .8));
   if (G.daBarra && G.y - G.folga < barraTopo()) G.saiu = true;
 });
 // Lupa: ligada, dois dedos aproximam; desligada, a vista volta ao normal
@@ -198,7 +219,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { if (pausado) return; const z = limZ(cena.zoomQuer * (e.deltaY > 0 ? 1.1 : .91)); lupa ? cena.zoomQuer = z : mudaLupa(true, z); }, { passive: true });
 for (const t of ['touchmove', 'gesturestart']) document.addEventListener(t, e => { if (!e.target.closest?.('#painel')) e.preventDefault(); }, { passive: false });
 
-const naBarra = () => { const r = $('barra').getBoundingClientRect(); return G.y > r.top - 2 && G.x > r.left - 8 && G.x < r.right + 8; };
+const naBarra = () => { const r = $('barra').getBoundingClientRect(); return G.y > r.top + 14 && G.x > r.left - 8 && G.x < r.right + 8; };
 const ctx = () => ({ raio: (x, y) => cena.raio(x, y), ponto: (x, y, z) => cena.ponto(x, y, z), cel: cena.cel, folga: G.toque ? cena.cel * .32 : 0, bloco: SLOTS[slot].b, atual: G.alvo, ultima, antes, ocupado, preso: G.prog > 0 });
 // arrasto de linha, parede, piso ou telhado: o começo fica preso e o fim segue o dedo na mesma altura
 const noPlano = y => { const [o, d] = cena.raio(G.x, G.y), t = (y - o[1]) / d[1]; return [o[0] + d[0] * t, o[2] + d[2] * t]; };
@@ -240,8 +261,9 @@ const novo = new Set();
 const TECLA = { KeyW: 'c', ArrowUp: 'c', KeyS: 'b', ArrowDown: 'b', KeyA: 'e', ArrowLeft: 'e', KeyD: 'd', ArrowRight: 'd', Space: 'pula', KeyE: 'por', KeyQ: 'tirar' };
 addEventListener('keydown', e => {
   if (e.repeat) return; Som.acorda();
-  if (e.code === 'Escape') return pausa(!pausado);
+  if (e.code === 'Escape') return $('roda').hidden ? pausa(!pausado) : abreRoda(false);
   if (pausado) return;
+  if (e.code === 'KeyR') abreRoda($('roda').hidden);
   if (e.code === 'KeyZ') desfaz(); if (e.code === 'KeyG') gira(); if (e.code === 'KeyF') mudaLupa(!lupa);
   if (e.code === 'KeyX') troca(modo === 'por' ? 'tirar' : 'por');
   if (/^Digit[1-8]$/.test(e.code)) escolhe(+e.code[5] - 1);
@@ -250,11 +272,16 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => T.delete(TECLA[e.code]));
 addEventListener('blur', () => { T.clear(); larga(); dedos.clear(); });
 
+// tela cheia: só aparece onde o navegador deixa
+if (document.fullscreenEnabled) {
+  $('cheia').hidden = false; $('menu').classList.add('tres');
+  $('cheia').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch { avisa('A tela cheia não está disponível aqui.', 3); } };
+}
 const gira = () => { cena.giroQuer += PASSO_GIRO; };
 $('girar').onclick = gira; $('lupa').onclick = () => mudaLupa(!lupa); $('desfaz').onclick = desfaz; $('pausa').onclick = () => pausa(true); $('segue').onclick = () => pausa(false);
 $('ajuda').textContent = toque
-  ? 'Construir: toque ou arraste no vale. Dá para arrastar da barra também.\nDestruir: segure o dedo no bloco e deslize para os próximos.\nLinha, Parede, Piso e Telhado: arraste de um canto ao outro.\nDois dedos movem a câmera e cancelam a obra.\nLupa: dois dedos também aproximam. Toque de novo para voltar.'
-  : 'Clique constrói ou destrói, X alterna. Botão direito sempre quebra.\nLinha, Parede, Piso e Telhado: arraste de um canto ao outro.\nWASD anda, espaço pula, 1 a 8 escolhe.\nE coloca à frente, Q quebra à frente.\nRoda do mouse aproxima, F ou a lupa volta ao normal, G gira, Z desfaz.';
+  ? 'Construir: toque ou arraste no vale. Dá para arrastar da barra também.\nDestruir: segure o dedo no bloco e deslize para os próximos.\nBotão redondo: roda de formas. Arraste de um canto ao outro para erguer.\nDois dedos movem a câmera e cancelam a obra.\nLupa: dois dedos também aproximam. Toque de novo para voltar.'
+  : 'Clique constrói ou destrói, X alterna. Botão direito sempre quebra.\nBotão redondo: roda de formas. Arraste de um canto ao outro para erguer.\nWASD anda, espaço pula, 1 a 8 escolhe.\nE coloca à frente, Q quebra à frente.\nRoda do mouse aproxima, F ou a lupa volta ao normal, G gira, Z desfaz.';
 let certeza = false;
 function pausa(v) { pausado = v; $('painel').hidden = !v; larga(); T.clear(); certeza = false; $('zera').textContent = 'Recomeçar o vale'; if (v) $('segue').focus({ preventScroll: true }); }
 const rotulo = () => { $('mudo').textContent = 'Som: ' + (Som.ligado ? 'ligado' : 'desligado'); };
@@ -405,4 +432,4 @@ addEventListener('resize', () => cena.tamanho());
 escolhe(slot); mostraForma(); mostraBolsa(); coracoes(); pintaMapa();
 requestAnimationFrame(t => { ant = t; quadro(t); $('carga').classList.add('foi'); });
 // para os testes
-window.jogo = { m, h, cena, G, get bolsa() { return bolsa; }, get slot() { return slot; }, get modo() { return modo; }, escolhe, historia };
+window.jogo = { m, h, cena, G, get bolsa() { return bolsa; }, get slot() { return slot; }, get modo() { return modo; }, get forma() { return forma; }, escolhe, historia };

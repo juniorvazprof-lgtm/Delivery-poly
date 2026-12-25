@@ -5,7 +5,7 @@ const [, , dir, qual = 'deitado', parte = 'tudo'] = process.argv, raiz = path.re
 fs.mkdirSync(dir, { recursive: true });
 const TIPO = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const sv = http.createServer((q, r) => { const f = path.join(raiz, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TIPO[path.extname(f)] || 'text/plain' }); r.end(d); }); }).listen(0);
-const [w, h] = { deitado: [844, 390], pe: [390, 844], pc: [1280, 720] }[qual], pc = qual === 'pc';
+const [w, h] = { deitado: [753, 290], pe: [390, 844], pc: [1280, 720] }[qual], pc = qual === 'pc';
 const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const cx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: +process.env.NITIDO || 1, hasTouch: !pc, isMobile: !pc });
 const pg = await cx.newPage(); let falhas = 0;
@@ -24,11 +24,12 @@ const centro = s => pg.evaluate(s => { const r = document.querySelector(s).getBo
 const espera = f => pg.waitForFunction(f, null, { timeout: 8000 }).catch(() => {});
 const quieto = (n = 6) => pg.evaluate(n => new Promise(r => { const f = () => n-- ? requestAnimationFrame(f) : r(); f(); }), n);
 if (parte === 'passeio') { /* só anda pelo mapa */ } else if (!pc) {
+  const sobe = Math.max(36, Math.min(62, h * .13));
   // 1. arrasta a tábua da barra até a beira da ponte, sobre a água
   const [bx, by] = await centro('#barra button:nth-child(1)'), alvo = [27, 4, 23];
   const [ax, ay] = await ponto(27.5, 4.5, 23.5);
   await dedo('touchStart', [[bx, by, 1]]);
-  for (let k = 1; k <= 12; k++) { await dedo('touchMove', [[bx + (ax - bx) * k / 12, by + (ay + 62 - by) * k / 12, 1]]); if (k % 4 === 0) await quieto(2); }
+  for (let k = 1; k <= 12; k++) { await dedo('touchMove', [[bx + (ax - bx) * k / 12, by + (ay + sobe - by) * k / 12, 1]]); if (k % 4 === 0) await quieto(2); }
   await quieto(8); await foto('2-arrasta');
   const viu = await pg.evaluate(() => jogo.G.alvo); await dedo('touchEnd', []); await quieto(3);
   ok(String(viu) === String(alvo) && await bloco(...alvo) === 4, `tábua continua a ponte (mirou ${viu})`);
@@ -49,7 +50,15 @@ if (parte === 'passeio') { /* só anda pelo mapa */ } else if (!pc) {
   await pg.tap('#modo'); ok(await pg.evaluate(() => jogo.modo) === 'por', 'o mesmo botão volta para Construir');
   // 6. um arrasto levanta um cômodo; a pessoa atrás da parede continua visível
   await pg.evaluate(() => { Object.assign(jogo.h, { x: 24.5, y: 5, z: 18.5, topo: 5 }); }); await pg.waitForTimeout(1500);
-  await pg.tap('#formas button:nth-child(3)'); await pg.tap('#barra button:nth-child(3)');
+  // roda: segurar, deslizar para a direção e soltar; depois tocar e escolher
+  const [rx, ry] = await centro('#forma');
+  await dedo('touchStart', [[rx, ry, 1]]); await dedo('touchMove', [[rx - 45, ry - 15, 1]]); await quieto(6); await foto('4-roda'); await dedo('touchEnd', []); await quieto(2);
+  ok(await pg.evaluate(() => jogo.forma) === 'telhado' && await pg.evaluate(() => document.querySelector('#roda').hidden), 'segurar e deslizar escolhe na roda');
+  await pg.tap('#forma'); await quieto(2); const [sx, sy] = await centro('#roda path[data-k=parede]'); await pg.touchscreen.tap(sx, sy); await quieto(2);
+  ok(await pg.evaluate(() => jogo.forma) === 'parede', 'tocar na roda escolhe');
+  // nenhum botão em cima do outro
+  const cruza = await pg.evaluate(() => { const E = ['#vida', '#dica', '#mapa', '#menu', '#forma', '#modo', '#barra', '#alavanca'].map(q => [q, document.querySelector(q).getBoundingClientRect()]), L = []; E.forEach(([a, r], i) => { if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) L.push(a + ' fora'); E.slice(i + 1).forEach(([b, s]) => { if (r.left < s.right && s.left < r.right && r.top < s.bottom && s.top < r.bottom) L.push(a + b); }); }); return L.join(' '); });
+  ok(!cruza, 'nenhum botão sobreposto ' + cruza); await pg.tap('#barra button:nth-child(3)');
   const [ix, iy] = await ponto(22.5, 5, 16.5), [fx, fy] = await ponto(26.5, 5, 19.5);
   await dedo('touchStart', [[ix, iy, 1]]); await quieto(3); for (let k = 1; k <= 8; k++) { await dedo('touchMove', [[ix + (fx - ix) * k / 8, iy + (fy - iy) * k / 8, 1]]); await quieto(1); }
   await quieto(5); await foto('4-comodo'); const antes = await pg.evaluate(() => jogo.bolsa.pedra); await dedo('touchEnd', []); await quieto(4); await pg.waitForTimeout(700);
