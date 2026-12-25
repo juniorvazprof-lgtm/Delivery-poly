@@ -12,7 +12,11 @@ async function textura(nome, max, cor, repetir) {
   if (repetir) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / repetir, 1 / repetir); }
   t.needsUpdate = true; return t;
 }
-const bruto = (url, prog) => new Promise((ok, erro) => { const x = new XMLHttpRequest(); x.open('GET', url); x.responseType = 'arraybuffer'; x.onprogress = e => prog(e.loaded); x.onload = () => x.status < 400 ? ok(x.response) : erro(new Error(url + ' ' + x.status)); x.onerror = () => erro(new Error(url)); x.send(); });
+async function bruto(url, prog) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); if (!r.body) return r.arrayBuffer();
+  const partes = [], leitor = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await leitor.read(); if (done) break; partes.push(value); prog(n += value.length); }
+  return new Blob(partes).arrayBuffer();
+}
 
 // Material estatico: difuso vem do lightmap (ou da cor de vertice), brilho vem da sonda de ambiente
 function estatico(par, { vc = false, refl = 0 } = {}) {
