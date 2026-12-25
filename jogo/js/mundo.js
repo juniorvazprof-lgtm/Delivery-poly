@@ -71,7 +71,7 @@ const vidro = () => new T.ShaderMaterial({
 
 export async function carregar(nivel, prog) {
   const M = nivel.texMax, bytes = {}; const p = n => b => { bytes[n] = b; prog(Object.values(bytes).reduce((a, c) => a + c, 0)); };
-  const lista = [['atlasA', 1], ['atlasB', 1], ['atlasC', 1], ['piso', 1, 1.2], ['piso_r', 0, 1.2], ['madeira', 1, 1.2], ['aco_r', 0, .5], ['forro', 1, .6], ['calcada', 1, .8], ['calcada_n', 0, .8], ['asfalto', 1, 1.6], ['asfalto_n', 0, 1.6], ['pocas', 0, 1], ['gotas', 0, 1], ['lm_room', 0], ['lm_fix', 0], ['lm_ext', 0]];
+  const lista = [['atlasA', 1], ['atlasB', 1], ['atlasC', 1], ['piso', 1, 1.2], ['piso_r', 0, 1.2], ['madeira', 1, 1.83], ['aco_r', 0, .5], ['forro', 1, .6], ['calcada', 1, 1.8], ['calcada_n', 0, 1.8], ['asfalto', 1, 3], ['asfalto_n', 0, 3], ['pocas', 0, 1], ['gotas', 0, 1], ['lm_room', 0], ['lm_fix', 0], ['lm_ext', 0]];
   const [loja, props] = await Promise.all([bruto('assets/loja.glb', p('l')), bruto('assets/props.glb', p('p')), ...lista.map(async ([n, c, r]) => { tex[n] = await textura(n, n.startsWith('lm') ? 2048 : M, c, r); p(n)(180e3); })]);
   for (const n of ['room', 'fix', 'ext']) tex['lm_' + n].channel = 1;
   const an = (n, e) => ({ normalMap: tex[n], normalScale: new T.Vector2(e, e) });

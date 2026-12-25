@@ -44,3 +44,7 @@ Python 3.11 com `bpy==4.5.18`, `opencv-python-headless` e `pillow`; Node com `th
 | Alto | até 2x | 60% da tela | sim |
 
 Abaixo de 38 quadros por segundo por três segundos, a resolução cai sozinha.
+
+## Créditos
+
+Madeira, asfalto e calçada: [Poly Haven](https://polyhaven.com) (CC0), por Jenelle van Heerden, Rob Tuytel e Amal Kumar (`arte/fotograficas.py`, a rodar depois de `texturas.py`). Three.js: licença MIT. Fontes: SIL OFL.
