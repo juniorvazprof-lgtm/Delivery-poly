@@ -1,6 +1,6 @@
 // Preferencias guardadas so neste navegador.
 const K = 'sinal.pref', tocavel = matchMedia('(pointer:coarse)').matches;
-export const pref = { nivel: tocavel ? 'baixo' : 'medio', modo: 'assistido', camera: 12, sens: 1, som: true, imagem: 'analogica', melhores: {} };
+export const pref = { nivel: tocavel ? 'baixo' : 'medio', modo: 'assistido', camera: 12, sens: 1, som: true, imagem: 'analogica', paleta: 'branco', melhores: {} };
 try { Object.assign(pref, JSON.parse(localStorage.getItem(K) || '{}')); } catch { /* sem armazenamento: usa o padrao */ }
 export const guardar = () => { try { localStorage.setItem(K, JSON.stringify(pref)); } catch { /* idem */ } };
 export const NIVEIS = {

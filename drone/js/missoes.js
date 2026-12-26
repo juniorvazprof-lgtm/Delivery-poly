@@ -4,7 +4,7 @@ import { altura, SITIOS, sDe, ESTRADA, BASE, clamp } from './mundo.js';
 import { Alvo } from './inimigos.js';
 import { novo } from './modelos.js';
 import { som } from './som.js';
-const vivos = J => J.alvos.filter(a => a.vivo).length, fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const vivos = J => J.alvos.filter(a => a.vivo && !a.isca).length, fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export { fmt };
 export const MISSOES = [
   { id: 'treino', nome: 'Campo de treino', curta: 'Oito arcos e três carcaças', texto: 'Aprenda a voar. Passe pelos oito arcos na ordem e depois acerte as três carcaças marcadas no campo.', drones: 8, tipos: ['vespa', 'gaviao'],
@@ -26,7 +26,13 @@ export const MISSOES = [
     montar(J) { this.n = 0; this.t = 3; this.base = 3; },
     atualizar(dt, J) { this.t -= dt; if (this.n < 9 && this.t <= 0) { const x = clamp(-420 + (this.n * 397) % 860, -480, 460), a = new Alvo(J.cena, 'asa', x, -560 - (this.n % 3) * 60); a.alt = 48 + (this.n * 17) % 38; a.p.y = altura(a.p.x, a.p.z) + a.alt; a.rumo = Math.PI; J.alvos.push(a); this.n++; this.t = this.n % 3 ? 5 : 21; J.fala(this.n % 3 === 1 ? 'Asas a caminho' : ''); } for (const a of J.alvos) if (a.vivo && (Math.hypot(a.p.x - BASE.x, a.p.z - BASE.z) < 9 || a.p.y < altura(a.p.x, a.p.z) + .5)) { const perto = Math.hypot(a.p.x - BASE.x, a.p.z - BASE.z) < 40; a.morre(); if (perto) { this.base--; J.fala('A base foi atingida'); } } return this.base <= 0 ? 'perde' : this.n >= 9 && !vivos(J) ? 'vence' : null; },
     info(J) { return `ASAS ${this.n - vivos(J)}/9  BASE ${'I'.repeat(Math.max(0, this.base))}`; }, motivo: 'A base não resistiu.' },
-  { id: 'livre', nome: 'Voo livre', curta: 'Sem tempo e sem limite', texto: 'O mapa inteiro para voar: vila, rio, galpões e mata. Há veículos parados e um comboio dando voltas, se quiser alvos.', drones: 99, tipos: ['vespa', 'gaviao', 'falcao'],
+  { id: 'cacada', nome: 'Caçada noturna', curta: 'Cinco veículos no escuro', texto: 'Um comboio cruza a noite de faróis apagados. Quando notar o drone, ele se espalha pela mata. Ache os cinco pela câmera térmica antes de amanhecer. Motor de verdade tem um ponto quente. Isca inflável esquenta por igual.', drones: 10, tipos: ['vespa', 'gaviao'], noite: true, visor: true,
+    saida: { x: -60, z: 40, y: 45, r: 1.1 },
+    montar(J) { const s = sDe(-520); ['blindado', 'caminhao', 'tanque', 'caminhao', 'blindado'].forEach((t, i) => J.alvos.push(new Alvo(J.cena, t, 0, 0).naVia(s - i * 24, 5))); for (const [i, t] of [[3, 'tanque'], [4, 'caminhao']]) J.alvos.push(new Alvo(J.cena, t, SITIOS[i].x, SITIOS[i].z, i).fazIsca()); this.resta = 330; this.fim = sDe(-175); this.fugiu = false; },
+    alarme(J) { if (this.fugiu) return; this.fugiu = true; const o = []; for (const a of J.alvos) a.foge(o); J.fala('Eles viram o drone. Estão se espalhando'); },
+    atualizar(dt, J) { this.resta -= dt; if (!this.fugiu && J.alvos.some(a => a.via && a.s > this.fim)) { this.alarme(J); } return !vivos(J) ? 'vence' : this.resta <= 0 ? 'perde' : null; },
+    info(J) { return `ALVOS ${5 - vivos(J)}/5  AURORA ${fmt(Math.max(0, this.resta))}`; }, motivo: 'Amanheceu e o comboio escapou.' },
+  { id: 'livre', nome: 'Voo livre', curta: 'Sem tempo e sem limite', texto: 'O mapa inteiro para voar: vila, rio, galpões e mata. Há veículos parados e um comboio dando voltas, se quiser alvos.', drones: 99, tipos: ['vespa', 'gaviao', 'falcao'], visor: true,
     saida: { x: 40, z: 470, y: 40, r: 0 },
     montar(J) { J.alvos.push(new Alvo(J.cena, 'tanque', 74, 40, .5), new Alvo(J.cena, 'caminhao', SITIOS[4].x, SITIOS[4].z, 1), new Alvo(J.cena, 'antiaereo', SITIOS[1].x, SITIOS[1].z, 3)); J.alvos[2].f = { ...J.alvos[2].f, arma: { ...J.alvos[2].f.arma, alc: 0 } }; ['caminhao', 'blindado', 'caminhao'].forEach((t, i) => J.alvos.push(new Alvo(J.cena, t, 0, 0).naVia(500 - i * 26, 8))); },
     atualizar(dt, J) { for (const a of J.alvos) if (a.vivo && a.via && a.s > ESTRADA.n * 5 - 60) a.s = 60; return null; }, info(J) { return `ACERTOS ${J.alvos.length - vivos(J)}`; } },

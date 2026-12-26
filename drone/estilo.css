@@ -45,3 +45,4 @@ fieldset input:checked+span{background:var(--osso);color:var(--mata)}fieldset in
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 body:not([data-est=voo]) #bts,[data-est=fim] #bPausa,body:not([data-est=voo]) .manche{display:none!important}
 @media(orientation:portrait){#dica{bottom:auto!important;top:22%!important}}
+#bTerm{display:none}.visor #bTerm{display:block}
