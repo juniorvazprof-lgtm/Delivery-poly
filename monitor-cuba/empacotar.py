@@ -17,6 +17,7 @@ def troca(a, b):
     h = h.replace(a, b)
 troca('<link rel="stylesheet" href="vendor/leaflet.css">\n<link rel="stylesheet" href="estilo.css">', f'<style>{css}</style>')
 troca('<script src="vendor/leaflet.js"></script>', f'<script>{le("vendor/leaflet.js")}</script>')
+troca('<script src="jogos.js"></script>', f'<script>{le("jogos.js")}</script>')
 troca('<script src="app.js"></script>', f'<script>window.__DADOS__={js(dados)};window.__IMG__={js(imgs)}</script><script>{le("app.js")}</script>')
 (R / 'monitor-cuba.html').write_text(h, 'utf-8')
 print('monitor-cuba.html', round(len(h) / 1024), 'KB')

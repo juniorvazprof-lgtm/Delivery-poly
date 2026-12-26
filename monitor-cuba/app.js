@@ -3,7 +3,7 @@
 'use strict';
 const cel = matchMedia('(max-width:999px)'), calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const $ = s => document.querySelector(s);
-const nomes = ['feed', 'eventos', 'pronunciamentos', 'mercados', 'lives', 'chat', 'plantao', 'historia', 'resumo', 'costa'];
+const nomes = ['feed', 'eventos', 'pronunciamentos', 'mercados', 'lives', 'chat', 'plantao', 'historia', 'resumo', 'placar', 'costa'];
 const D = window.__DADOS__ || Object.fromEntries(await Promise.all(nomes.map(async n => [n, await (await fetch(`data/${n}.json`)).json()])));
 const img = n => (window.__IMG__ && window.__IMG__[n]) || `img/${n}.webp`;
 const T0 = Date.now(), min = 6e4;
@@ -23,8 +23,9 @@ function dialogo(html) { $('#dlg-c').innerHTML = html; $('#dlg').showModal(); }
 const origem = x => dialogo(`<h2>Fonte simulada</h2><p><b>${esc(x.nome || x.fonte)}</b>, camada ${esc(x.camada)}, ${hora(x.t)} (Brasília)</p><p>${esc(x.texto)}</p><p>Este item é fictício. Na versão com dados reais, este botão abre a publicação original.</p>`);
 
 /* abas */
-let mapa;
+let mapa, jogos;
 function ir(a) {
+  if (a !== 'jogos' && jogos) jogos.saiu();
   document.body.dataset.aba = a; tela(null);
   document.querySelectorAll('.abas button').forEach(b => { b.classList.toggle('on', b.dataset.ir === a); b.toggleAttribute('aria-current', b.dataset.ir === a); });
 }
@@ -32,7 +33,7 @@ document.querySelectorAll('[data-ir]').forEach(b => b.onclick = e => { e.prevent
 // telas cheias: mapa, chat ou notícias
 let aberta = null;
 function tela(n) {
-  aberta = n; ['mapa', 'chat', 'noticias'].forEach(x => document.body.classList.toggle('cheio-' + x, x === n));
+  aberta = n; ['mapa', 'chat', 'noticias', 'jogo'].forEach(x => document.body.classList.toggle('cheio-' + x, x === n));
   const m = n === 'mapa', c = n === 'chat';
   $('#cheio').setAttribute('aria-pressed', m); $('#cheio span').textContent = m ? 'Reduzir mapa' : 'Ampliar mapa';
   $('#exp-chat').setAttribute('aria-pressed', c); $('#exp-chat').innerHTML = c ? 'Fechar chat' : 'Expandir chat ' + ico('abrir');
@@ -226,7 +227,7 @@ $('#abre-leg').onclick = () => {
 /* avisos sobre o mapa */
 let some;
 function toast(h, ms) { clearTimeout(some); $('#toast').innerHTML = h; some = setTimeout(() => $('#toast').innerHTML = '', ms); }
-function alarme(t, x) { toast(`<div class="alarme"><b>${esc(t)}</b> ${esc(x)}</div>`, 6000); bip(); }
+function alarme(t, x) { toast(`<div class="alarme"><b>${esc(t)}</b> ${esc(x)}</div>`, 6000); if (jogos) jogos.noticia(t, x); bip(); }
 function superchat(f) { toast(`<div class="sup">${ico('estrela')}<b>${esc(f.nome)} R$ ${f.valor}</b><span>${esc(f.texto)}</span></div>`, 9000); bip(); }
 
 /* lives */
@@ -238,12 +239,13 @@ function lives() {
   $('#lives').innerHTML = L_.map(l => { const id = ytid(l.youtube); return id ? `<div class="lv"><iframe src="https://www.youtube-nocookie.com/embed/${id}?mute=1" title="${esc(l.titulo)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : `<button class="lv" data-l="${l.id}">${vis(l)}<span class="tag"><i></i>Ao vivo</span><footer>${esc(l.titulo)}<span>${ico('gente')}${esc(l.pub)}</span></footer></button>`; }).join('');
   const lv = l => `<button class="tira" data-lives><span class="fig">${l.img === 'keywest' ? `<img src="${img('farol')}" alt="">` : vis(l) + ico('play', 'pl')}</span><span class="tx"><span class="tag">Ao vivo</span><b>${esc(l.titulo.replace(' (EUA)', ''))}</b><small>Assistir transmissão ${ico('abrir')}</small></span></button>`;
   const ad = (n, t, x) => `<button class="tira ad" data-ad><span class="fig"><img src="${img(n)}" alt="" class="${n}"></span><span class="tx"><span class="tag">Publicidade</span><b>${t}</b><small>${x} ${ico('abrir')}</small></span></button>`;
-  $('#tiras').innerHTML = lv(L_[0]) + ad('pulso', 'Pulso', 'Conhecer o energético') + lv(L_[1]) + ad('relogio', 'Tempo', 'Ver relógios') + ad('carro', 'Novo SUV', 'Agendar teste');
+  const jg = `<button class="tira jogar" data-jogar><span class="fig"><svg viewBox="0 0 120 60" preserveAspectRatio="xMidYMid slice"><path fill="#07284a" d="M0 0h120v60H0z"/><path d="M12 42q12-26 28-8t30-6 26-6" fill="none" stroke="#ff9d00" stroke-width="11" stroke-linecap="round"/><path d="M12 42q12-26 28-8t30-6 26-6" fill="none" stroke="#ffcf0d" stroke-width="7" stroke-dasharray="5 9" stroke-linecap="round"/><circle cx="97" cy="22" r="8" fill="#ffcf0d"/><circle cx="100" cy="19" r="2.500"/><circle cx="101" cy="25" r="2.500"/><circle cx="112" cy="40" r="3" fill="#22e06a"/><circle cx="60" cy="50" r="3" fill="#ff5a62"/></svg></span><span class="tx"><span class="tag">Jogo</span><b>Cobrinha .io</b><small>Jogar agora ${ico('abrir')}</small></span></button>`;
+  $('#tiras').innerHTML = lv(L_[0]) + jg + ad('pulso', 'Pulso', 'Conhecer o energético') + lv(L_[1]) + ad('relogio', 'Tempo', 'Ver relógios') + ad('carro', 'Novo SUV', 'Agendar teste');
 }
 // no celular a faixa mostra um cartão por vez e troca sozinha
 let tocouFaixa = 0; ['touchstart', 'wheel', 'focusin'].forEach(t => $('#tiras').addEventListener(t, () => tocouFaixa = Date.now(), { passive: true }));
 setInterval(() => { const f = $('#tiras'); if (!cel.matches || calmo || document.hidden || !f.offsetWidth || Date.now() - tocouFaixa < 15000) return; const i = Math.round(f.scrollLeft / f.offsetWidth) + 1; f.scrollTo({ left: i >= f.children.length ? 0 : i * f.offsetWidth, behavior: 'smooth' }); }, 7000);
-$('#tiras').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lives !== undefined) ir('lives'); else dialogo('<h2>Publicidade</h2><p>Anúncio fictício. Aqui abriria a página do anunciante.</p>'); };
+$('#tiras').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lives !== undefined) ir('lives'); else if (b.dataset.jogar !== undefined) ir('jogos'); else dialogo('<h2>Publicidade</h2><p>Anúncio fictício. Aqui abriria a página do anunciante.</p>'); };
 $('#lives').onclick = e => { const b = e.target.closest('[data-l]'); if (b) editar(b.dataset.l); };
 $('#gerir').onclick = () => editar(L_[0].id);
 function editar(id) {
@@ -258,7 +260,7 @@ const C = D.chat, msgs = C.mensagens.map(([n, t], i) => ({ n, t, h: T0 - (7 - i)
 C.fixadas.forEach(f => f.t = T0 + f.seg * 1000);
 function chat() { $('#msgs').innerHTML = msgs.slice(-60).map(m => `<div class="m${m.n === 'Você' ? ' eu' : ''}" style="--c:${corDe(m.n)}"><i>${esc(m.n[0])}</i><p><b>${esc(m.n)}</b>${esc(m.t)}</p><time>${hora(m.h)}</time></div>`).join(''); $('#msgs').scrollTop = 1e6; }
 const ult2 = () => C.fixadas.slice(-2).reverse();
-function fixadas() { const n = Date.now(); C.fixadas = C.fixadas.filter(f => f.t > n); $('#fixadas').innerHTML = ult2().map(f => `<div class="fx${f.valor >= 20 ? ' alta' : ''}" title="${esc(f.texto)}">${ico('pino')}<em>R$ ${f.valor}</em><p><b>${esc(f.nome)}</b>${esc(f.texto)}</p><time></time></div>`).join(''); tique(); }
+function fixadas() { const n = Date.now(); C.fixadas = C.fixadas.filter(f => f.t > n); $('#fixadas').innerHTML = ult2().map(f => `<div class="fx${f.premio ? ' premio' : f.valor >= 20 ? ' alta' : ''}" title="${esc(f.texto)}">${ico('pino')}<em>${f.premio ? 'Prêmio' : `R$ ${f.valor}`}</em><p><b>${esc(f.nome)}</b>${esc(f.texto)}</p><time></time></div>`).join(''); tique(); }
 function tique() { const l = ult2(); document.querySelectorAll('.fx time').forEach((t, i) => l[i] && (t.textContent = hms(Math.max(0, (l[i].t - Date.now()) / 1000)).replace(/^00:/, ''))); if (l.some(f => f.t <= Date.now())) fixadas(); }
 $('#envio').onsubmit = e => { e.preventDefault(); const t = $('#msg').value.trim(); if (t) { msgs.push({ n: 'Você', t, h: Date.now() }); $('#msg').value = ''; chat(); } };
 $('#destacar').onclick = () => {
@@ -291,6 +293,12 @@ setTimeout(() => { if (!passo) passos[passo++](); }, 2500);
 
 /* relógio e vida */
 function segundo() { const n = Date.now(); $('#h-bsb').dataset.c = hora(n); $('#h-hav').textContent = hora(n, 'America/Havana', 1); $('#h-bsb').textContent = hora(n, 'America/Sao_Paulo', 1); pron(); tique(); }
+jogos = window.iniciaJogos({
+  esc, ico, img, D, dialogo,
+  cheio: v => { if (document.body.dataset.aba === 'jogos') tela(v ? 'jogo' : null); },
+  fala: t => { msgs.push({ n: 'Você', t, h: Date.now() }); chat(); },
+  premio: texto => { C.fixadas.push({ nome: 'Você', valor: 0, premio: 1, texto, t: Date.now() + 6e4 }); fixadas(); }
+}); window.MCJ = jogos;
 feed(); historia(); lives(); chat(); fixadas(); mercados(); plantao(); segundo(); ir('painel'); resumo();
 document.querySelectorAll('.online').forEach(o => o.textContent = '42,7 mil');
 setInterval(segundo, 1000);

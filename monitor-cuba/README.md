@@ -14,3 +14,5 @@ Costa: Natural Earth (domínio público). Mapa: Leaflet (BSD-2). Fonte: Noto San
 As fotos e os anúncios foram recortados do mockup de referência e são provisórios.
 
 O "Resumo com IA" é texto de exemplo em `data/resumo.json`; nenhuma IA está ligada.
+
+Aba **Jogos**: cobrinha .io em `jogos.js`, sem servidor (sozinho ou 2 jogadores no mesmo aparelho). O placar é simulado, em `data/placar.json`.

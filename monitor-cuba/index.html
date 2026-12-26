@@ -12,7 +12,7 @@
 <header class="topo">
   <a class="marca" href="#" data-ir="painel"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="10"/><path d="M20 0v40M0 20h40M20 20 32 8"/></g><circle cx="26" cy="25" r="2.6" fill="currentColor"/></svg><h1>Monitor Cuba</h1></a>
   <span class="aovivo"><i></i>Ao vivo</span>
-  <nav class="abas" aria-label="Seções"><button data-ir="painel">Painel</button><button data-ir="lives">Lives</button><button data-ir="mercados">Mercados</button></nav>
+  <nav class="abas" aria-label="Seções"><button data-ir="painel">Painel</button><button data-ir="lives">Lives</button><button data-ir="mercados">Mercados</button><button data-ir="jogos">Jogos</button></nav>
   <div class="relogios">
     <div class="rel hav"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0a3a9c" d="M0 0h30v4H0zm0 8h30v4H0zm0 8h30v4H0z"/><path fill="#d0142c" d="m0 0 16 10L0 20z"/><path fill="#fff" d="m5.500 6.500 1 2.500h2.500l-2 1.600.8 2.600-2.300-1.600-2.300 1.600.8-2.600-2-1.600h2.500z"/></svg><p><b>Havana<span class="so-larga"> / Wash.</span></b><time id="h-hav"></time></p></div>
     <div class="rel"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#009739" d="M0 0h30v20H0z"/><path fill="#fedd00" d="m15 2 12 8-12 8L3 10z"/><circle cx="15" cy="10" r="4.400" fill="#012169"/></svg><p><b>Brasília</b><time id="h-bsb"></time></p></div>
@@ -71,6 +71,13 @@
 
   <section class="painel lives-aba" aria-label="Lives"><h2>Lives<button id="gerir">Editar lives</button></h2><div id="lives"></div></section>
 
+  <section class="painel jogos-aba" aria-label="Jogos">
+    <div id="palco"><canvas id="j-tela" aria-label="Arena da cobrinha"></canvas>
+      <div id="j-hud" hidden><strong id="j-pts"></strong><span id="j-pos"></span><button id="j-pausa" aria-label="Pausar jogo"><svg><use href="#i-pausa"/></svg></button></div>
+      <div id="j-aviso" role="status" hidden></div><p id="j-dica" hidden></p><button id="j-turbo" hidden>Turbo</button><div id="j-menu"></div></div>
+    <div class="j-placar"><h2>Placar de hoje <small>simulado</small></h2><ol id="j-rank"></ol></div>
+  </section>
+
   <section class="mercados-aba" aria-label="Mercados"><div id="cards-m"></div>
     <div class="painel"><h2>Mercado de previsões <small>simulado</small></h2><div id="previsoes"></div></div>
     <div class="painel"><h2>Indicadores de Cuba <small>simulado</small></h2><div id="cuba"></div></div></section>
@@ -121,6 +128,7 @@
 <symbol id="i-chat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 4h18v13H10l-5 4v-4H3z"/></symbol>
 </defs></svg>
 <script src="vendor/leaflet.js"></script>
+<script src="jogos.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
