@@ -23,3 +23,11 @@ r = mapa('painted_concrete', 'Rough'); salva(np.clip(r*.75+.02, 0, 1), 'piso_r',
 salva(mapa('red_brick_03', 'Diffuse')*np.array([1.12, .92, .86]), 'tijolo'); salva(mapa('red_brick_03', 'nor_gl'), 'tijolo_n')
 salva(mapa('white_plaster_02', 'Diffuse')*np.array([1.30, 1.25, 1.16]), 'reboco'); salva(mapa('white_plaster_02', 'nor_gl'), 'reboco_n')
 salva(mapa('dirty_concrete', 'Diffuse')*.95, 'cimento'); w = mapa('weathered_planks', 'Diffuse'); salva(np.clip(w*np.array([1.75, 1.55, 1.35]), 0, 1), 'tabua'); salva(mapa('weathered_planks', 'nor_gl'), 'tabua_n')
+
+# tecido: trama fina e amassados (relevo desenhado, nao vem de foto)
+n = 512; y, x = np.mgrid[0:n, 0:n]*2*np.pi/n; R_ = np.random.default_rng(4); am = np.zeros((n, n))
+q = ruido(n, 2.4, 12)   # pregas compridas, quase verticais, que se torcem devagar; poucos vincos finos por cima
+for k in range(9): f = R_.integers(2, 9); am += np.sin(x*f+R_.uniform(0, 6.3)+q*1.5+np.sin(y+R_.uniform(0, 6.3))*1.2)/f*(.6+.4*np.sin(y*R_.integers(1, 3)+R_.uniform(0, 6.3)))
+vinco = np.exp(-np.abs(ruido(n, 2.3, 21))*16)*.28
+alt = cv2.GaussianBlur(np.tile(am*5.2+vinco*3, (3, 3)), (0, 0), 2.)[n:2*n, n:2*n]+.13*(np.sin(x*96)*np.cos(y*48)+np.sin(y*96)*np.cos(x*48)); gx = (np.roll(alt, -1, 1)-np.roll(alt, 1, 1))/2; gy = (np.roll(alt, -1, 0)-np.roll(alt, 1, 0))/2
+N = np.dstack([-gx, gy, np.ones((n, n))]); salva(N/np.linalg.norm(N, axis=2, keepdims=True)*.5+.5, 'pano_n', 90)

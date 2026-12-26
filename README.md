@@ -27,6 +27,9 @@ Abra `http://localhost:8000`. Não há etapa de build: `jogo/` é a pasta public
 | `blender/doyun.py` | Gera o Do-yun: corpo, roupa com simulação de tecido, cabelo, expressões e texturas (`doyun_foto.py` tira as fotos de conferência) |
 | `blender/terraco.py` | Modela o terraço, o bairro e a serra, calcula a luz e exporta (`base.py` guarda as ferramentas de modelagem) |
 | `jogo/js/terraco.js` | Carrega o terraço: céu, névoa da cidade, luzes, carros, roupas e folhas ao vento |
+| `jogo/js/pano.js` | Física das roupas do varal (vento, peso e quem passa perto) |
+| `blender/vizinhos.py` | Prédios vizinhos em detalhe: fachadas, telhados e viela |
+| `blender/compactar_terraco.mjs` | Deixa o terraço leve: corta o que nunca aparece, simplifica, divide em blocos e comprime |
 | `jogo/js/vida.js` | O que dá para fazer no terraço |
 | `jogo/js/pontos.js`, `efeitos.js` | Etiquetas de interação, animações, vapor e fervura, comuns aos dois lugares |
 | `jogo/js/episodio.js` | Cenas, falas e escolhas do Episódio 1 |
@@ -49,7 +52,7 @@ Python 3.11 com `bpy==4.5.18`, `opencv-python-headless` e `pillow`; Node com `th
     # terraço: <arte> e <cache> são pastas temporárias
     python arte/terraco_fotos.py <cache> && NODE_MODULES=... node arte/terraco.mjs <arte>
     python blender/terraco.py <arte> <cache> 16 2048 jogo
-    NODE_MODULES=... node blender/compactar.mjs <arte>/terraco.glb jogo/assets/terraco.glb
+    NODE_MODULES=... node blender/compactar_terraco.mjs <arte>/terraco.glb jogo/assets/terraco.glb
 
 `loja.py 8 1024` faz um rascunho em cerca de 2 minutos; a versão final leva bem mais.
 

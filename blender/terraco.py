@@ -6,7 +6,7 @@ import numpy as np
 from mathutils import Vector, Matrix, noise
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
-import base
+import base, vizinhos
 from base import Grupo, caixa, plano, cano, limpar
 def torno(g, m, p, seg, c=(0, 0, 0), r=None, **k):   # amostra de cor: uv unico, para nao vazar para a cor vizinha
     n = len(g.uv); base.torno(g, m, p, seg, c, r, **k)
@@ -18,9 +18,9 @@ GIRO = rad(-78)-(.5-.6045)*2*pi   # leva o sol poente do ceu para a frente do te
 CEU = .42                         # intensidade do ceu (igual em jogo/js/terraco.js)
 
 # ---------------------------------------------------------------- materiais
-FOTO = dict(piso=2.6, tijolo=1.0, reboco=1.6, cimento=2.4, tabua=1.5)
+FOTO = dict(piso=2.6, tijolo=1.0, reboco=1.6, cimento=2.4, tabua=1.5); FOTO |= {'v'+n: FOTO[n] for n in ('piso', 'tijolo', 'reboco', 'cimento')}   # v = vizinhos
 EMIT = dict(lamp=((1, .60, .27), 1050), arand=((1, .72, .42), 60), cruz=((1, .06, .05), 6), torre=((.75, .9, 1), 5), poste=((1, .72, .42), 40), brasa=((1, .25, .05), 6))
-IMG = {n: bpy.data.images.load(f'{ARTE}/{n}.png') for n in ('atlasT', 'cidade', 'cidade_l')}
+IMG = {n: bpy.data.images.load(f'{ARTE}/{n}.png') for n in ('atlasT', 'cidade', 'cidade_l', 'viz', 'viz_l')}
 def mat(nome):
     m = bpy.data.materials.get(nome)
     if m: return m
@@ -29,9 +29,9 @@ def mat(nome):
         t = nt.nodes.new('ShaderNodeTexImage'); t.image = im
         if esc: u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = 'UVMap'; k = nt.nodes.new('ShaderNodeVectorMath'); k.operation = 'SCALE'; k.inputs[3].default_value = 1/esc; nt.links.new(u.outputs[0], k.inputs[0]); nt.links.new(k.outputs[0], t.inputs[0])
         return t
-    if nome in FOTO: nt.links.new(tex(bpy.data.images.load(f'{SAIDA}/te_{nome}.webp', check_existing=True), FOTO[nome]).outputs[0], b.inputs['Base Color'])
+    if nome in FOTO: nt.links.new(tex(bpy.data.images.load(f'{SAIDA}/te_{nome[nome[0] == "v":]}.webp', check_existing=True), FOTO[nome]).outputs[0], b.inputs['Base Color'])
     elif nome in EMIT: c, f = EMIT[nome]; b.inputs['Base Color'].default_value = (0, 0, 0, 1); b.inputs['Emission Color'].default_value = (*c, 1); b.inputs['Emission Strength'].default_value = f
-    elif nome == 'cidade': nt.links.new(tex(IMG['cidade']).outputs[0], b.inputs['Base Color']); nt.links.new(tex(IMG['cidade_l']).outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.0
+    elif nome in ('cidade', 'viz'): nt.links.new(tex(IMG[nome]).outputs[0], b.inputs['Base Color']); nt.links.new(tex(IMG[nome+'_l']).outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.0
     elif nome == 'chaoC': b.inputs['Base Color'].default_value = (.055, .055, .06, 1)
     elif nome == 'mata': b.inputs['Base Color'].default_value = (.035, .055, .035, 1)
     elif nome == 'lexan': b.inputs['Base Color'].default_value = (.25, .55, .42, 1); b.inputs['Alpha'].default_value = .55
@@ -52,7 +52,7 @@ def fino(f):   # peca pequena ou fina: luz por vertice (o lightmap borraria)
 def cx0(g, n, c, t, bev=.004, m='corF'): caixa(g, m, c, t, bev, uvtudo=cor(n))
 def tb(g, n, a, b, r, seg=8, m='corF'):
     a, b = Vector(a), Vector(b); L = (b-a).length
-    if L < .05 or g is cid: k = len(g.uv); cano(g, m, a, b, r, seg); c = cor(n); q = ((c[0]+c[2])/2, (c[1]+c[3])/2); g.uv[k:] = [[q]*len(u) for u in g.uv[k:]]; return
+    if L < .05 or g in (cid, tri): k = len(g.uv); cano(g, m, a, b, r, seg); c = cor(n); q = ((c[0]+c[2])/2, (c[1]+c[3])/2); g.uv[k:] = [[q]*len(u) for u in g.uv[k:]]; return
     j = max(1, round(L/.35)); e = min(.03, L*.25); T = g.T; g.T = T @ Matrix.Translation(a) @ (b-a).to_track_quat('Z', 'Y').to_matrix().to_4x4()   # aneis no meio: a ponta escondida nao escurece o tubo todo
     torno(g, m, [(0, 0), (r, 0), (r, e)]+[(r, L*i/j) for i in range(1, j)]+[(r, L-e), (r, L), (0, L)], seg, r=cor(n)); g.T = T
 def tn(g, n, perfil, seg, c, m='corF'): torno(g, m, perfil, seg, c, r=cor(n))
@@ -65,7 +65,7 @@ class T_:   # transforma tudo o que for criado no bloco
     def __enter__(s): s.o = [g.T for g in s.gs]; [setattr(g, 'T', g.T @ s.M) for g in s.gs]
     def __exit__(s, *a): [setattr(g, 'T', o) for g, o in zip(s.gs, s.o)]
 def TR(x, y, z=0, g=0): return Matrix.Translation((x, y, z)) @ Matrix.Rotation(g, 4, 'Z')
-room, obj, vcg, fol, pan, cid, luz = (Grupo(n) for n in ('room', 'obj', 'vcg', 'folhas', 'panos', 'cid', 'luz')); fol.sw = []; pan.sw = []; pan.id = 0
+room, obj, vcg, fol, pan, cid, tri, luz = (Grupo(n) for n in ('room', 'obj', 'vcg', 'folhas', 'panos', 'cid', 'tri', 'luz')); fol.sw = []; pan.sw = []; pan.id = 0; pan.p2 = []; pan.pecas = []; cid.tt = []; tri.tt = []
 # objetos que se mexem no jogo: um grupo cada, em coordenadas proprias; DIN guarda onde ficam.
 # some=True: fora da gravacao, senao a sombra fica no chao quando a pessoa pega o objeto (o jogo poe uma sombra propria)
 DIN = {}; PIVO = {}
@@ -287,15 +287,17 @@ for x, y, z, g, s in ((4.80, 6.10, .17, .1, (.50, .40, .34)), (4.83, 6.12, .45, 
 VX = (-4.35, -3.55); VY0, VY1, VZ = .55, 4.75, 2.06
 for y in (VY0, VY1): tb(obj, 'galv', (-3.95, y, 0), (-3.95, y, VZ+.03), .024, 10, 'corM'); tb(obj, 'galv', (VX[0]-.08, y, VZ), (VX[1]+.08, y, VZ), .017, 8, 'corM'); tn(obj, 'cimento' if False else 'cinza', [(.17, 0), (.17, .10), (.03, .12)], 18, (-3.95, y, 0))
 for x in VX: curva(obj, 'azul', cat((x, VY0, VZ+.012), (x, VY1, VZ+.012), .05, 14), .0035, 5)
+def peca(W, reta):   # malha da fisica do jogo: retangulo de cada roupa e a posicao de cada vertice nele
+    x, a, b, c, d = sum(w.x for w in W)/len(W), min(w.y for w in W), max(w.y for w in W), min(w.z for w in W), max(w.z for w in W); pan.pecas += [round(q, 4) for q in (x, d, -b, b-a, d-c, reta)]; pan.p2 += [((b-w.y)/(b-a), (d-w.z)/(d-c)) for w in W]
 def linha(y): t = (y-VY0)/(VY1-VY0); return VZ+.012-.05*4*t*(1-t)
-def simula(verts, faces, presos, uv, m, massa=.25, quadros=42, dobra=.08):
-    me = bpy.data.meshes.new('t'); me.from_pydata(verts, [], faces); o = bpy.data.objects.new('t', me); cena.collection.objects.link(o); g = o.vertex_groups.new(name='p'); g.add(list(presos), 1, 'REPLACE'); md = o.modifiers.new('c', 'CLOTH'); s = md.settings; s.quality = 8; s.mass = massa; s.tension_stiffness = s.compression_stiffness = 12; s.shear_stiffness = 5; s.bending_stiffness = dobra; s.vertex_group_mass = 'p'; md.collision_settings.use_collision = False; s.air_damping = 2.5
+def simula(verts, faces, presos, uv, m, massa=.25, quadros=56, dobra=.035):
+    me = bpy.data.meshes.new('t'); me.from_pydata(verts, [], faces); o = bpy.data.objects.new('t', me); cena.collection.objects.link(o); g = o.vertex_groups.new(name='p'); g.add(list(presos), 1, 'REPLACE'); md = o.modifiers.new('c', 'CLOTH'); s = md.settings; s.quality = 8; s.mass = massa; s.tension_stiffness = s.compression_stiffness = 12; s.shear_stiffness = 5; s.bending_stiffness = dobra; s.vertex_group_mass = 'p'; md.collision_settings.use_collision = False; s.air_damping = 1.6
     md.point_cache.frame_end = quadros+2
     for f in range(1, quadros+1): cena.frame_set(f)
     e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); V = [v.co.copy() for v in e.vertices]; bpy.data.objects.remove(o); return V
 def pendura(x, y0, larg, alt, r, pegs, N=None, m='pano', fora=None, dobra=.0):
     """tecido preso so nos prendedores; fora(u, v) recorta a forma (u, v em 0..1, v = 0 no varal)"""
-    n = max(8, round(larg/.055)); k = max(8, round(alt/.055)); V, F, U, ps = [], [], [], []; id_ = {}
+    n = max(8, round(larg/.042)); k = max(8, round(alt/.042)); V, F, U, ps = [], [], [], []; id_ = {}
     for j in range(k+1):
         for i in range(n+1):
             u, v = i/n, j/k
@@ -308,11 +310,11 @@ def pendura(x, y0, larg, alt, r, pegs, N=None, m='pano', fora=None, dobra=.0):
     V2 = []
     for i, p in enumerate(V):   # folga entre prendedores
         V2.append((p[0], y0+larg/2+(p[1]-y0-larg/2)*1.05, p[2]))
-    W = simula(V2, F, ps, U, m); b = len(pan.v); pan.add(W, F, U, m); pan.sw += [(min(1, max(0, (VZ-w.z)/1.4))**1.4, 1-(pan.id+.1+.8*((w.y*.37) % 1))/11) for w in W]; pan.id += 1
+    W = simula(V2, F, ps, U, m); peca(W, 0 if fora else 1); pan.add(W, F, U, m); pan.sw += [(min(1, max(0, (VZ-w.z)/1.4))**1.4, 1-(pan.id+.1+.8*((w.y*.37) % 1))/11) for w in W]; pan.id += 1
     for i in ps: w = W[i]; cx(obj, R.choice(['rosa', 'amarelo', 'azul', 'menta']), (w.x, w.y, w.z+.010), (.018, .010, .062), .003, 'corB')
 def camiseta(x, y0, r, esc=1.):
     """camiseta presa pelos ombros: corpo e mangas, frente e costas costuradas, gola aberta"""
-    larg, alt = .50*esc, .70*esc; n, k = 16, 16; ids = {}; V, F, U = [], [], []; uvs = []
+    larg, alt = .50*esc, .70*esc; n, k = 20, 20; Q = 6; ids = {}; V, F, U = [], [], []; uvs = []
     def ponta(i, j): return i in (0, n) or (j == 0 and abs(i/n-.5) > .10)
     for lado in (0, 1):
         for j in range(k+1):
@@ -327,8 +329,8 @@ def camiseta(x, y0, r, esc=1.):
                 f = [ids[(a, b, 0 if ponta(a, b) else lado)] for a, b in ((i, j), (i+1, j), (i+1, j+1), (i, j+1))]
                 if len(set(f)) < 3 or (lado and all(ponta(a, b) for a, b in ((i, j), (i+1, j), (i+1, j+1), (i, j+1)))): continue
                 f = f if lado == 0 else f[::-1]; F.append(tuple(f)); U.append([uvs[q] for q in f])
-    ps = [ids[(i, 0, 0)] for i in (5, n-5)]; ps += [ids[(i, 1, l)] for i in (5, n-5) for l in (0, 1)]; W = simula(V, F, ps, U, 'pano', .2, 30, 1.2); pan.add(W, F, U, 'pano'); pan.sw += [(min(1, max(0, (VZ-w.z)/1.4))**1.4, 1-(pan.id+.1+.8*((w.y*.37) % 1))/11) for w in W]; pan.id += 1
-    for i in (5, n-5): w = W[ids[(i, 0, 0)]]; cx(obj, R.choice(['rosa', 'amarelo', 'azul', 'menta']), (w.x, w.y, w.z+.012), (.018, .010, .062), .003, 'corB')
+    ps = [ids[(i, 0, 0)] for i in (Q, n-Q)]; ps += [ids[(i, 1, l)] for i in (Q, n-Q) for l in (0, 1)]; W = simula(V, F, ps, U, 'pano', .2, 40, .5); peca(W, 0); pan.add(W, F, U, 'pano'); pan.sw += [(min(1, max(0, (VZ-w.z)/1.4))**1.4, 1-(pan.id+.1+.8*((w.y*.37) % 1))/11) for w in W]; pan.id += 1
+    for i in (Q, n-Q): w = W[ids[(i, 0, 0)]]; cx(obj, R.choice(['rosa', 'amarelo', 'azul', 'menta']), (w.x, w.y, w.z+.012), (.018, .010, .062), .003, 'corB')
 if MODO != 'rapido':
     pendura(VX[0], .85, 1.75, 1.45, rect(0, 0, 1024, 1024), (.02, .25, .5, .75, .98)); pendura(VX[0], 2.80, .55, .95, rect(1024, 0, 512, 512), (.06, .94)); pendura(VX[0], 3.50, .55, .90, rect(1024, 512, 512, 512), (.06, .5, .94))
     camiseta(VX[1], .92, rect(1536, 512, 512, 512)); camiseta(VX[1], 1.82, cor('marfim'), .95); camiseta(VX[1], 2.62, cor('menta'), .82); pendura(VX[1], 3.30, .42, .72, rect(1536, 0, 512, 512), (.08, .92))
@@ -441,7 +443,10 @@ def parC(o, u, h, c, sub=6.):
         y -= hh
 def predio(x, y, w, d, h, g, c, teto=12, lado=None, perto=0, z0=None):
     """perto: 2 = mureta e tralha no telhado, 1 = tralha simples, 0 = so o volume"""
-    z = (min(solo(x, y), solo(x+w/2, y), solo(x-w/2, y), solo(x, y+d/2), solo(x, y-d/2))-1 if z0 is None else z0); c2 = c if lado is None else lado
+    global cid
+    z = (min(solo(x, y), solo(x+w/2, y), solo(x-w/2, y), solo(x, y+d/2), solo(x, y-d/2))-1 if z0 is None else z0); c2 = c if lado is None else lado; det = perto-9 if perto > 9 else 0
+    if det:   # versao detalhada; a antiga vai para um grupo jogado fora, so para gastar os mesmos sorteios (o resto da cidade nao muda)
+        real, cid = cid, Grupo('lixo'); predio(x, y, w, d, h, g, c, teto, lado, 2 if (x, y) in PERTO2 else 1, z0); cid = real; VZ_ = vizinhos.vizinho(x, y, w, d, h, g, (c+4*(c == 1 and x > 0)) % 5 if c < 4 else 2, det, z, 'vpiso' if teto == 12 else 'vcimento', 2 if (x, y) == (11.8, -13.8) else None); return VZ_
     with T_(TR(x, y, 0, g), cid):
         P = [(-w/2, -d/2), (w/2, -d/2), (w/2, d/2), (-w/2, d/2)]; m = .8 if perto else 0
         for k in range(4): a, b = P[k], P[(k+1) % 4]; parC((*a, z), (b[0]-a[0], b[1]-a[1], 0), h+m, c if k % 2 == 0 else c2, 6 if perto else 14)
@@ -458,14 +463,16 @@ def predio(x, y, w, d, h, g, c, teto=12, lado=None, perto=0, z0=None):
                     for k in range(4): px = R.uniform(-w/2+.8, w/2-.8); py = R.choice((-1, 1))*(d/2-.6); s = R.uniform(.4, .9); caixa(cid, 'corC', (px, py, z+h+s*.4), (s, .5, s*.8), 0, uvtudo=cor(R.choice(('gelo', 'telha', 'cinza', 'verde', 'onggi'))))
                     if R.random() < .6: yv = -by*.6; [cano(cid, 'corC', (px, yv, z+h), (px, yv, z+h+1.9), .03, 4) for px in (-w*.3, w*.2)]; [plano(cid, 'corC', (-w*.3+.3+k*.75, yv, z+h+.9), (.6, 0, 0), (0, 0, .95), cor(R.choice(('branco', 'rosa', 'jeans', 'marfim')))) for k in range(int(w*.5/.75)-1)]
     return z+h
+PERTO2 = {(-11.5, -14.2), (0.2, -14.0), (11.8, -13.8), (-15.2, 2.5), (15.6, 3.0)}; vizinhos.liga(globals())
 AV0, AVd = Vector((34, -70)), Vector((.20, -1)).normalized()
 def na_avenida(x, y, folga=15): v = Vector((x, y))-AV0; return y < -40 and abs(v.x*AVd.y-v.y*AVd.x) < folga
 def livre(x, y): return not (abs(x) < 14 and -9 < y < 20) and not na_avenida(x, y)
 # vizinhos imediatos, do outro lado da viela
-predio(-11.5, -14.2, 10.5, 9.0, 9.0, .03, 0, 12, perto=2); predio(0.2, -14.0, 10.0, 8.6, 8.2, -.02, 2, 12, perto=2); z = predio(11.8, -13.8, 10.4, 8.4, 6.6, .02, 1, 13, perto=2)
-predio(-15.2, 2.5, 9.2, 10.5, 9.6, .02, 3, 12, perto=2); predio(15.6, 3.0, 9.0, 11, 10.2, -.02, 1, 12, perto=2); predio(-13, 15.5, 10, 9, 14.5, 0, 0, 12, perto=1); predio(0, 17.0, 11.5, 8, 12.6, 0, 1, 12, perto=1); predio(13, 16.0, 10, 9, 14.0, 0, 2, 12, perto=1)
+predio(-11.5, -14.2, 10.5, 9.0, 9.0, .03, 0, 12, perto=11); predio(0.2, -14.0, 10.0, 8.6, 8.2, -.02, 2, 12, perto=11); z = predio(11.8, -13.8, 10.4, 8.4, 6.6, .02, 1, 13, perto=11)
+predio(-15.2, 2.5, 9.2, 10.5, 9.6, .02, 3, 12, perto=11); predio(15.6, 3.0, 9.0, 11, 10.2, -.02, 1, 12, perto=11); predio(-13, 15.5, 10, 9, 14.5, 0, 0, 12, perto=11); predio(0, 17.0, 11.5, 8, 12.6, 0, 1, 12, perto=11); predio(13, 16.0, 10, 9, 14.0, 0, 2, 12, perto=11)
 # a loja do jogo, na esquina de baixo
-gz = solo(11.8, -9.6)-.2; plano(luz, 'emT', (16.4, -9.58, gz+3.0), (-9.2, 0, 0), (0, 0, .95), rect(0, 1792, 512, 64)); plano(luz, 'emT', (16.2, -9.58, gz+.5), (-8.8, 0, 0), (0, 0, 2.3), rect(1500, 1040, 300, 60))
+gz = solo(11.8, -9.6)-.1; plano(cid, 'viz', (15.95, -9.42, gz+.1), (-8.3, 0, 0), (0, 0, 2.45), rect(0, 1396, 1024, 300), 4); plano(cid, 'viz', (16.1, -8.84, gz+2.62), (-8.6, 0, 0), (0, 0, .84), rect(0, 1312, 1024, 84), 2); caixa(cid, 'vcimento', (11.8, -9.25, gz+3.42), (8.7, .78, .10), 0); caixa(cid, 'vcimento', (11.8, -9.1, gz+.06), (8.8, .9, .16), 0)
+plano(cid, 'viz', (2.0, -9.60, solo(2, -9.6)), (-2.6, 0, 0), (0, 0, 1.95*1.25), rect(1024, 1312, 512, 384), 2); vizinhos.viela(solo)
 # bairro de casas e vilas
 def bairro():
     y = -29.
@@ -479,11 +486,11 @@ def bairro():
             else:
                 h = R.choice((9, 9, 12, 12, 15 if D > 45 else 9)); top = s-1+h
                 if D < 75 and top > -2.2: h = max(6, -2.2-s+1)
-                predio(px, py, w, d, h, g, R.choice((0, 0, 1, 1, 2, 3)), 12 if R.random() < .72 else 13, perto=1 if D < 105 else 0)
+                predio(px, py, w, d, h, g, R.choice((0, 0, 1, 1, 2, 3)), 12 if R.random() < .72 else 13, perto=10 if D < 58 else 1 if D < 105 else 0)
             if R.random() < .5: PONTOS.extend((round(px+w/2+.8, 1), round(s+5.5, 1), round(-py-d/2, 1), 0))
         y -= R.uniform(11.5, 13)+(6 if R.random() < .25 else 0)
 bairro()
-for x, y, h in ((-34, 6, 12), (-30, 22, 15), (30, 8, 13), (34, 24, 16), (-22, 34, 17), (2, 34, 16), (24, 36, 17), (-48, 14, 15), (48, 16, 15), (-30, -10, 10), (30.5, -9, 10), (-47, -8, 11), (47, -10, 11)): predio(x, y, 11.5, 10, h, R.uniform(-.08, .08), R.randrange(4), 12, perto=1)
+for x, y, h in ((-34, 6, 12), (-30, 22, 15), (30, 8, 13), (34, 24, 16), (-22, 34, 17), (2, 34, 16), (24, 36, 17), (-48, 14, 15), (48, 16, 15), (-30, -10, 10), (30.5, -9, 10), (-47, -8, 11), (47, -10, 11)): predio(x, y, 11.5, 10, h, R.uniform(-.08, .08), R.randrange(4), 12, perto=10)
 # conjuntos de apartamentos, comercio da avenida e torres ao longe
 def bloco(cx_, cy, n, g, h, c):
     for i in range(n): px, py = cx_+math.cos(g)*i*4+math.sin(g)*i*34, cy+math.sin(g)*i*4-math.cos(g)*i*34; predio(px, py, 42, 11.5, h*R.choice((.8, 1, 1, 1.12)), g, c, 13, 6); PONTOS.extend((round(px), round(solo(px, py)+h+3), round(-py), 1)) if i % 2 == 0 else None
@@ -529,12 +536,12 @@ tn(cid, 'laranja', [(2.4, 92), (1.8, 118), (.8, 120), (.5, 146), (0, 147)], 8, (
 for k, a in enumerate(range(-200, 25, 14)): D = 2300+R.uniform(-250, 250); morro(D*math.cos(rad(a)), D*math.sin(rad(a)), R.uniform(520, 800), R.uniform(300, 460), R.uniform(150, 265), -60, 26, k*3.7, .15)
 
 # ================================================================ OBJETOS, UV, CEU
-def sway(o, g):
-    l = o.data.uv_layers.new(name='SW'); n = len(o.data.loops); vi = np.empty(n, 'i'); o.data.loops.foreach_get('vertex_index', vi); l.data.foreach_set('uv', np.array(g.sw, 'f')[vi].ravel())
-GR = [g for g in (room, obj, vcg, fol, pan, cid, luz) if g.v]; obs = {g.nome: g.objeto() for g in GR}
+def sway(o, g, nome='SW'):
+    l = o.data.uv_layers.new(name=nome); n = len(o.data.loops); vi = np.empty(n, 'i'); o.data.loops.foreach_get('vertex_index', vi); l.data.foreach_set('uv', np.array(g.sw if nome == 'SW' else g.p2, 'f')[vi].ravel())
+GR = [g for g in (room, obj, vcg, fol, pan, cid, tri, luz) if g.v]; obs = {g.nome: g.objeto() for g in GR}
 dins = {}
 for n, (g, M_, some) in DIN.items(): o = dins[n] = g.objeto(); o.matrix_world = M_; o.hide_render = some
-if pan.v: sway(obs['panos'], pan)
+if pan.v: sway(obs['panos'], pan); sway(obs['panos'], pan, 'P2'); obs['panos']['pecas'] = [float(v) for v in pan.pecas]
 sway(obs['folhas'], fol); [p.data.set_sharp_from_angle(angle=pi) for p in (obs.get('panos'), obs['folhas']) if p]
 print('TRIS', {n: sum(len(p.vertices)-2 for p in o.data.polygons) for n, o in obs.items()}, 'pontos', len(PONTOS)//4, 'bulbos', len(BULBOS)//3, flush=True)
 def ativa(o): bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
@@ -559,7 +566,7 @@ def assar(n, tam):
     a = np.empty(tam*tam*4, 'f'); img.pixels.foreach_get(a); return a.reshape(tam, tam, 4)[::-1, :, :3], img
 LMAPA = {}
 for n in ('room', 'obj'):
-    t0 = time.time(); a, img = assar(n, TAM); b = limpar(img, TAM); LMAPA[n] = b.reshape(TAM, TAM, -1)[:, :, :3].mean(2)
+    c.samples = SPP*(3 if n == 'room' else 2) if SPP > 8 else SPP; t0 = time.time(); a, img = assar(n, TAM); b = limpar(img, TAM); LMAPA[n] = b.reshape(TAM, TAM, -1)[:, :, :3].mean(2)
     v = np.sqrt(np.clip(b/ALC, 0, 1))*255+np.random.default_rng(1).uniform(-.5, .5, b.shape); Image.fromarray(np.clip(v+.5, 0, 255).astype('u1')).save(f'{SAIDA}/te_lm_{n}.webp', quality=92, method=5); print('LM', n, 'media', b.mean(), 'p99', np.percentile(b, 99), f'{time.time()-t0:.0f}s', flush=True)
 def chanfros(o, mapa):   # o chanfro e fino demais para o lightmap: usa a luz da borda da face vizinha mais clara (a maior pode estar escondida, preta)
     me = o.data; uv = me.uv_layers['LM'].data; dono = {}
@@ -583,7 +590,7 @@ def chanfros(o, mapa):   # o chanfro e fino demais para o lightmap: usa a luz da
 [chanfros(obs[n], LMAPA[n]) for n in ('room', 'obj')]
 def lampadas(on): bpy.data.materials['lamp'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = EMIT['lamp'][1]*on
 # segunda gravacao, com as lampadas apagadas: o jogo soma as duas partes para acender, apagar e anoitecer
-lampadas(0); bk.margin = 7
+lampadas(0); bk.margin = 7; c.samples = SPP
 for n in ('room', 'obj'):
     t0 = time.time(); a, img = assar(n, TAM//2); b = limpar(img, TAM//2); v = np.sqrt(np.clip(b/ALC, 0, 1))*255+np.random.default_rng(1).uniform(-.5, .5, b.shape); Image.fromarray(np.clip(v+.5, 0, 255).astype('u1')).save(f'{SAIDA}/te_lc_{n}.webp', quality=92, method=5); print('LM ceu', n, 'media', b.mean(), f'{time.time()-t0:.0f}s', flush=True)
 bk.target = 'VERTEX_COLORS'
@@ -593,10 +600,23 @@ def suaviza(o, v, voltas):   # tira o granulado entre vertices vizinhos com norm
     for i in range(voltas):   # vertice enterrado em outra peca (preto) copia o vizinho
         k = np.where(v.sum(1, keepdims=True) < .02, .02, 1.); s = v*k; p = k*1.; a, b = e[:, 0], e[:, 1]; np.add.at(s, a, v[b]*w*k[b]); np.add.at(s, b, v[a]*w*k[a]); np.add.at(p, a, w*k[b]); np.add.at(p, b, w*k[a]); v = s/p
     return v
-for n, amostras, nome, on in [(n, a, nome, on) for nome, on in (('Col', 1), ('Ceu', 0)) for n, a in (('vcg', SPP*3), ('folhas', SPP*2), ('panos', SPP*3), ('cid', SPP)) if on or n != 'cid']:
-    lampadas(on); o = obs[n]; ca = o.data.color_attributes.new(nome, 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = ca; c.samples = max(96 if n != 'cid' else 32, amostras); ativa(o); t0 = time.time(); bpy.ops.object.bake(type='DIFFUSE'); a = np.empty(len(ca.data)*4, 'f'); ca.data.foreach_get('color', a); a = a.reshape(-1, 4)
-    a[:, :3] = suaviza(o, np.clip(a[:, :3], 0, ALC), {'vcg': 7, 'panos': 10, 'folhas': 1, 'cid': 1}[n]); print('VC', nome, n, len(a), 'media', a[:, :3].mean(), 'p99', np.percentile(a[:, :3], 99), f'{time.time()-t0:.0f}s', flush=True); a[:, :3] = np.clip(a[:, :3]/ALC, 0, 1); a[:, 3] = 1; ca.data.foreach_set('color', a.ravel())
-for n in ('vcg', 'folhas', 'panos'): o = obs[n].data; o.color_attributes.active_color = o.color_attributes['Col']; o.color_attributes.render_color_index = o.color_attributes.find('Col')
+for n, amostras, nome, on in [(n, a, nome, on) for nome, on in (('Col', 1), ('Ceu', 0)) for n, a in (('vcg', SPP*3), ('folhas', SPP*2), ('panos', SPP*3), ('cid', SPP), ('tri', SPP)) if on or n not in ('cid', 'tri')]:
+    obs['tri'].hide_render = n == 'cid'
+    lampadas(on); o = obs[n]; ca = o.data.color_attributes.new(nome, 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = ca; c.samples = max(96 if n != 'tri' else 64, amostras) if SPP > 8 else SPP; ativa(o); t0 = time.time(); bpy.ops.object.bake(type='DIFFUSE'); a = np.empty(len(ca.data)*4, 'f'); ca.data.foreach_get('color', a); a = a.reshape(-1, 4)
+    a[:, :3] = suaviza(o, np.clip(a[:, :3], 0, ALC), {'vcg': 7, 'panos': 10, 'folhas': 1, 'cid': 3, 'tri': 1}[n]); print('VC', nome, n, len(a), 'media', a[:, :3].mean(), 'p99', np.percentile(a[:, :3], 99), f'{time.time()-t0:.0f}s', flush=True); a[:, :3] = a[:, :3]/ALC
+    if n in ('cid', 'tri'):
+        for i, j, t in (cid if n == 'cid' else tri).tt: a[i:j, :3] *= t   # cor de cada predio
+    a[:, :3] = np.clip(a[:, :3], 0, 1); a[:, 3] = 1; ca.data.foreach_set('color', a.ravel())
+# postes da viela e janelas, sem o ceu: vai no alfa, para continuar aceso quando anoitece
+nt.nodes['Background'].inputs[1].default_value = 0; lampadas(0); LZ = []
+for x in range(-70, 71, 14):
+    q = bpy.data.lights.new('rua', 'POINT'); q.energy = 170; q.shadow_soft_size = .2; b = bpy.data.objects.new('rua', q); b.location = (x, -8.5, solo(x, -9)+5.2); cena.collection.objects.link(b); LZ.append(b)
+for n, g in (('cid', cid), ('tri', tri)):
+    o = obs[n]; obs['tri'].hide_render = n == 'cid'; ca = o.data.color_attributes.new('Rua', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = ca; ativa(o); bpy.ops.object.bake(type='DIFFUSE'); a = np.empty(len(ca.data)*4, 'f'); ca.data.foreach_get('color', a); r = suaviza(o, np.clip(a.reshape(-1, 4)[:, :3], 0, ALC), 2).mean(1)/ALC
+    for i, j, t in g.tt: r[i:j] *= sum(t)/3
+    co = o.data.color_attributes['Col']; a = np.empty(len(co.data)*4, 'f'); co.data.foreach_get('color', a); a = a.reshape(-1, 4); a[:, 3] = np.clip(r, 0, 1); co.data.foreach_set('color', a.ravel()); o.data.color_attributes.remove(o.data.color_attributes['Rua']); print('RUA', r.mean(), r.max(), flush=True)
+[bpy.data.objects.remove(b) for b in LZ]; ativa(obs['cid']); obs['tri'].select_set(True); bpy.ops.object.join(); del obs['tri']
+for n in ('vcg', 'folhas', 'panos', 'cid'): o = obs[n].data; o.color_attributes.active_color = o.color_attributes['Col']; o.color_attributes.render_color_index = o.color_attributes.find('Col')
 for o in [*obs.values(), *dins.values()]:
     o.hide_render = False
     for m in o.data.materials:
@@ -604,6 +624,6 @@ for o in [*obs.values(), *dins.values()]:
         m.use_backface_culling = True
 obs['cid']['pontos'] = [float(v) for v in PONTOS]; obs['luz']['bulbos'] = [float(v) for v in BULBOS]
 for n, M_ in [*((n, d[1]) for n, d in DIN.items()), *PIVO.items()]: p = M_.translation; obs['luz']['piv_'+n] = [round(v, 4) for v in (p.x, p.z, -p.y, M_.to_euler().z)]   # posicao no jogo e giro
-for n, q in (('atlasT', 2048), ('cidade', 2048), ('cidade_l', 1024)): Image.open(f'{ARTE}/{n}.png').convert('RGB').resize((q, q), Image.LANCZOS).save(f'{SAIDA}/te_{n}.webp', quality=86, method=5)
+for n, q in (('atlasT', 2048), ('cidade', 2048), ('cidade_l', 1024), ('viz', 2048), ('viz_l', 1024)): Image.open(f'{ARTE}/{n}.png').convert('RGB').resize((q, q), Image.LANCZOS).save(f'{SAIDA}/te_{n}.webp', quality=86, method=5)
 bpy.ops.export_scene.gltf(filepath=f'{ARTE}/terraco.glb', export_format='GLB', export_yup=True, export_extras=True, export_vertex_color='ACTIVE', export_all_vertex_colors=True, export_active_vertex_color_when_no_material=True, export_animations=False, export_texcoords=True, export_normals=True)
 print('OK', os.path.getsize(f'{ARTE}/terraco.glb'), 'GIRO', GIRO)

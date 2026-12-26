@@ -39,6 +39,10 @@ description: Criar ou alterar cenários 3D realistas deste jogo com Blender (bpy
 ## Lugar novo
 
 - Cena própria em um módulo como `jogo/js/terraco.js` (`palco`, `area`, `carregar`, `aplicarNivel`), baixada só quando pedida. Ao trocar de lugar, `esvaziar` libera a memória de vídeo do outro.
+- Peso do terraço: `compactar_terraco.mjs` tira faces que nunca são vistas (`OLHO`), simplifica até um erro em metros (`ERRO`), divide em blocos para descartar o que está fora da tela e comprime (meshopt + gzip, abertos em `bruto()`). Fios finos ficam travados, senão somem. Bloco grande demais perde precisão: perto e longe separados.
+- Prédio visto de perto: `vizinhos.py`. Parede com foto repetida e cor por prédio (`tom`), janela funda com o atlas `viz` (cor) e `viz_l` (luz). O que fica preso na parede vai no grupo `tri`, gravado à parte, senão suja a luz da parede. A luz dos postes vai no alfa da cor de vértice, para continuar à noite.
+- Tecido: `pano.js` calcula poucos pontos na CPU e o shader espalha o movimento pela malha detalhada.
+- Medir antes e depois sempre no mesmo ângulo, com o tempo parado: desenhos, triângulos, MB e foto.
 - Interações: um módulo como `jogo/js/vida.js`, com `criarPontos()`. Ao sair, `arrumar` tem de desfazer tudo, em qualquer momento.
 - Objeto que se mexe: `din(nome, matriz, some=True)` em `terraco.py`. Fica fora da gravação de luz (senão a sombra permanece quando ele sai) e recebe a luz da sonda.
 - Acender, apagar e anoitecer: duas gravações, com e sem lâmpadas (`te_lm_*` e `te_lc_*`, cores `Col` e `Ceu`), somadas no shader por `hora(noite, lampada)`.
