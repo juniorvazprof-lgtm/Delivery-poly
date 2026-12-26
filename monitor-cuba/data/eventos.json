@@ -1,0 +1,268 @@
+{
+ "_nota": "DADOS FICTÍCIOS. lado: eua | cuba. tipo: navio, base, aereo, blindado, antiaerea, radar. 'min' = minutos atrás.",
+ "pontos": [
+  {
+   "id": "e1",
+   "lado": "eua",
+   "tipo": "navio",
+   "status": "especulacao",
+   "lat": 24.4,
+   "lon": -78.15,
+   "min": 130,
+   "titulo": "Navio de guerra ao norte de Cuba",
+   "texto": "Relato de embarcação militar em patrulha no canal.",
+   "fonte": "Radar Aberto",
+   "camada": "1B"
+  },
+  {
+   "id": "e2",
+   "lado": "eua",
+   "tipo": "navio",
+   "status": "especulacao",
+   "lat": 23.25,
+   "lon": -75.95,
+   "min": 75,
+   "titulo": "Navio de apoio nas Bahamas",
+   "texto": "Sinal intermitente, sem confirmação visual.",
+   "fonte": "Radar Aberto",
+   "camada": "1B"
+  },
+  {
+   "id": "e3",
+   "lado": "eua",
+   "tipo": "navio",
+   "status": "especulacao",
+   "lat": 22.7,
+   "lon": -72.55,
+   "min": 9,
+   "titulo": "Grupo naval a leste de Cuba",
+   "texto": "Três embarcações identificadas em imagem de satélite.",
+   "fonte": "Marina Torres",
+   "camada": "1A"
+  },
+  {
+   "id": "e4",
+   "lado": "eua",
+   "tipo": "navio",
+   "status": "especulacao",
+   "lat": 21.4,
+   "lon": -72.05,
+   "min": 310,
+   "titulo": "Navio próximo às Ilhas Turks",
+   "texto": "Rota compatível com patrulha regional.",
+   "fonte": "Radar Aberto",
+   "camada": "1B"
+  },
+  {
+   "id": "e5",
+   "lado": "eua",
+   "tipo": "navio",
+   "status": "confirmado",
+   "lat": 20.5,
+   "lon": -83.3,
+   "min": 420,
+   "titulo": "Navio no Mar do Caribe",
+   "texto": "Posição confirmada por rastreamento e imagem.",
+   "fonte": "Letícia Ramos",
+   "camada": "1A"
+  },
+  {
+   "id": "b1",
+   "lado": "eua",
+   "tipo": "base",
+   "status": "confirmado",
+   "lat": 27.85,
+   "lon": -82.5,
+   "min": 31,
+   "titulo": "MacDill / Tampa",
+   "texto": "Movimento de aviões-tanque acima da média.",
+   "fonte": "Agência Horizonte",
+   "camada": "4"
+  },
+  {
+   "id": "e6",
+   "lado": "cuba",
+   "tipo": "blindado",
+   "status": "confirmado",
+   "lat": 22.45,
+   "lon": -80.0,
+   "min": 200,
+   "titulo": "Unidade blindada",
+   "texto": "Deslocamento registrado em rodovia central.",
+   "fonte": "Agência Horizonte",
+   "camada": "4"
+  },
+  {
+   "id": "e7",
+   "lado": "cuba",
+   "tipo": "antiaerea",
+   "status": "especulacao",
+   "lat": 21.2,
+   "lon": -77.45,
+   "min": 13,
+   "titulo": "Defesa antiaérea",
+   "texto": "Possível reposicionamento de baterias.",
+   "fonte": "Eduardo Nunes",
+   "camada": "2"
+  },
+  {
+   "id": "e9",
+   "lado": "cuba",
+   "tipo": "radar",
+   "status": "especulacao",
+   "lat": 22.75,
+   "lon": -83.3,
+   "min": 900,
+   "titulo": "Radar militar",
+   "texto": "Relato de ativação de estação costeira.",
+   "fonte": "Radar Aberto",
+   "camada": "1B"
+  },
+  {
+   "id": "e8",
+   "lado": "cuba",
+   "tipo": "blindado",
+   "status": "negado",
+   "lat": 20.6,
+   "lon": -76.4,
+   "min": 95,
+   "titulo": "Comboio em Santiago",
+   "texto": "Explicado: o vídeo é antigo.",
+   "fonte": "Agência Horizonte",
+   "camada": "4"
+  }
+ ],
+ "rotas": [
+  {
+   "id": "r1",
+   "lado": "eua",
+   "status": "especulacao",
+   "min": 18,
+   "titulo": "Rota de avião-tanque",
+   "texto": "Trajeto estimado de longo alcance (KC-135/KC-46).",
+   "fonte": "Letícia Ramos",
+   "camada": "1A",
+   "aviao": [
+    0.24,
+    0.8
+   ],
+   "linha": [
+    [
+     23.55,
+     -81.1
+    ],
+    [
+     23.8,
+     -80.2
+    ],
+    [
+     23.95,
+     -79.4
+    ],
+    [
+     23.85,
+     -78.4
+    ],
+    [
+     23.5,
+     -77.5
+    ],
+    [
+     23.0,
+     -76.6
+    ],
+    [
+     22.5,
+     -75.7
+    ],
+    [
+     22.15,
+     -74.9
+    ],
+    [
+     21.95,
+     -73.9
+    ],
+    [
+     21.95,
+     -73.0
+    ],
+    [
+     21.85,
+     -72.2
+    ]
+   ]
+  },
+  {
+   "id": "r2",
+   "lado": "eua",
+   "status": "confirmado",
+   "min": 420,
+   "titulo": "Deslocamento naval",
+   "texto": "Trajeto verificado do navio.",
+   "fonte": "Letícia Ramos",
+   "camada": "1A",
+   "linha": [
+    [
+     20.5,
+     -83.3
+    ],
+    [
+     19.7,
+     -82.2
+    ],
+    [
+     19.1,
+     -80.8
+    ],
+    [
+     18.9,
+     -79.4
+    ]
+   ]
+  },
+  {
+   "id": "r3",
+   "lado": "cuba",
+   "status": "especulacao",
+   "min": 200,
+   "titulo": "Possível deslocamento interno",
+   "texto": "Movimento terrestre relatado, sem confirmação.",
+   "fonte": "Radar Aberto",
+   "camada": "1B",
+   "linha": [
+    [
+     22.45,
+     -80.0
+    ],
+    [
+     22.0,
+     -79.2
+    ],
+    [
+     21.5,
+     -78.2
+    ],
+    [
+     21.2,
+     -77.45
+    ]
+   ]
+  }
+ ],
+ "zonas": [
+  {
+   "id": "f1",
+   "status": "confirmado",
+   "lado": "eua",
+   "min": 47,
+   "lat": 24.0,
+   "lon": -82.6,
+   "raioKm": 55,
+   "titulo": "Restrição aérea",
+   "texto": "Restrição temporária ao sul de Key West.",
+   "fonte": "Autoridade Aérea (simulada)",
+   "camada": "5"
+  }
+ ]
+}

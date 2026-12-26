@@ -1,0 +1,60 @@
+{
+ "_nota": "DADOS FICTÍCIOS.",
+ "online": 42736,
+ "fixadas": [
+  {
+   "nome": "Carlos Almeida",
+   "foto": "carlos",
+   "valor": 5,
+   "seg": 567,
+   "texto": "Vocês acham que vai haver intervenção? Qual a probabilidade real nas próximas 24h?"
+  },
+  {
+   "nome": "Fernanda Costa",
+   "foto": "fernanda",
+   "valor": 20,
+   "seg": 1183,
+   "texto": "Excelente cobertura! Mantenham a live até o pronunciamento da Casa Branca, por favor!"
+  }
+ ],
+ "mensagens": [
+  [
+   "Rafael Lima",
+   "Havana parece realmente em alerta."
+  ],
+  [
+   "Marcelo Vieira",
+   "Esses voos-tanque não são normais, é preparativo."
+  ],
+  [
+   "Ana Borges",
+   "A China deve se pronunciar em breve também."
+  ],
+  [
+   "Lucas Pires",
+   "Guantánamo é o ponto mais sensível agora."
+  ]
+ ],
+ "fila": [
+  [
+   "Bianca Reis",
+   "Alguém confirma esse navio a leste?"
+  ],
+  [
+   "João Prado",
+   "O mapa está excelente."
+  ],
+  [
+   "Sofia Melo",
+   "Aguardando o pronunciamento."
+  ],
+  [
+   "Diego Rocha",
+   "Brent caindo mesmo com a tensão?"
+  ],
+  [
+   "Carla Dias",
+   "A contagem de aviões está divergente."
+  ]
+ ]
+}

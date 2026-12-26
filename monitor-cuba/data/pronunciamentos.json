@@ -1,0 +1,47 @@
+{
+ "_nota": "DADOS FICTÍCIOS. 'em_seg' = segundos até o início (null = sem horário).",
+ "itens": [
+  {
+   "id": "p1",
+   "quem": "Casa Branca",
+   "papel": "EUA",
+   "em_seg": 1132
+  },
+  {
+   "id": "p2",
+   "quem": "Donald Trump",
+   "papel": "Presidente dos EUA",
+   "em_seg": null
+  },
+  {
+   "id": "p3",
+   "quem": "Pete Hegseth",
+   "papel": "Pentágono",
+   "em_seg": 7440
+  },
+  {
+   "id": "p4",
+   "quem": "Marco Rubio",
+   "papel": "Departamento de Estado",
+   "em_seg": null
+  },
+  {
+   "id": "p5",
+   "quem": "SOUTHCOM",
+   "papel": "Comando Sul dos EUA",
+   "em_seg": null
+  },
+  {
+   "id": "p6",
+   "quem": "Presidência de Cuba",
+   "papel": "Havana",
+   "em_seg": 14700
+  },
+  {
+   "id": "p7",
+   "quem": "MINREX",
+   "papel": "Chancelaria de Cuba",
+   "em_seg": null
+  }
+ ]
+}

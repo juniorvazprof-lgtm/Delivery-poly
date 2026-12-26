@@ -1,0 +1,95 @@
+{
+ "_nota": "DADOS FICTÍCIOS.",
+ "ativos": [
+  {
+   "id": "brent",
+   "nome": "Petróleo Brent",
+   "un": "US$/barril",
+   "pre": "US$ ",
+   "valor": 83.72,
+   "var": -1.48,
+   "icone": "barril",
+   "faixa": 1
+  },
+  {
+   "id": "ouro",
+   "nome": "Ouro",
+   "un": "US$/oz",
+   "pre": "US$ ",
+   "valor": 2384.9,
+   "var": 0.67,
+   "icone": "ouro",
+   "faixa": 1
+  },
+  {
+   "id": "brl",
+   "nome": "Dólar (BRL)",
+   "un": "R$/US$",
+   "pre": "R$ ",
+   "valor": 5.7791,
+   "var": 0.34,
+   "casas": 4,
+   "icone": "cifrao",
+   "faixa": 1
+  },
+  {
+   "id": "spx",
+   "nome": "S&P 500",
+   "un": "pontos",
+   "pre": "",
+   "valor": 5497.36,
+   "var": -0.72,
+   "icone": "barras",
+   "faixa": 1
+  },
+  {
+   "id": "wti",
+   "nome": "Petróleo WTI",
+   "un": "US$/barril",
+   "pre": "US$ ",
+   "valor": 79.45,
+   "var": -1.21,
+   "icone": "barril"
+  },
+  {
+   "id": "dxy",
+   "nome": "Índice do Dólar (DXY)",
+   "un": "pontos",
+   "pre": "",
+   "valor": 104.62,
+   "var": 0.28,
+   "icone": "cifrao"
+  }
+ ],
+ "previsoes": [
+  {
+   "q": "Ação militar em 30 dias?",
+   "p": 18
+  },
+  {
+   "q": "Acordo diplomático até o fim do trimestre?",
+   "p": 34
+  },
+  {
+   "q": "Mudança de governo em Cuba este ano?",
+   "p": 11
+  }
+ ],
+ "cuba": [
+  {
+   "nome": "USD informal",
+   "valor": "410 CUP",
+   "fonte": "elTOQUE"
+  },
+  {
+   "nome": "EUR informal",
+   "valor": "455 CUP",
+   "fonte": "elTOQUE"
+  },
+  {
+   "nome": "Déficit de energia",
+   "valor": "1.640 MW",
+   "fonte": "UNE"
+  }
+ ]
+}

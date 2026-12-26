@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#03070d">
+<title>Monitor Cuba</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body data-aba="painel">
+<header class="topo">
+  <a class="marca" href="#" data-ir="painel"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="10"/><path d="M20 0v40M0 20h40M20 20 32 8"/></g><circle cx="26" cy="25" r="2.6" fill="currentColor"/></svg><h1>Monitor Cuba</h1></a>
+  <span class="aovivo"><i></i>Ao vivo</span>
+  <nav class="abas" aria-label="Seções">
+    <button data-ir="painel"><svg class="so-cel"><use href="#i-mapa"/></svg><span class="so-desk">Painel</span><span class="so-cel">Mapa</span></button>
+    <button data-ir="noticias" class="so-cel"><svg><use href="#i-jornal"/></svg>Notícias</button>
+    <button data-ir="lives"><svg class="so-cel"><use href="#i-play"/></svg><span>Lives<span class="so-desk"> YouTube</span></span></button>
+    <button data-ir="chat" class="so-cel"><svg><use href="#i-chat"/></svg>Chat</button>
+    <button data-ir="mercados"><svg class="so-cel"><use href="#i-barras"/></svg>Mercados</button>
+  </nav>
+  <div class="relogios">
+    <div class="rel"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0a3a9c" d="M0 0h30v4H0zm0 8h30v4H0zm0 8h30v4H0z"/><path fill="#d0142c" d="m0 0 16 10L0 20z"/><path fill="#fff" d="m5.500 6.500 1 2.500h2.500l-2 1.600.8 2.600-2.300-1.600-2.300 1.600.8-2.600-2-1.600h2.500z"/></svg><p><b>Havana<span class="so-larga"> / Wash.</span></b><time id="h-hav"></time></p></div>
+    <div class="rel"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#009739" d="M0 0h30v20H0z"/><path fill="#fedd00" d="m15 2 12 8-12 8L3 10z"/><circle cx="15" cy="10" r="4.400" fill="#012169"/></svg><p><b>Brasília</b><time id="h-bsb"></time></p></div>
+  </div>
+  <button id="som" class="icone" aria-pressed="false" aria-label="Ativar som dos alertas"><svg><use href="#i-mudo"/></svg></button>
+</header>
+
+<section class="pron" aria-label="Pronunciamentos">
+  <button id="pron-abre" aria-expanded="false" aria-controls="pron-lista">
+    <span class="pron-img" aria-hidden="true"></span>
+    <span class="pron-txt"><b id="pron-quem"></b><span id="pron-est"></span><time id="pron-t"></time></span>
+    <svg class="seta"><use href="#i-seta"/></svg>
+  </button>
+  <button id="simular" title="Dispara o próximo evento fictício">Simulação</button>
+  <div id="pron-lista" hidden></div>
+</section>
+
+<aside class="anuncio" aria-label="Publicidade"><small>Publicidade</small>
+  <svg viewBox="0 0 100 64" aria-hidden="true"><g fill="#ffd21a"><path d="M8 27 58 6l8 36-54 4q-9-6-4-19z"/><path d="m20 47 13-1 5 15-11 1z"/></g><path d="m59 6 8 36" stroke="#a87c00" stroke-width="4"/><path d="m74 14 14-9M77 25l18-2M76 36l15 6" stroke="#ffd21a" stroke-width="4.500" stroke-linecap="round"/></svg>
+  <strong>Anuncie aqui</strong></aside>
+
+<main>
+  <section class="painel noticias" aria-label="Últimas notícias">
+    <h2><i class="barra"></i>Últimas notícias</h2>
+    <div class="filtros"><div id="f-status" role="group" aria-label="Filtrar por status"></div>
+      <select id="f-camada" aria-label="Filtrar por camada da fonte"><option value="">Todas as camadas</option><option value="1A">1A Rastreamento</option><option value="1B">1B OSINT</option><option value="2">2 Brasil</option><option value="3">3 Especialistas</option><option value="4">4 Imprensa</option><option value="5">5 Oficial</option></select></div>
+    <div id="feed" class="rola"></div>
+  </section>
+
+  <section class="mapa-col" aria-label="Mapa">
+    <div class="mapa-moldura">
+      <div id="eixo-x" aria-hidden="true"></div><div id="eixo-y" aria-hidden="true"></div>
+      <div id="mapa"></div>
+      <span class="ficticio">Dados fictícios</span>
+      <details class="legenda" id="legenda" open><summary>Legenda</summary><div>
+        <ul><li class="t">EUA</li><li><i style="--c:var(--azul)" class="tr"></i>Especulação</li><li><i style="--c:var(--verde)"></i>Confirmado</li>
+        <li class="t">Cuba</li><li><i style="--c:var(--rosa)" class="tr"></i>Especulação</li><li><i style="--c:var(--rubro)"></i>Confirmado</li><li><i style="--c:var(--cinza)"></i>Explicado / negado</li></ul>
+        <ul class="ic"><li><svg><use href="#i-navio"/></svg>Navio de guerra</li><li><svg><use href="#i-aviao"/></svg>Avião-tanque</li><li><svg><use href="#i-base"/></svg>Base aérea</li><li><svg><use href="#i-blindado"/></svg>Unidade blindada</li><li><svg><use href="#i-antiaerea"/></svg>Defesa antiaérea</li><li><svg><use href="#i-radar"/></svg>Radar militar</li><li><svg><use href="#i-zona"/></svg>Restrição aérea</li></ul></div></details>
+      <aside class="ad-mapa" id="ad-mapa" aria-label="Publicidade"><img src="img/pulso.webp" alt="Pulso Energy Drink, anúncio fictício"><button aria-label="Recolher anúncio" aria-expanded="true"></button></aside>
+      <div id="toast" role="status"></div>
+    </div>
+    <div class="tempo"><div role="group" id="janela" aria-label="Janela de tempo"></div>
+      <div class="trilho"><div id="marcas" aria-hidden="true"></div><input id="ate" type="range" min="-48" max="0" step="0.5" value="0" aria-label="Fim da janela de tempo"></div><output id="ate-t"></output></div>
+  </section>
+
+  <div class="direita">
+    <section class="painel lives" aria-label="Lives YouTube">
+      <h2><svg class="yt" viewBox="0 0 34 24" aria-hidden="true"><rect width="34" height="24" rx="6" fill="#f01818"/><path d="m13 6 11 6-11 6z" fill="#fff"/></svg>Lives YouTube<button id="gerir" class="so-lives">Editar lives</button></h2>
+      <div id="lives"></div>
+    </section>
+    <section class="painel chat" aria-label="Chat ao vivo">
+      <h2><svg><use href="#i-gente"/></svg>Chat ao vivo<small><i></i><span id="online"></span> online</small></h2>
+      <div id="fixadas"></div><div id="msgs" class="rola" aria-live="off"></div>
+      <form id="envio"><label><svg><use href="#i-riso"/></svg><input id="msg" maxlength="200" placeholder="Envie uma mensagem..." aria-label="Mensagem" autocomplete="off"></label>
+        <button type="button" id="destacar"><svg><use href="#i-estrela"/></svg>Destacar mensagem</button></form>
+    </section>
+  </div>
+
+  <section class="mercados-aba" aria-label="Mercados">
+    <div id="cards-m"></div>
+    <div class="painel"><h2>Mercado de previsões <small>simulado</small></h2><div id="previsoes"></div></div>
+    <div class="painel"><h2>Indicadores de Cuba <small>simulado</small></h2><div id="cuba"></div></div>
+  </section>
+</main>
+
+<section class="faixa-m" id="faixa-m" aria-label="Cotações simuladas"></section>
+<footer class="plantao"><strong>Plantão</strong><div class="corre"><div id="corre"></div></div></footer>
+
+<dialog id="dlg"><form method="dialog"><button class="fecha" aria-label="Fechar">×</button></form><div id="dlg-c"></div></dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="g0" x2="0" y2="1"><stop stop-color="#ff2f35" stop-opacity=".6"/><stop offset="1" stop-color="#ff2f35" stop-opacity=".05"/></linearGradient><linearGradient id="g1" x2="0" y2="1"><stop stop-color="#2fe074" stop-opacity=".55"/><stop offset="1" stop-color="#2fe074" stop-opacity=".05"/></linearGradient>
+<symbol id="i-navio" viewBox="0 0 48 24"><path fill="currentColor" d="M1 15h46l-5 7H6zM11 14v-3h5V8h4V3h2V0h1v3h2v5h4V5h3v5h6v2h7v1h-7v1z"/></symbol>
+<symbol id="i-aviao" viewBox="0 0 32 32"><path fill="currentColor" d="M31 16c0-1.300-2-2-4-2h-7L13 3h-3l3.500 11H7l-3-4H1.500L3.500 16l-2 6H4l3-4h6.500L10 29h3l7-11h7c2 0 4-.7 4-2z"/></symbol>
+<symbol id="i-base" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 2v20M4 14h16M5 5h14v0M3 21h18"/><path fill="currentColor" d="M8 3h8v5H8z"/></symbol>
+<symbol id="i-blindado" viewBox="0 0 24 24"><path fill="currentColor" d="M2 13h20l-3 6H5zM7 12V8h8v1h8v1.500h-8V12z"/></symbol>
+<symbol id="i-antiaerea" viewBox="0 0 24 24"><path fill="currentColor" d="m5 15 9-11 5-1-1 5L8 18zM3 20h18v2H3zM5 17l4 3H4z"/></symbol>
+<symbol id="i-radar" viewBox="0 0 24 24"><path fill="currentColor" d="M4 4q0 13 13 13l-5-5 5-6-2-1-5 5zM8 18h6l2 4H6z"/></symbol>
+<symbol id="i-zona" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></symbol>
+<symbol id="i-som" viewBox="0 0 32 24"><path fill="currentColor" d="M2 8h6l8-7v22l-8-7H2z"/><path d="M20 8q3 4 0 8M24 5q5 7 0 14M28 2q7 10 0 20" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-mudo" viewBox="0 0 32 24"><path fill="currentColor" d="M2 8h6l8-7v22l-8-7H2z"/><path d="m21 8 8 8m0-8-8 8" stroke="currentColor" stroke-width="2.500"/></symbol>
+<symbol id="i-seta" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.600"/></symbol>
+<symbol id="i-gente" viewBox="0 0 30 22"><g fill="currentColor"><circle cx="11" cy="6" r="5"/><path d="M1 21q0-9 10-9t10 9z"/><path d="M18 1a5 5 0 0 1 0 10q2-5 0-10zM21 13q8 1 8 8h-5q0-5-3-8z"/></g></symbol>
+<symbol id="i-riso" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.800"><circle cx="12" cy="12" r="10"/><path d="M7 14q5 5 10 0"/></g><circle cx="8.500" cy="9.500" r="1.400" fill="currentColor"/><circle cx="15.500" cy="9.500" r="1.400" fill="currentColor"/></symbol>
+<symbol id="i-estrela" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3.300 7.500 8.200.8-6.200 5.400 1.900 8.100L12 18.500l-7.200 4.300 1.900-8.100L.5 9.300l8.200-.8z"/></symbol>
+<symbol id="i-pino" viewBox="0 0 24 24"><path fill="currentColor" d="m14 1 9 9-3 1-4 4 0 5-2 1-5-5-7 7-1-1 7-7-5-5 1-2h5l4-4z"/></symbol>
+<symbol id="i-resp" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.700" d="M10 2c5 0 8 3 8 6.500S15 15 10 15l-5 3 .5-4C3 13 2 11 2 8.500 2 5 5 2 10 2z"/></symbol>
+<symbol id="i-comp" viewBox="0 0 24 20"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 7l4-4 4 4M6 3v13h7M22 13l-4 4-4-4M18 17V4h-7"/></symbol>
+<symbol id="i-curt" viewBox="0 0 22 20"><path fill="none" stroke="currentColor" stroke-width="1.800" d="M11 18C4 13 2 10 2 7a4.500 4.500 0 0 1 9-1.500A4.500 4.500 0 0 1 20 7c0 3-2 6-9 11z"/></symbol>
+<symbol id="i-verif" viewBox="0 0 24 24"><path fill="#1d9bf0" d="m12 0 3 2.500 4-.5 1 4 3.500 2L22 12l1.500 4-3.500 2-1 4-4-.5L12 24l-3-2.500-4 .5-1-4L.5 16 2 12 .5 8 4 6l1-4 4 .5z"/><path d="m7 12 3.500 3.500L17 9" fill="none" stroke="#fff" stroke-width="2.600"/></symbol>
+<symbol id="i-barril" viewBox="0 0 24 28"><path fill="currentColor" d="M2 5c0-5 20-5 20 0v18c0 6-20 6-20 0z"/><path d="M2 5c0 4 20 4 20 0M2 11c0 4 20 4 20 0M2 17c0 4 20 4 20 0" fill="none" stroke="#03070d" stroke-width="1.600"/></symbol>
+<symbol id="i-ouro" viewBox="0 0 44 26"><g fill="#f5c518" stroke="#7a5b00"><path d="m14 1h14l4 11H10z"/><path d="M5 13h14l4 12H1zM25 13h14l4 12H21z"/></g></symbol>
+<symbol id="i-cifrao" viewBox="0 0 20 28"><path fill="none" stroke="currentColor" stroke-width="3.200" d="M17 8q-1-4-7-4T3 9t7 5 7 5-7 5-7-4M10 0v28"/></symbol>
+<symbol id="i-barras" viewBox="0 0 26 26"><path fill="currentColor" d="M1 19h4v6H1zm7-4h4v10H8zm7-4h4v14h-4zm7-5h4v19h-4z"/><path d="m1 13 7-5 5 2 8-8m-5 0h5v5" fill="none" stroke="currentColor" stroke-width="1.800"/></symbol>
+<symbol id="i-mapa" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15M16 6v15"/></symbol>
+<symbol id="i-jornal" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 4h18v16H3zM7 9h10M7 13h10M7 17h5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="m10 8 6 4-6 4z"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 4h18v13H10l-5 4v-4H3z"/></symbol>
+</defs></svg>
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

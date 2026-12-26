@@ -1,0 +1,33 @@
+{
+ "_nota": "DADOS FICTÍCIOS. Informe 'youtube' (URL do vídeo) para trocar a imagem pelo player.",
+ "itens": [
+  {
+   "id": "l1",
+   "titulo": "Key West (EUA)",
+   "img": "keywest",
+   "pub": "12,4 mil",
+   "youtube": ""
+  },
+  {
+   "id": "l2",
+   "titulo": "Miami (EUA)",
+   "img": "miami",
+   "pub": "28,7 mil",
+   "youtube": ""
+  },
+  {
+   "id": "l3",
+   "titulo": "Casa Branca",
+   "img": "casabranca",
+   "pub": "41,2 mil",
+   "youtube": ""
+  },
+  {
+   "id": "l4",
+   "titulo": "Tráfego aéreo no Caribe",
+   "img": "radar",
+   "pub": "9,8 mil",
+   "youtube": ""
+  }
+ ]
+}

@@ -1,0 +1,119 @@
+{
+ "_nota": "DADOS FICTÍCIOS. 'min' = minutos atrás. status: especulacao | confirmado | negado. camada: 1A,1B,2,3,4,5 (5 = oficial).",
+ "itens": [
+  {
+   "id": "n1",
+   "nome": "Marina Torres",
+   "arroba": "@marinatorres",
+   "foto": "marina",
+   "camada": "1A",
+   "status": "confirmado",
+   "min": 9,
+   "texto": "Satélites confirmam presença de pelo menos 3 navios militares dos EUA a leste de Cuba.",
+   "r": "314",
+   "c": "1,2 mil",
+   "l": "4,9 mil",
+   "evento": "e3"
+  },
+  {
+   "id": "n2",
+   "nome": "Eduardo Nunes",
+   "arroba": "@edununes",
+   "foto": "eduardo",
+   "camada": "2",
+   "status": "especulacao",
+   "min": 13,
+   "texto": "Havana reforça defesas em Guantánamo após aumento da atividade militar americana.",
+   "r": "167",
+   "c": "540",
+   "l": "2,1 mil",
+   "evento": "e7"
+  },
+  {
+   "id": "n3",
+   "nome": "Letícia Ramos",
+   "arroba": "@leticiaramos",
+   "foto": "leticia",
+   "camada": "1A",
+   "status": "confirmado",
+   "min": 18,
+   "texto": "Voos-tanque dos EUA são registrados no Caribe, indicando possível operação de longo alcance.",
+   "r": "498",
+   "c": "1,9 mil",
+   "l": "6,3 mil",
+   "evento": "r1",
+   "medida": {
+    "item": "aviões-tanque",
+    "valor": 14
+   }
+  },
+  {
+   "id": "n4",
+   "nome": "Paulo Mendes",
+   "arroba": "@paulomendes",
+   "foto": "paulo",
+   "camada": "3",
+   "status": "especulacao",
+   "min": 24,
+   "texto": "Governo cubano pode fazer pronunciamento oficial ainda hoje, diz imprensa estatal.",
+   "r": "203",
+   "c": "631",
+   "l": "2,4 mil"
+  },
+  {
+   "id": "n5",
+   "nome": "Radar Aberto",
+   "arroba": "@radaraberto",
+   "camada": "1B",
+   "status": "especulacao",
+   "min": 31,
+   "texto": "Contagem independente aponta 19 aviões-tanque deslocados para a Flórida.",
+   "r": "88",
+   "c": "412",
+   "l": "1,3 mil",
+   "evento": "b1",
+   "medida": {
+    "item": "aviões-tanque",
+    "valor": 19
+   }
+  },
+  {
+   "id": "n6",
+   "nome": "Autoridade Aérea (simulada)",
+   "arroba": "avisos.example",
+   "camada": "5",
+   "status": "confirmado",
+   "min": 47,
+   "texto": "Aviso restringe temporariamente o espaço aéreo ao sul de Key West.",
+   "r": "61",
+   "c": "377",
+   "l": "980",
+   "evento": "f1"
+  },
+  {
+   "id": "n7",
+   "nome": "Agência Horizonte",
+   "arroba": "horizonte.example",
+   "camada": "4",
+   "status": "negado",
+   "min": 95,
+   "texto": "Vídeo de comboio em Santiago é antigo e não mostra mobilização atual.",
+   "r": "142",
+   "c": "905",
+   "l": "3,1 mil",
+   "evento": "e8"
+  },
+  {
+   "id": "n8",
+   "nome": "Chancelaria (simulada)",
+   "arroba": "chancelaria.example",
+   "camada": "5",
+   "status": "confirmado",
+   "min": 160,
+   "texto": "Nota oficial pede reunião extraordinária de organismos regionais.",
+   "r": "77",
+   "c": "298",
+   "l": "1,1 mil"
+  }
+ ]
+}
