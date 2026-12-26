@@ -3,57 +3,69 @@
  "online": 42736,
  "fixadas": [
   {
-   "nome": "Carlos Almeida",
+   "nome": "Carlos",
    "foto": "carlos",
    "valor": 5,
-   "seg": 567,
-   "texto": "Vocês acham que vai haver intervenção? Qual a probabilidade real nas próximas 24h?"
+   "seg": 102,
+   "texto": "Há previsão de coletiva?"
   },
   {
-   "nome": "Fernanda Costa",
+   "nome": "Fernanda",
    "foto": "fernanda",
    "valor": 20,
-   "seg": 1183,
-   "texto": "Excelente cobertura! Mantenham a live até o pronunciamento da Casa Branca, por favor!"
+   "seg": 298,
+   "texto": "Excelente cobertura!"
   }
  ],
  "mensagens": [
   [
-   "Rafael Lima",
-   "Havana parece realmente em alerta."
+   "Rafael",
+   "Alguma novidade de Havana?"
   ],
   [
-   "Marcelo Vieira",
-   "Esses voos-tanque não são normais, é preparativo."
+   "Ana",
+   "Acabei de entrar na live!"
   ],
   [
-   "Ana Borges",
-   "A China deve se pronunciar em breve também."
+   "Lucas",
+   "A coletiva já começou?"
   ],
   [
-   "Lucas Pires",
-   "Guantánamo é o ponto mais sensível agora."
+   "Júlia",
+   "Faltam uns 18 minutos."
+  ],
+  [
+   "Marcos",
+   "Alguém tem o link oficial?"
+  ],
+  [
+   "Bia",
+   "Está na aba Lives 👆"
+  ],
+  [
+   "Pedro",
+   "Boa noite, pessoal!"
   ]
  ],
  "fila": [
   [
-   "Bianca Reis",
+   "Bianca",
    "Alguém confirma esse navio a leste?"
   ],
   [
-   "João Prado",
-   "O mapa está excelente."
+   "João",
+   "Agora entendi o mapa 👏"
   ],
   [
-   "Sofia Melo",
+   "Sofia",
    "Aguardando o pronunciamento."
   ],
   [
-   "Diego Rocha",
+   "Diego",
    "Brent caindo mesmo com a tensão?"
   ],
   [
-   "Carla Dias",
+   "Carla",
    "A contagem de aviões está divergente."
   ]
  ]

@@ -8,6 +8,7 @@ Protótipo navegável, desktop e celular. **Todos os dados são fictícios**; na
 
 O conteúdo fica em `data/*.json`, separado da interface (`index.html`, `estilo.css`, `app.js`).
 O botão **Simulação** dispara, um a um, os alertas de exemplo.
+A explicação guiada do mapa ("Entenda agora") é editada em `data/historia.json`.
 
 Costa: Natural Earth (domínio público). Mapa: Leaflet (BSD-2). Fonte: Noto Sans (OFL).
 As fotos e os anúncios foram recortados do mockup de referência e são provisórios.

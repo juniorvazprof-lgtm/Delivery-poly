@@ -55,6 +55,7 @@
   },
   {
    "id": "e5",
+   "rotuloAcima": true,
    "lado": "eua",
    "tipo": "navio",
    "status": "confirmado",
@@ -191,7 +192,8 @@
      21.85,
      -72.2
     ]
-   ]
+   ],
+   "tipo": "aviao"
   },
   {
    "id": "r2",
@@ -219,7 +221,8 @@
      18.9,
      -79.4
     ]
-   ]
+   ],
+   "tipo": "navio"
   },
   {
    "id": "r3",
@@ -247,7 +250,8 @@
      21.2,
      -77.45
     ]
-   ]
+   ],
+   "tipo": "blindado"
   }
  ],
  "zonas": [
@@ -262,7 +266,8 @@
    "titulo": "Restrição aérea",
    "texto": "Restrição temporária ao sul de Key West.",
    "fonte": "Autoridade Aérea (simulada)",
-   "camada": "5"
+   "camada": "5",
+   "tipo": "zona"
   }
  ]
 }

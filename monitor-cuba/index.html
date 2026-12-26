@@ -8,89 +8,82 @@
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="estilo.css">
 </head>
-<body data-aba="painel">
+<body data-aba="painel" data-conversa="chat">
 <header class="topo">
   <a class="marca" href="#" data-ir="painel"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="10"/><path d="M20 0v40M0 20h40M20 20 32 8"/></g><circle cx="26" cy="25" r="2.6" fill="currentColor"/></svg><h1>Monitor Cuba</h1></a>
   <span class="aovivo"><i></i>Ao vivo</span>
-  <nav class="abas" aria-label="Seções">
-    <button data-ir="painel"><svg class="so-cel"><use href="#i-mapa"/></svg><span class="so-desk">Painel</span><span class="so-cel">Mapa</span></button>
-    <button data-ir="noticias" class="so-cel"><svg><use href="#i-jornal"/></svg>Notícias</button>
-    <button data-ir="lives"><svg class="so-cel"><use href="#i-play"/></svg><span>Lives<span class="so-desk"> YouTube</span></span></button>
-    <button data-ir="chat" class="so-cel"><svg><use href="#i-chat"/></svg>Chat</button>
-    <button data-ir="mercados"><svg class="so-cel"><use href="#i-barras"/></svg>Mercados</button>
-  </nav>
+  <nav class="abas" aria-label="Seções"><button data-ir="painel">Painel</button><button data-ir="lives">Lives</button><button data-ir="mercados">Mercados</button></nav>
   <div class="relogios">
-    <div class="rel"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0a3a9c" d="M0 0h30v4H0zm0 8h30v4H0zm0 8h30v4H0z"/><path fill="#d0142c" d="m0 0 16 10L0 20z"/><path fill="#fff" d="m5.500 6.500 1 2.500h2.500l-2 1.600.8 2.600-2.300-1.600-2.300 1.600.8-2.600-2-1.600h2.500z"/></svg><p><b>Havana<span class="so-larga"> / Wash.</span></b><time id="h-hav"></time></p></div>
+    <div class="rel hav"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0a3a9c" d="M0 0h30v4H0zm0 8h30v4H0zm0 8h30v4H0z"/><path fill="#d0142c" d="m0 0 16 10L0 20z"/><path fill="#fff" d="m5.500 6.500 1 2.500h2.500l-2 1.600.8 2.600-2.300-1.600-2.300 1.600.8-2.600-2-1.600h2.500z"/></svg><p><b>Havana<span class="so-larga"> / Wash.</span></b><time id="h-hav"></time></p></div>
     <div class="rel"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#009739" d="M0 0h30v20H0z"/><path fill="#fedd00" d="m15 2 12 8-12 8L3 10z"/><circle cx="15" cy="10" r="4.400" fill="#012169"/></svg><p><b>Brasília</b><time id="h-bsb"></time></p></div>
   </div>
   <button id="som" class="icone" aria-pressed="false" aria-label="Ativar som dos alertas"><svg><use href="#i-mudo"/></svg></button>
 </header>
 
-<section class="pron" aria-label="Pronunciamentos">
-  <button id="pron-abre" aria-expanded="false" aria-controls="pron-lista">
-    <span class="pron-img" aria-hidden="true"></span>
-    <span class="pron-txt"><b id="pron-quem"></b><span id="pron-est"></span><time id="pron-t"></time></span>
-    <svg class="seta"><use href="#i-seta"/></svg>
-  </button>
-  <button id="simular" title="Dispara o próximo evento fictício">Simulação</button>
-  <div id="pron-lista" hidden></div>
-</section>
-
-<aside class="anuncio" aria-label="Publicidade"><small>Publicidade</small>
-  <svg viewBox="0 0 100 64" aria-hidden="true"><g fill="#ffd21a"><path d="M8 27 58 6l8 36-54 4q-9-6-4-19z"/><path d="m20 47 13-1 5 15-11 1z"/></g><path d="m59 6 8 36" stroke="#a87c00" stroke-width="4"/><path d="m74 14 14-9M77 25l18-2M76 36l15 6" stroke="#ffd21a" stroke-width="4.500" stroke-linecap="round"/></svg>
-  <strong>Anuncie aqui</strong></aside>
+<div class="avisos">
+  <section class="pron" aria-label="Pronunciamentos">
+    <button id="pron-abre" aria-expanded="false" aria-controls="pron-lista"><svg class="casa"><use href="#i-casa"/></svg><b id="pron-quem"></b><span id="pron-est"></span></button>
+    <button id="simular" title="Dispara o próximo evento fictício">Simulação</button>
+    <span class="cd"><svg><use href="#i-relogio"/></svg><time id="pron-t"></time></span>
+    <div id="pron-lista" hidden></div>
+  </section>
+  <a class="anuncio" href="#" id="anuncie"><small>Publicidade</small><strong>Anuncie aqui</strong><svg><use href="#i-abrir"/></svg></a>
+</div>
 
 <main>
-  <section class="painel noticias" aria-label="Últimas notícias">
-    <h2><i class="barra"></i>Últimas notícias</h2>
-    <div class="filtros"><div id="f-status" role="group" aria-label="Filtrar por status"></div>
-      <select id="f-camada" aria-label="Filtrar por camada da fonte"><option value="">Todas as camadas</option><option value="1A">1A Rastreamento</option><option value="1B">1B OSINT</option><option value="2">2 Brasil</option><option value="3">3 Especialistas</option><option value="4">4 Imprensa</option><option value="5">5 Oficial</option></select></div>
-    <div id="feed" class="rola"></div>
-  </section>
-
-  <section class="mapa-col" aria-label="Mapa">
+  <section class="mapa-col" aria-label="Mapa da situação">
+    <div class="hist">
+      <div id="barras" role="group" aria-label="Passos da explicação"></div>
+      <div class="hist-c"><div class="hist-t" id="hist-t" aria-live="polite"></div>
+        <div class="hist-b"><button id="h-pausa" aria-label="Pausar"></button><button id="h-prox" aria-label="Próximo"><svg><use href="#i-prox"/></svg></button></div></div>
+    </div>
     <div class="mapa-moldura">
-      <div id="eixo-x" aria-hidden="true"></div><div id="eixo-y" aria-hidden="true"></div>
       <div id="mapa"></div>
       <span class="ficticio">Dados fictícios</span>
-      <details class="legenda" id="legenda" open><summary>Legenda</summary><div>
-        <ul><li class="t">EUA</li><li><i style="--c:var(--azul)" class="tr"></i>Especulação</li><li><i style="--c:var(--verde)"></i>Confirmado</li>
-        <li class="t">Cuba</li><li><i style="--c:var(--rosa)" class="tr"></i>Especulação</li><li><i style="--c:var(--rubro)"></i>Confirmado</li><li><i style="--c:var(--cinza)"></i>Explicado / negado</li></ul>
-        <ul class="ic"><li><svg><use href="#i-navio"/></svg>Navio de guerra</li><li><svg><use href="#i-aviao"/></svg>Avião-tanque</li><li><svg><use href="#i-base"/></svg>Base aérea</li><li><svg><use href="#i-blindado"/></svg>Unidade blindada</li><li><svg><use href="#i-antiaerea"/></svg>Defesa antiaérea</li><li><svg><use href="#i-radar"/></svg>Radar militar</li><li><svg><use href="#i-zona"/></svg>Restrição aérea</li></ul></div></details>
-      <aside class="ad-mapa" id="ad-mapa" aria-label="Publicidade"><img src="img/pulso.webp" alt="Pulso Energy Drink, anúncio fictício"><button aria-label="Recolher anúncio" aria-expanded="true"></button></aside>
+      <button class="pilula" id="abre-leg"><svg><use href="#i-camadas"/></svg>Legenda</button>
+      <button class="pilula quad" id="cheio" aria-label="Ampliar mapa" aria-pressed="false"><svg><use href="#i-cheio"/></svg></button>
       <div id="toast" role="status"></div>
     </div>
-    <div class="tempo"><div role="group" id="janela" aria-label="Janela de tempo"></div>
-      <div class="trilho"><div id="marcas" aria-hidden="true"></div><input id="ate" type="range" min="-48" max="0" step="0.5" value="0" aria-label="Fim da janela de tempo"></div><output id="ate-t"></output></div>
+    <div class="ferr"><div id="f-mapa" role="group" aria-label="Mostrar no mapa"></div>
+      <div class="tempo"><div role="group" id="janela" aria-label="Janela de tempo"></div><div class="trilho"><div id="marcas" aria-hidden="true"></div><input id="ate" type="range" min="-48" max="0" step="0.5" value="0" aria-label="Fim da janela de tempo"></div><output id="ate-t"></output></div></div>
+    <div id="det" hidden></div>
   </section>
 
-  <div class="direita">
-    <section class="painel lives" aria-label="Lives YouTube">
-      <h2><svg class="yt" viewBox="0 0 34 24" aria-hidden="true"><rect width="34" height="24" rx="6" fill="#f01818"/><path d="m13 6 11 6-11 6z" fill="#fff"/></svg>Lives YouTube<button id="gerir" class="so-lives">Editar lives</button></h2>
-      <div id="lives"></div>
-    </section>
-    <section class="painel chat" aria-label="Chat ao vivo">
-      <h2><svg><use href="#i-gente"/></svg>Chat ao vivo<small><i></i><span id="online"></span> online</small></h2>
-      <div id="fixadas"></div><div id="msgs" class="rola" aria-live="off"></div>
-      <form id="envio"><label><svg><use href="#i-riso"/></svg><input id="msg" maxlength="200" placeholder="Envie uma mensagem..." aria-label="Mensagem" autocomplete="off"></label>
-        <button type="button" id="destacar"><svg><use href="#i-estrela"/></svg>Destacar mensagem</button></form>
-    </section>
-  </div>
+  <section id="tiras" aria-label="Lives e anúncios"></section>
 
-  <section class="mercados-aba" aria-label="Mercados">
-    <div id="cards-m"></div>
+  <section class="conversa" aria-label="Notícias e chat">
+    <div class="ctabs"><button data-c="noticias">Notícias <em id="n-novas"></em></button><button data-c="chat">Chat ao vivo</button><small><i></i><span class="online"></span></small></div>
+    <div class="painel noticias"><h2>Notícias</h2>
+      <div class="filtros"><div id="f-status" role="group" aria-label="Filtrar por status"></div><select id="f-camada" aria-label="Filtrar por camada da fonte"><option value="">Todas as camadas</option><option value="1A">1A Rastreamento</option><option value="1B">1B OSINT</option><option value="2">2 Brasil</option><option value="3">3 Especialistas</option><option value="4">4 Imprensa</option><option value="5">5 Oficial</option></select></div>
+      <div id="feed" class="rola"></div></div>
+    <div class="painel chat"><h2>Chat ao vivo<small><i></i><span class="online"></span></small></h2>
+      <div id="fixadas"></div><div id="msgs" class="rola"></div>
+      <form id="envio"><label><input id="msg" maxlength="200" placeholder="Sua mensagem..." aria-label="Sua mensagem" autocomplete="off"><button aria-label="Enviar mensagem"><svg><use href="#i-enviar"/></svg></button></label>
+        <button type="button" id="destacar"><svg><use href="#i-estrela"/></svg>Destacar</button></form></div>
+  </section>
+
+  <section class="painel lives-aba" aria-label="Lives"><h2>Lives<button id="gerir">Editar lives</button></h2><div id="lives"></div></section>
+
+  <section class="mercados-aba" aria-label="Mercados"><div id="cards-m"></div>
     <div class="painel"><h2>Mercado de previsões <small>simulado</small></h2><div id="previsoes"></div></div>
-    <div class="painel"><h2>Indicadores de Cuba <small>simulado</small></h2><div id="cuba"></div></div>
-  </section>
+    <div class="painel"><h2>Indicadores de Cuba <small>simulado</small></h2><div id="cuba"></div></div></section>
 </main>
 
 <section class="faixa-m" id="faixa-m" aria-label="Cotações simuladas"></section>
 <footer class="plantao"><strong>Plantão</strong><div class="corre"><div id="corre"></div></div></footer>
-
 <dialog id="dlg"><form method="dialog"><button class="fecha" aria-label="Fechar">×</button></form><div id="dlg-c"></div></dialog>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="g0" x2="0" y2="1"><stop stop-color="#ff2f35" stop-opacity=".6"/><stop offset="1" stop-color="#ff2f35" stop-opacity=".05"/></linearGradient><linearGradient id="g1" x2="0" y2="1"><stop stop-color="#2fe074" stop-opacity=".55"/><stop offset="1" stop-color="#2fe074" stop-opacity=".05"/></linearGradient>
+<symbol id="i-camadas" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 10 5-10 5L2 7z"/><path fill="none" stroke="currentColor" stroke-width="2" d="m3 12 9 4.500 9-4.500M3 16.500 12 21l9-4.500"/></symbol>
+<symbol id="i-enviar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" d="M22 2 2 10l7 4zM22 2l-7 19-6-7zM9 14v6l3-3"/></symbol>
+<symbol id="i-relogio" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6h5"/></symbol>
+<symbol id="i-abrir" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.200" d="M4 20 20 4M8 4h12v12"/></symbol>
+<symbol id="i-cheio" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.400" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></symbol>
+<symbol id="i-pausa" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+<symbol id="i-toca" viewBox="0 0 24 24"><path fill="currentColor" d="m6 3 15 9-15 9z"/></symbol>
+<symbol id="i-prox" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.800" d="m8 4 8 8-8 8"/></symbol>
+<symbol id="i-casa" viewBox="0 0 96 50"><path fill="currentColor" d="M47 0h9v5h-7v5l12 7v3h32v3H3v-3h32v-3l12-7zM3 25h90v3H3zM1 45h94v5H1z"/><path stroke="currentColor" stroke-width="5" d="M7 28v17M16 28v17M25 28v17M71 28v17M80 28v17M89 28v17"/><path stroke="currentColor" stroke-width="3.500" d="M36 22v23M44 22v23M52 22v23M60 22v23"/></symbol>
 <symbol id="i-navio" viewBox="0 0 48 24"><path fill="currentColor" d="M1 15h46l-5 7H6zM11 14v-3h5V8h4V3h2V0h1v3h2v5h4V5h3v5h6v2h7v1h-7v1z"/></symbol>
 <symbol id="i-aviao" viewBox="0 0 32 32"><path fill="currentColor" d="M31 16c0-1.300-2-2-4-2h-7L13 3h-3l3.500 11H7l-3-4H1.500L3.500 16l-2 6H4l3-4h6.500L10 29h3l7-11h7c2 0 4-.7 4-2z"/></symbol>
 <symbol id="i-base" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 2v20M4 14h16M5 5h14v0M3 21h18"/><path fill="currentColor" d="M8 3h8v5H8z"/></symbol>

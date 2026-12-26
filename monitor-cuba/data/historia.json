@@ -1,0 +1,97 @@
+{
+ "_nota": "Passos da explicação guiada do mapa. area = [[sul,oeste],[norte,leste]]. destaque = ids de eventos.json. Marcadores aceitos: {navios}, {navios_conf}, {fala}.",
+ "passos": [
+  {
+   "titulo": "Cuba fica a 170 km da Flórida",
+   "texto": "É essa distância curta que faz cada movimento militar na região virar notícia.",
+   "area": [
+    [
+     22.3,
+     -84.6
+    ],
+    [
+     26.3,
+     -78.6
+    ]
+   ],
+   "destaque": [],
+   "distancia": true
+  },
+  {
+   "titulo": "Há {navios} navios dos EUA perto de Cuba",
+   "texto": "{navios_conf} com confirmação. Os demais são relatos, ainda sem prova.",
+   "area": [
+    [
+     19.9,
+     -84.6
+    ],
+    [
+     24.9,
+     -71.2
+    ]
+   ],
+   "destaque": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e10",
+    "r2"
+   ]
+  },
+  {
+   "titulo": "Aviões-tanque cruzam o Caribe",
+   "texto": "Eles abastecem outros aviões no ar. Podem indicar voos de longa distância.",
+   "area": [
+    [
+     21.3,
+     -82.6
+    ],
+    [
+     24.7,
+     -71.6
+    ]
+   ],
+   "destaque": [
+    "r1"
+   ]
+  },
+  {
+   "titulo": "Cuba também se movimenta",
+   "texto": "Uma unidade blindada foi confirmada. O resto ainda é relato ou já foi explicado.",
+   "area": [
+    [
+     19.7,
+     -84.6
+    ],
+    [
+     23.4,
+     -74.4
+    ]
+   ],
+   "destaque": [
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "r3"
+   ]
+  },
+  {
+   "titulo": "Todos esperam a Casa Branca",
+   "texto": "{fala} Até aqui, nenhum ataque foi registrado.",
+   "area": [
+    [
+     19.4,
+     -85
+    ],
+    [
+     25.9,
+     -72
+    ]
+   ],
+   "destaque": null
+  }
+ ]
+}

@@ -16,7 +16,6 @@ def troca(a, b):
     assert a in h, a
     h = h.replace(a, b)
 troca('<link rel="stylesheet" href="vendor/leaflet.css">\n<link rel="stylesheet" href="estilo.css">', f'<style>{css}</style>')
-troca('src="img/pulso.webp"', f'src="{imgs["pulso"]}"')
 troca('<script src="vendor/leaflet.js"></script>', f'<script>{le("vendor/leaflet.js")}</script>')
 troca('<script src="app.js"></script>', f'<script>window.__DADOS__={js(dados)};window.__IMG__={js(imgs)}</script><script>{le("app.js")}</script>')
 (R / 'monitor-cuba.html').write_text(h, 'utf-8')
