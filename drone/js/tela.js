@@ -17,10 +17,12 @@ export function criar() {
     vec3 tom(vec2 p, float vin){ vec3 c = max(texture2D(t,p).rgb,0.)*vin*expo; return pow(aces(c*(1.+flash*6.)+flash*.8), vec3(1./2.2)); }
     // Video analogico PAL como chega ao oculos: 25 quadros, 288 linhas por campo, cor com um quarto da nitidez do brilho,
     // contorno realcado pela camera, e a ordem real das falhas: riscos, cor, sincronismo e por fim so neve.
-    void main(){ float q = 1.-sinal, tq = mod(floor(uT*25.),997.), li = floor(u.y*288.), cai = step(.0001,corte), an = step(.5,analog); q = mix(q, max(q,.72), cai);
+    void main(){ float q = 1.-sinal, tq = mod(floor(uT*25.),997.), li = floor(u.y*288.), cai = step(.0001,corte), an = step(.5,analog); q = mix(q, .60, cai);
       vec2 v = u; float faixa = onda(u.y*6.+uT*1.7, floor(uT*9.)), rola = 0.;
       if (an > .5) { float r = smoothstep(.12,1.,q); v.x += (h(vec2(li*.013,tq))-.5)*.007*r + step(1.-.42*r, h(vec2(floor(u.y*11.+uT*2.3),tq*.37)))*(h(vec2(floor(u.y*48.),tq))-.5)*.16*r*r + exp(-(1.-u.y)*20.)*.09*r*r*sin(uT*13.+u.y*9.);
-        rola = step(.90, h(vec2(floor(uT*2.2),3.)))*smoothstep(.58,.8,q)*fract(uT*2.2); v.y = fract(v.y+rola); }
+        rola = step(.90, h(vec2(floor(uT*2.2),3.)))*smoothstep(.58,.8,q)*fract(uT*2.2); v.y = fract(v.y+rola);
+        // sincronismo perdido no impacto: a imagem se parte em faixas inteiras, deslocadas e repetidas, com o pente do entrelacado
+        float fx = floor(u.y*6.+h(vec2(tq,5.))*3.); v.y = mix(v.y, fract(v.y*2.3+h(vec2(tq,8.))), cai); v.x = mix(v.x, fract(v.x+(h(vec2(fx,tq))-.5)*.45+(mod(li,2.)-.5)*.02), cai); }
       else if (q > .3) { vec2 b = vec2(28.*asp,28.), g = floor(u*b); if (h(g+floor(uT*7.)) < (q-.3)*.9) { vec2 f = vec2(200.*asp,200.); v = (floor(u*f/6.)*6.+3.)/f; v.x += (h(vec2(g.y,floor(uT*7.)))-.5)*.05*q; } }
       vec2 c = (v-.5)*vec2(asp,1.); float r2 = dot(c,c)/(.25*(asp*asp+1.)); vec2 w = (v-.5)*mix(1., .80+.20*r2, lente)+.5; float vin = mix(1., 1.-.42*r2*r2, lente);
       vec3 k; if (term > .5) { k = termica(w,u,tq); k = mix(k, vec3(1.), flash*.5); }
@@ -34,7 +36,7 @@ export function criar() {
       vec4 s = texture2D(o, vec2(v.x,v.y)); k = mix(k, s.rgb/max(s.a,.01), s.a*veOsd*(an > .5 ? .93 : 1.));
       if (an > .5) { float x = u.x*330.*asp, n = mix(h(vec2(floor(x),li)+tq), h(vec2(floor(x*.38),li)+tq*1.7), .45)-.5, r = q*q; float y = n*(.075+.07*noite+.42*r); y += sin((u.x*asp+u.y)*88.-uT*(20.+motor*70.))*.011*(.25+motor);
         float cel = u.x*8.+h(vec2(li,tq))*8., ri = step(1.-(.0003+.20*r*sqrt(q)), h(vec2(floor(cel)+li*3.1,tq*1.3))), sg = h(vec2(li*1.7,floor(cel)+tq)) > .38 ? .85 : -.7; y += ri*sg*exp(-fract(cel)*(4.5-2.5*q));
-        float nv = smoothstep(.50,.98,q+(faixa-.5)*.26); nv = mix(nv, 1., smoothstep(.05,.14,corte)); float ne = mix(h(vec2(floor(x*.8),li)+tq*1.37), h(vec2(floor(x*.24),li)+tq*2.1), .4); ne = clamp((ne-.5)*1.5+.40+.07*sin(u.y*5.+uT*8.),0.,1.);
+        float nv = smoothstep(.50,.98,q+(faixa-.5)*.26); nv = mix(nv, 1., smoothstep(.14,.24,corte)); float ne = mix(h(vec2(floor(x*.8),li)+tq*1.37), h(vec2(floor(x*.24),li)+tq*2.1), .4); ne = clamp((ne-.5)*1.5+.40+.07*sin(u.y*5.+uT*8.),0.,1.);
         k = mix(k+y, vec3(ne)*vec3(.94,.98,1.), nv); k *= 1.-.05*mod(li+tq,2.)*step(500.,tam.y); k *= 1.-smoothstep(.028,.0,abs(fract(u.y+rola)-.0))*step(.001,rola); }
       else k *= 1.-smoothstep(.10,.22,corte);
       k = mix(k, vec3(k.r*1.1+.18,k.g*.5,k.b*.45), ferido*.4*r2); gl_FragColor = vec4(k*(1.-escuro),1.); }` })); cena.add(quad); quad.frustumCulled = false;
