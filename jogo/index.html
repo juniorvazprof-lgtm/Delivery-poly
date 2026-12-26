@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Noite em Seul</title>
-<meta name="claude:search" content="Jogo 3D em primeira pessoa numa loja de conveniência coreana à noite, com chuva na rua. A pessoa escolhe um lámen, paga no caixa automático, cozinha na máquina e come no balcão da janela, aprendendo palavras em coreano. Simulador de vida, konbini, pyeonuijeom, ramyeon.">
+<meta name="claude:search" content="Jogo 3D em primeira pessoa numa loja de conveniência coreana à noite, com chuva na rua. A pessoa escolhe um lámen, paga no caixa automático, cozinha na máquina e come no balcão da janela, aprendendo palavras em coreano. No Episódio 1, um entregador encharcado entra na loja e as escolhas da pessoa mudam a conversa, como num dorama. Simulador de vida, konbini, pyeonuijeom, ramyeon.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -18,16 +18,20 @@
   <div id="palavra" aria-live="polite"></div>
   <div id="dica" aria-live="polite"></div>
   <div id="acoes"></div>
+  <div id="dialogo" aria-live="polite" hidden></div>
+  <div id="escolha" role="group" aria-label="O que você faz?" hidden></div>
   <div id="dir"><div id="bola"></div></div>
 </div>
+<div id="corte" aria-live="polite"></div>
+<div id="final" role="dialog" aria-modal="true" hidden></div>
 <div id="fps" hidden></div>
 <section id="inicio">
   <div class="caixa">
     <h1><span lang="ko">달빛편의점</span>Noite em Seul</h1>
-    <p>Chove lá fora, são duas da manhã e a loja está aberta. Hora de um lámen.</p>
+    <p>Episódio 1: O guarda-chuva que sobrou. São duas da manhã, chove, e você entra para comer um lámen.</p>
     <div class="niveis" role="group" aria-label="Qualidade gráfica"></div>
     <div id="trilho"><i id="prog"></i></div><p id="carga">Abrindo a loja…</p>
-    <button id="entrar" hidden>Entrar na loja</button>
+    <div id="partida" hidden><label for="nome">Seu nome</label><input id="nome" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Como quer ser chamado(a)?"><button id="entrar" hidden>Começar o episódio</button><button id="livre" class="fant">Só cozinhar, sem história</button></div>
     <p id="ajuda"></p>
   </div>
 </section>

@@ -31,3 +31,11 @@ description: Criar ou alterar cenários 3D realistas deste jogo com Blender (bpy
 - Blender é Z para cima; no jogo `(x, y, z)` vira `(x, z, -y)`.
 - O lightmap guarda a raiz quadrada da luz dividida por 6. Mudou `ALC`? Mude `LUZ`.
 - `compactar.mjs` põe escala nos nós: não sobrescreva `position` ou `scale` de um nó vindo de `loja.glb`; envolva em um grupo.
+
+## Personagens
+
+- Asse a oclusão da pele por vértice, com raios curtos: o AO do Cycles vaza da boca e das órbitas e mancha o rosto.
+- O cotovelo segue o vetor de polo do IK. Para mão perto da boca, aponte o polo para baixo, senão o braço sobe por trás da cabeça.
+- Devolva cópias de vetores guardados em cache (`localToWorld` altera o próprio vetor).
+- Reflexo no vidro: câmera espelhada só com a camada 1, misturada no shader do vidro. Suba a força até o rosto ser lido à noite.
+- Fotografe de perto cada pose dentro do jogo; no render do Blender o erro pode não aparecer.

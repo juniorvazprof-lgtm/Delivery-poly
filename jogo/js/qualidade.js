@@ -7,4 +7,4 @@ export const NIVEIS = {
 export const movel = matchMedia('(pointer:coarse)').matches;
 const ler = k => { try { return localStorage.getItem('luar.' + k); } catch { return null; } };
 export const salvar = (k, v) => { try { localStorage.setItem('luar.' + k, v); } catch { /* sem armazenamento */ } };
-export const pref = { nivel: NIVEIS[ler('nivel')] ? ler('nivel') : movel ? ((navigator.deviceMemory || 4) < 4 ? 'baixo' : 'medio') : 'alto', som: ler('som') !== '0', sens: +ler('sens') || 1, fps: ler('fps') === '1' };
+export const pref = { nivel: NIVEIS[ler('nivel')] ? ler('nivel') : movel ? ((navigator.deviceMemory || 4) < 4 ? 'baixo' : 'medio') : 'alto', som: ler('som') !== '0', sens: +ler('sens') || 1, fps: ler('fps') === '1', nome: ler('nome') || '' };

@@ -5,14 +5,14 @@ export const mundo = { cena: new T.Scene(), portas: [], tempo: { value: 0 }, pro
 const { cena, tempo, mats, tex } = mundo;
 const uRefl = { value: null }, uRes = { value: new T.Vector2() }, uForca = { value: 0 };
 
-async function textura(nome, max, cor, repetir) {
+export async function textura(nome, max, cor, repetir) {
   const im = new Image(); im.src = `assets/${nome}.webp`; await im.decode();
   let f = im; if (im.width > max) { f = document.createElement('canvas'); f.width = f.height = max; f.getContext('2d').drawImage(im, 0, 0, max, max); }
   const t = new T.Texture(f); t.flipY = false; t.colorSpace = cor ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = max > 1024 ? 8 : 2;
   if (repetir) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / repetir, 1 / repetir); }
   t.needsUpdate = true; return t;
 }
-async function bruto(url, prog) {
+export async function bruto(url, prog) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); if (!r.body) return r.arrayBuffer();
   const partes = [], leitor = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await leitor.read(); if (done) break; partes.push(value); prog(n += value.length); }
   return new Blob(partes).arrayBuffer();
@@ -56,11 +56,12 @@ function estatico(par, { vc = false, refl = 0 } = {}) {
 const emissivo = (par, f) => { const m = new T.MeshBasicMaterial(par); m.color.multiplyScalar(f); return m; };
 
 const vidro = () => new T.ShaderMaterial({
-  uniforms: { dentro: { value: null }, fora: { value: null }, gotas: { value: tex.gotas }, tempo }, transparent: true, depthWrite: false, side: T.DoubleSide, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+  uniforms: { dentro: { value: null }, fora: { value: null }, gotas: { value: tex.gotas }, npcT: { value: null }, npcR: { value: new T.Vector2(1, 1) }, npcK: { value: 0 }, tempo }, transparent: true, depthWrite: false, side: T.DoubleSide, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
   vertexShader: `varying vec3 w; varying vec3 n; varying vec2 u; void main(){ u=uv; vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; n=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*p; }`,
-  fragmentShader: `uniform samplerCube dentro, fora; uniform sampler2D gotas; uniform float tempo; varying vec3 w; varying vec3 n; varying vec2 u;
+  fragmentShader: `uniform samplerCube dentro, fora; uniform sampler2D gotas, npcT; uniform vec2 npcR; uniform float tempo, npcK; varying vec3 w; varying vec3 n; varying vec2 u;
     void main(){ vec3 V=normalize(w-cameraPosition); vec3 N=dot(n,V)>0.?-n:n; float F=.04+.75*pow(1.-abs(dot(N,V)),4.); bool rua=w.z>-.25; bool foraCam=cameraPosition.z>w.z;
       vec3 R=reflect(V,N); vec3 c=(rua&&foraCam?textureCube(fora,vec3(-R.x,R.yz)).rgb:textureCube(dentro,vec3(-R.x,R.yz)).rgb)*F*(rua?1.:.7); float a=F*.5;
+      if(rua&&!foraCam&&npcK>0.){ vec4 p=texture2D(npcT, vec2(1.-gl_FragCoord.x/npcR.x, gl_FragCoord.y/npcR.y)); c=mix(c,p.rgb/max(p.a,.001)*npcK,p.a); a=max(a,p.a*.90); }
       if(rua){ vec2 q=w.xy*vec2(.95,-.95); vec3 g=texture2D(gotas,q).rgb; vec3 g2=texture2D(gotas,q*1.7+vec2(.3,-tempo*.012)).rgb; if(g2.b*.8>g.b) g=g2;
         float m=smoothstep(.15,.45,g.b); vec2 d=(g.rg*2.-1.); vec3 D=normalize(vec3(V.x*.5-d.x*1.1, -V.y*.6+d.y*1.1+.10, V.z)); vec3 lu=(foraCam?textureCube(dentro,vec3(-D.x,D.yz)).rgb:textureCube(fora,vec3(-D.x,D.yz)).rgb);
         c=mix(c, lu*.75+vec3(.006), m*.75); a=mix(a,.80,m*.75); }

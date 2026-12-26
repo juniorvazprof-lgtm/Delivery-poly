@@ -23,14 +23,14 @@ export function controles(tela, dir, bola) {
 const bate = (x, z) => { const r = .22; if (x < -3.95 + r || x > 3.95 - r || z < -5.95 + r || z > -.18 - r * .5) return true; return OBS.some(o => x > o[0] - r && x < o[1] + r && z > o[2] - r && z < o[3] + r); };
 const m4 = new T.Matrix4(), qa = new T.Quaternion(), qb = new T.Quaternion(), eu = new T.Euler(0, 0, 0, 'YXZ'), pa = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
 export function focar(pos, olhar, dur = 1.1, lim = [.7, .5], fov = 60) {
-  J.livre = false; J.limOlhar = lim; J.fov = fov; const p1 = new T.Vector3(...pos); m4.lookAt(p1, new T.Vector3(...olhar), UP); const q1 = new T.Quaternion().setFromRotationMatrix(m4);
+  J.livre = false; J.seguir = null; J.limOlhar = lim; J.fov = fov; const p1 = new T.Vector3(...pos); m4.lookAt(p1, new T.Vector3(...olhar), UP); const q1 = new T.Quaternion().setFromRotationMatrix(m4);
   return new Promise(ok => { J.foco = { p0: cam.position.clone(), q0: cam.quaternion.clone(), p1, q1, t: 0, dur, ok, meio: null }; J.offY = J.offP = 0; });
 }
 export function soltar(pos, yaw) { return focar(pos, [pos[0] - Math.sin(yaw), pos[1], pos[2] - Math.cos(yaw)], .9).then(() => { J.foco = null; J.yaw = yaw; J.pitch = 0; J.livre = true; }); }
 // campo de visao vertical: mais aberto com o celular em pe
 export function lente(dt = 9) { const alvo = (J.fov || 60) * (cam.aspect < 1 ? 1.27 : 1), f = T.MathUtils.damp(cam.fov, alvo, 5, dt); if (Math.abs(f - cam.fov) > .01) { cam.fov = f; cam.updateProjectionMatrix(); } }
 export function andar(dt) { lente(dt);
-  if (J.foco) { const f = J.foco; f.t = Math.min(1, f.t + dt / f.dur); const k = f.t * f.t * (3 - 2 * f.t); cam.position.lerpVectors(f.p0, f.p1, k); qa.slerpQuaternions(f.q0, f.q1, k); eu.setFromQuaternion(qa); eu.y += J.offY; eu.x = T.MathUtils.clamp(eu.x + J.offP, -1.5, 1.4); eu.z = 0; cam.quaternion.setFromEuler(eu); if (f.t === 1 && f.ok) { const o = f.ok; f.ok = null; o(); } return; }
+  if (J.foco) { const f = J.foco; if (J.seguir && f.t === 1) { m4.lookAt(f.p1, J.seguir(), UP); qb.setFromRotationMatrix(m4); f.q1.slerp(qb, 1 - Math.exp(-dt * 3.2)); } f.t = Math.min(1, f.t + dt / f.dur); const k = f.t * f.t * (3 - 2 * f.t); cam.position.lerpVectors(f.p0, f.p1, k); qa.slerpQuaternions(f.q0, f.q1, k); eu.setFromQuaternion(qa); eu.y += J.offY; eu.x = T.MathUtils.clamp(eu.x + J.offP, -1.5, 1.4); eu.z = 0; cam.quaternion.setFromEuler(eu); if (f.t === 1 && f.ok) { const o = f.ok; f.ok = null; o(); } return; }
   if (!J.livre) return; let x = (teclas.KeyD || teclas.ArrowRight || 0) - (teclas.KeyA || teclas.ArrowLeft || 0) + jo.x, z = (teclas.KeyS || teclas.ArrowDown || 0) - (teclas.KeyW || teclas.ArrowUp || 0) + jo.y; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
   const v = 2.0 * (teclas.ShiftLeft ? 1.5 : 1), s = Math.sin(J.yaw), c = Math.cos(J.yaw), k = 1 - Math.exp(-dt * 10); vel.x += ((x * c + z * s) * v - vel.x) * k; vel.y += ((-x * s + z * c) * v - vel.y) * k;
   const p = cam.position, nx = p.x + vel.x * dt, nz = p.z + vel.y * dt; if (!bate(nx, p.z)) p.x = nx; if (!bate(p.x, nz)) p.z = nz;

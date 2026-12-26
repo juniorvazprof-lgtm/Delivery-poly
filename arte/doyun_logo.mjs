@@ -1,0 +1,7 @@
+// Estampa das costas da jaqueta do Do-yun. uso: NODE_MODULES=<pasta> node arte/doyun_logo.mjs
+import { createRequire } from 'module'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url'; import fs from 'fs';
+const aqui = path.dirname(fileURLToPath(import.meta.url)), nm = pathToFileURL(process.env.NODE_MODULES), { chromium } = createRequire(import.meta.url)('playwright');
+fs.writeFileSync(aqui + '/_l.html', `<meta charset=utf8><link rel=stylesheet href="${nm}/@fontsource/black-han-sans/index.css"><style>body{margin:0;width:1024px;height:640px;background:#000;color:#fff;text-align:center;font-family:'Black Han Sans'}div{line-height:1}</style>
+<svg width=190 height=190 viewBox="0 0 100 100" style="margin-top:16px"><circle cx=50 cy=50 r=47 fill=#fff /><path fill=#000 d="M36 52C28 36 27 16 35 15s11 17 12 29h6c1-12 4-30 12-29s7 21-1 37c9 7 11 30-14 30S27 59 36 52z"/></svg>
+<div style="font-size:200px;margin-top:4px">달토끼</div><div style="font-size:104px;margin-top:10px;letter-spacing:26px;padding-left:26px">심야배달</div><div style="font-size:44px;margin-top:14px;letter-spacing:9px">MOON RABBIT DELIVERY</div>`);
+const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1024, height: 640 } }); await p.goto(pathToFileURL(aqui + '/_l.html').href); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: aqui + '/doyun_logo.png' }); await b.close(); fs.unlinkSync(aqui + '/_l.html');
