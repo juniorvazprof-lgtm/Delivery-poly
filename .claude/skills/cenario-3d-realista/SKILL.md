@@ -39,6 +39,9 @@ description: Criar ou alterar cenários 3D realistas deste jogo com Blender (bpy
 ## Lugar novo
 
 - Cena própria em um módulo como `jogo/js/terraco.js` (`palco`, `area`, `carregar`, `aplicarNivel`), baixada só quando pedida. Ao trocar de lugar, `esvaziar` libera a memória de vídeo do outro.
+- Interações: um módulo como `jogo/js/vida.js`, com `criarPontos()`. Ao sair, `arrumar` tem de desfazer tudo, em qualquer momento.
+- Objeto que se mexe: `din(nome, matriz, some=True)` em `terraco.py`. Fica fora da gravação de luz (senão a sombra permanece quando ele sai) e recebe a luz da sonda.
+- Acender, apagar e anoitecer: duas gravações, com e sem lâmpadas (`te_lm_*` e `te_lc_*`, cores `Col` e `Ceu`), somadas no shader por `hora(noite, lampada)`.
 - Ao ar livre: céu fotográfico, cidade com luz por vértice e névoa que usa a cor do céu no horizonte.
 
 ## Personagens

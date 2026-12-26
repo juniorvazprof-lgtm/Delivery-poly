@@ -3,6 +3,7 @@ import * as T from '../vendor/three.js';
 const LUZ = 6 * Math.PI;            // alcance dos lightmaps (ver blender/loja.py)
 export const mundo = { cena: new T.Scene(), portas: [], tempo: { value: 0 }, probes: {}, mats: {}, tex: {} };
 const { cena, tempo, mats, tex } = mundo;
+export const luz = { ceu: { value: new T.Vector3(1, 1, 1) }, lamp: { value: 1 }, noite: { value: 0 }, some: { value: new Array(11).fill(0) }, cesto: { value: new T.Vector3() } }; // terraco: ceu, lampadas, hora e roupas recolhidas
 const uRefl = { value: null }, uRes = { value: new T.Vector2() }, uForca = { value: 0 };
 
 export async function textura(nome, max, cor, repetir) {
@@ -19,24 +20,25 @@ export async function bruto(url, prog) {
 }
 
 // Material estatico: difuso vem do lightmap (ou da cor de vertice), brilho vem da sonda de ambiente
-export function estatico(par, { vc = false, refl = 0, bal = 0 } = {}) {
+export function estatico(par, { vc = false, refl = 0, bal = 0, ceu = null, pecas = false } = {}) { // ceu: segunda gravacao, sem as lampadas (textura, ou true na cor de vertice)
   const m = new T.MeshStandardMaterial({ roughness: .5, ...par, vertexColors: vc });
   m.userData = { envBase: par.envMapIntensity ?? 1, normal: par.normalMap || null };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uRefl, uRes, uForca, uTempo: tempo, uPocas: { value: tex.pocas } });
+    Object.assign(s.uniforms, { uRefl, uRes, uForca, uTempo: tempo, uPocas: { value: tex.pocas } }); if (ceu) Object.assign(s.uniforms, { uCeuL: luz.ceu, uLamp: luz.lamp, uSome: luz.some, uCesto: luz.cesto, lmCeu: { value: ceu } });
     s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', vc ? '' : '#include <color_fragment>')
       .replace('#include <lights_fragment_maps>', `
         vec3 luzFixa = vec3(0.);
         #ifdef USE_LIGHTMAP
-          vec3 lt = texture2D(lightMap, vLightMapUv).rgb; luzFixa = lt*lt*${LUZ.toFixed(4)};
+          vec3 lt = texture2D(lightMap, vLightMapUv).rgb; luzFixa = lt*lt*${LUZ.toFixed(4)};${ceu ? ` vec3 lc = texture2D(lmCeu, vLightMapUv).rgb; lc *= lc*${LUZ.toFixed(4)}; luzFixa = lc*uCeuL+max(luzFixa-lc, 0.)*uLamp;` : ''}
         #endif
-        ${vc ? `luzFixa = vColor.rgb*${LUZ.toFixed(4)};` : ''}
+        ${vc ? `luzFixa = vColor.rgb*${LUZ.toFixed(4)};${ceu ? ` vec3 lc = vCeu*${LUZ.toFixed(4)}; luzFixa = lc*uCeuL+max(luzFixa-lc, 0.)*uLamp;` : ''}` : ''}
         irradiance += luzFixa;
         #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
           radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness)*clamp(dot(luzFixa, vec3(.5)), .04, 1.);
         #endif`);
+    if (ceu) { s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec3 uCeuL; uniform float uLamp; ${vc ? 'varying vec3 vCeu;' : 'uniform sampler2D lmCeu;'}\nvoid main() {`); if (vc) s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec4 cor2; varying vec3 vCeu;\nvoid main() { vCeu = cor2.rgb;'); }
     if (bal) s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec2 sw; uniform float uTempo;\nvoid main() {').replace('#include <begin_vertex>', `#include <begin_vertex>
-      { float b = sin(uTempo*1.3+position.z*.7+position.x*.9)*.6+sin(uTempo*2.9+sw.y*6.283)*.4, r = .55+.45*sin(uTempo*.31+position.z*.2); transformed.xz += vec2(b*r+.35*r, (b*.6-.2)*r)*sw.x*${bal.toFixed(3)}; }`);
+      { float b = sin(uTempo*1.3+position.z*.7+position.x*.9)*.6+sin(uTempo*2.9+sw.y*6.283)*.4, r = .55+.45*sin(uTempo*.31+position.z*.2); transformed.xz += vec2(b*r+.35*r, (b*.6-.2)*r)*sw.x*${bal.toFixed(3)}; ${pecas ? 'float q = uSome[int(clamp(floor(sw.y*11.), 0., 10.))]; transformed = mix(transformed, uCesto, q); transformed.y += sin(q*3.1416)*.25;' : ''} }`); if (pecas) s.vertexShader = 'uniform float uSome[11]; uniform vec3 uCesto;\n'+s.vertexShader;
     if (refl) {
       s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vMundo;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvMundo = (modelMatrix*vec4(transformed,1.)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vMundo; uniform sampler2D uRefl, uPocas; uniform vec2 uRes; uniform float uForca, uTempo;
@@ -56,7 +58,7 @@ export function estatico(par, { vc = false, refl = 0, bal = 0 } = {}) {
         #include <opaque_fragment>`);
     }
   };
-  m.customProgramCacheKey = () => `e${+vc}${refl}${bal}`;
+  m.customProgramCacheKey = () => `e${+vc}${refl}${bal}${+!!ceu}${+pecas}`;
   return m;
 }
 const emissivo = (par, f) => { const m = new T.MeshBasicMaterial(par); m.color.multiplyScalar(f); return m; };

@@ -65,7 +65,11 @@ class T_:   # transforma tudo o que for criado no bloco
     def __enter__(s): s.o = [g.T for g in s.gs]; [setattr(g, 'T', g.T @ s.M) for g in s.gs]
     def __exit__(s, *a): [setattr(g, 'T', o) for g, o in zip(s.gs, s.o)]
 def TR(x, y, z=0, g=0): return Matrix.Translation((x, y, z)) @ Matrix.Rotation(g, 4, 'Z')
-room, obj, vcg, fol, pan, cid, luz = (Grupo(n) for n in ('room', 'obj', 'vcg', 'folhas', 'panos', 'cid', 'luz')); fol.sw = []; pan.sw = []
+room, obj, vcg, fol, pan, cid, luz = (Grupo(n) for n in ('room', 'obj', 'vcg', 'folhas', 'panos', 'cid', 'luz')); fol.sw = []; pan.sw = []; pan.id = 0
+# objetos que se mexem no jogo: um grupo cada, em coordenadas proprias; DIN guarda onde ficam.
+# some=True: fora da gravacao, senao a sombra fica no chao quando a pessoa pega o objeto (o jogo poe uma sombra propria)
+DIN = {}; PIVO = {}
+def din(nome, M, some=False): g = Grupo('din_'+nome); DIN[nome] = (g, M.copy(), some); return g
 
 # ================================================================ PISO, MURETA E PREDIO
 X0, X1, Y0, Y1, MH = -5.2, 5.2, 0., 8.4, 1.02
@@ -186,17 +190,20 @@ with T_(TR(2.05, 2.75, 0, rad(-4)), obj, vcg, luz):
     with T_(TR(-.14, .05, M, .2), obj, vcg, luz):
         cx(obj, 'vinho', (0, 0, .035), (.33, .26, .062), .014, 'corB'); cx(obj, 'piche', (-.03, 0, .068), (.22, .22, .006), .003); cx(obj, 'piche', (.145, -.131, .035), (.034, .012, .034), .008)
         for a in range(4): t = a*pi/2+.4; cx(obj, 'piche', (-.03+.075*math.cos(t), .075*math.sin(t), .080), (.012 if a % 2 else .06, .06 if a % 2 else .012, .022), .003)
-        torno(vcg, 'corM', [(.078, .092), (.088, .10), (.094, .165), (.099, .167), (.099, .171), (.092, .170), (.090, .15)], 36, (-.03, 0, 0), r=cor('latao')); torno(vcg, 'corM', [(.097, .172), (.06, .190), (.02, .196), (.012, .198), (.018, .212), (.018, .220), (0, .222)], 36, (-.03, 0, 0), r=cor('latao'))
-        for s in (-1, 1): curva(vcg, 'latao', [(-.03+s*.094, -.025, .150), (-.03+s*.125, -.02, .155), (-.03+s*.125, .02, .155), (-.03+s*.094, .025, .150)], .005, 6, 'corM')
+        P_ = obj.T @ Matrix.Translation((-.03, 0, .092)); g = din('panela', P_)
+        torno(g, 'corM', [(0, 0), (.078, 0), (.088, .008), (.094, .073), (.099, .075), (.099, .079), (.091, .078), (.086, .012), (.076, .006), (0, .006)], 40, r=cor('latao'))
+        for s in (-1, 1): curva(g, 'latao', [(s*.094, -.025, .058), (s*.125, -.02, .063), (s*.125, .02, .063), (s*.094, .025, .058)], .005, 6, 'corM')
+        torno(din('tampa', P_ @ Matrix.Translation((0, 0, .080))), 'corM', [(.0004, .020), (.06, .012), (.092, -.003), (.098, 0), (.06, .018), (.02, .024), (.012, .026), (.018, .040), (.018, .048), (0, .050)], 40, r=cor('latao'))
     # tigelas, copos, hashis e pote de kimchi
     for x, y in ((-.28, -.14), (.10, -.18)):
         tn(vcg, 'branco', [(.028, 0), (.03, .006), (.055, .035), (.060, .050), (.057, .050), (.05, .034), (.022, .010), (0, .009)], 28, (x, y, M), 'corB')
         for k in (0, .012): tb(vcg, 'galv', (x+.085+k, y-.09, M+.004), (x+.085+k, y+.10, M+.004), .0028, 6, 'corM')
     for x, y in ((.15, .05), (.02, .27), (-.33, .02)): tn(vcg, 'claro' if x > 0 else 'menta', [(.026, 0), (.030, .004), (.034, .075), (.032, .075), (.027, .008), (0, .007)], 22, (x, y, M), 'corB')
-    tn(vcg, 'branco', [(.03, 0), (.045, .02), (.048, .028), (.045, .028), (.03, .008), (0, .008)], 24, (.20, -.06, M), 'corB')
-    for k in range(9): cx(vcg, 'vermelho' if k % 3 else 'palha', (.20+R.uniform(-.024, .024), -.06+R.uniform(-.024, .024), M+.02+R.uniform(0, .010)), (.026, .018, .008), .003, 'corB')
+    kp = din('kimchi', obj.T @ Matrix.Translation((.20, -.06, M)), True); tn(kp, 'branco', [(.03, 0), (.045, .02), (.048, .028), (.045, .028), (.03, .008), (0, .008)], 24, (0, 0, 0), 'corB')
+    for k in range(9): cx(kp, 'vermelho' if k % 3 else 'palha', (R.uniform(-.024, .024), R.uniform(-.024, .024), .02+R.uniform(0, .010)), (.026, .018, .008), .003, 'corB')
     # chaleira de aluminio amarelo
-    torno(vcg, 'corM', [(.05, 0), (.075, .01), (.088, .05), (.078, .10), (.045, .125), (.047, .13), (.02, .142), (.008, .146), (.012, .155), (0, .160)], 32, (.45, .45, H), r=cor('latao')); curva(vcg, 'latao', [(.52, .47, H+.05), (.58, .485, H+.09), (.605, .49, H+.13)], .012, 8, 'corM'); curva(vcg, 'latao', [(.45+.07*math.cos(t), .45+.018*math.cos(t), H+.10+.10*math.sin(t)) for t in [i*pi/8 for i in range(9)]], .005, 6, 'corM')
+    g = din('chaleira', obj.T @ Matrix.Translation((.45, .45, H)), True); PIVO['mesa'] = obj.T @ Matrix.Translation((-.10, .02, M))
+    torno(g, 'corM', [(.05, 0), (.075, .01), (.088, .05), (.078, .10), (.045, .125), (.047, .13), (.02, .142), (.008, .146), (.012, .155), (0, .160)], 32, r=cor('latao')); curva(g, 'latao', [(.07, .02, .05), (.13, .035, .09), (.155, .04, .13)], .012, 8, 'corM'); curva(g, 'latao', [(.07*math.cos(t), .018*math.cos(t), .10+.10*math.sin(t)) for t in [i*pi/8 for i in range(9)]], .005, 6, 'corM')
     # almofadas
     for x, y, g in ((-.72, -.10, .1), (.55, -.42, -.25), (.28, .66, .5)):
         with T_(TR(x, y, H, g), obj):
@@ -219,8 +226,15 @@ def onggi(x, y, r, h, tampa=True):
     torno(vcg, 'corB', p, 36, c, r=cor('onggi'))
     for z in (.70, .73): torno(vcg, 'corB', [(r*.975, h*z), (r*.985, h*(z+.008)), (r*.965, h*(z+.016))], 36, c, r=cor('cafe'))
     if tampa: torno(vcg, 'corB', [(r*.86, h*.985), (r*.88, h*1.0), (r*.84, h*1.02), (r*.45, h*1.055), (r*.16, h*1.07), (r*.15, h*1.10), (r*.19, h*1.115), (0, h*1.12)], 36, c, r=cor('onggi'))
-for a in ((3.22, 7.92, .27, .74), (3.86, 7.96, .30, .82), (4.52, 7.93, .28, .70), (3.14, 7.36, .19, .42), (3.58, 7.40, .21, .47), (4.03, 7.34, .17, .36), (4.42, 7.42, .20, .44), (4.80, 7.36, .15, .30)): onggi(*a)
+for a in ((3.22, 7.92, .27, .74), (3.86, 7.96, .30, .82), (4.52, 7.93, .28, .70), (3.14, 7.36, .19, .42), (3.58, 7.40, .21, .47), (4.03, 7.34, .17, .36), (4.42, 7.42, .20, .44), (4.80, 7.36, .15, .30)): onggi(*a, tampa=a[0] != 3.58)
 tn(vcg, 'palha', [(0, 0), (.13, .004), (.17, .03), (.165, .035), (.12, .010), (0, .008)], 24, (3.86, 7.96, .22+.82*1.12)); [cx(vcg, 'vermelho', (3.86+.10*math.cos(k*2.4)*math.sqrt(k/14), 7.96+.10*math.sin(k*2.4)*math.sqrt(k/14), 1.163+R.uniform(0, .012)), (.012, .060, .010), .004, 'corB') for k in range(14)]
+
+JT = Matrix.Translation((3.58, 7.40, .22)); r, h = .21, .47; Q = random.Random(4)
+torno(din('tampaj', JT @ Matrix.Translation((0, 0, h*.985))), 'corB', [(0, h*.02), (r*.80, 0), (r*.86, 0), (r*.88, h*.015), (r*.84, h*.035), (r*.45, h*.07), (r*.16, h*.085), (r*.15, h*.115), (r*.19, h*.13), (0, h*.135)], 36, r=cor('onggi'))
+g = din('jarroin', JT, True); torno(g, 'corB', [(r*.70, h), (r*.70, h*.95), (r*.86, h*.76), (0, h*.755)], 30, r=cor('cafe'))
+for k in range(46):   # folhas de acelga com pimenta
+    a = k*2.4; q = r*.80*math.sqrt(k/46)
+    with T_(TR(q*math.cos(a), q*math.sin(a), h*.775+Q.uniform(-.004, .012), Q.uniform(0, 6)) @ Matrix.Rotation(Q.uniform(-.35, .35), 4, 'X'), g): cx(g, ('vermelho', 'telha', 'vermelho', 'palha', 'laranja')[k % 5], (0, 0, 0), (Q.uniform(.05, .085), Q.uniform(.028, .045), .012), .005, 'corB')
 
 # ================================================================ TANQUE, BACIA, VASSOURA, CHINELOS, MOVEIS
 curva(obj, 'galv', [(X0+.02, 4.70, .62), (X0+.14, 4.70, .62), (X0+.16, 4.70, .57)], .013, 8, 'corM'); cx(obj, 'azul', (X0+.11, 4.70, .66), (.02, .08, .015), .004, 'corB'); tb(obj, 'galv', (X0+.03, 4.70, 0), (X0+.03, 4.70, .64), .013, 8, 'corM')
@@ -262,7 +276,9 @@ with T_(TR(-.95, 1.42, 0, .1), obj, vcg):
     for x in (-.19, .19):
         for y in (-.19, .19): cx(obj, 'amarelo', (x, y, .175), (.03, .03, .35), .004, 'corB')
     caixa(obj, 'tabua', (0, 0, .362), (.46, .46, .02), .004)
-    for x, y, c in ((-.10, .05, 'vinho'), (.11, -.06, 'marfim')): tn(vcg, c, [(.034, 0), (.038, .005), (.040, .085), (.037, .085), (.034, .010), (0, .009)], 24, (x, y, .373), 'corB'); torno(vcg, 'corB', [(.036, .066), (0, .0665)], 24, (x, y, .373), r=cor('cafe')); curva(vcg, c, [(x+.038, y, .373+.07), (x+.066, y, .373+.062), (x+.066, y, .373+.032), (x+.038, y, .373+.022)], .005, 6, 'corB')
+    for x, y, c in ((-.10, .05, 'vinho'), (.11, -.06, 'marfim')):
+        vz_ = din('caneca', obj.T @ Matrix.Translation((x, y, .373)), True) if c == 'vinho' else vcg; dz_ = (x, y, .373); T0_ = vz_.T; vz_.T = Matrix.Translation(-Vector(dz_)) if c == 'vinho' else T0_
+        tn(vz_, c, [(.034, 0), (.038, .005), (.040, .085), (.037, .085), (.034, .010), (0, .009)], 24, (x, y, .373), 'corB'); torno(vz_, 'corB', [(.036, .066), (0, .0665)], 24, (x, y, .373), r=cor('cafe')); curva(vz_, c, [(x+.038, y, .373+.07), (x+.066, y, .373+.062), (x+.066, y, .373+.032), (x+.038, y, .373+.022)], .005, 6, 'corB'); vz_.T = T0_
 # caixas de papelao e engradado junto ao portao
 for x, y, z, g, s in ((4.80, 6.10, .17, .1, (.50, .40, .34)), (4.83, 6.12, .45, -.12, (.38, .32, .22))):
     with T_(TR(x, y, z, g), obj): caixa(obj, 'corF', (0, 0, 0), s, .004, uvtudo=rect(1800, 1600, 60, 60)); plano(obj, 'corF', (-s[0]/2-.001, s[1]/2-.02, -s[2]/2+.02), (0, -s[1]+.04, 0), (0, 0, s[2]-.04), rect(1792, 1536, 256, 256))
@@ -292,7 +308,7 @@ def pendura(x, y0, larg, alt, r, pegs, N=None, m='pano', fora=None, dobra=.0):
     V2 = []
     for i, p in enumerate(V):   # folga entre prendedores
         V2.append((p[0], y0+larg/2+(p[1]-y0-larg/2)*1.05, p[2]))
-    W = simula(V2, F, ps, U, m); b = len(pan.v); pan.add(W, F, U, m); pan.sw += [(min(1, max(0, (VZ-w.z)/1.4))**1.4, (w.y*.37) % 1) for w in W]
+    W = simula(V2, F, ps, U, m); b = len(pan.v); pan.add(W, F, U, m); pan.sw += [(min(1, max(0, (VZ-w.z)/1.4))**1.4, 1-(pan.id+.1+.8*((w.y*.37) % 1))/11) for w in W]; pan.id += 1
     for i in ps: w = W[i]; cx(obj, R.choice(['rosa', 'amarelo', 'azul', 'menta']), (w.x, w.y, w.z+.010), (.018, .010, .062), .003, 'corB')
 def camiseta(x, y0, r, esc=1.):
     """camiseta presa pelos ombros: corpo e mangas, frente e costas costuradas, gola aberta"""
@@ -311,7 +327,7 @@ def camiseta(x, y0, r, esc=1.):
                 f = [ids[(a, b, 0 if ponta(a, b) else lado)] for a, b in ((i, j), (i+1, j), (i+1, j+1), (i, j+1))]
                 if len(set(f)) < 3 or (lado and all(ponta(a, b) for a, b in ((i, j), (i+1, j), (i+1, j+1), (i, j+1)))): continue
                 f = f if lado == 0 else f[::-1]; F.append(tuple(f)); U.append([uvs[q] for q in f])
-    ps = [ids[(i, 0, 0)] for i in (5, n-5)]; ps += [ids[(i, 1, l)] for i in (5, n-5) for l in (0, 1)]; W = simula(V, F, ps, U, 'pano', .2, 30, 1.2); pan.add(W, F, U, 'pano'); pan.sw += [(min(1, max(0, (VZ-w.z)/1.4))**1.4, (w.y*.37) % 1) for w in W]
+    ps = [ids[(i, 0, 0)] for i in (5, n-5)]; ps += [ids[(i, 1, l)] for i in (5, n-5) for l in (0, 1)]; W = simula(V, F, ps, U, 'pano', .2, 30, 1.2); pan.add(W, F, U, 'pano'); pan.sw += [(min(1, max(0, (VZ-w.z)/1.4))**1.4, 1-(pan.id+.1+.8*((w.y*.37) % 1))/11) for w in W]; pan.id += 1
     for i in (5, n-5): w = W[ids[(i, 0, 0)]]; cx(obj, R.choice(['rosa', 'amarelo', 'azul', 'menta']), (w.x, w.y, w.z+.012), (.018, .010, .062), .003, 'corB')
 if MODO != 'rapido':
     pendura(VX[0], .85, 1.75, 1.45, rect(0, 0, 1024, 1024), (.02, .25, .5, .75, .98)); pendura(VX[0], 2.80, .55, .95, rect(1024, 0, 512, 512), (.06, .94)); pendura(VX[0], 3.50, .55, .90, rect(1024, 512, 512, 512), (.06, .5, .94))
@@ -325,6 +341,13 @@ BULBOS = []
 for a, b, q, n in (((QX1-.05, QY-.25, 2.52), (X1-.12, .14, 2.72), .38, 9), ((QX1-.05, QY-.25, 2.52), (-.95, .14, 2.72), .30, 7), ((-.95, .14, 2.72), (X1-.12, .14, 2.72), .36, 8), ((X1+.10, 5.70, 2.26), (X1-.12, .14, 2.72), .34, 7)):
     curva(obj, 'piche', cat(a, b, q, 26), .0045, 5)
     for i in range(n): t = (i+.5+R.uniform(-.06, .06))/n; p = Vector(a).lerp(Vector(b), t)-Vector((0, 0, q*4*t*(1-t))); tb(obj, 'piche', p, p-Vector((0, 0, .055)), .012, 8); tn(luz, 'branco', [(.009, -.050), (.022, -.075), (.0265, -.095), (.020, -.118), (0, -.126)], 12, p, 'lamp'); BULBOS += [round(p.x, 3), round(p.z-.09, 3), round(-p.y, 3)]
+
+# cesto de roupa, regador, roupa dobrada
+tn(vcg, 'rosa', [(0, 0), (.19, 0), (.20, .01), (.245, .27), (.262, .275), (.262, .295), (.235, .29), (.19, .02), (0, .015)], 32, (-2.95, .75, 0), 'corB'); [tn(vcg, 'vinho', [(.2085+z*.166, z), (.2125+z*.166, z+.008), (.2115+z*.166, z+.016)], 32, (-2.95, .75, 0), 'corB') for z in (.07, .13, .19)]
+g = din('regador', TR(-.17, .30, 0, .9), True); tn(g, 'azul', [(0, 0), (.085, 0), (.092, .01), (.085, .17), (.080, .19), (.068, .195), (.066, .185), (.075, .15), (.080, .02), (0, .018)], 28, (0, 0, 0), 'corB'); tb(g, 'azul', (.080, 0, .05), (.265, 0, .235), .012, 10, 'corB')
+with T_(Matrix.Translation((.265, 0, .235)) @ Matrix.Rotation(rad(45), 4, 'Y'), g): tn(g, 'azul', [(.012, -.01), (.036, .03), (.036, .036), (0, .040)], 18, (0, 0, 0), 'corB')
+curva(g, 'azul', [(-.083, 0, .05), (-.15, 0, .09), (-.165, 0, .16), (-.13, 0, .23), (-.05, 0, .25), (.03, 0, .235), (.066, 0, .19)], .010, 8, 'corB')
+cx(din('dobra', Matrix.Translation((-2.95, .75, .05)), True), 'branco', (0, 0, 0), (.17, .24, .042), .016)
 
 # ================================================================ PLANTAS
 def folha(base_, d, L, W, tipo, curv=.5, bal=.5, n=3, cz=.18, cup=.25):
@@ -371,7 +394,14 @@ i = 0
 for x in (.35, 1.02, 1.69, 2.36, 3.03, 3.70, 4.37):   # horta na mureta da frente
     z = isopor(x, .30, R.uniform(-.03, .03)); k = ('alface', 'pimenta', 'cebola', 'alface', 'perila', 'pimenta', 'cebola')[i]; i += 1
     if k == 'alface': [alface(x+a, .30+b, z) for a in (-.18, 0, .18) for b in (-.08, .08)]
-    if k == 'cebola': [cebolinha(x+a, .30+b, z) for a in (-.21, -.13, -.05, .04, .13, .21) for b in (-.08, .07)]
+    if k == 'cebola':
+        for a in (-.21, -.13, -.05, .04, .13, .21):
+            for b in (-.08, .07):
+                if x == 1.69 and (a, b) == (.04, .07): fica = vcg; vcg = din('cebola', Matrix.Translation((x+a, .30+b, z))); cebolinha(0, 0, 0); vcg = fica   # o maco que se colhe
+                else: cebolinha(x+a, .30+b, z)
+    if k == 'pimenta' and x == 1.02:   # tres pimentas maduras para colher
+        for n_, (px, dx) in enumerate(((-.15, -.09), (-.15, .06), (.15, .05))):
+            q = Vector((x+px+dx, .30+.15, z+.34+.05*n_)); caule((x+px, .30, z+.24), q, .003); g = din(f'pimenta{n_}', Matrix.Translation(q)); tn(g, 'verde', [(.002, .012), (.004, 0), (.0085, -.004)], 8, (0, 0, 0), 'corB'); torno(g, 'corB', [(.0085, -.004), (.0100, -.018), (.0085, -.055), (.0035, -.088), (0, -.095)], 10, r=cor('vermelho'))
     if k == 'pimenta': [pimenteira(x+a, .30, z, .52+R.uniform(0, .14)) for a in (-.15, .15)]
     if k == 'perila': [perila(x+a, .30+b, z, .34+R.uniform(0, .12)) for a, b in ((-.17, .06), (0, -.06), (.17, .05))]
 for k, (y, r, h, c) in enumerate(((1.25, .17, .28, 'telha'), (1.75, .13, .22, 'couro'), (2.15, .15, .25, 'telha'), (2.62, .12, .20, 'ardosia'), (3.0, .17, .29, 'vinho'))):   # vasos na direita
@@ -502,6 +532,8 @@ for k, a in enumerate(range(-200, 25, 14)): D = 2300+R.uniform(-250, 250); morro
 def sway(o, g):
     l = o.data.uv_layers.new(name='SW'); n = len(o.data.loops); vi = np.empty(n, 'i'); o.data.loops.foreach_get('vertex_index', vi); l.data.foreach_set('uv', np.array(g.sw, 'f')[vi].ravel())
 GR = [g for g in (room, obj, vcg, fol, pan, cid, luz) if g.v]; obs = {g.nome: g.objeto() for g in GR}
+dins = {}
+for n, (g, M_, some) in DIN.items(): o = dins[n] = g.objeto(); o.matrix_world = M_; o.hide_render = some
 if pan.v: sway(obs['panos'], pan)
 sway(obs['folhas'], fol); [p.data.set_sharp_from_angle(angle=pi) for p in (obs.get('panos'), obs['folhas']) if p]
 print('TRIS', {n: sum(len(p.vertices)-2 for p in o.data.polygons) for n, o in obs.items()}, 'pontos', len(PONTOS)//4, 'bulbos', len(BULBOS)//3, flush=True)
@@ -549,6 +581,11 @@ def chanfros(o, mapa):   # o chanfro e fino demais para o lightmap: usa a luz da
     for l, q in novo.items(): uv[l].uv = q
     print('chanfros', o.name, len(novo))
 [chanfros(obs[n], LMAPA[n]) for n in ('room', 'obj')]
+def lampadas(on): bpy.data.materials['lamp'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = EMIT['lamp'][1]*on
+# segunda gravacao, com as lampadas apagadas: o jogo soma as duas partes para acender, apagar e anoitecer
+lampadas(0); bk.margin = 7
+for n in ('room', 'obj'):
+    t0 = time.time(); a, img = assar(n, TAM//2); b = limpar(img, TAM//2); v = np.sqrt(np.clip(b/ALC, 0, 1))*255+np.random.default_rng(1).uniform(-.5, .5, b.shape); Image.fromarray(np.clip(v+.5, 0, 255).astype('u1')).save(f'{SAIDA}/te_lc_{n}.webp', quality=92, method=5); print('LM ceu', n, 'media', b.mean(), f'{time.time()-t0:.0f}s', flush=True)
 bk.target = 'VERTEX_COLORS'
 def suaviza(o, v, voltas):   # tira o granulado entre vertices vizinhos com normal parecida
     me = o.data; e = np.empty(len(me.edges)*2, 'i'); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); nn = np.empty(len(me.vertices)*3, 'f'); me.vertices.foreach_get('normal', nn); nn = nn.reshape(-1, 3)
@@ -556,14 +593,17 @@ def suaviza(o, v, voltas):   # tira o granulado entre vertices vizinhos com norm
     for i in range(voltas):   # vertice enterrado em outra peca (preto) copia o vizinho
         k = np.where(v.sum(1, keepdims=True) < .02, .02, 1.); s = v*k; p = k*1.; a, b = e[:, 0], e[:, 1]; np.add.at(s, a, v[b]*w*k[b]); np.add.at(s, b, v[a]*w*k[a]); np.add.at(p, a, w*k[b]); np.add.at(p, b, w*k[a]); v = s/p
     return v
-for n, amostras in (('vcg', SPP*3), ('folhas', SPP*2), ('panos', SPP*3), ('cid', SPP)):
-    o = obs[n]; ca = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = ca; c.samples = max(96 if n != 'cid' else 32, amostras); ativa(o); t0 = time.time(); bpy.ops.object.bake(type='DIFFUSE'); a = np.empty(len(ca.data)*4, 'f'); ca.data.foreach_get('color', a); a = a.reshape(-1, 4)
-    a[:, :3] = suaviza(o, np.clip(a[:, :3], 0, ALC), {'vcg': 7, 'panos': 10, 'folhas': 1, 'cid': 1}[n]); print('VC', n, len(a), 'media', a[:, :3].mean(), 'p99', np.percentile(a[:, :3], 99), f'{time.time()-t0:.0f}s', flush=True); a[:, :3] = np.clip(a[:, :3]/ALC, 0, 1); a[:, 3] = 1; ca.data.foreach_set('color', a.ravel())
-for o in obs.values():
+for n, amostras, nome, on in [(n, a, nome, on) for nome, on in (('Col', 1), ('Ceu', 0)) for n, a in (('vcg', SPP*3), ('folhas', SPP*2), ('panos', SPP*3), ('cid', SPP)) if on or n != 'cid']:
+    lampadas(on); o = obs[n]; ca = o.data.color_attributes.new(nome, 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = ca; c.samples = max(96 if n != 'cid' else 32, amostras); ativa(o); t0 = time.time(); bpy.ops.object.bake(type='DIFFUSE'); a = np.empty(len(ca.data)*4, 'f'); ca.data.foreach_get('color', a); a = a.reshape(-1, 4)
+    a[:, :3] = suaviza(o, np.clip(a[:, :3], 0, ALC), {'vcg': 7, 'panos': 10, 'folhas': 1, 'cid': 1}[n]); print('VC', nome, n, len(a), 'media', a[:, :3].mean(), 'p99', np.percentile(a[:, :3], 99), f'{time.time()-t0:.0f}s', flush=True); a[:, :3] = np.clip(a[:, :3]/ALC, 0, 1); a[:, 3] = 1; ca.data.foreach_set('color', a.ravel())
+for n in ('vcg', 'folhas', 'panos'): o = obs[n].data; o.color_attributes.active_color = o.color_attributes['Col']; o.color_attributes.render_color_index = o.color_attributes.find('Col')
+for o in [*obs.values(), *dins.values()]:
+    o.hide_render = False
     for m in o.data.materials:
         for nd in [x for x in m.node_tree.nodes if x.type == 'TEX_IMAGE']: m.node_tree.nodes.remove(nd)
         m.use_backface_culling = True
 obs['cid']['pontos'] = [float(v) for v in PONTOS]; obs['luz']['bulbos'] = [float(v) for v in BULBOS]
+for n, M_ in [*((n, d[1]) for n, d in DIN.items()), *PIVO.items()]: p = M_.translation; obs['luz']['piv_'+n] = [round(v, 4) for v in (p.x, p.z, -p.y, M_.to_euler().z)]   # posicao no jogo e giro
 for n, q in (('atlasT', 2048), ('cidade', 2048), ('cidade_l', 1024)): Image.open(f'{ARTE}/{n}.png').convert('RGB').resize((q, q), Image.LANCZOS).save(f'{SAIDA}/te_{n}.webp', quality=86, method=5)
-bpy.ops.export_scene.gltf(filepath=f'{ARTE}/terraco.glb', export_format='GLB', export_yup=True, export_extras=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, export_animations=False, export_texcoords=True, export_normals=True)
+bpy.ops.export_scene.gltf(filepath=f'{ARTE}/terraco.glb', export_format='GLB', export_yup=True, export_extras=True, export_vertex_color='ACTIVE', export_all_vertex_colors=True, export_active_vertex_color_when_no_material=True, export_animations=False, export_texcoords=True, export_normals=True)
 print('OK', os.path.getsize(f'{ARTE}/terraco.glb'), 'GIRO', GIRO)

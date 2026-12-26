@@ -1,6 +1,6 @@
 // O ritual do ramyeon: escolher -> pagar -> montar -> cozinhar -> comer.
 import * as T from '../vendor/three.js';
-import { mundo, peca, ambiente } from './mundo.js'; import { cam, J, focar, soltar } from './jogador.js'; import { som, fala, fervura } from './som.js'; import { npc, atualizarNpc } from './personagem.js'; import { ui } from './ui.js'; import * as EP from './episodio.js';
+import { mundo, peca, ambiente } from './mundo.js'; import { cam, J, focar, soltar } from './jogador.js'; import { som, fala, fervura } from './som.js'; import { npc, atualizarNpc } from './personagem.js'; import { ui } from './ui.js'; import * as EP from './episodio.js'; import { criarPontos } from './pontos.js'; import { borrao, texOleo } from './efeitos.js';
 export const RAMEN = [
   { ko: '매운별 라면', rom: 'maeunbyeol ramyeon', pt: 'Estrela Picante', d: 'Caldo vermelho bem apimentado.', p: 1200, caldo: 0xa83208, mac: 0xecb964, pim: 3 },
   { ko: '해물바다 라면', rom: 'haemulbada ramyeon', pt: 'Mar de Frutos do Mar', d: 'Caldo leve com sabor do mar.', p: 1500, caldo: 0xb8621f, mac: 0xf0d090, pim: 1 },
@@ -9,17 +9,11 @@ export const RAMEN = [
 export const EXTRA = {
   ovo: { ko: '계란', rom: 'gyeran', pt: 'Ovo', p: 900, d: 'Para quebrar na tigela enquanto cozinha.' }, salsicha: { ko: '소시지', rom: 'sosiji', pt: 'Salsicha', p: 1800, d: 'Fatias para cozinhar junto.' },
   kimbap: { ko: '삼각김밥', rom: 'samgak-gimbap', pt: 'Kimbap triangular', p: 1200, d: 'Arroz com alga e recheio de atum com maionese.' }, leite: { ko: '바나나우유', rom: 'banana uyu', pt: 'Leite de banana', p: 1700, d: 'Gelado, ótimo contra a pimenta.' } };
-const E = {}; export const estado = E; const V = (x, y, z) => new T.Vector3(x, y, z), G = new T.Group(); const espera = s => new Promise(ok => tarefas.push({ t: 0, d: s, f: null, ok }));
-let tarefas = [], pontos = [], rodada = 0; const BOCAL = V(3.58, 1.0045, -2.35), MESA = V(.72, 1.0435, -.36);
-const anima = (d, f, facil = k => k * k * (3 - 2 * k)) => new Promise(ok => tarefas.push({ t: 0, d, f: k => f(facil(k)), ok }));
+const E = {}; export const estado = E; const V = (x, y, z) => new T.Vector3(x, y, z), G = new T.Group(); const P = criarPontos({ sentado: () => E.toque?.() }), { ponto, limpa, anima, espera } = P;
+let rodada = 0; const BOCAL = V(3.58, 1.0045, -2.35), MESA = V(.72, 1.0435, -.36);
 const won = n => n.toLocaleString('pt-BR') + '원'; const cel = i => [i % 4 * 512, (i >> 2) * 512, 512, 512], rotulo = i => [i % 4 * 512, 1024 + (i >> 2) * 256, 512, 256];
 
 // ---------- pontos de interacao ----------
-function ponto(id, pos, tam, txt, fn, dist = 2.5) { pontos.push({ id, p: V(...pos), b: new T.Box3().setFromCenterAndSize(V(...pos), V(...tam)), fn, dist, pino: ui.pino(txt, () => usar(id)) }); }
-function limpa(f = () => true) { pontos = pontos.filter(p => { if (f(p)) { p.pino.remove(); return false; } return true; }); }
-function usar(id) { const p = pontos.find(q => q.id === id); if (!p || !J.livre) return; const d = Math.hypot(cam.position.x - p.p.x, cam.position.z - p.p.z); if (d > p.dist) return ui.dica('Chegue mais perto'); p.fn(); }
-const ray = new T.Raycaster(), v2 = new T.Vector2(), hit = new T.Vector3();
-J.aoTocar = (x, y) => { if (!J.livre) return E.toque?.(); v2.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(v2, cam); let m = null, md = 9; for (const p of pontos) if (ray.ray.intersectBox(p.b, hit)) { const d = hit.distanceTo(cam.position); if (d < md) { md = d; m = p; } } if (m) usar(m.id); };
 
 // ---------- inicio ----------
 let vis, visT = '';
@@ -30,7 +24,7 @@ export function preparar() {
 function visor(t, cor = '#ff3b2a') { if (t === visT) return; visT = t; const x = vis.x; x.fillStyle = '#050607'; x.fillRect(0, 0, 230, 100); x.font = '700 74px ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = x.fillStyle = cor; x.shadowBlur = 12; x.fillText(t, 115, 54); vis.t.needsUpdate = true; }
 let modoEp = false; const fazTigela = r => { const R = RAMEN[r], t = new T.Group(); t.add(peca('tigela')); const m = peca('macarrao'); m.traverse(q => { if (q.isMesh) { q.geometry = q.geometry.clone(); q.material.color.set(R.mac).lerp(new T.Color(R.caldo), .12); q.morphTargetInfluences = [1]; t.mac = q; } }); m.position.y = .004; m.scale.y = 1.22; t.add(m); const c = new T.Mesh(new T.CircleGeometry(raioEm(.027), 40), new T.MeshStandardMaterial({ map: texOleo(), color: R.caldo, roughness: .08, transparent: true, opacity: .9 })); c.rotation.x = -Math.PI / 2; c.position.y = .027; c.renderOrder = 2; t.add(c); return t; };
 export async function comecar(ep = modoEp) {
-  modoEp = ep; if (ep) EP.pronta(); rodada++; visor('3:00'); tarefas = []; limpa(); G.clear(); fervura(0); Object.assign(E, { ramen: null, extras: [], pago: false, toque: null, cozinhando: false, t: 0, vapor: 0, tigela: null, naMao: null, postos: [], bocados: 0, total: 0, ep: modoEp, nv: 0, o_ovo: null, o_queijo: null, o_salsicha: null, ceb: null, kb: null, lt: null, vapDele: null }); EP.iniciar({ G, E, anima, espera, acao, por, fazTigela, rotulo, pacote: i => peca('pacote', cel(i)), vaporDele: p => { E.vapDele = p; } }); ui.cesta([]); ui.acoes([]);
+  modoEp = ep; if (ep) EP.pronta(); rodada++; visor('3:00'); P.ativar(); P.zerar(); limpa(); G.clear(); fervura(0); Object.assign(E, { ramen: null, extras: [], pago: false, toque: null, cozinhando: false, t: 0, vapor: 0, tigela: null, naMao: null, postos: [], bocados: 0, total: 0, ep: modoEp, nv: 0, o_ovo: null, o_queijo: null, o_salsicha: null, ceb: null, kb: null, lt: null, vapDele: null }); EP.iniciar({ G, E, anima, espera, acao, por, fazTigela, rotulo, pacote: i => peca('pacote', cel(i)), vaporDele: p => { E.vapDele = p; } }); ui.cesta([]); ui.acoes([]);
   if (!E.entrou) { E.entrou = true; await focar([-2.48, 1.6, 1.5], [-2.48, 1.45, -3], 3.2); som.porta(); await focar([-2.48, 1.6, -1.25], [-.6, 1.25, -2.6], 2.4); J.foco = null; const e = new T.Euler().setFromQuaternion(cam.quaternion, 'YXZ'); J.yaw = e.y; J.pitch = e.x; J.livre = true; fala('어서오세요'); ui.palavra('어서오세요', 'eoseo oseyo', 'Seja bem-vindo(a)!'); }
   else await soltar([-1.9, 1.6, -1.25], -.75);
   ui.missao('라면', 'Escolha um lámen na prateleira');
@@ -43,7 +37,7 @@ async function verRamen(i) {
   ponto('ovo', [-3.6, .90, -4.02], [.5, .22, .75], 'Ovo', () => verExtra('ovo')); ponto('salsicha', [-3.6, .90, -4.82], [.5, .22, .75], 'Salsicha', () => verExtra('salsicha')); ponto('kimbap', [-3.68, 1.34, -4.42], [.45, .42, 1.5], 'Kimbap', () => verExtra('kimbap')); ponto('leite', [-3.58, .53, -4.02], [.5, .20, .75], 'Leite de banana', () => verExtra('leite'));
   ponto('caixa', [-3.6, 1.32, -1.95], [.5, .6, .9], 'Caixa automático', pagar);
 }
-async function verExtra(k) { const x = EXTRA[k]; if (E.extras.includes(k)) return ui.dica('Já está na cesta'); if (await cartao(x, { a: 'B', r: rotulo({ ovo: 11, salsicha: 10, kimbap: 8, leite: 6 }[k]) }, 'Pegar')) { som.pega(); fala(x.ko); E.extras.push(k); atualizaCesta(); pontos.filter(p => p.id === k).forEach(p => p.pino.classList.add('ok')); } }
+async function verExtra(k) { const x = EXTRA[k]; if (E.extras.includes(k)) return ui.dica('Já está na cesta'); if (await cartao(x, { a: 'B', r: rotulo({ ovo: 11, salsicha: 10, kimbap: 8, leite: 6 }[k]) }, 'Pegar')) { som.pega(); fala(x.ko); E.extras.push(k); atualizaCesta(); P.marcar(k); } }
 const itens = () => [RAMEN[E.ramen], ...E.extras.map(k => EXTRA[k])]; const atualizaCesta = () => ui.cesta(itens().map(x => x.pt));
 const pecaDe = k => ({ ovo: () => peca('ovo'), salsicha: () => peca('salsicha'), kimbap: () => peca('kimbap', rotulo(8)), leite: () => peca('leite', rotulo(6)) })[k]();
 const pacote = () => peca('pacote', cel(E.ramen));
@@ -121,8 +115,6 @@ async function fim() {
 
 // ---------- efeitos ----------
 const ambMat = (p, s) => { const m = new T.MeshStandardMaterial(p); m.envMap = mundo.probes[s]; return m; };
-let bor; function borrao() { if (bor) return bor; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 8, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(.5, 'rgba(255,255,255,.65)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return bor = new T.CanvasTexture(c); }
-let oleo; function texOleo() { if (oleo) return oleo; const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#e6e0dc'; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 420; i++) { const r = 2 + Math.random() ** 3 * 20, X = Math.random() * 512, Y = Math.random() * 512, g = x.createRadialGradient(X, Y, r * .2, X, Y, r); g.addColorStop(0, 'rgba(255,214,150,.55)'); g.addColorStop(.82, 'rgba(255,190,110,.55)'); g.addColorStop(.9, 'rgba(150,70,40,.5)'); g.addColorStop(1, 'rgba(150,70,40,0)'); x.fillStyle = g; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); } oleo = new T.CanvasTexture(c); oleo.colorSpace = T.SRGBColorSpace; return oleo; }
 function pozinho(cor) { const N = 160, a = new Float32Array(N * 3), s = [...Array(N)].map(() => [Math.random(), Math.random() * .05, Math.random() * 6.3]); const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); const o = new T.Points(g, new T.PointsMaterial({ color: cor, size: .0035, transparent: true, opacity: .9 })); o.frustumCulled = false; o.userData.k = k => { s.forEach(([f, r, an], i) => { const q = T.MathUtils.clamp((k * 1.6 - f) / .5, 0, 1); a.set([3.57 + Math.cos(an) * r * q, q <= 0 ? -9 : 1.17 - .135 * q * q, -2.345 + Math.sin(an) * r * q], i * 3); }); g.attributes.position.needsUpdate = true; }; return o; }
 function bolhas() { const N = 34, o = new T.InstancedMesh(new T.SphereGeometry(1, 12, 6, 0, 6.29, 0, 1.57), ambMat({ color: RAMEN[E.ramen].caldo, roughness: .05, transparent: true, opacity: .55 }, 'estacao'), N); o.frustumCulled = false; o.renderOrder = 3; o.userData.b = [...Array(N)].map(() => ({ f: Math.random(), v: 1 + Math.random() * 1.6, r: 0, a: 0, s: .003 })); return o; }
 const mI = new T.Matrix4(); let vap;
@@ -131,7 +123,7 @@ export let nVapor = 18; export const defVapor = n => { nVapor = n; }; const wp =
 export function atualizar(dt, tempo) {
   document.body.classList.toggle('livre', J.livre);
   for (const p of mundo.portas) { const perto = q => q.z > -1.7 && q.z < 1.9 && Math.abs(q.x + 2.48) < 1.3, a = perto(cam.position) || npc.visivel && perto(npc.raiz.position) ? 1 : 0; p.userData.k = T.MathUtils.damp(p.userData.k || 0, a, 4, dt); p.position.x = p.userData.x + (p.name === 'door_L' ? -.78 : .78) * p.userData.k; }
-  const ts = tarefas; tarefas = []; for (const t of ts) { t.t += dt; const k = Math.min(1, t.t / t.d); t.f?.(k); if (k < 1) tarefas.push(t); else t.ok(); }
+  P.tarefas(dt);
   atualizarNpc(dt, tempo);
   if (E.cozinhando) {
     E.t += dt * 8; const s = E.t, k = T.MathUtils.smoothstep(s, 5, 185), R = RAMEN[E.ramen]; E.macM.morphTargetInfluences[0] = k; E.macM.material.color.set(R.mac).lerp(new T.Color(0xf0d596), .55 * (1 - k)); const pas = T.MathUtils.smoothstep(s, 200, 330); E.mac.scale.set(1 + pas * .04, 1 + .22 * k + pas * .15, 1 + pas * .04); E.mac.position.y = .004 + Math.sin(tempo * 13) * .0006;
@@ -141,7 +133,7 @@ export function atualizar(dt, tempo) {
   } else if (E.bolhas) E.bolhas.visible = false;
   if (E.naMao) { const t = E.naMao; cv.set(0, -.21 + Math.sin(tempo * 2) * .003, -.36).applyEuler(new T.Euler(0, J.yaw, 0)).add(cam.position); cv.y = Math.min(cv.y, cam.position.y - .2); t.position.lerp(cv, 1 - Math.exp(-dt * 16)); t.rotation.set(0, J.yaw, 0); }
   if (vap) { const on = E.tigela && E.vapor > 0; if (on) E.tigela.getWorldPosition(wp); vap.forEach((s, i) => { s.visible = !!on && i < nVapor; const w2 = E.vapDele && i % 2; if (!s.visible) return; const u = s.userData; u.f = (u.f + dt * .36) % 1; const f = u.f; s.position.set((w2 ? E.vapDele.x : wp.x) + Math.cos(u.r) * .035 * (1 + f) + Math.sin(tempo * 1.3 + u.r) * .02 * f, wp.y + .035 + f * .30, (w2 ? E.vapDele.z : wp.z) + Math.sin(u.r) * .035 * (1 + f)); const z = .05 + f * .13; s.scale.set(z, z * 1.3, 1); s.material.opacity = Math.sin(f * Math.PI) ** 1.3 * .085 * Math.min(1.6, E.vapor) * (18 / nVapor) ** .5; }); }
-  for (const p of pontos) { cv.copy(p.p).project(cam); const d = cam.position.distanceTo(p.p), vis = J.livre && cv.z < 1 && Math.abs(cv.x) < 1.05 && Math.abs(cv.y) < 1; p.pino.style.display = vis ? '' : 'none'; if (vis) { p.pino.style.transform = `translate(-50%,-100%) translate(${(cv.x * .5 + .5) * innerWidth}px,${(-cv.y * .5 + .5) * innerHeight}px)`; p.pino.classList.toggle('longe', d > p.dist + .4); } }
+  P.pinos();
 }
 // atalho para testes automaticos: tigela pronta, direto na mesa
 export async function teste(ramen = 0) { if (location.hostname !== 'localhost') return; E.ramen = ramen; E.extras = []; limpa(); E.tigela = fazTigela(ramen); E.tigela.position.set(.72, 1.2, -.9); G.add(E.tigela); E.mac = E.tigela.mac.parent; E.macM = E.tigela.mac; E.nIdx = E.macM.geometry.index.count; E.caldo = E.tigela.children.find(o => o.geometry?.type === 'CircleGeometry'); E.nv = .027; E.tFinal = 180; comer(); await espera(1); }

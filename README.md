@@ -4,7 +4,7 @@ Primeiro cenário de um simulador de vida na Coreia: uma loja de conveniência s
 
 **Episódio 1, "O guarda-chuva que sobrou":** enquanto o jogador come, entra Do-yun, um entregador encharcado. Duas escolhas mudam a conversa, e o final deixa o gancho do Episódio 2. O modo livre continua disponível na tela inicial.
 
-**O terraço (옥탑방):** segundo cenário, aberto pelo botão "Visitar o terraço". Por enquanto é só o lugar, sem história: andar e olhar o bairro ao anoitecer. Só é baixado quando pedido.
+**O terraço (옥탑방):** segundo cenário, aberto pelo botão "Visitar o terraço". Sem história por enquanto, só a vida no lugar: cozinhar lámen no estrado, colher e regar a horta, tirar kimchi do jarro, recolher a roupa, acender as luzes, tomar café e ver a noite cair. Só é baixado quando pedido.
 
 O coreano dos diálogos ainda precisa da revisão de um falante nativo antes de qualquer lançamento.
 
@@ -27,6 +27,8 @@ Abra `http://localhost:8000`. Não há etapa de build: `jogo/` é a pasta public
 | `blender/doyun.py` | Gera o Do-yun: corpo, roupa com simulação de tecido, cabelo, expressões e texturas (`doyun_foto.py` tira as fotos de conferência) |
 | `blender/terraco.py` | Modela o terraço, o bairro e a serra, calcula a luz e exporta (`base.py` guarda as ferramentas de modelagem) |
 | `jogo/js/terraco.js` | Carrega o terraço: céu, névoa da cidade, luzes, carros, roupas e folhas ao vento |
+| `jogo/js/vida.js` | O que dá para fazer no terraço |
+| `jogo/js/pontos.js`, `efeitos.js` | Etiquetas de interação, animações, vapor e fervura, comuns aos dois lugares |
 | `jogo/js/episodio.js` | Cenas, falas e escolhas do Episódio 1 |
 | `jogo/js/personagem.js` | Movimento do personagem (andar, sentar, mãos, olhar, fala) e o reflexo dele no vidro |
 | `jogo/js/hangul.js` | Escreve o nome do jogador em coreano (aproximação pelo som) |
