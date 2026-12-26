@@ -1,0 +1,20 @@
+// Manches: toque (dois manches flutuantes), teclado e controle de videogame.
+import { pref, toque } from './config.js';
+export const m = { x: 0, y: 0, u: 0, v: 0 }; const T0 = { x: 0, y: 0, u: 0, v: 0 }, K = {}; let acelTec = 0; export const acao = { fogo: 0, camera: 0, troca: 0, pausa: 0 }; export let fonte = toque ? 'toque' : 'teclado';
+const $ = i => document.getElementById(i), pals = [{ el: $('mE'), a: 'x', b: 'y' }, { el: $('mD'), a: 'u', b: 'v' }], R = () => Math.min(74, innerHeight * .19);
+const manual = () => pref.modo !== 'assistido';
+function pinta(q) { const r = R(), b = q.el.firstElementChild; b.style.transform = `translate(${T0[q.a] * r * .72}px,${-T0[q.b] * r * .72}px)`; }
+export function zera(y = 0) { Object.assign(T0, { x: 0, y, u: 0, v: 0 }); acelTec = y; for (const q of pals) { q.id = null; q.el.style.translate = ''; pinta(q); } acao.fogo = acao.camera = acao.troca = 0; }
+export function iniciar(area) {
+  area.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; fonte = 'toque'; document.body.classList.add('toque'); const q = pals[e.clientX < innerWidth / 2 ? 0 : 1]; if (q.id != null) return; q.id = e.pointerId; q.x = e.clientX; q.y = e.clientY + (q.b === 'y' && manual() ? T0.y * R() : 0); const r = q.el.getBoundingClientRect(), t = (q.el.style.translate || '0px 0px').split(' ').map(parseFloat); q.el.style.translate = `${q.x - r.left - r.width / 2 + (t[0] || 0)}px ${q.y - r.top - r.height / 2 + (t[1] || 0)}px`; q.el.classList.add('on'); try { area.setPointerCapture(e.pointerId); } catch { /* segue sem captura */ } e.preventDefault(); });
+  area.addEventListener('pointermove', e => { const q = pals.find(q => q.id === e.pointerId); if (!q) return; const r = R(); let a = (e.clientX - q.x) / r, b = -(e.clientY - q.y) / r; const l = q.b === 'y' && manual() ? 1 : Math.max(1, Math.hypot(a, b)); T0[q.a] = Math.max(-1, Math.min(1, a / l)); T0[q.b] = Math.max(-1, Math.min(1, b / l)); pinta(q); });
+  const sai = e => { const q = pals.find(q => q.id === e.pointerId); if (!q) return; q.id = null; T0[q.a] = 0; if (!(q.b === 'y' && manual())) T0[q.b] = 0; q.el.style.translate = ''; q.el.classList.remove('on'); pinta(q); }; area.addEventListener('pointerup', sai); area.addEventListener('pointercancel', sai); area.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('keydown', e => { if (e.repeat || e.target.closest?.('input,select')) return; K[e.code] = 1; if (/^(Key[WASD]|Arrow)/.test(e.code)) { fonte = 'teclado'; document.body.classList.remove('toque'); } if (e.code === 'Space') acao.fogo = 1; if (e.code === 'KeyC') acao.camera = 1; if (e.code === 'KeyR') acao.troca = 1; if (e.code === 'Escape' || e.code === 'KeyP') acao.pausa = 1; if (/^(Arrow|Space)/.test(e.code) && !e.target.closest?.('button')) e.preventDefault(); }); addEventListener('keyup', e => { K[e.code] = 0; }); addEventListener('blur', () => { for (const k in K) K[k] = 0; });
+}
+const ant = []; const zona = v => Math.abs(v) < .07 ? 0 : v;
+export function ler(dt) {
+  let gp = null; try { gp = [...navigator.getGamepads()].find(p => p?.connected && p.axes.length >= 4); } catch { /* navegador sem permissao */ }
+  if (gp) { const a = gp.axes; if (a.some(v => Math.abs(v) > .15)) fonte = 'controle'; [[0, 'fogo'], [7, 'fogo'], [3, 'camera'], [2, 'troca'], [9, 'pausa']].forEach(([i, n]) => { const p = gp.buttons[i]?.pressed; if (p && !ant[i]) acao[n] = 1; ant[i] = p; }); if (fonte === 'controle') { m.x = zona(a[0]); m.y = zona(-a[1]); m.u = zona(a[2]); m.v = zona(-a[3]); return m; } }
+  if (fonte === 'toque') { const c = v => Math.sign(v) * (Math.abs(v) * .55 + v * v * .45); m.x = c(T0.x); m.y = T0.y; m.u = c(T0.u); m.v = c(T0.v); return m; }
+  const vai = (n, a, k) => { m[n] += (a - m[n]) * (1 - Math.exp(-dt * k)); }; vai('x', (K.KeyD || 0) - (K.KeyA || 0), 7); vai('u', (K.ArrowRight || 0) - (K.ArrowLeft || 0), 7); vai('v', (K.ArrowUp || 0) - (K.ArrowDown || 0), 6); const s = (K.KeyW || 0) - (K.KeyS || 0); if (manual()) { acelTec = Math.max(-1, Math.min(1, acelTec + s * dt * 1.3)); m.y = acelTec; } else vai('y', s, 7); return m;
+}

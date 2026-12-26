@@ -55,3 +55,10 @@ description: Criar ou alterar cenários 3D realistas deste jogo com Blender (bpy
 - Devolva cópias de vetores guardados em cache (`localToWorld` altera o próprio vetor).
 - Reflexo no vidro: câmera espelhada só com a camada 1, misturada no shader do vidro. Suba a força até o rosto ser lido à noite.
 - Fotografe de perto cada pose dentro do jogo; no render do Blender o erro pode não aparecer.
+
+## Campo aberto e voo (`drone/`)
+
+- Teste com piloto automático: `window.__drone.auto` devolve os manches e `__drone.passo(dt)` avança sem esperar o tempo real. Jogue cada missão até o fim depois de mexer na física.
+- No gltf-transform use `dedup` só em `Accessor`: juntar materiais iguais apaga os nomes que `vestir` procura.
+- Objeto rápido (carga, projétil) precisa de passos menores que 10 cm no teste de colisão, senão entra no alvo.
+- Teste de toque: espere um quadro real depois de cada gesto, porque o navegador atrasa o `pointermove`.

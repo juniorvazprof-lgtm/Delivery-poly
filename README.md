@@ -10,6 +10,21 @@ O coreano dos diálogos ainda precisa da revisão de um falante nativo antes de 
 
 Roda no navegador (Three.js), no celular e no computador. Todos os nomes e marcas são fictícios.
 
+## Outro jogo: Último sinal (`drone/`)
+
+Simulador de drone FPV de combate, separado da Noite em Seul. Alvos fictícios e sem pessoas à vista. Quatro missões e voo livre, três drones (impacto, cargas e interceptador), três modos de voo (assistido, angular e acro), toque, teclado e controle.
+
+    cd drone && python3 -m http.server 8000
+
+| Arquivo | Conteúdo |
+|---|---|
+| `drone/js/voo.js` | Física do drone e fichas de cada tipo |
+| `drone/js/mundo.js`, `plantas.js` | Terreno, estrada, vila, colisão, árvores e capim |
+| `drone/js/inimigos.js`, `missoes.js` | Alvos, armas e regras das missões |
+| `drone/js/tela.js`, `osd.js` | Imagem do óculos, chiado e letreiro |
+| `blender/drone_modelos.py`, `drone_plantas.py` | Veículos, casas, drones e recortes das árvores |
+| `blender/compactar_drone.mjs`, `arte/drone_fotos.py` | Compactam os modelos e as texturas |
+
 ## Rodar
 
     cd jogo && python3 -m http.server 8000

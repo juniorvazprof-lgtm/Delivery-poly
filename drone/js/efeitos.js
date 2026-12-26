@@ -1,0 +1,42 @@
+// Particulas (fogo, fumaca, poeira, faisca), estilhacos, marcas no chao e tracantes.
+import * as T from '../vendor/three.js';
+import { tex, FOGV, altura, normal, AGUA } from './mundo.js';
+const R = (a = 1, b = 0) => b + Math.random() * (a - b), S = a => (Math.random() * 2 - 1) * a;
+let max = 0, P = [], g, malha, ci = 0, est, estL = [], marca, mi = 0, trac; export const TRACO = []; const emis = [];
+export function criar(cena, n) {
+  for (const o of cena.userData.fx || []) { cena.remove(o); o.geometry.dispose(); } max = n; P = Array.from({ length: n }, () => ({ v: 0 })); g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); for (const [k, q] of [['a', 4], ['b', 4], ['c', 3]]) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(n * q), q).setUsage(T.DynamicDrawUsage));
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor, uniforms: { t: { value: tex.fumaca } },
+    vertexShader: 'attribute vec4 a,b; attribute vec3 c; varying vec2 u; varying vec4 k; varying float q,d,s0; void main(){ float s = sin(c.y), o = cos(c.y); vec2 p = mat2(o,s,-s,o)*position.xy*a.w; vec4 w = viewMatrix*vec4(a.xyz,1.); d = -w.z; w.xy += p; s0 = (a.y + (transpose(mat3(viewMatrix))*vec3(p,0.)).y - c.z)/(a.w*.45); q = mod(c.x,4.); u = vec2((q+position.x*.49+.5)/4., position.y*.49+.5); k = b; k.a *= smoothstep(.3,a.w*.8+.4,d); gl_Position = projectionMatrix*w; }',
+    fragmentShader: `varying vec2 u; varying vec4 k; varying float q,d,s0; uniform sampler2D t; ${FOGV} void main(){ vec4 c = texture2D(t,u); float a = c.a*k.a*(q < 2.5 ? smoothstep(0.,1.,s0) : 1.); if (a < .004) discard; if (q > 1.5) gl_FragColor = vec4(c.rgb*c.rgb*k.rgb*a, a*.15); else gl_FragColor = vec4(neblina(k.rgb*(.28+.85*c.r),d)*a, a); }` });
+  malha = new T.Mesh(g, m); malha.frustumCulled = false; malha.renderOrder = 5;
+  est = new T.InstancedMesh(new T.BoxGeometry(1, .25, .7), new T.MeshLambertMaterial({ color: 0x16130f }), 70); est.frustumCulled = false; est.count = 70; estL = Array.from({ length: 70 }, () => ({ v: 0, p: new T.Vector3(), d: new T.Vector3(), r: new T.Euler(), s: 1 }));
+  marca = new T.InstancedMesh(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: (() => { const t = tex.fumaca.clone(); t.repeat.set(.25, 1); t.offset.set(.75, 0); return t; })(), color: 0x070604, transparent: true, opacity: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 40); marca.frustumCulled = false; marca.count = 0; mi = 0;
+  trac = new T.InstancedMesh(new T.BoxGeometry(.07, .07, 1), new T.MeshBasicMaterial({ color: new T.Color(9, 4.2, 1.4), fog: false }), 80); trac.frustumCulled = false; trac.count = 0; cena.userData.fx = [malha, est, marca, trac]; cena.add(malha, est, marca, trac); emis.length = TRACO.length = 0;
+}
+export const limpar = () => { for (const p of P) p.v = 0; for (const e of estL) e.v = 0; emis.length = TRACO.length = 0; marca.count = mi = 0; };
+function solta(p, o) { let k = 0; while (P[ci].v > 0 && k++ < 30) ci = (ci + 1) % max; const q = P[ci]; ci = (ci + 1) % max; q.x = p.x; q.y = p.y; q.z = p.z; q.dx = o.dx || 0; q.dy = o.dy || 0; q.dz = o.dz || 0; q.v = q.V = o.v; q.t0 = o.t0; q.t1 = o.t1; q.c = o.c; q.a = o.a ?? 1; q.q = o.q; q.ch = altura(p.x, p.z) - .1; q.r = Math.random() * 6.28; q.w = S(.6); q.g = o.g || 0; q.f = o.f ?? 1.2; q.ent = o.ent || .08; }
+const FUM = [.055, .05, .046], CLA = [.30, .27, .24], PO = [.33, .27, .19], FOGO = [7, 4.6, 2.4];
+export function explosao(p, e = 1, terra = true) {
+  const n = Math.min(1, max / 480); solta(p, { v: .16, t0: 7 * e, t1: 13 * e, c: [14, 9, 5], q: 3, ent: .01 });
+  for (let i = 0; i < 24 * n; i++) solta({ x: p.x + S(e), y: p.y + R(1.2 * e), z: p.z + S(e) }, { dx: S(7 * e), dy: R(9 * e, 1), dz: S(7 * e), v: R(1.25, .45), t0: 1.1 * e, t1: R(4.6, 2.4) * e, c: FOGO, q: 2, f: 3 });
+  for (let i = 0; i < 20 * n; i++) solta({ x: p.x + S(1.4 * e), y: p.y + R(1.6 * e), z: p.z + S(1.4 * e) }, { dx: S(5 * e), dy: R(6.5 * e, 1), dz: S(5 * e), v: R(5.5, 2.2), t0: 1.3 * e, t1: R(8, 4) * e, c: i % 3 ? FUM : CLA, a: .85, q: i % 2, f: 1.5, g: -.5, ent: .12 });
+  if (terra) for (let i = 0; i < 14 * n; i++) { const a = R(6.28), v = R(17, 7) * e; solta(p, { dx: Math.cos(a) * v, dy: R(3.5 * e), dz: Math.sin(a) * v, v: R(3.2, 1.4), t0: .9 * e, t1: R(6, 3.4) * e, c: PO, a: .55, q: i % 2, f: 3.2, ent: .1 }); }
+  for (let i = 0; i < 24 * n; i++) solta(p, { dx: S(24 * e), dy: R(22 * e, 3), dz: S(24 * e), v: R(1.3, .4), t0: .16, t1: .03, c: [16, 8, 2.6], q: 3, g: 9.8, f: .5, ent: .01 });
+  let k = 0; for (const s of estL) if (s.v <= 0 && k++ < 12 * e) { s.v = R(6, 3); s.p.copy(p); s.p.y += .5; s.d.set(S(13 * e), R(15 * e, 4), S(13 * e)); s.s = R(.34, .08) * e; }
+  if (terra) chamusco(p, 3.4 * e);
+}
+const MM = new T.Matrix4(), QQ = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), VV = new T.Vector3(), SS = new T.Vector3(), PP = new T.Vector3();
+export function chamusco(p, r) { const y = altura(p.x, p.z); if (p.y > y + 5 || y < AGUA + .3) return; QQ.setFromUnitVectors(UP, normal(p.x, p.z, VV)); marca.setMatrixAt(mi % 40, MM.compose(PP.set(p.x, y + .12, p.z), QQ, SS.setScalar(r))); mi++; marca.count = Math.min(40, mi); marca.instanceMatrix.needsUpdate = true; }
+export const poeira = (p, e = 1) => solta(p, { dx: S(1.2), dy: R(1.1, .3), dz: S(1.2), v: R(3.4, 1.8), t0: .7 * e, t1: R(4, 2.4) * e, c: PO, a: .26, q: Math.random() < .5 ? 0 : 1, f: .9, ent: .2 });
+export const faisca = (p, n = 6) => { for (let i = 0; i < n; i++) solta(p, { dx: S(7), dy: R(7), dz: S(7), v: R(.5, .15), t0: .09, t1: .02, c: [14, 8, 3], q: 3, g: 9.8, ent: .01 }); };
+export const clarao = p => solta(p, { v: .05, t0: .9, t1: 1.4, c: [12, 8, 4], q: 3, ent: .001 });
+export function agua(p) { for (let i = 0; i < 16; i++) solta(p, { dx: S(3), dy: R(9, 2), dz: S(3), v: R(1.4, .6), t0: .4, t1: 1.6, c: [.7, .75, .78], a: .5, q: i % 2, g: 9.8, ent: .02 }); }
+export function incendio(alvo, e = 1, dur = 60) { emis.push({ alvo, e, t: dur, k: 0, D: dur }); if (emis.length > 9) emis.shift(); }
+export function atualizar(dt, vento) {
+  for (let i = emis.length - 1; i >= 0; i--) { const s = emis[i]; s.t -= dt; if (s.t <= 0) { emis.splice(i, 1); continue; } s.k += dt * (max / 480) * (.4 + .6 * s.t / s.D); while (s.k > .085) { s.k -= .085; const q = { x: s.alvo.x + S(1.1 * s.e), y: s.alvo.y + .9, z: s.alvo.z + S(1.3 * s.e) }; if (Math.random() < .55) solta(q, { dy: R(3.2, 1.4), dx: S(.5), dz: S(.5), v: R(.8, .4), t0: 1.0 * s.e, t1: .35, c: FOGO, q: 2, ent: .12 }); if (Math.random() < .62) solta({ x: q.x, y: q.y + 1.2, z: q.z }, { dy: R(5.5, 3.4), dx: S(.6), dz: S(.6), v: R(8, 5), t0: 1.1 * s.e, t1: R(8, 5) * s.e, c: FUM, a: .8, q: Math.random() < .5 ? 0 : 1, f: .12, ent: .1 }); } }
+  const A = g.attributes.a, B = g.attributes.b, C = g.attributes.c; let n = 0;
+  for (const p of P) { if (p.v <= 0) continue; p.v -= dt; if (p.v <= 0) continue; const k = Math.exp(-p.f * dt), s = p.q < 2 ? 1 - k * .55 : 0; p.dx = p.dx * k; p.dy = p.dy * k - p.g * dt; p.dz = p.dz * k; p.x += (p.dx + (p.q < 2 ? vento.x * 1.4 * (1 - p.v / p.V) : 0)) * dt; p.y += p.dy * dt; p.z += (p.dz + (p.q < 2 ? vento.z * 1.4 * (1 - p.v / p.V) : 0)) * dt; p.r += p.w * dt * (p.q < 2 ? .5 : 1); const t = 1 - p.v / p.V, al = p.a * Math.min(1, t / p.ent) * (p.q === 2 ? (1 - t) : (1 - t) ** .9); A.setXYZW(n, p.x, p.y, p.z, p.t0 + (p.t1 - p.t0) * (1 - (1 - t) ** 2)); B.setXYZW(n, p.c[0], p.c[1], p.c[2], al); C.setXYZ(n++, p.q, p.r, p.ch); }
+  g.instanceCount = n; A.needsUpdate = B.needsUpdate = C.needsUpdate = true;
+  estL.forEach((s, i) => { if (s.v > 0) { s.v -= dt; s.d.y -= 9.8 * dt; s.p.addScaledVector(s.d, dt); s.r.x += s.d.x * dt; s.r.z += s.d.z * dt; const y = altura(s.p.x, s.p.z) + .08; if (s.p.y < y) { s.p.y = y; s.d.multiplyScalar(.35); s.d.y = Math.abs(s.d.y) * .4; } est.setMatrixAt(i, MM.compose(s.p, QQ.setFromEuler(s.r), SS.setScalar(s.s))); } else est.setMatrixAt(i, MM.makeScale(0, 0, 0)); }); est.instanceMatrix.needsUpdate = true;
+  trac.count = Math.min(80, TRACO.length); for (let i = 0; i < trac.count; i++) { const b = TRACO[i]; QQ.setFromUnitVectors(PP.set(0, 0, 1), VV.copy(b.v).normalize()); trac.setMatrixAt(i, MM.compose(b.p, QQ, SS.set(1, 1, 5))); } trac.instanceMatrix.needsUpdate = true;
+}

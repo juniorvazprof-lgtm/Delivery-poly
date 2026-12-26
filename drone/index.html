@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Último sinal</title>
+<meta name="claude:search" content="Simulador 3D de drone FPV de combate, em primeira pessoa, com imagem de óculos analógicos. A pessoa pilota por toque, teclado ou controle, passa por arcos, para um comboio, enfrenta interferência de rádio e antiaéreos e defende uma base de asas voadoras. Campo com vila, rio e mata no fim da tarde. Jogo de quadricóptero, voo assistido, angular ou acro.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira:wght@400;600;700&family=VT323&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="tela" aria-label="Vista da câmera do drone"></canvas>
+<div id="area"></div>
+<div id="mE" class="manche" aria-hidden="true"><i></i></div><div id="mD" class="manche" aria-hidden="true"><i></i></div>
+<div id="hud">
+  <button id="bPausa" type="button" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+  <div id="bts"><button id="bTroca" type="button">Trocar drone</button><button id="bCam" type="button">Câmera</button><button id="bFogo" type="button">Soltar</button></div>
+  <p id="msg" aria-live="polite"></p><p id="dica"></p>
+</div>
+<div id="carga" role="status">Preparando o campo</div>
+<main id="menu" hidden>
+  <header><h1>Último sinal</h1><p>Simulador de drone FPV</p></header>
+  <nav id="missoes" aria-label="Missões"></nav>
+  <section><p id="texto"></p><div id="tipos" role="group" aria-label="Drone"></div><div class="ir"><button id="voar" type="button">Decolar</button><button id="ajustes" type="button">Ajustes</button></div></section>
+</main>
+<div id="pausa" class="painel" role="dialog" aria-label="Pausa" hidden><h2>Pausa</h2><p id="ajuda"></p><div class="ir"><button id="segue" type="button">Continuar</button><button id="ajustes2" type="button">Ajustes</button><button id="sair" type="button">Sair da missão</button></div></div>
+<div id="fim" class="painel" role="dialog" aria-labelledby="fimT" hidden><h2 id="fimT"></h2><p id="fimM"></p><dl id="fimN"></dl><div class="ir"><button id="deNovo" type="button">Voar de novo</button><button id="sairFim" type="button">Missões</button></div></div>
+<dialog id="opcoes" aria-label="Ajustes">
+  <h2>Ajustes</h2>
+  <fieldset><legend>Voo</legend><label><input type="radio" name="modo" value="assistido"><span>Assistido<small>Segura a altura e para sozinho</small></span></label><label><input type="radio" name="modo" value="angular"><span>Angular<small>Nivela sozinho, potência manual</small></span></label><label><input type="radio" name="modo" value="acro"><span>Acro<small>Totalmente manual, faz giros</small></span></label></fieldset>
+  <fieldset><legend>Gráficos</legend><label><input type="radio" name="nivel" value="baixo"><span>Baixo</span></label><label><input type="radio" name="nivel" value="medio"><span>Médio</span></label><label><input type="radio" name="nivel" value="alto"><span>Alto</span></label></fieldset>
+  <fieldset><legend>Imagem</legend><label><input type="radio" name="imagem" value="analogica"><span>Analógica<small>Com chiado</small></span></label><label><input type="radio" name="imagem" value="digital"><span>Digital<small>Mais limpa</small></span></label></fieldset>
+  <label class="faixa" for="fCam">Inclinação da câmera <output id="v_camera"></output><input id="fCam" type="range" name="camera" min="0" max="45" step="1"></label>
+  <label class="faixa" for="fSens">Sensibilidade <output id="v_sens"></output><input id="fSens" type="range" name="sens" min="0.5" max="1.6" step="0.05"></label>
+  <label class="chave" for="fSom"><input id="fSom" type="checkbox" name="som"> Som</label>
+  <div class="ir"><button id="fechaOp" type="button">Pronto</button></div>
+</dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
