@@ -10,7 +10,8 @@
    "var": -1.48,
    "icone": "barril",
    "faixa": 1,
-   "curto": "Brent"
+   "curto": "Brent",
+   "mini": "Brent"
   },
   {
    "id": "ouro",
@@ -21,7 +22,8 @@
    "var": 0.67,
    "icone": "ouro",
    "faixa": 1,
-   "curto": "Ouro"
+   "curto": "Ouro",
+   "mini": "Ouro"
   },
   {
    "id": "brl",
@@ -33,7 +35,8 @@
    "casas": 4,
    "icone": "cifrao",
    "faixa": 1,
-   "curto": "Dólar (BRL)"
+   "curto": "Dólar (BRL)",
+   "mini": "USD"
   },
   {
    "id": "spx",
@@ -44,7 +47,8 @@
    "var": -0.72,
    "icone": "barras",
    "faixa": 1,
-   "curto": "S&P 500"
+   "curto": "S&P 500",
+   "mini": "S&P 500"
   },
   {
    "id": "wti",
@@ -54,7 +58,8 @@
    "valor": 79.45,
    "var": -1.21,
    "icone": "barril",
-   "curto": "WTI"
+   "curto": "WTI",
+   "mini": "WTI"
   },
   {
    "id": "dxy",
@@ -64,7 +69,8 @@
    "valor": 104.62,
    "var": 0.28,
    "icone": "cifrao",
-   "curto": "DXY"
+   "curto": "DXY",
+   "mini": "DXY"
   }
  ],
  "previsoes": [

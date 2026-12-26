@@ -1,9 +1,9 @@
 /* Monitor Cuba, MVP de design. Todos os dados vêm de data/*.json e são fictícios. */
 (async () => {
 'use strict';
-const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cel = matchMedia('(max-width:999px)'), calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const $ = s => document.querySelector(s);
-const nomes = ['feed', 'eventos', 'pronunciamentos', 'mercados', 'lives', 'chat', 'plantao', 'historia', 'costa'];
+const nomes = ['feed', 'eventos', 'pronunciamentos', 'mercados', 'lives', 'chat', 'plantao', 'historia', 'resumo', 'costa'];
 const D = window.__DADOS__ || Object.fromEntries(await Promise.all(nomes.map(async n => [n, await (await fetch(`data/${n}.json`)).json()])));
 const img = n => (window.__IMG__ && window.__IMG__[n]) || `img/${n}.webp`;
 const T0 = Date.now(), min = 6e4;
@@ -11,7 +11,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const ico = (n, c = '') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const hora = (t, tz = 'America/Sao_Paulo', seg) => new Date(t).toLocaleTimeString('pt-BR', { timeZone: tz, hour: '2-digit', minute: '2-digit', ...(seg && { second: '2-digit' }) });
 const hms = s => [s / 3600, s / 60 % 60, s % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':');
-const NOME = { especulacao: 'Especulação', confirmado: 'Confirmado', negado: 'Negado' };
+const NOME = { especulacao: 'Em apuração', confirmado: 'Confirmado', negado: 'Negado' };
 const cor = e => e.status === 'negado' ? '#97a3ae' : e.lado === 'eua' ? (e.status === 'confirmado' ? '#22e06a' : '#25a9ff') : (e.status === 'confirmado' ? '#d0121c' : '#ff7a7a');
 const avatar = p => p.foto ? `<img class="av" src="${img(p.foto)}" alt="">` : `<span class="av">${esc(p.nome[0])}</span>`;
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento */ } } };
@@ -25,17 +25,23 @@ const origem = x => dialogo(`<h2>Fonte simulada</h2><p><b>${esc(x.nome || x.font
 /* abas */
 let mapa;
 function ir(a) {
-  document.body.dataset.aba = a; if (a !== 'painel') cheio(false);
+  document.body.dataset.aba = a; tela(null);
   document.querySelectorAll('.abas button').forEach(b => { b.classList.toggle('on', b.dataset.ir === a); b.toggleAttribute('aria-current', b.dataset.ir === a); });
 }
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = e => { e.preventDefault(); ir(b.dataset.ir); });
-function conversa(c) {
-  document.body.dataset.conversa = c;
-  document.querySelectorAll('[data-c]').forEach(b => { b.classList.toggle('on', b.dataset.c === c); b.setAttribute('aria-pressed', b.dataset.c === c); });
-  if (c === 'noticias') $('#n-novas').textContent = '';
-  $('#msgs').scrollTop = 1e6;
+// telas cheias: mapa, chat ou notícias
+let aberta = null;
+function tela(n) {
+  aberta = n; ['mapa', 'chat', 'noticias'].forEach(x => document.body.classList.toggle('cheio-' + x, x === n));
+  const m = n === 'mapa', c = n === 'chat';
+  $('#cheio').setAttribute('aria-pressed', m); $('#cheio span').textContent = m ? 'Reduzir mapa' : 'Ampliar mapa';
+  $('#exp-chat').setAttribute('aria-pressed', c); $('#exp-chat').innerHTML = c ? 'Fechar chat' : 'Expandir chat ' + ico('abrir');
+  if (mapa) maos(); $('#msgs').scrollTop = 1e6;
 }
-document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => conversa(b.dataset.c));
+const pequeno = () => cel.matches && aberta !== 'mapa';
+$('#exp-chat').onclick = () => tela(aberta === 'chat' ? null : 'chat');
+$('#todas').onclick = () => tela('noticias');
+document.querySelector('[data-fecha]').onclick = () => tela(null);
 $('#anuncie').onclick = e => { e.preventDefault(); dialogo('<h2>Anuncie aqui</h2><p>Espaço para a página de anunciantes, com formatos e contato.</p>'); };
 
 /* som */
@@ -63,7 +69,7 @@ function pron() {
 
 /* feed */
 let fs = 'todos', novo;
-const FS = { todos: 'Todos', confirmado: 'Confirmados', especulacao: 'Especulação', oficial: 'Oficial' };
+const FS = { todos: 'Todos', confirmado: 'Confirmados', especulacao: 'Em apuração', oficial: 'Oficial' };
 $('#f-status').innerHTML = Object.entries(FS).map(([k, v]) => `<button data-k="${k}">${v}</button>`).join('');
 $('#f-status').onclick = e => { if (e.target.dataset.k) { fs = e.target.dataset.k; feed(); } };
 $('#f-camada').onchange = () => feed();
@@ -77,15 +83,37 @@ function feed() {
   const c = $('#f-camada').value;
   const l = D.feed.itens.filter(i => (fs === 'todos' || (fs === 'oficial' ? i.camada === '5' : i.status === fs)) && (!c || i.camada === c)).sort((a, b) => b.t - a.t);
   $('#feed').innerHTML = `<div class="pat"><small>Patrocinado</small> · horizonte.example<a href="#" data-ad>Internet via satélite</a><p>Conheça os planos para sua região.</p></div>` + divergencias() +
-    (l.map(i => `<article class="item${novo === i.id ? ' novo' : ''}">${avatar(i)}<div><div class="cab"><div><div class="nome">${esc(i.nome)}${ico('verif')}</div><div class="arr">${esc(i.arroba)} <em title="Camada da fonte">· ${i.camada}</em></div></div><div class="dir"><time title="${hora(i.t)} (Brasília)">${rel(i.t)}</time><span class="selo ${i.status}">${NOME[i.status]}</span></div></div><h3>${esc(i.texto)}</h3><div class="acoes"><span>${ico('resp')}${i.r}</span><span>${ico('comp')}${i.c}</span><span>${ico('curt')}${i.l}</span><button data-o="${i.id}">Ver fonte</button></div></div></article>`).join('') || '<p class="vazio">Nenhum item com esses filtros.</p>');
+    (l.map(i => `<article class="item${novo === i.id ? ' novo' : ''}">${avatar(i)}<div><div class="cab"><div><div class="nome">${esc(i.nome)}${ico('verif')}</div><div class="arr">${esc(i.arroba)} <em title="Camada da fonte">· ${i.camada}</em></div></div><div class="dir"><time title="${hora(i.t)} (Brasília)">${rel(i.t)}</time><span class="selo ${i.status}">${NOME[i.status]}</span></div></div><h3><button data-n="${i.id}">${esc(i.texto)}</button></h3><div class="acoes"><span>${ico('resp')}${i.r}</span><span>${ico('comp')}${i.c}</span><span>${ico('curt')}${i.l}</span><button data-o="${i.id}">Ver fonte</button></div></div></article>`).join('') || '<p class="vazio">Nenhum item com esses filtros.</p>');
+  ultimas();
 }
 $('#feed').onclick = e => {
   if (e.target.dataset.ad !== undefined) { e.preventDefault(); return dialogo('<h2>Espaço patrocinado</h2><p>Anúncio fictício, para mostrar o formato no feed.</p>'); }
+  if (e.target.dataset.n) return abreNoticia(e.target.dataset.n);
   if (e.target.dataset.o) origem(D.feed.itens.find(i => i.id === e.target.dataset.o));
 };
 
+/* resumo com IA (texto de exemplo) */
+let versao = 0, rHora = T0 - 2 * min;
+function resumo(v = versao) {
+  if (v !== versao) rHora = Date.now(); versao = v; const x = D.resumo.versoes[v];
+  $('#r-texto').textContent = x.texto; $('#r-hora').textContent = hora(rHora); $('#r-cada').textContent = `A cada ${D.resumo.cada_min} min`;
+  $('.resumo').classList.remove('novo'); if (v) { void $('.resumo').offsetWidth; $('.resumo').classList.add('novo'); }
+}
+$('#r-fontes').onclick = () => dialogo(`<h2>Fontes do resumo</h2><ul class="fts">${D.resumo.versoes[versao].fontes.map(id => D.feed.itens.find(i => i.id === id)).filter(Boolean).map(i => `<li><span class="selo ${i.status}">${NOME[i.status]}</span><b>${esc(i.nome)}</b> · ${hora(i.t)}<br>${esc(i.texto)}</li>`).join('')}</ul><p>Exemplo de demonstração: o texto foi escrito à mão e nenhuma IA está ligada ainda.</p>`);
+
+/* últimas notícias (versão curta) */
+function ultimas() {
+  $('#ult').innerHTML = [...D.feed.itens].sort((a, b) => b.t - a.t).slice(0, 3).map(i => `<button data-n="${i.id}" class="${i.rede ? 'rede' : ''}${novo === i.id ? ' novo' : ''}">${i.rede ? ico('x') + avatar(i) : ''}<span><small>${i.rede ? `<b>${esc(i.nome.split(' ')[0])}</b> · ${hora(i.t)}` : `${hora(i.t)} · <em>${esc(i.nome)}</em>`}</small><strong>${esc(i.curto || i.texto)}</strong>${i.status !== 'confirmado' ? `<span class="selo ${i.status}">${NOME[i.status]}</span>` : ''}</span></button>`).join('');
+}
+function abreNoticia(id) {
+  const i = D.feed.itens.find(x => x.id === id), e = i.evento && ev.find(x => x.id === i.evento);
+  if (i.explica) { tela(cel.matches ? 'mapa' : null); tocando = !calmo; return passoPara(0); }
+  if (!e) return origem(i);
+  tela(null); detalhe(e); const [a, o] = e.linha ? e.linha[e.linha.length >> 1] : [e.lat, e.lon]; voa([[a - 1.7, o - 3.6], [a + 1.7, o + 3.6]]);
+}
+$('#ult').onclick = e => { const b = e.target.closest('[data-n]'); if (b) abreNoticia(b.dataset.n); };
+
 /* mapa */
-const cel = matchMedia('(max-width:999px)');
 mapa = L.map('mapa', { zoomControl: false, zoomSnap: 0, zoomDelta: .6, minZoom: 4, maxZoom: 9, maxBounds: [[9, -97], [33, -59]] });
 mapa.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('Natural Earth');
 mapa.fitBounds(D.historia.passos[4].area);
@@ -102,8 +130,8 @@ L.geoJSON(D.costa, { interactive: false, style: f => ({ color: f.properties.nome
   const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs'); defs.innerHTML = `<pattern id="relevo" width="256" height="256" patternUnits="userSpaceOnUse"><image href="${terra}" width="256" height="256"/></pattern>`; $('#mapa .leaflet-overlay-pane svg').prepend(defs);
 }
 const div = html => L.divIcon({ className: '', iconSize: [0, 0], html });
-[[27.0, -81.2, 'mar', 'Flórida'], [21.75, -78.9, 'pais', 'CUBA'], [25.2, -75.2, 'mar', 'Bahamas'], [18.15, -77.3, 'mar', 'Jamaica'], [18.9, -72.2, 'mar', 'Haiti']].forEach(([a, o, c, t]) => L.marker([a, o], { interactive: false, keyboard: false, icon: div(`<span class="rot ${c}">${t}</span>`) }).addTo(mapa));
-[[25.77, -80.19, 'cid', 'Miami'], [24.56, -81.78, 'cid', 'Key West'], [23.13, -82.37, 'cid cx', 'Havana', 1], [19.95, -75.15, 'cid cx baixo', 'Guantánamo', 1]].forEach(([a, o, c, t, v]) => L.marker([a, o], { interactive: false, keyboard: false, icon: div(`<i class="dot ${v ? 'v' : ''}"></i><span class="rot ${c}">${t}</span>`) }).addTo(mapa));
+[[26.9, -81.25, 'mar', 'Flórida'], [21.75, -78.9, 'pais', 'CUBA'], [25.2, -75.2, 'mar', 'Bahamas'], [18.15, -77.3, 'mar', 'Jamaica'], [18.9, -72.2, 'mar', 'Haiti']].forEach(([a, o, c, t]) => L.marker([a, o], { interactive: false, keyboard: false, icon: div(`<span class="rot ${c}">${t}</span>`) }).addTo(mapa));
+[[25.77, -80.19, 'cid men', 'Miami'], [24.56, -81.78, 'cid men', 'Key West'], [23.13, -82.37, 'cid cx', 'Havana', 1], [19.95, -75.15, 'cid cx baixo', 'Guantánamo', 1]].forEach(([a, o, c, t, v]) => L.marker([a, o], { interactive: false, keyboard: false, icon: div(`<i class="dot ${v ? 'v' : ''}"></i><span class="rot ${c}">${t}</span>`) }).addTo(mapa));
 
 const TIPO = {
   navio: ['Navio militar', 'Mostra onde os EUA mantêm força no mar. Navio em patrulha, sozinho, não significa ataque.'],
@@ -114,22 +142,22 @@ const TIPO = {
   radar: ['Radar militar', 'Vigia o céu e o mar. Ligado, ajuda Cuba a perceber aproximações.'],
   zona: ['Área com voo restrito', 'Aviões civis precisam desviar. Acontece em exercícios e também em operações.']
 };
-const DIZ = { especulacao: 'Relato: ainda sem prova', confirmado: 'Confirmado por fonte confiável', negado: 'Explicado: não era o que parecia' };
-const CURTO = { especulacao: 'Relato', confirmado: 'Confirmado', negado: 'Explicado' };
+const DIZ = { especulacao: 'Em apuração: ainda sem prova', confirmado: 'Confirmado por fonte confiável', negado: 'Explicado: não era o que parecia' };
+const CURTO = { especulacao: 'Em apuração', confirmado: 'Confirmado', negado: 'Explicado' };
 const FM = { tudo: ['Tudo', () => 1], eua: ['EUA', e => e.lado === 'eua'], cuba: ['Cuba', e => e.lado === 'cuba'], conf: ['Só confirmados', e => e.status === 'confirmado'] };
 const camada = L.layerGroup().addTo(mapa); let alertaId, janela = 48, fm = 'tudo', foco = null, distancia = false, selo;
 function pontoEm(l, f) { const p = f * (l.length - 1), i = Math.min(p | 0, l.length - 2), u = p - i, a = l[i], b = l[i + 1]; return { ll: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], ang: Math.atan2(a[0] - b[0], b[1] - a[1]) * 180 / Math.PI }; }
 function eventos() {
   camada.clearLayers();
-  const fim = Date.now() + +$('#ate').value * 36e5, ini = fim - janela * 36e5, ok = e => e.t <= fim && e.t > ini && FM[fm][1](e);
+  const fim = Date.now() + +$('#ate').value * 36e5, ini = fim - janela * 36e5, peq = pequeno(), ok = e => e.t <= fim && e.t > ini && FM[fm][1](e);
   const viva = e => selo ? selo === e.id : !foco || foco.includes(e.id), op = e => viva(e) ? 1 : .22, abre = e => () => detalhe(e);
   D.eventos.zonas.filter(ok).forEach(e => L.circle([e.lat, e.lon], { radius: e.raioKm * 1000, color: cor(e), weight: 2, dashArray: '6 5', opacity: op(e), fillOpacity: .12 * op(e) }).on('click', abre(e)).addTo(camada));
   D.eventos.rotas.filter(ok).forEach(e => {
     L.polyline(e.linha, { color: cor(e), weight: 2.8, opacity: op(e), dashArray: e.status === 'especulacao' ? '9 7' : null, interactive: false }).addTo(camada);
     L.polyline(e.linha, { weight: 22, opacity: 0 }).on('click', abre(e)).addTo(camada);
-    (e.aviao || []).forEach((f, i) => { const p = pontoEm(e.linha, f); L.marker(p.ll, { title: e.titulo, alt: e.titulo, opacity: op(e), icon: div(`<span class="mk voo" style="--c:${cor(e)}"><svg style="transform:rotate(${p.ang}deg)"><use href="#i-aviao"/></svg>${viva(e) && (foco || selo) && !i ? '<em>Relato</em>' : ''}</span>`) }).on('click', abre(e)).addTo(camada); });
+    (e.aviao || []).forEach((f, i) => { const p = pontoEm(e.linha, f); L.marker(p.ll, { title: e.titulo, alt: e.titulo, opacity: op(e), icon: div(`<span class="mk voo" style="--c:${cor(e)}"><svg style="transform:rotate(${p.ang}deg)"><use href="#i-aviao"/></svg>${viva(e) && (foco || selo) && !i && !peq ? '<em>Em apuração</em>' : ''}</span>`) }).on('click', abre(e)).addTo(camada); });
   });
-  D.eventos.pontos.filter(ok).forEach(e => L.marker([e.lat, e.lon], { title: e.titulo, alt: `${e.titulo}, ${CURTO[e.status]}`, opacity: op(e), zIndexOffset: viva(e) ? 500 : 0, icon: div(`<span class="mk ${e.lado === 'cuba' ? 'cubano' : e.tipo} ${e.status}${alertaId === e.id ? ' alerta' : ''}${e.rotuloAcima ? ' acima' : ''}" style="--c:${cor(e)}">${ico(e.tipo)}${viva(e) && (foco || selo || !cel.matches) ? `<em>${CURTO[e.status]}</em>` : ''}</span>`) }).on('click', abre(e)).addTo(camada));
+  D.eventos.pontos.filter(ok).forEach(e => L.marker([e.lat, e.lon], { title: e.titulo, alt: `${e.titulo}, ${CURTO[e.status]}`, opacity: op(e), zIndexOffset: viva(e) ? 500 : 0, icon: div(`<span class="mk ${e.lado === 'cuba' ? 'cubano' : e.tipo} ${e.status}${alertaId === e.id ? ' alerta' : ''}${e.rotuloAcima ? ' acima' : ''}" style="--c:${cor(e)}">${ico(e.tipo)}${viva(e) && (peq ? e.status === 'confirmado' && (foco || selo) : foco || selo || !cel.matches) ? `<em>${CURTO[e.status]}</em>` : ''}</span>`) }).on('click', abre(e)).addTo(camada));
   if (distancia) { const a = [24.56, -81.78], b = [23.13, -82.37]; L.polyline([a, b], { color: '#ffd21a', weight: 3, interactive: false }).addTo(camada); L.marker([23.85, -82.07], { interactive: false, icon: div('<span class="km">170 km</span>') }).addTo(camada); }
   $('#marcas').innerHTML = ev.filter(e => T0 - e.t < 48 * 36e5).map(e => `<i style="left:${100 - (Date.now() - e.t) / 36e5 / 48 * 100}%;--c:${cor(e)}"></i>`).join('');
   $('#ate-t').textContent = +$('#ate').value ? new Date(fim).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Até agora';
@@ -151,14 +179,14 @@ function detalhe(e) {
   $('#det').hidden = false;
   $('#det .fecha').onclick = () => { fechaDet(); eventos(); };
   $('#det [data-v]').onclick = () => origem(e);
-  $('#det [data-p]').onclick = () => { fechaDet(); eventos(); cheio(false); conversa('chat'); $('#msg').value = `Sobre "${e.titulo}": `; $('#msg').focus(); };
+  $('#det [data-p]').onclick = () => { fechaDet(); eventos(); tela(null); $('#msg').value = `Sobre "${e.titulo}": `; $('#msg').focus(); };
 }
 function fechaDet() { selo = null; $('#det').hidden = true; }
-mapa.on('click', () => { if (selo) { fechaDet(); eventos(); } });
+mapa.on('click', () => { if (selo) { fechaDet(); eventos(); } else if (pequeno()) tela('mapa'); });
 
 /* explicação guiada */
 const P = D.historia.passos; let passoH = 0, tocando = !calmo, avisoH = null;
-const folga = () => cel.matches && !document.body.classList.contains('cheio') ? { paddingTopLeft: [12, 8], paddingBottomRight: [46, 34] } : { paddingTopLeft: [16, 16], paddingBottomRight: [50, 50] };
+const folga = () => pequeno() ? { paddingTopLeft: [14, 22], paddingBottomRight: [14, 40] } : { paddingTopLeft: [16, 16], paddingBottomRight: [50, 50] };
 function voa(area) { calmo ? mapa.fitBounds(area, folga()) : mapa.flyToBounds(area, { duration: 1.1, ...folga() }); }
 function texto(t) {
   const nv = ev.filter(e => e.tipo === 'navio' && e.lat), c = nv.filter(e => e.status === 'confirmado').length, r = pr.filter(p => p.t).sort((a, b) => a.t - b.t)[0], m = Math.ceil((r.t - Date.now()) / min);
@@ -178,21 +206,21 @@ $('#barras').addEventListener('animationend', () => { if (passoH < P.length - 1)
 $('#barras').onclick = e => { const b = e.target.closest('button'); if (b) passoPara(+b.dataset.i); };
 $('#h-prox').onclick = () => passoPara(passoH + 1);
 $('#h-pausa').onclick = () => { if (tocando) return parar(); tocando = true; passoPara(avisoH ? passoH : passoH === P.length - 1 ? 0 : passoH); };
-['mousedown', 'wheel', 'touchstart'].forEach(t => $('#mapa').addEventListener(t, parar, { passive: true }));
+['mousedown', 'wheel', 'touchstart'].forEach(t => $('#mapa').addEventListener(t, () => pequeno() || parar(), { passive: true }));
 function acontece(titulo, tx, id) {
   const e = ev.find(x => x.id === id); alertaId = id; tocando = false;
   avisoH = { titulo, texto: tx, destaque: [id], area: [[e.lat - 1.7, e.lon - 3.6], [e.lat + 1.7, e.lon + 3.6]] }; historia();
 }
 
-function cheio(v) {
-  document.body.classList.toggle('cheio', v); $('#cheio').setAttribute('aria-pressed', v); $('#cheio').setAttribute('aria-label', v ? 'Reduzir mapa' : 'Ampliar mapa');
-}
-$('#cheio').onclick = () => cheio(!document.body.classList.contains('cheio'));
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').open) cheio(false); });
+// no cartão pequeno o dedo rola a página; ampliado, move o mapa
+function maos() { const f = pequeno() ? 'disable' : 'enable'; ['dragging', 'touchZoom', 'doubleClickZoom', 'scrollWheelZoom'].forEach(k => mapa[k] && mapa[k][f]()); eventos(); }
+$('#cheio').onclick = () => tela(aberta === 'mapa' ? null : 'mapa');
+cel.onchange = () => tela(null);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').open) tela(null); });
 new ResizeObserver(() => { if (!$('#mapa').offsetWidth) return; mapa.invalidateSize({ pan: false }); if (!selo) mapa.fitBounds((avisoH || P[passoH]).area, { animate: false, ...folga() }); }).observe($('#mapa'));
 $('#abre-leg').onclick = () => {
   const l = (f, c, t, x) => `<li><span class="lg ${f}" style="--c:${c}"></span><span><b>${t}</b>${x}</span></li>`;
-  dialogo(`<h2>Como ler o mapa</h2><p>A <b>forma</b> mostra o país. A <b>cor</b> mostra se a informação já tem prova.</p><h3>Estados Unidos: forma oval</h3><ul class="leg">${l('ov', '#25a9ff', 'Azul: relato', 'Alguém divulgou, falta prova.')}${l('ov', '#22e06a', 'Verde: confirmado', 'Fonte confiável verificou.')}</ul><h3>Cuba: forma de losango</h3><ul class="leg">${l('lo tr', '#ff7a7a', 'Vermelho-claro tracejado: relato', 'Alguém divulgou, falta prova.')}${l('lo', '#d0121c', 'Vermelho-escuro: confirmado', 'Fonte confiável verificou.')}</ul><ul class="leg">${l('ov', '#97a3ae', 'Cinza: explicado ou negado', 'Não era o que parecia.')}</ul><h3>Ícones</h3><ul class="leg ics">${Object.entries(TIPO).map(([k, v]) => `<li>${ico(k)}<b>${v[0]}</b></li>`).join('')}</ul>`);
+  dialogo(`<h2>Como ler o mapa</h2><p>A <b>forma</b> mostra o país. A <b>cor</b> mostra se a informação já tem prova.</p><h3>Estados Unidos: forma oval</h3><ul class="leg">${l('ov', '#25a9ff', 'Azul: em apuração', 'Alguém divulgou, falta prova.')}${l('ov', '#22e06a', 'Verde: confirmado', 'Fonte confiável verificou.')}</ul><h3>Cuba: forma de losango</h3><ul class="leg">${l('lo tr', '#ff7a7a', 'Vermelho-claro tracejado: em apuração', 'Alguém divulgou, falta prova.')}${l('lo', '#d0121c', 'Vermelho-escuro: confirmado', 'Fonte confiável verificou.')}</ul><ul class="leg">${l('ov', '#97a3ae', 'Cinza: explicado ou negado', 'Não era o que parecia.')}</ul><h3>Ícones</h3><ul class="leg ics">${Object.entries(TIPO).map(([k, v]) => `<li>${ico(k)}<b>${v[0]}</b></li>`).join('')}</ul>`);
 };
 
 /* avisos sobre o mapa */
@@ -208,9 +236,13 @@ const radar = `<svg viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice"><
 function lives() {
   const vis = l => l.img === 'radar' ? radar : `<img src="${img(l.img)}" alt="" class="${l.img}">`;
   $('#lives').innerHTML = L_.map(l => { const id = ytid(l.youtube); return id ? `<div class="lv"><iframe src="https://www.youtube-nocookie.com/embed/${id}?mute=1" title="${esc(l.titulo)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : `<button class="lv" data-l="${l.id}">${vis(l)}<span class="tag"><i></i>Ao vivo</span><footer>${esc(l.titulo)}<span>${ico('gente')}${esc(l.pub)}</span></footer></button>`; }).join('');
-  $('#tiras').innerHTML = L_.slice(0, 2).map(l => `<button class="tira" data-lives>${vis(l)}<span class="tag"><i></i>Ao vivo</span><b>${esc(l.titulo.replace(' (EUA)', ''))}</b></button>`).join('') +
-    [['relogio', 'Relógio Tempo'], ['carro', 'Carro']].map(([n, t]) => `<button class="tira ad" data-ad><img src="${img(n)}" alt="${t}, anúncio fictício"><span class="tag">Ad</span></button>`).join('') + `<button class="tira ad pul" data-ad><img src="${img('pulso')}" alt="Publicidade: Pulso, anúncio fictício"></button>`;
+  const lv = l => `<button class="tira" data-lives><span class="fig">${l.img === 'keywest' ? `<img src="${img('farol')}" alt="">` : vis(l) + ico('play', 'pl')}</span><span class="tx"><span class="tag">Ao vivo</span><b>${esc(l.titulo.replace(' (EUA)', ''))}</b><small>Assistir transmissão ${ico('abrir')}</small></span></button>`;
+  const ad = (n, t, x) => `<button class="tira ad" data-ad><span class="fig"><img src="${img(n)}" alt="" class="${n}"></span><span class="tx"><span class="tag">Publicidade</span><b>${t}</b><small>${x} ${ico('abrir')}</small></span></button>`;
+  $('#tiras').innerHTML = lv(L_[0]) + ad('pulso', 'Pulso', 'Conhecer o energético') + lv(L_[1]) + ad('relogio', 'Tempo', 'Ver relógios') + ad('carro', 'Novo SUV', 'Agendar teste');
 }
+// no celular a faixa mostra um cartão por vez e troca sozinha
+let tocouFaixa = 0; ['touchstart', 'wheel', 'focusin'].forEach(t => $('#tiras').addEventListener(t, () => tocouFaixa = Date.now(), { passive: true }));
+setInterval(() => { const f = $('#tiras'); if (!cel.matches || calmo || document.hidden || !f.offsetWidth || Date.now() - tocouFaixa < 15000) return; const i = Math.round(f.scrollLeft / f.offsetWidth) + 1; f.scrollTo({ left: i >= f.children.length ? 0 : i * f.offsetWidth, behavior: 'smooth' }); }, 7000);
 $('#tiras').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lives !== undefined) ir('lives'); else dialogo('<h2>Publicidade</h2><p>Anúncio fictício. Aqui abriria a página do anunciante.</p>'); };
 $('#lives').onclick = e => { const b = e.target.closest('[data-l]'); if (b) editar(b.dataset.l); };
 $('#gerir').onclick = () => editar(L_[0].id);
@@ -239,7 +271,7 @@ const A = D.mercados.ativos; let semente = 11; const al = () => (semente = semen
 A.forEach(a => { const n = 54, amp = a.valor * .004; let v = 0; const r = Array.from({ length: n }, () => v += al() - .5), ult = r[n - 1]; a.s = r.map((x, i) => a.valor * (1 - a.var / 100 * (1 - i / (n - 1))) + (x - ult * i / (n - 1)) * amp * .7); a.base = a.valor / (1 + a.var / 100); });
 const num = (v, c = 2) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
 function graf(a) { const lo = Math.min(...a.s), hi = Math.max(...a.s), p = a.s.map((v, i) => `${(i / (a.s.length - 1) * 200).toFixed(1)},${(52 - (v - lo) / (hi - lo) * 44).toFixed(1)}`).join(' '), c = a.var < 0 ? '#ff2f35' : '#2fe074'; return `<svg class="graf" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60L${p}L200 60z" fill="url(#g${a.var < 0 ? 0 : 1})"/><polyline points="${p}" fill="none" stroke="${c}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`; }
-const quad = a => `<div class="q">${ico(a.icone, 'ic')}<div><h3 title="${esc(a.nome)}">${esc(a.curto)}</h3><small>${esc(a.un)}</small></div><div class="v">${a.pre}${num(a.valor, a.casas)}<span class="${a.var < 0 ? 'cai' : 'sobe'}">${a.var < 0 ? '' : '+'}${num(a.var)}%</span></div>${graf(a)}</div>`;
+const quad = a => `<div class="q"><p class="lin"><b>${esc(a.mini)} ${num(a.valor, a.id === 'brl' ? 4 : 2)}</b><span class="${a.var < 0 ? 'cai' : 'sobe'}">${a.var < 0 ? '▼' : '▲'}${num(Math.abs(a.var))}%</span></p>${ico(a.icone, 'ic')}<div><h3 title="${esc(a.nome)}">${esc(a.curto)}</h3><small>${esc(a.un)}</small></div><div class="v">${a.pre}${num(a.valor, a.casas)}<span class="${a.var < 0 ? 'cai' : 'sobe'}">${a.var < 0 ? '' : '+'}${num(a.var)}%</span></div>${graf(a)}</div>`;
 function mercados() { $('#faixa-m').innerHTML = A.filter(a => a.faixa).map(quad).join(''); $('#cards-m').innerHTML = A.map(quad).join(''); }
 $('#previsoes').innerHTML = D.mercados.previsoes.map(p => `<div class="pv"><div><span>${esc(p.q)}</span><b>${p.p}%</b></div><i style="--p:${p.p}%"></i></div>`).join('');
 $('#cuba').innerHTML = D.mercados.cuba.map(c => `<div class="ci"><span>${esc(c.nome)}<small>Formato previsto: ${esc(c.fonte)} · ${new Date(T0).toLocaleDateString('pt-BR')}</small></span><b>${esc(c.valor)}</b></div>`).join('');
@@ -247,20 +279,19 @@ function plantao() { const h = ['Simulação: dados fictícios', ...D.plantao, .
 
 /* roteiro da simulação: o botão SIMULAÇÃO dispara o próximo passo */
 const muda = (id, st, noticia) => { const e = ev.find(x => x.id === id); e.status = st; if (noticia) { D.feed.itens.find(x => x.id === noticia).status = st; novo = noticia; } };
-const nova = () => { feed(); if (document.body.dataset.conversa !== 'noticias') $('#n-novas').textContent = '1 nova'; };
 const passos = [
   () => superchat(C.fixadas.find(f => f.valor >= 20) || { nome: 'Fernanda', valor: 20, texto: 'Excelente cobertura!' }),
-  () => { muda('e3', 'confirmado'); acontece('Navios dos EUA confirmados', 'Era só um relato. Agora imagens de satélite comprovam a presença.', 'e3'); alarme('Confirmado', 'Navios a leste de Cuba'); },
-  () => { const t = Date.now(), n = { id: 'e10', lado: 'eua', tipo: 'navio', status: 'especulacao', lat: 24.0, lon: -84.2, t, titulo: 'Novo navio no Golfo do México', texto: 'Relato inicial, aguardando confirmação.', fonte: 'Radar Aberto', camada: '1B' }; D.eventos.pontos.push(n); ev.push(n); D.feed.itens.push({ id: 'n9', nome: 'Radar Aberto', arroba: '@radaraberto', camada: '1B', status: 'especulacao', t, texto: 'Nova embarcação militar é relatada no Golfo do México.', r: '4', c: '21', l: '65' }); novo = 'n9'; nova(); acontece('Novo navio no Golfo do México', 'Primeira informação. Ainda não há prova.', 'e10'); alarme('Novo relato', 'Navio no Golfo do México'); },
-  () => { muda('e7', 'negado', 'n2'); nova(); acontece('Relato sobre Cuba é negado', 'A defesa antiaérea não mudou de lugar.', 'e7'); alarme('Negado', 'Defesa antiaérea não se moveu'); },
-  () => { pr[0].t = Date.now() - 1; pron(); passoPara(P.length - 1); }];
+  () => { muda('e3', 'confirmado', 'n1'); feed(); resumo(1); acontece('Navios dos EUA confirmados', 'Era só um relato. Agora imagens de satélite comprovam a presença.', 'e3'); alarme('Confirmado', 'Navios a leste de Cuba'); },
+  () => { const t = Date.now(), n = { id: 'e10', lado: 'eua', tipo: 'navio', status: 'especulacao', lat: 24.0, lon: -84.2, t, titulo: 'Novo navio no Golfo do México', texto: 'Relato inicial, aguardando confirmação.', fonte: 'Radar Aberto', camada: '1B' }; D.eventos.pontos.push(n); ev.push(n); D.feed.itens.push({ id: 'n9', nome: 'Radar Aberto', arroba: '@radaraberto', camada: '1B', status: 'especulacao', t, texto: 'Nova embarcação militar é relatada no Golfo do México.', r: '4', c: '21', l: '65', rede: 'x', curto: 'Novo navio no Golfo do México.' }); novo = 'n9'; feed(); resumo(2); acontece('Novo navio no Golfo do México', 'Primeira informação. Ainda não há prova.', 'e10'); alarme('Novo relato', 'Navio no Golfo do México'); },
+  () => { muda('e7', 'negado', 'n2'); feed(); resumo(3); acontece('Relato sobre Cuba é negado', 'A defesa antiaérea não mudou de lugar.', 'e7'); alarme('Negado', 'Defesa antiaérea não se moveu'); },
+  () => { pr[0].t = Date.now() - 1; pron(); resumo(4); passoPara(P.length - 1); }];
 let passo = 0;
 $('#simular').onclick = () => { ir('painel'); if (passo >= passos.length) return toast('<div class="alarme"><b>Fim da simulação.</b> Recarregue para recomeçar.</div>', 4000); passos[passo++](); };
 setTimeout(() => { if (!passo) passos[passo++](); }, 2500);
 
 /* relógio e vida */
 function segundo() { const n = Date.now(); $('#h-bsb').dataset.c = hora(n); $('#h-hav').textContent = hora(n, 'America/Havana', 1); $('#h-bsb').textContent = hora(n, 'America/Sao_Paulo', 1); pron(); tique(); }
-feed(); historia(); lives(); chat(); fixadas(); mercados(); plantao(); segundo(); ir('painel'); conversa('chat');
+feed(); historia(); lives(); chat(); fixadas(); mercados(); plantao(); segundo(); ir('painel'); resumo();
 document.querySelectorAll('.online').forEach(o => o.textContent = '42,7 mil');
 setInterval(segundo, 1000);
 setInterval(() => { A.forEach(a => { a.valor += a.valor * (Math.random() - .5) * .0006; a.var = (a.valor / a.base - 1) * 100; a.s.push(a.valor); a.s.shift(); }); mercados(); }, 4000);

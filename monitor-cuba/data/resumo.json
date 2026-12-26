@@ -1,0 +1,40 @@
+{
+ "_nota": "DADOS FICTÍCIOS. Textos de exemplo escritos à mão; nenhuma IA está ligada. 'fontes' = ids de feed.json. A simulação avança uma versão por evento.",
+ "cada_min": 5,
+ "versoes": [
+  {
+   "texto": "A Casa Branca marcou uma coletiva. Ainda não há confirmação sobre o destino dos navios.",
+   "fontes": [
+    "n0",
+    "n1"
+   ]
+  },
+  {
+   "texto": "Navios dos EUA a leste de Cuba foram confirmados por satélite. O objetivo segue sem explicação.",
+   "fontes": [
+    "n1",
+    "n0"
+   ]
+  },
+  {
+   "texto": "Um novo navio foi relatado no Golfo do México, ainda sem prova. Os do leste estão confirmados.",
+   "fontes": [
+    "n9",
+    "n1"
+   ]
+  },
+  {
+   "texto": "Cuba não moveu a defesa antiaérea, ao contrário do que circulava. A coletiva segue marcada.",
+   "fontes": [
+    "n2",
+    "n0"
+   ]
+  },
+  {
+   "texto": "A Casa Branca começou a falar. Este resumo muda assim que houver uma decisão.",
+   "fontes": [
+    "n0"
+   ]
+  }
+ ]
+}

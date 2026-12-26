@@ -12,3 +12,5 @@ A explicação guiada do mapa ("Entenda agora") é editada em `data/historia.jso
 
 Costa: Natural Earth (domínio público). Mapa: Leaflet (BSD-2). Fonte: Noto Sans (OFL).
 As fotos e os anúncios foram recortados do mockup de referência e são provisórios.
+
+O "Resumo com IA" é texto de exemplo em `data/resumo.json`; nenhuma IA está ligada.

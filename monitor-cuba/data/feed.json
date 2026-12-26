@@ -2,18 +2,47 @@
  "_nota": "DADOS FICTÍCIOS. 'min' = minutos atrás. status: especulacao | confirmado | negado. camada: 1A,1B,2,3,4,5 (5 = oficial).",
  "itens": [
   {
+   "id": "n0",
+   "nome": "Casa Branca",
+   "arroba": "casabranca.example",
+   "camada": "5",
+   "status": "confirmado",
+   "min": 2,
+   "curto": "Coletiva anunciada para hoje.",
+   "texto": "Casa Branca anuncia coletiva para hoje, sem adiantar o tema.",
+   "r": "1,1 mil",
+   "c": "3,8 mil",
+   "l": "9,2 mil"
+  },
+  {
    "id": "n1",
    "nome": "Marina Torres",
    "arroba": "@marinatorres",
    "foto": "marina",
    "camada": "1A",
-   "status": "confirmado",
-   "min": 9,
-   "texto": "Satélites confirmam presença de pelo menos 3 navios militares dos EUA a leste de Cuba.",
+   "status": "especulacao",
+   "min": 6,
+   "texto": "Imagens mostram ao menos 3 navios militares dos EUA a leste de Cuba.",
    "r": "314",
    "c": "1,2 mil",
    "l": "4,9 mil",
-   "evento": "e3"
+   "evento": "e3",
+   "rede": "x",
+   "curto": "Navios avistados na região."
+  },
+  {
+   "id": "n10",
+   "nome": "Contexto",
+   "arroba": "horizonte.example",
+   "camada": "4",
+   "status": "confirmado",
+   "min": 11,
+   "curto": "Entenda a rota pelo Estreito da Flórida.",
+   "texto": "Entenda a rota pelo Estreito da Flórida.",
+   "r": "24",
+   "c": "130",
+   "l": "410",
+   "explica": true
   },
   {
    "id": "n2",
@@ -27,7 +56,9 @@
    "r": "167",
    "c": "540",
    "l": "2,1 mil",
-   "evento": "e7"
+   "evento": "e7",
+   "rede": "x",
+   "curto": "Havana estaria reforçando defesas."
   },
   {
    "id": "n3",
@@ -45,7 +76,9 @@
    "medida": {
     "item": "aviões-tanque",
     "valor": 14
-   }
+   },
+   "rede": "x",
+   "curto": "Voos-tanque registrados no Caribe."
   },
   {
    "id": "n4",
@@ -58,7 +91,9 @@
    "texto": "Governo cubano pode fazer pronunciamento oficial ainda hoje, diz imprensa estatal.",
    "r": "203",
    "c": "631",
-   "l": "2,4 mil"
+   "l": "2,4 mil",
+   "rede": "x",
+   "curto": "Governo cubano pode falar hoje."
   },
   {
    "id": "n5",
@@ -75,7 +110,9 @@
    "medida": {
     "item": "aviões-tanque",
     "valor": 19
-   }
+   },
+   "rede": "x",
+   "curto": "Contagem aponta 19 aviões-tanque."
   },
   {
    "id": "n6",
@@ -88,7 +125,8 @@
    "r": "61",
    "c": "377",
    "l": "980",
-   "evento": "f1"
+   "evento": "f1",
+   "curto": "Espaço aéreo restrito ao sul de Key West."
   },
   {
    "id": "n7",
@@ -101,7 +139,8 @@
    "r": "142",
    "c": "905",
    "l": "3,1 mil",
-   "evento": "e8"
+   "evento": "e8",
+   "curto": "Vídeo de comboio em Santiago é antigo."
   },
   {
    "id": "n8",
@@ -113,7 +152,8 @@
    "texto": "Nota oficial pede reunião extraordinária de organismos regionais.",
    "r": "77",
    "c": "298",
-   "l": "1,1 mil"
+   "l": "1,1 mil",
+   "curto": "Chancelaria pede reunião regional."
   }
  ]
 }

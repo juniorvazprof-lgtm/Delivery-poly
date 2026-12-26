@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="estilo.css">
 </head>
-<body data-aba="painel" data-conversa="chat">
+<body data-aba="painel" >
 <header class="topo">
   <a class="marca" href="#" data-ir="painel"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="10"/><path d="M20 0v40M0 20h40M20 20 32 8"/></g><circle cx="26" cy="25" r="2.6" fill="currentColor"/></svg><h1>Monitor Cuba</h1></a>
   <span class="aovivo"><i></i>Ao vivo</span>
@@ -31,6 +31,12 @@
 </div>
 
 <main>
+  <section class="resumo" aria-label="Resumo com IA">
+    <header><svg><use href="#i-ia"/></svg><h2>Resumo com IA</h2><small><span>Atualizado às </span><time id="r-hora"></time></small></header>
+    <p id="r-texto" aria-live="polite"></p>
+    <footer><button id="r-fontes">Ver fontes <svg><use href="#i-prox"/></svg></button><small id="r-cada"></small></footer>
+  </section>
+
   <section class="mapa-col" aria-label="Mapa da situação">
     <div class="hist">
       <div id="barras" role="group" aria-label="Passos da explicação"></div>
@@ -41,7 +47,7 @@
       <div id="mapa"></div>
       <span class="ficticio">Dados fictícios</span>
       <button class="pilula" id="abre-leg"><svg><use href="#i-camadas"/></svg>Legenda</button>
-      <button class="pilula quad" id="cheio" aria-label="Ampliar mapa" aria-pressed="false"><svg><use href="#i-cheio"/></svg></button>
+      <button class="pilula quad" id="cheio" aria-pressed="false"><svg><use href="#i-cheio"/></svg><span>Ampliar mapa</span></button>
       <div id="toast" role="status"></div>
     </div>
     <div class="ferr"><div id="f-mapa" role="group" aria-label="Mostrar no mapa"></div>
@@ -49,14 +55,15 @@
     <div id="det" hidden></div>
   </section>
 
+  <section class="ultimas" aria-label="Últimas notícias"><h2><i></i>Últimas notícias</h2><div id="ult"></div><button id="todas">Ver todas <svg><use href="#i-prox"/></svg></button></section>
+
   <section id="tiras" aria-label="Lives e anúncios"></section>
 
-  <section class="conversa" aria-label="Notícias e chat">
-    <div class="ctabs"><button data-c="noticias">Notícias <em id="n-novas"></em></button><button data-c="chat">Chat ao vivo</button><small><i></i><span class="online"></span></small></div>
-    <div class="painel noticias"><h2>Notícias</h2>
+  <section class="conversa" aria-label="Chat e notícias">
+    <div class="painel noticias"><h2>Últimas notícias<button class="fecha" data-fecha aria-label="Fechar notícias">×</button></h2>
       <div class="filtros"><div id="f-status" role="group" aria-label="Filtrar por status"></div><select id="f-camada" aria-label="Filtrar por camada da fonte"><option value="">Todas as camadas</option><option value="1A">1A Rastreamento</option><option value="1B">1B OSINT</option><option value="2">2 Brasil</option><option value="3">3 Especialistas</option><option value="4">4 Imprensa</option><option value="5">5 Oficial</option></select></div>
       <div id="feed" class="rola"></div></div>
-    <div class="painel chat"><h2>Chat ao vivo<small><i></i><span class="online"></span></small></h2>
+    <div class="painel chat"><h2><span>Chat ao vivo</span><small><i></i><span class="online"></span></small><button id="exp-chat" aria-pressed="false"></button></h2>
       <div id="fixadas"></div><div id="msgs" class="rola"></div>
       <form id="envio"><label><input id="msg" maxlength="200" placeholder="Sua mensagem..." aria-label="Sua mensagem" autocomplete="off"><button aria-label="Enviar mensagem"><svg><use href="#i-enviar"/></svg></button></label>
         <button type="button" id="destacar"><svg><use href="#i-estrela"/></svg>Destacar</button></form></div>
@@ -75,6 +82,8 @@
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="g0" x2="0" y2="1"><stop stop-color="#ff2f35" stop-opacity=".6"/><stop offset="1" stop-color="#ff2f35" stop-opacity=".05"/></linearGradient><linearGradient id="g1" x2="0" y2="1"><stop stop-color="#2fe074" stop-opacity=".55"/><stop offset="1" stop-color="#2fe074" stop-opacity=".05"/></linearGradient>
+<symbol id="i-ia" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12C8 11 11 8 12 0z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.800" d="M3 3h4.500L21 21h-4.500zM20 3l-7.500 8M10.500 13.500 4 21"/></symbol>
 <symbol id="i-camadas" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 10 5-10 5L2 7z"/><path fill="none" stroke="currentColor" stroke-width="2" d="m3 12 9 4.500 9-4.500M3 16.500 12 21l9-4.500"/></symbol>
 <symbol id="i-enviar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" d="M22 2 2 10l7 4zM22 2l-7 19-6-7zM9 14v6l3-3"/></symbol>
 <symbol id="i-relogio" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6h5"/></symbol>
