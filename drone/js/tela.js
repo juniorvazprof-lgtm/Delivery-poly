@@ -2,26 +2,43 @@
 import * as T from '../vendor/three.js';
 import { nivel } from './config.js';
 import { G } from './noite.js';
-let alvo, quad, cam, cena; export const U = { term: G.uTerm, pal: { value: 0 }, t: { value: null }, o: { value: null }, uT: { value: 0 }, sinal: { value: 1 }, lente: { value: 1 }, analog: { value: 1 }, flash: { value: 0 }, asp: { value: 1 }, veOsd: { value: 1 }, tam: { value: new T.Vector2() }, ferido: { value: 0 } };
+let alvo, quad, cam, cena; export const U = { term: G.uTerm, pal: { value: 0 }, t: { value: null }, o: { value: null }, uT: { value: 0 }, sinal: { value: 1 }, lente: { value: 1 }, analog: { value: 1 }, flash: { value: 0 }, asp: { value: 1 }, veOsd: { value: 1 }, tam: { value: new T.Vector2() }, ferido: { value: 0 }, noite: G.uNoite, corte: { value: 0 }, motor: { value: 0 }, expo: { value: 1 }, escuro: { value: 0 } };
 export function criar() {
   cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); cena = new T.Scene(); quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy,0.,1.); }',
-    fragmentShader: `varying vec2 u; uniform sampler2D t,o; uniform float uT,sinal,lente,analog,flash,asp,veOsd,ferido,term,pal; uniform vec2 tam;
+    fragmentShader: `varying vec2 u; uniform sampler2D t,o; uniform float uT,sinal,lente,analog,flash,asp,veOsd,ferido,term,pal,noite,corte,motor,expo,escuro; uniform vec2 tam;
     float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+    float onda(float y, float s){ float i = floor(y), f = fract(y); return mix(h(vec2(i,s)), h(vec2(i+1.,s)), f*f*(3.-2.*f)); }
     vec3 aces(vec3 x){ x *= .82; return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
     // sensor termico: pontos grandes, halo em volta do que queima e a paleta escolhida
     vec3 termica(vec2 w, vec2 u, float tq){ vec2 r = vec2(floor(430.*asp),430.); vec2 g = (floor(w*r)+.5)/r; float y = mix(texture2D(t,g).r, texture2D(t,w).r, .45), a = 0.; for (int i = 0; i < 6; i++) { float f = float(i)*1.0472; vec2 o = vec2(cos(f)/asp, sin(f)); a += min(texture2D(t,w+o*.009).r,1.6) + min(texture2D(t,w+o*.022).r,1.6)*.6; } y = min(y,1.3) + max(0., a/9.6-.5)*.4;
       y = clamp((y-.05)*1.12,0.,1.); y += (h(floor(u*r)+tq*.71)-.5)*.045 + (h(vec2(floor(u.x*r.x),7.))-.5)*.016; y = clamp(y,0.,1.);
       if (pal < .5) return vec3(y)*vec3(.97,1.,1.); if (pal < 1.5) return vec3(1.-y)*vec3(.95,.97,.95); return clamp(vec3(smoothstep(.08,.55,y)*1.05, smoothstep(.42,.92,y), smoothstep(.0,.28,y)*.55*(1.-smoothstep(.38,.62,y)) + smoothstep(.86,1.,y)*.85),0.,1.); }
-    void main(){ float q = 1.-sinal, linha = floor(u.y*300.), tq = floor(uT*30.); vec2 v = u; float forte = q*q;
-      float rasgo = (h(vec2(linha*.013,tq))-.5)*.006*q + step(.93-.25*q, h(vec2(floor(u.y*14.+uT*3.),tq*.37)))*(h(vec2(floor(u.y*60.),tq))-.5)*.10*forte*step(.12,q); v.x += rasgo; v.y += step(.985, h(vec2(floor(uT*6.),3.)))*forte*.14*step(.45,q);
-      vec2 c = (v-.5)*vec2(asp,1.); float r2 = dot(c,c)/(.25*(asp*asp+1.)); vec2 w = (v-.5)*mix(1., .80+.20*r2, lente)+.5;
-      vec3 k; float l; if (term > .5) { k = termica(w,u,tq); k = mix(k, vec3(1.), flash*.5); l = dot(k,vec3(.3,.59,.11)); } else {
-      vec2 ca = (v-.5)*.0032*lente*r2; k = vec3(texture2D(t,w+ca).r, texture2D(t,w).g, texture2D(t,w-ca).b);
-      if (analog > .5) { vec2 e = vec2(1.1/640.,0.); vec3 b = (texture2D(t,w+e).rgb + texture2D(t,w-e).rgb)*.5; float y = dot(k,vec3(.3,.59,.11)); k = mix(k, b + (y - dot(b,vec3(.3,.59,.11))), .6); }
-      k *= mix(1., 1.-.34*r2*r2, lente); k = max(k, 0.); k = aces(k*(1.+flash*6.)+flash*.8); k = pow(k, vec3(1./2.2)); l = dot(k,vec3(.3,.59,.11)); k = mix(k, k*k*(3.-2.*k), .22); }
-      if (analog > .5) { k = mix(vec3(l), k, .88-.8*smoothstep(.3,.85,q)); k = k*.96+.02; k += (h(u*tam*.37+tq*.71)-.5)*(.045+.12*q); k *= 1.-.035*sin(u.y*tam.y*1.5708); }
-      float neve = h(floor(u*vec2(420.*asp,300.))+tq*1.37); float mn = smoothstep(.25,1.05,q)*(.35+.65*h(vec2(floor(u.y*22.),tq))) + step(1.-forte*.35,h(vec2(linha,tq*1.9)))*.6*q; k = mix(k, vec3(neve*.85), clamp(mn,0.,.97)); k = mix(k, vec3(k.r*1.1+.18,k.g*.5,k.b*.45), ferido*.5*r2);
-      vec4 s = texture2D(o, vec2(u.x+rasgo*.8,u.y)); k = mix(k, s.rgb/max(s.a,.01), s.a*veOsd*(1.-.7*smoothstep(.75,1.,q))); gl_FragColor = vec4(k,1.); }` })); cena.add(quad); quad.frustumCulled = false;
+    const vec3 LU = vec3(.3,.59,.11);
+    vec3 tom(vec2 p, float vin){ vec3 c = max(texture2D(t,p).rgb,0.)*vin*expo; return pow(aces(c*(1.+flash*6.)+flash*.8), vec3(1./2.2)); }
+    // Video analogico PAL como chega ao oculos: 25 quadros, 288 linhas por campo, cor com um quarto da nitidez do brilho,
+    // contorno realcado pela camera, e a ordem real das falhas: riscos, cor, sincronismo e por fim so neve.
+    void main(){ float q = 1.-sinal, tq = mod(floor(uT*25.),997.), li = floor(u.y*288.), cai = step(.0001,corte), an = step(.5,analog); q = mix(q, max(q,.72), cai);
+      vec2 v = u; float faixa = onda(u.y*6.+uT*1.7, floor(uT*9.)), rola = 0.;
+      if (an > .5) { float r = smoothstep(.12,1.,q); v.x += (h(vec2(li*.013,tq))-.5)*.007*r + step(1.-.42*r, h(vec2(floor(u.y*11.+uT*2.3),tq*.37)))*(h(vec2(floor(u.y*48.),tq))-.5)*.16*r*r + exp(-(1.-u.y)*20.)*.09*r*r*sin(uT*13.+u.y*9.);
+        rola = step(.90, h(vec2(floor(uT*2.2),3.)))*smoothstep(.58,.8,q)*fract(uT*2.2); v.y = fract(v.y+rola); }
+      else if (q > .3) { vec2 b = vec2(28.*asp,28.), g = floor(u*b); if (h(g+floor(uT*7.)) < (q-.3)*.9) { vec2 f = vec2(200.*asp,200.); v = (floor(u*f/6.)*6.+3.)/f; v.x += (h(vec2(g.y,floor(uT*7.)))-.5)*.05*q; } }
+      vec2 c = (v-.5)*vec2(asp,1.); float r2 = dot(c,c)/(.25*(asp*asp+1.)); vec2 w = (v-.5)*mix(1., .80+.20*r2, lente)+.5; float vin = mix(1., 1.-.42*r2*r2, lente);
+      vec3 k; if (term > .5) { k = termica(w,u,tq); k = mix(k, vec3(1.), flash*.5); }
+      else if (an < .5) { vec2 ca = (v-.5)*.0032*lente*r2; k = vec3(tom(w+ca,vin).r, tom(w,vin).g, tom(w-ca,vin).b); k = mix(k, k*k*(3.-2.*k), .22); }
+      else { vec2 e = vec2(1./(400.*asp),0.); vec3 a = tom(w,vin), b = tom(w-e,vin), d = tom(w+e,vin), f = tom(w-e*4.,vin), g = tom(w+e*3.,vin); float ya = dot(a,LU), yb = dot(b,LU), yd = dot(d,LU), y = ya*.62+(yb+yd)*.19; y += clamp((ya-(yb+yd+dot(f,LU)+dot(g,LU))*.25)*.95,-.16,.20);
+        y = clamp(y*1.10-.02,0.,1.); y = mix(y, y*y*(3.-2.*y), .22); vec3 cr = (b+d+f+g+a)*.2; float yc = dot(cr,LU); vec2 uv = vec2(cr.b,cr.r)-yc;
+        float an2 = (onda(u.y*4.-uT*1.1, floor(uT*6.))-.5)*1.5*smoothstep(.25,.6,q) + (mod(li,2.)-.5)*.10, co = cos(an2), se = sin(an2); uv = vec2(uv.x*co-uv.y*se, uv.x*se+uv.y*co)*(.86-.55*noite)*(1.-smoothstep(.26,.56,q+(faixa-.5)*.34));
+        uv += (vec2(h(vec2(floor(u.x*52.),floor(li/3.))+tq), h(vec2(floor(u.x*47.),floor(li/3.)+9.)+tq))-.5)*(.030+.03*noite+.10*q);
+        k = vec3(y)*vec3(.985,1.,.975) + vec3(uv.y, -(.3*uv.y+.11*uv.x)/.59, uv.x); k = k*.93+.045; }
+      // o letreiro nasce no drone: rasga e some junto com a imagem
+      vec4 s = texture2D(o, vec2(v.x,v.y)); k = mix(k, s.rgb/max(s.a,.01), s.a*veOsd*(an > .5 ? .93 : 1.));
+      if (an > .5) { float x = u.x*330.*asp, n = mix(h(vec2(floor(x),li)+tq), h(vec2(floor(x*.38),li)+tq*1.7), .45)-.5, r = q*q; float y = n*(.075+.07*noite+.42*r); y += sin((u.x*asp+u.y)*88.-uT*(20.+motor*70.))*.011*(.25+motor);
+        float cel = u.x*8.+h(vec2(li,tq))*8., ri = step(1.-(.0003+.20*r*sqrt(q)), h(vec2(floor(cel)+li*3.1,tq*1.3))), sg = h(vec2(li*1.7,floor(cel)+tq)) > .38 ? .85 : -.7; y += ri*sg*exp(-fract(cel)*(4.5-2.5*q));
+        float nv = smoothstep(.50,.98,q+(faixa-.5)*.26); nv = mix(nv, 1., smoothstep(.05,.14,corte)); float ne = mix(h(vec2(floor(x*.8),li)+tq*1.37), h(vec2(floor(x*.24),li)+tq*2.1), .4); ne = clamp((ne-.5)*1.5+.40+.07*sin(u.y*5.+uT*8.),0.,1.);
+        k = mix(k+y, vec3(ne)*vec3(.94,.98,1.), nv); k *= 1.-.05*mod(li+tq,2.)*step(500.,tam.y); k *= 1.-smoothstep(.028,.0,abs(fract(u.y+rola)-.0))*step(.001,rola); }
+      else k *= 1.-smoothstep(.10,.22,corte);
+      k = mix(k, vec3(k.r*1.1+.18,k.g*.5,k.b*.45), ferido*.4*r2); gl_FragColor = vec4(k*(1.-escuro),1.); }` })); cena.add(quad); quad.frustumCulled = false;
 }
 export function tamanho(rend, w, h, k) { const n = nivel(), d = Math.min(devicePixelRatio || 1, n.dpr); rend.setPixelRatio(d); rend.setSize(w, h, false); const W = Math.max(2, Math.round(w * d * n.escala * k)), A = Math.max(2, Math.round(h * d * n.escala * k)); alvo?.dispose(); alvo = new T.WebGLRenderTarget(W, A, { type: T.HalfFloatType, samples: n.msaa }); U.t.value = alvo.texture; U.asp.value = w / h; U.tam.value.set(w * d, h * d); }
-export function desenha(rend, c, k) { rend.setRenderTarget(alvo); rend.render(c, k); rend.setRenderTarget(null); rend.render(cena, cam); }
+// parado = o drone ja nao existe: fica o ultimo quadro que chegou
+export function desenha(rend, c, k, parado) { if (!parado) { rend.setRenderTarget(alvo); rend.render(c, k); } rend.setRenderTarget(null); rend.render(cena, cam); }

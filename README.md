@@ -12,7 +12,7 @@ Roda no navegador (Three.js), no celular e no computador. Todos os nomes e marca
 
 ## Outro jogo: Último sinal (`drone/`)
 
-Simulador de drone FPV de combate, separado da Noite em Seul. Alvos fictícios e sem pessoas à vista. Cinco missões (uma noturna, com câmera térmica) e voo livre, três drones (impacto, cargas e interceptador), três modos de voo (assistido, angular e acro), toque, teclado e controle.
+Simulador de drone FPV de combate, separado da Noite em Seul. Alvos fictícios e sem pessoas à vista. Seis missões (uma noturna, com câmera térmica, e uma contra bonecos de treino armados) e voo livre, três drones (impacto, cargas e interceptador), três modos de voo (assistido, angular e acro), toque, teclado e controle.
 
     cd drone && python3 -m http.server 8000
 
@@ -21,7 +21,7 @@ Simulador de drone FPV de combate, separado da Noite em Seul. Alvos fictícios e
 | `drone/js/voo.js` | Física do drone e fichas de cada tipo |
 | `drone/js/mundo.js`, `plantas.js` | Terreno, estrada, vila, colisão, árvores e capim |
 | `drone/js/inimigos.js`, `missoes.js` | Alvos, armas e regras das missões |
-| `drone/js/tela.js`, `osd.js` | Imagem do óculos, chiado e letreiro |
+| `drone/js/tela.js`, `osd.js` | Vídeo analógico do óculos (riscos, perda de cor e de sincronismo, neve), modo digital e letreiro |
 | `drone/js/noite.js` | Noite, luz do fogo e temperatura de cada material |
 | `blender/drone_modelos.py`, `drone_plantas.py` | Veículos, casas, drones e recortes das árvores |
 | `blender/compactar_drone.mjs`, `arte/drone_fotos.py` | Compactam os modelos e as texturas |

@@ -26,6 +26,10 @@ class Peca:
         for f in t.faces: f.smooth = len(f.verts) == 4 and n > 6
         if bev: bmesh.ops.bevel(t, geom=[e for e in t.edges if any(len(f.verts) > 4 for f in e.link_faces)], offset=bev, segments=1, affect='EDGES')
         s.junta(t, mat, cor, camo, Matrix.Translation((a+b)/2) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4())
+    def bola(s, c, t, cor=VD, mat='pint', camo=0, seg=10):
+        b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=seg, v_segments=seg*2//3, radius=1); bmesh.ops.scale(b, vec=t, verts=b.verts)
+        for f in b.faces: f.smooth = True
+        s.junta(b, mat, cor, camo, Matrix.Translation(c))
     def prisma(s, perfil, x0, x1, cor=VD, mat='pint', bev=.03, camo=0, enc=0):
         """perfil (y,z) esticado em x; enc = quanto o topo entra"""
         t = bmesh.new(); zs = [p[1] for p in perfil]; za, zb = min(zs), max(zs); q = lambda z: enc*(z-za)/(zb-za)
@@ -206,8 +210,22 @@ def portao():
 def alvo():
     p = nova('alvo', passo=.6); C1 = (.24, .12, .06); p.prisma([(-2.2, .35), (2.1, .35), (2.2, .8), (1.2, .95), (.6, 1.5), (-1.2, 1.52), (-1.9, 1.), (-2.2, .9)], -.88, .88, C1, enc=.14, bev=.05)
     [p.cubo((s*.82, .0, 1.22), (.05, 1.5, .4), PT, bev=.01) for s in (-1, 1)]; p.cubo((0, .96, 1.22), (1.4, .05, .5), PT, rot=(.85, 0, 0)); [p.tubo((s*.78-.1, y, .33), (s*.78+.1, y, .33), .33, PT, n=14, bev=.04) for s in (-1, 1) for y in (-1.35, 1.35)]; p.cubo((0, -.3, 1.58), (1.3, 1.3, .03), (.75, .75, .7), bev=0); p.cubo((0, -.3, 1.6), (.5, .5, .03), VM, bev=0)
+def boneco():   # manequim de treino: sem rosto, juntas aparentes, alvo pintado no peito e nas costas
+    PL, JU = (.95, .72, .48), (.20, .18, .16); CL, CO, BO = (.30, .31, .19), (.40, .32, .19), (.07, .055, .04); a = dict(passo=.3)
+    p = nova('boneco', **a); p.bola((0, 0, .97), (.165, .115, .12), CL, camo=1); p.tubo((0, 0, 1.0), (0, 0, 1.05), .15, BO, .15, 12)
+    for s, n in ((1, 'boneco.pd'), (-1, 'boneco.pe')):
+        q = nova(n, (s*.09, 0, .93), 'boneco', **a); x = s*.1; q.tubo((x, 0, .95), (x*1.05, .015, .52), .088, CL, .062, 10); q.bola((x*1.05, .015, .5), (.064, .068, .066), JU); q.tubo((x*1.05, .015, .48), (x*1.05, -.01, .2), .062, CL, .05, 10); q.cubo((x*1.05, .055, .5), (.1, .04, .14), BO, bev=.015)
+        q.tubo((x*1.05, -.01, .26), (x*1.05, -.01, .06), .056, BO, .058, 10); q.cubo((x*1.05, .055, .045), (.1, .27, .09), BO, bev=.03)
+    t = nova('boneco.torre', (0, 0, 1.0), 'boneco', **a); t.tubo((0, 0, 1.0), (0, 0, 1.2), .135, CL, .16, 12, camo=1); t.bola((0, 0, 1.29), (.195, .125, .2), CL, camo=1); t.cubo((0, .105, 1.27), (.3, .07, .36), CO, bev=.025, camo=1); t.cubo((0, -.11, 1.27), (.3, .08, .38), CO, bev=.025, camo=1)
+    for y, d in ((.142, 1), (-.152, -1)): [t.tubo((0, y+d*.004*i, 1.32), (0, y+d*.004*(i+1), 1.32), rr, c, n=16) for i, (rr, c) in enumerate(((.105, (.8, .78, .72)), (.072, (.6, .05, .03)), (.036, (.8, .78, .72))))]
+    [t.cubo((x, .16, 1.13), (.075, .05, .12), CO, bev=.012) for x in (-.1, 0, .1)]; t.tubo((0, 0, 1.45), (0, 0, 1.55), .05, JU, n=10)
+    m = nova('boneco.mira', (0, 0, 1.42), 'boneco.torre', **a); m.bola((0, .015, 1.655), (.078, .098, .122), PL, seg=14); m.bola((0, 0, 1.70), (.118, .137, .105), CO, camo=1, seg=14); m.tubo((0, 0, 1.675), (0, 0, 1.69), .128, CO, .124, 14)
+    def braco(o, c, w):
+        m.bola(o, (.07, .068, .07), CL, camo=1); m.tubo(o, c, .058, CL, .046, 10, camo=1); m.bola(c, (.048, .048, .048), JU); m.tubo(c, w, .045, CL, .034, 10, camo=1); m.bola(w, (.042, .052, .04), PL)
+    braco((.21, 0, 1.42), (.35, .07, 1.2), (.13, .27, 1.375)); braco((-.21, 0, 1.42), (-.21, .3, 1.24), (.08, .62, 1.40))
+    m.tubo((.12, .2, 1.45), (.12, 1.08, 1.45), .0145, PT, n=10); m.tubo((.12, .42, 1.418), (.12, .84, 1.418), .017, PT, n=8); m.cubo((.12, .3, 1.44), (.05, .3, .085), (.03, .03, .033), bev=.01); m.cubo((.12, .02, 1.415), (.045, .3, .1), (.03, .03, .033), bev=.015, rot=(.1, 0, 0)); m.cubo((.12, .62, 1.415), (.055, .22, .05), (.05, .05, .045), bev=.012); m.cubo((.12, .22, 1.37), (.035, .05, .11), PT, bev=.008, rot=(-.3, 0, 0)); m.tubo((.085, .4, 1.335), (.155, .4, 1.335), .072, PT, n=14, bev=.01); m.cubo((.12, .3, 1.5), (.02, .1, .03), PT, bev=.005)
 tanque(); blindado(); caminhao(); jammer(); antiaereo(); asa(); fpv('vespa', 0); fpv('gaviao', 1); granada()
-casa('casa1', 9, 6.6, 3, 2.3, 'tijolo', (1, .95, .9), (1, 1, 1)); casa('casa2', 11, 7, 3.1, 2.5, 'reboco', (.86, .82, .7), (.62, .6, .6)); casa('ruina', 10, 7, 3.1, 2.4, 'tijolo', (.85, .8, .78), (.8, .75, .75), ruina=True); galpao(); ponte(); base(); sacos(); poste(); portao(); alvo()
+casa('casa1', 9, 6.6, 3, 2.3, 'tijolo', (1, .95, .9), (1, 1, 1)); casa('casa2', 11, 7, 3.1, 2.5, 'reboco', (.86, .82, .7), (.62, .6, .6)); casa('ruina', 10, 7, 3.1, 2.4, 'tijolo', (.85, .8, .78), (.8, .75, .75), ruina=True); galpao(); ponte(); base(); sacos(); poste(); portao(); alvo(); boneco()
 # ---------- luz ambiente gravada nos vertices ----------
 O = [p.fim() for p in L]; COL = {p.n: p.cx for p in L if p.cx}; w = bpy.data.worlds.new('w'); cena.world = w; w.light_settings.distance = 2.5
 cena.render.engine = 'CYCLES'; cena.cycles.samples = 48; cena.render.bake.target = 'VERTEX_COLORS'; bpy.ops.mesh.primitive_plane_add(size=80); chao = bpy.context.object

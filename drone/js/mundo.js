@@ -12,6 +12,7 @@ export function sorteio(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let 
 const h2 = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967295; };
 export function ruido(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(h2(i, j), h2(i + 1, j), a), lerp(h2(i, j + 1), h2(i + 1, j + 1), a), b) * 2 - 1; }
 const fbm = (x, y) => ruido(x, y) * .55 + ruido(x * 2.1 + 9, y * 2.1) * .28 + ruido(x * 4.3, y * 4.3 + 5) * .14;
+export const BASE_V = { x: BASE.x, y: 40, z: BASE.z };
 export const rio = z => 330 + 110 * Math.sin(z / 260) + 40 * Math.sin(z / 97);
 function natural(x, z) { const r = Math.hypot(x, z); let h = 17 + 30 * fbm(x / 430 + 3, z / 430) + 5 * ruido(x / 75, z / 75) + .9 * ruido(x / 21, z / 21); h += suave(650, 1300, r) * 75 * (.45 + .55 * fbm(x / 380 + 40, z / 380)); return h < 6 ? 4 + 2 * Math.exp((h - 6) / 2) : h; }
 const comRio = (x, z) => { const h = natural(x, z), d = Math.abs(x - rio(z)) * .93; return d > 120 ? h : lerp(lerp(-2.4, 5.2, suave(9, 27, d)), h, suave(22, 120, d)); };
