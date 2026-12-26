@@ -4,6 +4,8 @@ Primeiro cenário de um simulador de vida na Coreia: uma loja de conveniência s
 
 **Episódio 1, "O guarda-chuva que sobrou":** enquanto o jogador come, entra Do-yun, um entregador encharcado. Duas escolhas mudam a conversa, e o final deixa o gancho do Episódio 2. O modo livre continua disponível na tela inicial.
 
+**O terraço (옥탑방):** segundo cenário, aberto pelo botão "Visitar o terraço". Por enquanto é só o lugar, sem história: andar e olhar o bairro ao anoitecer. Só é baixado quando pedido.
+
 O coreano dos diálogos ainda precisa da revisão de um falante nativo antes de qualquer lançamento.
 
 Roda no navegador (Three.js), no celular e no computador. Todos os nomes e marcas são fictícios.
@@ -23,6 +25,8 @@ Abra `http://localhost:8000`. Não há etapa de build: `jogo/` é a pasta public
 | `blender/props.py` | Tigela, macarrão (com amolecimento por shape key), ovo, embalagens e as fotos dos pacotes |
 | `blender/compactar.mjs` | Reduz o GLB |
 | `blender/doyun.py` | Gera o Do-yun: corpo, roupa com simulação de tecido, cabelo, expressões e texturas (`doyun_foto.py` tira as fotos de conferência) |
+| `blender/terraco.py` | Modela o terraço, o bairro e a serra, calcula a luz e exporta (`base.py` guarda as ferramentas de modelagem) |
+| `jogo/js/terraco.js` | Carrega o terraço: céu, névoa da cidade, luzes, carros, roupas e folhas ao vento |
 | `jogo/js/episodio.js` | Cenas, falas e escolhas do Episódio 1 |
 | `jogo/js/personagem.js` | Movimento do personagem (andar, sentar, mãos, olhar, fala) e o reflexo dele no vidro |
 | `jogo/js/hangul.js` | Escreve o nome do jogador em coreano (aproximação pelo som) |
@@ -39,6 +43,11 @@ Python 3.11 com `bpy==4.5.18`, `opencv-python-headless` e `pillow`; Node com `th
     MH=<pasta anny/data> TMP_DY=<saída> python blender/doyun.py final   # depois, copie doyun.glb para jogo/assets/
 
 `MH` é a pasta `data` do pacote PyPI `anny` 0.6.2, que traz os dados do MakeHuman.
+
+    # terraço: <arte> e <cache> são pastas temporárias
+    python arte/terraco_fotos.py <cache> && NODE_MODULES=... node arte/terraco.mjs <arte>
+    python blender/terraco.py <arte> <cache> 16 2048 jogo
+    NODE_MODULES=... node blender/compactar.mjs <arte>/terraco.glb jogo/assets/terraco.glb
 
 `loja.py 8 1024` faz um rascunho em cerca de 2 minutos; a versão final leva bem mais.
 
@@ -59,4 +68,4 @@ Abaixo de 38 quadros por segundo por três segundos, a resolução cai sozinha.
 
 ## Créditos
 
-Madeira, asfalto e calçada: [Poly Haven](https://polyhaven.com) (CC0), por Jenelle van Heerden, Rob Tuytel e Amal Kumar (`arte/fotograficas.py`, a rodar depois de `texturas.py`). Corpo, esqueleto e expressões do personagem: dados do MakeHuman (CC0). Three.js: licença MIT. Fontes: SIL OFL.
+Madeira, asfalto e calçada: [Poly Haven](https://polyhaven.com) (CC0), por Jenelle van Heerden, Rob Tuytel e Amal Kumar (`arte/fotograficas.py`, a rodar depois de `texturas.py`). Terraço, também Poly Haven (CC0): céu `belfast_sunset_puresky`, por Greg Zaal, Dimitrios Savva e Jarod Guest; piso, tábuas, tijolo, reboco e cimento, por Dario Barresi, Dimitrios Savva e Rob Tuytel. Corpo, esqueleto e expressões do personagem: dados do MakeHuman (CC0). Three.js: licença MIT. Fontes: SIL OFL.

@@ -19,7 +19,7 @@ export async function bruto(url, prog) {
 }
 
 // Material estatico: difuso vem do lightmap (ou da cor de vertice), brilho vem da sonda de ambiente
-function estatico(par, { vc = false, refl = 0 } = {}) {
+export function estatico(par, { vc = false, refl = 0, bal = 0 } = {}) {
   const m = new T.MeshStandardMaterial({ roughness: .5, ...par, vertexColors: vc });
   m.userData = { envBase: par.envMapIntensity ?? 1, normal: par.normalMap || null };
   m.onBeforeCompile = s => {
@@ -35,11 +35,17 @@ function estatico(par, { vc = false, refl = 0 } = {}) {
         #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
           radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness)*clamp(dot(luzFixa, vec3(.5)), .04, 1.);
         #endif`);
+    if (bal) s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec2 sw; uniform float uTempo;\nvoid main() {').replace('#include <begin_vertex>', `#include <begin_vertex>
+      { float b = sin(uTempo*1.3+position.z*.7+position.x*.9)*.6+sin(uTempo*2.9+sw.y*6.283)*.4, r = .55+.45*sin(uTempo*.31+position.z*.2); transformed.xz += vec2(b*r+.35*r, (b*.6-.2)*r)*sw.x*${bal.toFixed(3)}; }`);
     if (refl) {
       s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vMundo;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvMundo = (modelMatrix*vec4(transformed,1.)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vMundo; uniform sampler2D uRefl, uPocas; uniform vec2 uRes; uniform float uForca, uTempo;
         float anel(vec2 p){ vec2 c=floor(p), f=fract(p)-.5; float h=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5); float t=fract(uTempo*1.1+h); float d=length(f+vec2(h-.5,fract(h*7.)-.5)*.5); return sin((d-t*.45)*55.)*smoothstep(.09,0.,abs(d-t*.45))*(1.-t); }
-        void main() {`).replace('#include <opaque_fragment>', refl === 1 ? `
+        void main() {`).replace('#include <opaque_fragment>', refl === 3 ? `
+        { float poca = smoothstep(.615,.67, texture2D(uPocas, vMundo.xz*.21+.37).r); vec3 V = normalize(vViewPosition); float F = mix(.02,.06,poca)+mix(.20,.80,poca)*pow(1.-saturate(dot(vec3(viewMatrix*vec4(0.,1.,0.,0.)), V)), 3.2);
+          outgoingLight *= mix(1.,.52,poca);
+          if (uForca > 0.) outgoingLight += textureLod(uRefl, vec2(gl_FragCoord.x/uRes.x, 1.-gl_FragCoord.y/uRes.y)+normal.xy*mix(.02,.002,poca), mix(4.2,.4,poca)).rgb*F*uForca; }
+        #include <opaque_fragment>` : refl === 1 ? `
         if (uForca > 0.) { vec3 V = normalize(vViewPosition); float F = .035+.60*pow(1.-saturate(dot(normal, V)), 4.);
           vec3 r = textureLod(uRefl, vec2(gl_FragCoord.x/uRes.x, 1.-gl_FragCoord.y/uRes.y), 1.0+material.roughness*5.).rgb; outgoingLight = outgoingLight*(1.-F*.6)+r*F*uForca; }
         #include <opaque_fragment>` : `
@@ -50,7 +56,7 @@ function estatico(par, { vc = false, refl = 0 } = {}) {
         #include <opaque_fragment>`);
     }
   };
-  m.customProgramCacheKey = () => `e${+vc}${refl}`;
+  m.customProgramCacheKey = () => `e${+vc}${refl}${bal}`;
   return m;
 }
 const emissivo = (par, f) => { const m = new T.MeshBasicMaterial(par); m.color.multiplyScalar(f); return m; };
@@ -124,15 +130,15 @@ export function ambiente(o, n) { o.traverse(q => { if (q.isMesh) { q.material.en
 const camR = new T.PerspectiveCamera(), plano = new T.Plane(), pc = new T.Vector4(), q4 = new T.Vector4(); let rt = null, escR = 0;
 export function redimReflexo(w, h, e) { escR = e; rt?.dispose(); rt = null; uRes.value.set(w, h); uForca.value = e ? 1 : 0; if (!e) { uRefl.value = null; return; } rt = new T.WebGLRenderTarget(Math.max(64, w * e | 0), Math.max(64, h * e | 0), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); uRefl.value = rt.texture; }
 const espelho = new T.Matrix4().makeScale(1, -1, 1);
-export function renderReflexo(rend, cam) {
-  if (!rt) return; cam.updateMatrixWorld(); camR.matrixAutoUpdate = false; camR.matrixWorldAutoUpdate = false;
+export function renderReflexo(rend, cam, palco = null) {
+  if (!rt) return; const cn = palco ? palco.cena : cena, some = palco ? palco.espelhos : [...mundo.espelhos, mundo.chuva]; cam.updateMatrixWorld(); camR.matrixAutoUpdate = false; camR.matrixWorldAutoUpdate = false;
   // camera espelhada (S*C*S) mantem a orientacao das faces; a imagem sai de ponta-cabeca e o shader le com Y invertido
   camR.matrixWorld.copy(espelho).multiply(cam.matrixWorld).multiply(espelho); camR.matrixWorldInverse.copy(camR.matrixWorld).invert(); camR.projectionMatrix.copy(cam.projectionMatrix);
   plano.setComponents(0, 1, 0, -.004).applyMatrix4(camR.matrixWorldInverse); pc.set(plano.normal.x, plano.normal.y, plano.normal.z, plano.constant);
   const e = camR.projectionMatrix.elements; q4.set((Math.sign(pc.x) + e[8]) / e[0], (Math.sign(pc.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); pc.multiplyScalar(2 / pc.dot(q4)); e[2] = pc.x; e[6] = pc.y; e[10] = pc.z + 1; e[14] = pc.w; camR.projectionMatrixInverse.copy(camR.projectionMatrix).invert();
-  for (const o of mundo.espelhos) o.visible = false; mundo.chuva.visible = false; const v = mats.vidro.visible; mats.vidro.visible = false;
-  const tm = rend.toneMapping, a = rend.getRenderTarget(); rend.toneMapping = T.NoToneMapping; rend.setRenderTarget(rt); rend.clear(); rend.render(cena, camR); rend.setRenderTarget(a); rend.toneMapping = tm;
-  for (const o of mundo.espelhos) o.visible = true; mundo.chuva.visible = true; mats.vidro.visible = v;
+  for (const o of some) o.visible = false; const v = mats.vidro.visible; mats.vidro.visible = false;
+  const tm = rend.toneMapping, a = rend.getRenderTarget(); rend.toneMapping = T.NoToneMapping; rend.setRenderTarget(rt); rend.clear(); rend.render(cn, camR); rend.setRenderTarget(a); rend.toneMapping = tm;
+  for (const o of some) o.visible = true; mats.vidro.visible = v;
 }
 
 // ---------- chuva ----------

@@ -15,7 +15,7 @@ description: Criar ou alterar cenários 3D realistas deste jogo com Blender (bpy
 7. Marcas e nomes sempre fictícios. Texto coreano revisado.
 
 ## Fluxo
-1. Modele em `blender/loja.py`, no grupo certo: `room`, `fix`, `ext` (lightmap) ou `prod` (cor de vértice).
+1. Modele em `blender/loja.py` (ou no arquivo do lugar), no grupo certo: `room`, `fix`, `ext` (lightmap) ou `prod` (cor de vértice).
 2. Material novo: cor média em `CORES` ou `EMIT` no Blender e aparência final em `def` ou `emis` de `jogo/js/mundo.js`, com o mesmo nome.
 3. Rascunho: `loja.py 8 1024`. Confira capturas de tela antes da versão final `loja.py 32 2048`.
 4. Compacte com `compactar.mjs`.
@@ -31,6 +31,15 @@ description: Criar ou alterar cenários 3D realistas deste jogo com Blender (bpy
 - Blender é Z para cima; no jogo `(x, y, z)` vira `(x, z, -y)`.
 - O lightmap guarda a raiz quadrada da luz dividida por 6. Mudou `ALC`? Mude `LUZ`.
 - `compactar.mjs` põe escala nos nós: não sobrescreva `position` ou `scale` de um nó vindo de `loja.glb`; envolva em um grupo.
+
+- Peça fina ou pequena não cabe no lightmap: use luz por vértice (`fino` em `terraco.py`). Tubo longo precisa de anéis no meio, senão a ponta enterrada escurece tudo.
+- Chanfro fino copia a luz da face vizinha mais clara; a maior pode estar escondida e sair preta.
+- Lightmap com muitas ilhas: sem mipmap.
+
+## Lugar novo
+
+- Cena própria em um módulo como `jogo/js/terraco.js` (`palco`, `area`, `carregar`, `aplicarNivel`), baixada só quando pedida. Ao trocar de lugar, `esvaziar` libera a memória de vídeo do outro.
+- Ao ar livre: céu fotográfico, cidade com luz por vértice e névoa que usa a cor do céu no horizonte.
 
 ## Personagens
 

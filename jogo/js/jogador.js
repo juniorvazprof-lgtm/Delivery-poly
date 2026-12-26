@@ -20,7 +20,9 @@ export function controles(tela, dir, bola) {
     else if (e.pointerId === ol.id) { if (toque && ol.d < 12 && performance.now() - ol.t < 450) J.aoTocar?.(e.clientX, e.clientY); ol.id = null; } };
   tela.addEventListener('pointerup', fim); tela.addEventListener('pointercancel', fim);
 }
-const bate = (x, z) => { const r = .22; if (x < -3.95 + r || x > 3.95 - r || z < -5.95 + r || z > -.18 - r * .5) return true; return OBS.some(o => x > o[0] - r && x < o[1] + r && z > o[2] - r && z < o[3] + r); };
+// area onde se anda; outro lugar troca estes limites
+export const area = { x0: -3.95, x1: 3.95, z0: -5.95, z1: -.07, obs: OBS };
+const bate = (x, z) => { const r = .22; if (x < area.x0 + r || x > area.x1 - r || z < area.z0 + r || z > area.z1 - r) return true; return area.obs.some(o => x > o[0] - r && x < o[1] + r && z > o[2] - r && z < o[3] + r); };
 const m4 = new T.Matrix4(), qa = new T.Quaternion(), qb = new T.Quaternion(), eu = new T.Euler(0, 0, 0, 'YXZ'), pa = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
 export function focar(pos, olhar, dur = 1.1, lim = [.7, .5], fov = 60) {
   J.livre = false; J.seguir = null; J.limOlhar = lim; J.fov = fov; const p1 = new T.Vector3(...pos); m4.lookAt(p1, new T.Vector3(...olhar), UP); const q1 = new T.Quaternion().setFromRotationMatrix(m4);
