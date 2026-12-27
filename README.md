@@ -21,7 +21,8 @@ Simulador de drone FPV de combate, separado da Noite em Seul. Alvos fictícios e
 | `drone/js/voo.js` | Física do drone e fichas de cada tipo |
 | `drone/js/mundo.js`, `plantas.js` | Terreno, estrada, vila, colisão, árvores e capim |
 | `drone/js/inimigos.js`, `missoes.js` | Alvos, armas e regras das missões |
-| `drone/js/tela.js`, `osd.js` | Vídeo analógico do óculos (riscos, perda de cor e de sincronismo, neve), modo digital e letreiro |
+| `drone/js/tela.js`, `osd.js` | Vídeo analógico do óculos (falha em faixas, perda de cor, borrão de velocidade, corte no impacto), modo digital e letreiro |
+| `drone/js/cabine.js` | O que a câmera vê do próprio drone: carga, fios em espiral, hélices e bombas penduradas |
 | `drone/js/noite.js` | Noite, luz do fogo e temperatura de cada material |
 | `blender/drone_modelos.py`, `drone_plantas.py` | Veículos, casas, drones e recortes das árvores |
 | `blender/compactar_drone.mjs`, `arte/drone_fotos.py` | Compactam os modelos e as texturas |
