@@ -1,11 +1,11 @@
 // Noite e camera termica. Um conjunto de valores comum a todos os materiais: nada recompila ao trocar de modo.
 import * as T from '../vendor/three.js';
-export const DENS = .00088, DIA = new T.Color(.60, .55, .53), ESCURO = new T.Color(.020, .029, .047);
-export const G = { uNeb: { value: DIA.clone() }, uTerm: { value: 0 }, uNoite: { value: 0 }, uFogo: { value: new T.Vector3() }, uFogoI: { value: 0 } };
-const DECL = 'uniform vec3 uNeb, uFogo; uniform float uTerm, uNoite, uFogoI;';
+export const DENS = .00088, DIA = new T.Color(.60, .55, .53), ESCURO = new T.Color(.020, .029, .047), NUBLADO = new T.Color(.47, .50, .525);
+export const G = { uNeb: { value: DIA.clone() }, uTerm: { value: 0 }, uNoite: { value: 0 }, uFogo: { value: new T.Vector3() }, uFogoI: { value: 0 }, uDens: { value: DENS }, uNub: { value: 0 } };
+const DECL = 'uniform vec3 uNeb, uFogo; uniform float uTerm, uNoite, uFogoI, uDens, uNub;';
 // clarao do fogo (so de noite) e temperatura que se perde com a distancia
 const FUN = `vec3 fogoL(vec3 p){ vec3 v = uFogo-p; float q = dot(v,v); return vec3(1.,.42,.12)*uFogoI*uNoite/(1.+q*.02+q*q*.00003); } float esfria(float h, float d){ return mix(h,.15,(1.-exp(-d*d*1.1e-6))*.8); }`;
-export const FOGV = `${DECL} ${FUN} vec3 neblina(vec3 c, float d){ float f = 1. - exp(-${DENS}*${DENS}*d*d); return mix(c, uNeb, f); }`;
+export const FOGV = `${DECL} ${FUN} vec3 neblina(vec3 c, float d){ float f = 1. - exp(-uDens*uDens*d*d); return mix(c, uNeb, f); }`;
 // acrescenta a um material do three.js a luz do fogo e a leitura termica; ht = conta em GLSL que devolve a temperatura (0 a 1)
 export function calor(m, ht, { prep = '', un = {}, vivo = '', luz = true, chave = '' } = {}) {
   const ant = m.onBeforeCompile, k = m.type + chave + ht + prep + vivo + luz + ant.toString();

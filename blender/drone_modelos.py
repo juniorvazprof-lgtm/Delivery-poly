@@ -224,8 +224,53 @@ def boneco():   # manequim de treino: sem rosto, juntas aparentes, alvo pintado 
         m.bola(o, (.07, .068, .07), CL, camo=1); m.tubo(o, c, .058, CL, .046, 10, camo=1); m.bola(c, (.048, .048, .048), JU); m.tubo(c, w, .045, CL, .034, 10, camo=1); m.bola(w, (.042, .052, .04), PL)
     braco((.21, 0, 1.42), (.35, .07, 1.2), (.13, .27, 1.375)); braco((-.21, 0, 1.42), (-.21, .3, 1.24), (.08, .62, 1.40))
     m.tubo((.12, .2, 1.45), (.12, 1.08, 1.45), .0145, PT, n=10); m.tubo((.12, .42, 1.418), (.12, .84, 1.418), .017, PT, n=8); m.cubo((.12, .3, 1.44), (.05, .3, .085), (.03, .03, .033), bev=.01); m.cubo((.12, .02, 1.415), (.045, .3, .1), (.03, .03, .033), bev=.015, rot=(.1, 0, 0)); m.cubo((.12, .62, 1.415), (.055, .22, .05), (.05, .05, .045), bev=.012); m.cubo((.12, .22, 1.37), (.035, .05, .11), PT, bev=.008, rot=(-.3, 0, 0)); m.tubo((.085, .4, 1.335), (.155, .4, 1.335), .072, PT, n=14, bev=.01); m.cubo((.12, .3, 1.5), (.02, .1, .03), PT, bev=.005)
+# ---------- campo de batalha: predios abertos por granadas (da para entrar voando), mata seca e trincheira ----------
+def entulho(p, x, y, sx, sy, n, cor, mat, g=.55):
+    for i in range(n): s = R.uniform(.12, g); p.cubo((x+R.gauss(0, sx), y+R.gauss(0, sy), s*.2), (s, s*R.uniform(.5, 1.3), s*R.uniform(.3, .7)), tuple(v*R.uniform(.7, 1.05) for v in cor), mat, .02, (R.uniform(-.6, .6), R.uniform(-.6, .6), R.uniform(0, 3)))
+def dentes(p, a, b, z0, z1, cor, mat, n):   # tijolos soltos na beira do rombo
+    for i in range(n): t = R.random(); x, y = a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t; p.cubo((x, y, R.uniform(z0, z1)), (R.uniform(.16, .4), R.uniform(.2, .32), R.uniform(.1, .3)), cor, mat, .01, (0, R.uniform(-.2, .2), R.uniform(-.15, .15)))
+def predio():
+    p = nova('predio', passo=1.2); X, Y, h = 6, 4.5, 3.1; A, B = (.74, .72, .64), (.9, .78, .7)
+    for a, b, v in (((-X, Y), (X, Y), [(1., 1.4, .9, 1.4), (4., 3.6, 0, 2.7), (9.4, 1.4, .9, 1.4)]), ((X, -Y), (-X, -Y), [(1.8, 2.4, 0, 2.5), (6., 1.4, .9, 1.4), (8.6, 2.3, .4, 2.3)]), ((X, Y), (X, -Y), [(2.4, 3.8, 0, 2.8)]), ((-X, -Y), (-X, Y), [(1.4, 1.4, .9, 1.4), (5.8, 1.6, .9, 1.5)])): parede(p, a, b, h, v, 'reboco', A)
+    parede(p, (-1, -Y), (-1, Y), h, [(3.2, 2.1, 0, 2.5)], 'tijolo', B, .2, base=False); p.cubo((0, 0, -.05), (12, 9, .16), (.27, .25, .22), 'reboco', 0, col=True)
+    p.cubo((-2.9, 0, 3.2), (6.2, 9, .22), (.4, .38, .35), 'reboco', .02, col=True); p.cubo((3.1, 3.2, 3.2), (5.8, 2.6, .22), (.4, .38, .35), 'reboco', .02, col=True)
+    for a, b, v in (((-X, Y), (2.6, Y), [(1., 1.4, 4.1, 1.3), (4.6, 1.8, 3.9, 1.6)]), ((X, -Y), (-X, -Y), [(0, 3.4, 4.0, 2.2), (5.6, 1.4, 4.1, 1.3), (8.8, 1.4, 4.1, 1.3)]), ((-X, -Y), (-X, Y), [(3.4, 2.4, 4.0, 1.5)])): parede(p, a, b, 6., v, 'reboco', A, z0=3.3, base=False)
+    frontao(p, -X, 2*Y, 6., 2.2, 'reboco', A); telhado(p, 12, 9, 6., 2.2, 'telha', (.7, .62, .6), .4, {(2, 1), (3, 1), (3, -1), (4, 1), (4, -1), (5, 1), (5, -1)})
+    for a, b, z0, z1 in (((-2, Y), (-1.8, Y), 0, 2.7), ((1.5, Y), (1.8, Y), 0, 2.8), ((-1.9, Y), (1.6, Y), 2.55, 2.75), ((X, 2.2), (X, 2.), 0, 2.8), ((X, -1.8), (X, -1.6), 0, 2.8), ((2.4, Y), (2.75, Y), 3.4, 6.1), ((X, -Y), (2.6, -Y), 3.8, 4.1)): dentes(p, a, b, z0, z1, B, 'tijolo', 12)
+    entulho(p, 0, Y+1.1, 1.6, .7, 26, A, 'reboco'); entulho(p, X+.8, .2, .7, 1.5, 24, B, 'tijolo'); entulho(p, 3.4, -.6, 1.3, 1.4, 22, A, 'reboco', .7); [p.tubo((3+i*.5, 1.95, 3.2), (3.1+i*.5+R.uniform(-.2, .2), 1.95-R.uniform(.4, .9), 3.1-R.uniform(.1, .6)), .012, FE, n=4) for i in range(6)]
+    p.cubo((2.2, -1.2, 1.5), (.18, 4.4, .2), (.1, .08, .06), 'madeira', .01, (.62, .15, .3)); p.cubo((-4.6, -3.2, .5), (1.9, .9, .9), (.2, .15, .1), 'madeira', .02); p.cubo((-3.2, 2.8, .4), (1.2, .7, .08), (.3, .22, .14), 'madeira', .01, (.3, .1, .4))
+def escola():
+    p = nova('escola', passo=1.3); X, Y, h = 10, 4, 3.5; A, B = (.60, .66, .62), (.95, .8, .72); jan = lambda k, n: [(1.1+i*3.1, 1.7, .9, 1.7) for i in range(k, n)]
+    parede(p, (-X, Y), (X, Y), h, jan(0, 3)+[(10.6, 4.4, 0, 2.9)]+jan(5, 6), 'reboco', A); parede(p, (X, -Y), (-X, -Y), h, [(1., 3.2, 0, 3.5)]+jan(2, 6), 'reboco', A); parede(p, (-X, -Y), (-X, Y), h, [(2.8, 2.4, 0, 2.6)], 'reboco', A); parede(p, (X, Y), (X, -Y), 1.5, [(3, 2.6, 0, 1.5)], 'reboco', A)
+    [parede(p, (x, -Y), (x, Y), h-.3, [(i, 2.2, 0, 2.5)], 'tijolo', B, .2, base=False) for x, i in ((-3.4, 1.2), (3.2, 4.3))]; p.cubo((0, 0, -.05), (20, 8, .16), (.30, .28, .25), 'reboco', 0, col=True)
+    for i in range(8): x = -9+i*2.4; (i in (5, 7)) or p.cubo((x, 0, h+.1), (.16, 8.4, .24), (.13, .1, .075), 'madeira', .01, (R.uniform(-.02, .02), 0, 0))
+    p.cubo((3., -.4, 1.8), (.16, 7.6, .24), (.09, .07, .055), 'madeira', .01, (.42, 0, .1)); p.cubo((-7.6, 1.4, h+.27), (4.6, 5.6, .06), (.3, .16, .1), 'pint', 0, (.03, .02, 0), col=True)
+    for a, b, z0, z1 in (((.5, Y), (.8, Y), 0, 2.9), ((4.9, Y), (5.2, Y), 0, 2.9), ((X, Y), (X, -Y), 1.4, 1.75), ((5.6, -Y), (5.9, -Y), 0, 3.5), ((9.1, -Y), (9.4, -Y), 0, 3.5)): dentes(p, a, b, z0, z1, B, 'tijolo', 13)
+    entulho(p, 2.8, Y+1, 1.5, .8, 24, A, 'reboco'); entulho(p, 8.3, -Y-.4, 1.2, .9, 24, B, 'tijolo'); entulho(p, 7, .5, 1.6, 1.6, 22, A, 'reboco', .7); [p.cubo((-8.4+(i % 3)*1.5, -1.6+(i//3)*1.7, .62), (.9, .5, .05), (.34, .25, .15), 'madeira', .01, (R.uniform(-.1, .1), 0, R.uniform(-.5, .5))) for i in range(6)]
+def seca(nome, H, sem):
+    r = random.Random(sem); p = nova(nome, passo=2.); C = (.105, .09, .075); q = Vector((0, 0, -.6)); d = Vector((0, 0, 1)); e = .19
+    for i in range(5):
+        n = q+d*(H+.6)/5; f = e*(.80 if i < 4 else .35); p.tubo(q, n, e, C, f, 7, 'madeira'); d = (d+Vector((r.uniform(-.13, .13), r.uniform(-.13, .13), 0))).normalized(); q, e = n, f
+        if i:
+            for k in range(2 if i > 1 else 1): a = r.uniform(0, 6.28); g = Vector((math.cos(a), math.sin(a), r.uniform(.25, .9))).normalized(); l = r.uniform(.5, 1.7)*(1.2-i*.12); m = q+g*l; p.tubo(q, m, e*.55, C, e*.28, 5, 'madeira'); (r.random() < .7) and p.tubo(m, m+(g+Vector((r.uniform(-.6, .6), r.uniform(-.6, .6), r.uniform(-.2, .5)))).normalized()*l*.7, e*.28, C, .01, 4, 'madeira')
+    [p.tubo((q.x+x, q.y+y, q.z-.1), (q.x+x*1.4, q.y+y*1.4, q.z+z), .04, (.2, .16, .11), .004, 4, 'madeira') for x, y, z in ((.05, 0, .5), (-.04, .04, .3), (0, -.05, .7))]; p.cx.append([0, 0, H/2, .3, .3, H])
+def trincho():   # um lance de 2,4 m: estrado no chao e tabuas nas paredes; z=0 no fundo
+    p = nova('trincho', passo=1.4); M = (.24, .185, .125); t = lambda: tuple(v*R.uniform(.7, 1.15) for v in M); [p.cubo((x, 0, .05), (.07, 2.4, .09), t(), 'madeira', 0) for x in (-.27, .27)]; [p.cubo((R.uniform(-.02, .02), -1.08+i*.27, .11), (.78, .15, .035), t(), 'madeira', 0, (0, 0, R.uniform(-.04, .04))) for i in range(9)]
+    for s in (-1, 1): [p.cubo((s*(.66+k*.035), R.uniform(-.04, .04), .13+k*.235), (.04, 2.42, .215), t(), 'madeira', 0, (R.uniform(-.008, .008), s*.15, 0)) for k in range(4)]; [p.tubo((s*.60, y, 0), (s*.76, y, 1.2+R.uniform(0, .25)), .045, t(), n=6, mat='madeira') for y in (-.95, .3)]
+def abrigo():   # cobertura de toras e terra; z=0 no nivel do campo
+    p = nova('abrigo', passo=1.2); [p.tubo((-1.9+R.uniform(-.15, .1), -1.25+i*.25, .16), (1.9+R.uniform(-.1, .15), -1.25+i*.25, .16), .125, tuple(v*R.uniform(.8, 1.1) for v in (.2, .15, .1)), n=8, mat='madeira') for i in range(11)]; p.bola((0, 0, .22), (1.75, 1.35, .42), (.16, .125, .085), 'reboco', seg=16); p.cx.append([0, 0, .32, 3.7, 2.6, .6])
+    for s in (-1, 1): [p.cubo((s*(.95+.42*(i//4)), -1.32-.05*(i % 2), .13+.0*i), (.8, .36, .24), (.29, .25, .17), 'reboco', .09, (0, 0, R.uniform(-.2, .2))) for i in range(2)]
+    [p.cubo((x, 1.36, .42+R.uniform(-.03, .03)), (.72, .36, .24), (.28*R.uniform(.85, 1.1), .24, .165), 'reboco', .09, (0, 0, R.uniform(-.15, .15))) for x in (-1.3, -.55, .2, .95)]
+def cratera():   # borda no raio 1
+    p = nova('cratera', passo=9, chao=False); t = bmesh.new(); r = random.Random(4); n = 22; F = [(.0, .04), (.45, .05), (.74, .15), (1., .30), (1.28, .17), (1.75, .02), (2.1, -.12)]; V = []
+    for i, (a, z) in enumerate(F): V.append([t.verts.new((math.cos(k/n*2*pi)*a*q, math.sin(k/n*2*pi)*a*q, z*(1+(q-1)*4))) for k in range(n) for q in [1+r.uniform(-.09, .09)*(i > 1)]] if i else [t.verts.new((0, 0, z))])
+    for k in range(n): j = (k+1) % n; t.faces.new((V[0][0], V[1][k], V[1][j])); [t.faces.new((V[i][k], V[i+1][k], V[i+1][j], V[i][j])) for i in range(1, len(F)-1)]
+    for f in t.faces: f.smooth = True
+    p.junta(t, 'reboco', (.17, .13, .09), 0); C = p.c
+    for v in p.b.verts: d = math.hypot(v.co.x, v.co.y); k = .42+.58*min(1, d)**2; v[C] = (.17*k, .13*k, .09*k, 0)
 tanque(); blindado(); caminhao(); jammer(); antiaereo(); asa(); fpv('vespa', 0); fpv('gaviao', 1); granada()
 casa('casa1', 9, 6.6, 3, 2.3, 'tijolo', (1, .95, .9), (1, 1, 1)); casa('casa2', 11, 7, 3.1, 2.5, 'reboco', (.86, .82, .7), (.62, .6, .6)); casa('ruina', 10, 7, 3.1, 2.4, 'tijolo', (.85, .8, .78), (.8, .75, .75), ruina=True); galpao(); ponte(); base(); sacos(); poste(); portao(); alvo(); boneco()
+predio(); escola(); seca('seca1', 6.2, 3); seca('seca2', 4.3, 8); trincho(); abrigo(); cratera()
 # ---------- luz ambiente gravada nos vertices ----------
 O = [p.fim() for p in L]; COL = {p.n: p.cx for p in L if p.cx}; w = bpy.data.worlds.new('w'); cena.world = w; w.light_settings.distance = 2.5
 cena.render.engine = 'CYCLES'; cena.cycles.samples = 48; cena.render.bake.target = 'VERTEX_COLORS'; bpy.ops.mesh.primitive_plane_add(size=80); chao = bpy.context.object

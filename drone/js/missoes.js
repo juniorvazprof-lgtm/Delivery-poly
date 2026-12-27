@@ -1,6 +1,6 @@
 // Missoes. Cada uma monta os alvos e diz quando terminou.
 import * as T from '../vendor/three.js';
-import { altura, SITIOS, sDe, ESTRADA, BASE, clamp, colide } from './mundo.js';
+import { altura, SITIOS, sDe, ESTRADA, BASE, clamp, colide, naEstrada, POSTOS, PISOS, noPredio, solo } from './mundo.js';
 import { Alvo } from './inimigos.js';
 import { novo } from './modelos.js';
 import { som } from './som.js';
@@ -32,10 +32,18 @@ export const MISSOES = [
     alarme(J) { if (!this.viu) { this.viu = true; J.fala('Eles viram o drone e aceleraram'); } },
     atualizar(dt, J) { const v = J.alvos.filter(a => a.vivo && a.via); if (!v.length) return 'vence'; this.falta = (this.fim - Math.max(...v.map(a => a.s))) / 4.8; return this.falta <= 0 ? 'perde' : null; },
     info(J) { return `ALVOS ${5 - vivos(J)}/5  PONTE ${fmt(Math.max(0, this.falta || 0))}`; }, motivo: 'O comboio atravessou a ponte no escuro.' },
-  { id: 'bonecos', nome: 'Bonecos armados', curta: 'Dez bonecos com a 12', texto: 'Dez bonecos de treino guardam a vila e os campos, sozinhos ou em grupo, com espingardas 12 semiautomáticas. O chumbo se espalha e só alcança uns 60 metros. Chegue rápido, por trás de casas e árvores. Um acerto no meio do grupo derruba vários.', drones: 14, tipos: ['vespa', 'gaviao'],
+  { id: 'bonecos', nome: 'Bonecos armados', curta: 'Dez bonecos com a 12', texto: 'Quatro na trincheira, três dentro de prédios destruídos e três na vila, com espingardas 12 que alcançam 60 metros. Acerte dentro da trincheira e entre voando pelos rombos dos prédios.', drones: 16, tipos: ['vespa', 'gaviao'],
     saida: { x: 20, z: 150, y: 45, r: .1 },
-    montar(J) { const V = new T.Vector3(); for (const [x, z, n] of [[-20, -45, 1], [112, -88, 2], [175, -290, 3], [-70, -265, 4]]) for (let i = 0; i < n; i++) { let X = x, Z = z; for (let k = 0; k < 40; k++) { const a = i / n * 6.28 + Math.random(), d = n > 1 ? 2.5 + Math.random() * (3 + k * .3) : k * .4; X = x + Math.cos(a) * d; Z = z + Math.sin(a) * d; if (!colide(V.set(X, altura(X, Z) + 1, Z), .8)) break; } J.alvos.push(new Alvo(J.cena, 'boneco', X, Z, Math.random() * 6.28)); } },
+    montar(J) { const V = new T.Vector3(); const fixo = (x, z, r) => { const a = new Alvo(J.cena, 'boneco', x, z, r); a.parado = true; J.alvos.push(a); }; for (const [x, z] of POSTOS) fixo(x, z, Math.PI + Math.random() - .5); for (const [k, u, v, r] of [[0, -3.4, .6, 1.6], [1, 7.2, -.6, -1.6], [2, -3.2, -1.2, 1.6]]) { const [x, z] = noPredio(PISOS[k], u, v); fixo(x, z, PISOS[k].ry + r); }
+      for (const [x, z, n] of [[-20, -45, 1], [112, -88, 2]]) for (let i = 0; i < n; i++) { let X = x, Z = z; for (let k = 0; k < 40; k++) { const a = i / n * 6.28 + Math.random(), d = n > 1 ? 2.5 + Math.random() * (3 + k * .3) : k * .4; X = x + Math.cos(a) * d; Z = z + Math.sin(a) * d; if (!colide(V.set(X, altura(X, Z) + 1, Z), .8)) break; } J.alvos.push(new Alvo(J.cena, 'boneco', X, Z, Math.random() * 6.28)); } J.alvos.reverse(); },
     atualizar(dt, J) { return vivos(J) ? null : 'vence'; }, info(J) { return `BONECOS ${10 - vivos(J)}/10`; } },
+  { id: 'emboscada', nome: 'Emboscada na estrada', curta: 'Espere pousado e persiga', texto: 'Neblina e pista molhada. Espere pousado na beira da estrada, deixe o veículo passar e ataque por trás. Quem vê o drone de frente dispara em zigue-zague. Destrua quatro antes que três escapem.', drones: 9, tipos: ['vespa'], nublado: true,
+    pouso: (() => { const q = naEstrada(sDe(-262), {}), l = -7.4; return { x: q.x - q.dz * l, z: q.z + q.dx * l, r: Math.atan2(-q.dx, -q.dz) - .30, y: 1.74 }; })(), dica: 'Espere. Quando o veículo passar, suba e vá atrás', vitoria: 'Quatro destruídos. Estrada bloqueada',
+    montar(J) { this.n = 0; this.t = 2; this.fora = 0; const c = novo('alvo'), q = this.pouso; c.position.set(q.x + Math.sin(q.r) * .52, altura(q.x, q.z), q.z + Math.cos(q.r) * .52); c.rotation.y = q.r; J.poe(c); this.s0 = sDe(-262); this.fim = sDe(285); },
+    alarme(J) { if (this.dito !== J.usados) { this.dito = J.usados; J.fala('Viram o drone e aceleraram'); } },
+    atualizar(dt, J) { this.t -= dt; if (this.t <= 0 && this.n < 7) { const a = new Alvo(J.cena, ['caminhao', 'caminhao', 'blindado', 'caminhao', 'caminhao', 'blindado', 'caminhao'][this.n], 0, 0).naVia(Math.max(10, this.s0 - 300), 12.5); a.cegoAtras = true; J.alvos.push(a); this.n++; this.t = 21; }
+      for (const a of [...J.alvos]) if (a.vivo && a.s > this.fim) { a.some(); J.alvos.splice(J.alvos.indexOf(a), 1); this.fora++; J.fala(this.fora < 3 ? 'Um veículo escapou pela ponte' : ''); } return J.alvos.filter(a => !a.vivo).length >= 4 ? 'vence' : this.fora >= 3 ? 'perde' : null; },
+    info(J) { return `DESTRUÍDOS ${J.alvos.filter(a => !a.vivo).length}/4  ESCAPARAM ${this.fora}/3`; }, motivo: 'Três veículos escaparam pela ponte.' },
   { id: 'livre', nome: 'Voo livre', curta: 'Sem tempo e sem limite', texto: 'O mapa inteiro para voar: vila, rio, galpões e mata. Há veículos parados e um comboio dando voltas, se quiser alvos.', drones: 99, tipos: ['vespa', 'gaviao', 'falcao'], visor: true,
     saida: { x: 40, z: 470, y: 40, r: 0 },
     montar(J) { J.alvos.push(new Alvo(J.cena, 'tanque', 74, 40, .5), new Alvo(J.cena, 'caminhao', SITIOS[4].x, SITIOS[4].z, 1), new Alvo(J.cena, 'antiaereo', SITIOS[1].x, SITIOS[1].z, 3)); J.alvos[2].f = { ...J.alvos[2].f, arma: { ...J.alvos[2].f.arma, alc: 0 } }; ['caminhao', 'blindado', 'caminhao'].forEach((t, i) => J.alvos.push(new Alvo(J.cena, t, 0, 0).naVia(500 - i * 26, 8))); },

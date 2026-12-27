@@ -4,11 +4,11 @@
 import * as T from '../vendor/three.js';
 import { G } from './noite.js';
 import { SOL } from './mundo.js';
-const un = { uTerm: G.uTerm, uNoite: G.uNoite, uFogoI: G.uFogoI, luz: { value: new T.Vector3() }, cima: { value: new T.Vector3() }, treme: { value: new T.Vector3() } };
+const un = { uTerm: G.uTerm, uNoite: G.uNoite, uFogoI: G.uFogoI, uNub: G.uNub, luz: { value: new T.Vector3() }, cima: { value: new T.Vector3() }, treme: { value: new T.Vector3() } };
 const mat = new T.ShaderMaterial({ uniforms: un, side: T.DoubleSide, vertexShader: `attribute vec4 cor; varying vec3 n, p; varying vec4 c; uniform vec3 treme;
   void main(){ vec4 m = modelMatrix*vec4(position,1.); m.xyz += treme; n = mat3(modelMatrix)*normal; p = m.xyz; c = cor; gl_Position = projectionMatrix*m; float w = -m.z; gl_Position.z = -.98*w + .02*(w*1.0135-.0403); }`,
-  fragmentShader: `varying vec3 n, p; varying vec4 c; uniform vec3 luz, cima; uniform float uTerm, uNoite, uFogoI;
-  void main(){ vec3 N = normalize(n); if (!gl_FrontFacing) N = -N; vec3 e = normalize(-p); float d = max(dot(N,luz),0.), s = pow(max(dot(N,normalize(luz+e)),0.),40.)*c.a, b = pow(1.-max(dot(N,e),0.),3.)*c.a;
+  fragmentShader: `varying vec3 n, p; varying vec4 c; uniform vec3 luz, cima; uniform float uTerm, uNoite, uFogoI, uNub;
+  void main(){ vec3 N = normalize(n); if (!gl_FrontFacing) N = -N; vec3 e = normalize(-p); float d = max(dot(N,luz),0.)*(1.-.8*uNub), s = pow(max(dot(N,normalize(luz+e)),0.),40.)*c.a*(1.-.8*uNub), b = pow(1.-max(dot(N,e),0.),3.)*c.a;
   vec3 dia = c.rgb*(vec3(1.25,.96,.70)*d*1.05 + mix(vec3(.10,.09,.06),vec3(.27,.30,.36),dot(N,cima)*.5+.5)) + vec3(1.2,1.05,.85)*s*.55 + vec3(.5,.56,.65)*b*.10, noi = c.rgb*(vec3(.045,.06,.09)*d + vec3(.014,.018,.026)) + vec3(.05,.06,.08)*s;
   gl_FragColor = vec4(uTerm > .5 ? vec3(.30+.10*N.y+.08*c.a) : mix(dia,noi,uNoite), 0.); }` });
 // ---------- malha: tubos e pecas torneadas numa geometria so ----------
