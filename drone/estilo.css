@@ -16,6 +16,7 @@ p{margin:0}
 #missoes b{font-size:19px;font-weight:700}#missoes span{grid-column:1;font-weight:400;font-size:15px;opacity:.82}#missoes i{grid-area:1/2/3/3;align-self:center;font-style:normal;font-size:15px}
 #missoes [aria-pressed=true]{background:var(--osso);color:var(--mata);border-color:var(--osso)}
 #menu section{display:grid;gap:14px;margin-top:auto;flex:none}#texto{max-width:62ch}
+#neve[hidden]{display:none}.esc{display:flex;gap:8px}.esc #tipos{flex:1}#neve{display:flex;align-items:center;gap:10px;padding:4px 12px;background:none;box-shadow:inset 0 0 0 1px #f1ecdf55;color:var(--osso)}#neve i{width:34px;height:20px;border-radius:10px;background:#f1ecdf33;position:relative}#neve i::after{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--osso);transition:transform .15s}#neve[aria-checked=true] i{background:var(--sol)}#neve[aria-checked=true] i::after{transform:translateX(14px)}
 #tipos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 #tipos button{text-align:left;padding:9px 12px;box-shadow:inset 0 0 0 1px #f1ecdf55;align-content:start;display:grid}#tipos span{font-weight:400;font-size:14px;opacity:.85}#tipos [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--osso)}
 .ir{display:flex;flex-wrap:wrap;gap:8px}.ir button{box-shadow:inset 0 0 0 1px #f1ecdf77}.ir button:first-child{background:var(--sol);color:#1a0b04;box-shadow:none;font-weight:700;font-size:18px;padding:0 30px;flex:1 1 auto}

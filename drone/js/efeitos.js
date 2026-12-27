@@ -16,19 +16,19 @@ export function criar(cena, n) {
 }
 export const limpar = () => { for (const p of P) p.v = 0; for (const e of estL) e.v = 0; for (const r of rodL) r.v = 0; cort.length = clar = 0; G.uFogoI.value = 0; emis.length = TRACO.length = 0; marca.count = mi = 0; };
 function solta(p, o) { let k = 0; while (P[ci].v > 0 && k++ < 30) ci = (ci + 1) % max; const q = P[ci]; ci = (ci + 1) % max; q.x = p.x; q.y = p.y; q.z = p.z; q.dx = o.dx || 0; q.dy = o.dy || 0; q.dz = o.dz || 0; q.v = q.V = o.v; q.t0 = o.t0; q.t1 = o.t1; q.c = o.c; q.a = o.a ?? 1; q.q = o.q; q.ch = altura(p.x, p.z) - .1; q.r = Math.random() * 6.28; q.w = S(.6); q.g = o.g || 0; q.f = o.f ?? 1.2; q.ent = o.ent || .08; }
-const FUM = [.055, .05, .046], CLA = [.30, .27, .24], PO = [.33, .27, .19], PO2 = [.42, .345, .245], FOGO = [7, 4.6, 2.4];
+const FUM = [.055, .05, .046], CLA = [.30, .27, .24], PO = [.33, .27, .19], PO2 = [.42, .345, .245], NEV = [.62, .66, .72], FOGO = [7, 4.6, 2.4];
 export function explosao(p, e = 1, terra = true) {
   const n = Math.min(1, max / 480); if (e > .3) { clar = Math.max(clar, 26 * e); G.uFogo.value.set(p.x, Math.max(p.y, altura(p.x, p.z)) + 2.5, p.z); } solta(p, { v: .16, t0: 7 * e, t1: 13 * e, c: [14, 9, 5], q: 3, ent: .01 });
   for (let i = 0; i < 24 * n; i++) solta({ x: p.x + S(e), y: p.y + R(1.2 * e), z: p.z + S(e) }, { dx: S(7 * e), dy: R(9 * e, 1), dz: S(7 * e), v: R(1.25, .45), t0: 1.1 * e, t1: R(4.6, 2.4) * e, c: FOGO, q: 2, f: 3 });
   for (let i = 0; i < 20 * n; i++) solta({ x: p.x + S(1.4 * e), y: p.y + R(1.6 * e), z: p.z + S(1.4 * e) }, { dx: S(5 * e), dy: R(6.5 * e, 1), dz: S(5 * e), v: R(5.5, 2.2), t0: 1.3 * e, t1: R(8, 4) * e, c: i % 3 ? FUM : CLA, a: .85, q: i % 2, f: 1.5, g: -.5, ent: .12 });
-  if (terra) for (let i = 0; i < 14 * n; i++) { const a = R(6.28), v = R(17, 7) * e; solta(p, { dx: Math.cos(a) * v, dy: R(3.5 * e), dz: Math.sin(a) * v, v: R(3.2, 1.4), t0: .9 * e, t1: R(6, 3.4) * e, c: PO, a: .55, q: i % 2, f: 3.2, ent: .1 }); }
+  const nv = G.uNev.value > .5; if (terra) for (let i = 0; i < 14 * n; i++) { const a = R(6.28), v = R(17, 7) * e; solta(p, { dx: Math.cos(a) * v, dy: R(3.5 * e), dz: Math.sin(a) * v, v: R(3.2, 1.4), t0: .9 * e, t1: R(6, 3.4) * e, c: nv && i % 3 ? NEV : PO, a: .55, q: i % 2, f: 3.2, ent: .1 }); }
   for (let i = 0; i < 24 * n; i++) solta(p, { dx: S(24 * e), dy: R(22 * e, 3), dz: S(24 * e), v: R(1.3, .4), t0: .16, t1: .03, c: [16, 8, 2.6], q: 3, g: 9.8, f: .5, ent: .01 });
   let k = 0; for (const s of estL) if (s.v <= 0 && k++ < 12 * e) { s.v = R(6, 3); s.p.copy(p); s.p.y += .5; s.d.set(S(13 * e), R(15 * e, 4), S(13 * e)); s.s = R(.34, .08) * e; }
-  if (terra) chamusco(p, 3.4 * e);
+  if (terra) chamusco(p, (nv ? 6.2 : 3.4) * e);
 }
 const eul = new T.Euler(), MM = new T.Matrix4(), QQ = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), VV = new T.Vector3(), SS = new T.Vector3(), PP = new T.Vector3();
 export function chamusco(p, r) { const y = altura(p.x, p.z); if (p.y > y + 5 || y < AGUA + .3) return; QQ.setFromUnitVectors(UP, normal(p.x, p.z, VV)); marca.setMatrixAt(mi % 40, MM.compose(PP.set(p.x, y + .12, p.z), QQ, SS.setScalar(r))); mi++; marca.count = Math.min(40, mi); marca.instanceMatrix.needsUpdate = true; }
-export const poeira = (p, e = 1) => solta(p, { dx: S(1.2), dy: R(1.1, .3), dz: S(1.2), v: R(3.4, 1.8), t0: .7 * e, t1: R(4, 2.4) * e, c: PO, a: .26, q: Math.random() < .5 ? 0 : 1, f: .9, ent: .2 });
+export const poeira = (p, e = 1) => solta(p, { dx: S(1.2), dy: R(1.1, .3), dz: S(1.2), v: R(3.4, 1.8), t0: .7 * e, t1: R(4, 2.4) * e, c: G.uNev.value > .5 ? NEV : PO, a: .26, q: Math.random() < .5 ? 0 : 1, f: .9, ent: .2 });
 // rastro de um veiculo: na terra seca uma cortina alta que fica para tras; na pista molhada, um borrifo baixo
 export function rastro(p, v, dt) {
   const m = Math.hypot(v.x, v.z); if (m < 1) return; const agua = G.uNub.value > .5; if (Math.random() > dt * (agua ? 9 : 2.2 + m * .42) * Math.min(1, .35 + max / 740)) return;

@@ -23,5 +23,7 @@ export function vestir(pbr) {
   for (const n of ['tijolo', 'reboco', 'telha', 'madeira']) { const m = MAT[n] = new T.MeshLambertMaterial({ map: tex[n], vertexColors: true }); m.onBeforeCompile = s => { s.uniforms.tR = { value: tex.ruido }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tR;').replace('#include <map_fragment>', '#include <map_fragment>\n vec3 mr = texture2D(tR, vMapUv*.17).rgb; diffuseColor.rgb *= .62+.72*mr.g+.18*(mr.b-.5);'); }; calor(m, n === 'telha' ? '.17 + .16*diffuseColor.g' : '.30 + .16*diffuseColor.g', { chave: n }); }
   for (const n of Object.values(M)) n.traverse(o => { if (o.isMesh) { const k = o.userData.mt ||= o.material.name; o.material = MAT[k] || MAT.pint; o.castShadow = o.receiveShadow = true; } });
 }
+// terra revirada: igual ao reboco, mas a neve nao cobre (cratera recem-aberta)
+export const terraNova = () => { const m = new T.MeshLambertMaterial({ map: tex.terra, vertexColors: true, color: new T.Color(5.2, 5., 4.8) }); return calor(m, '.42', { neve: false, chave: 'terra' }); };
 export const novo = n => M[n].clone(true);
 export const parte = (o, n) => o.getObjectByName(n) || o.getObjectByName(n.replace('.', ''));

@@ -12,7 +12,7 @@ Roda no navegador (Three.js), no celular e no computador. Todos os nomes e marca
 
 ## Outro jogo: Último sinal (`drone/`)
 
-Simulador de drone FPV de combate, separado da Noite em Seul. Alvos fictícios e sem pessoas à vista. Sete missões (uma noturna, com câmera térmica, uma contra bonecos de treino em trincheiras e prédios destruídos, e uma emboscada na neblina) e voo livre, três drones (impacto, cargas e interceptador), três modos de voo (assistido, angular e acro), toque, teclado e controle.
+Simulador de drone FPV de combate, separado da Noite em Seul. Alvos fictícios e sem pessoas à vista. Sete missões (uma noturna, com câmera térmica, uma contra bonecos de treino em trincheiras e prédios destruídos, com opção de neve, e uma emboscada na neblina) e voo livre, três drones (impacto, cargas e interceptador), três modos de voo (assistido, angular e acro), toque, teclado e controle.
 
     cd drone && python3 -m http.server 8000
 
