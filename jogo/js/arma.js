@@ -3,15 +3,23 @@
 import * as T from 'three';
 import { sombra } from './modelos.js';
 
-const V = (x, y, z) => new T.Vector3(x, y, z), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), nx = V(-1, 0, 0), ny = V(0, -1, 0);
-// punho, apoio, boca: [frente, altura] em meia arma. mira: altura da visada. pente: recorte [frente0, frente1, altura0, altura1].
-// peso: quanto a arma demora para acompanhar. vel: metros por segundo da bala.
+const V = (x, y, z) => new T.Vector3(x, y, z), Y = V(0, 1, 0), Z = V(0, 0, 1);
+// Medidas em metros no espaço do modelo (+Z é o cano): eixo do cano x, e [z, y] do punho, do apoio e da boca. mira: altura da visada.
+// peso: quanto a arma demora para acompanhar. vel: metros por segundo da bala. move: [peça, tipo, curso].
+const longa = { auto: true, coice: 1, peso: 1 };
 export const ARMAS = [
-  { nome: 'Fuzil', no: 'AK', f: X, u: Z, len: .82, fino: .6, punho: [-.42, -.12], apoio: [.5, .1], boca: [1, .28], mira: .56, recorte: [-.08, .42, -9, -.02], pente: 30, cad: .1, auto: true, dano: 34, coice: 1, recarga: 2.9, peso: 1, vel: 715 },
-  { nome: 'Submetralhadora', no: 'SMG', f: nx, u: ny, len: .56, fino: .75, punho: [-.8, -.1], apoio: [.5, .2], boca: [1, .37], mira: .66, recorte: [-.24, .32, -9, 0], pente: 32, cad: .07, auto: true, dano: 22, coice: .55, recarga: 2.5, peso: .75, vel: 400 },
-  { nome: 'Pistola', no: 'Pistol', f: X, u: Z, len: .21, fino: .62, punho: [-.62, -.28], apoio: [-.55, -.42], dupla: true, boca: [1, .42], mira: .6, tomba: .1, visor: true, pente: 15, cad: .14, dano: 30, coice: .9, recarga: 2.1, peso: .45, vel: 360, salto: 2.6 },
-  { nome: 'Espingarda', no: 'Shotgun', f: nx, u: ny, len: .92, punho: [-.42, -.06], apoio: [.62, .0], boca: [1, .14], mira: .27, cartucho: true, pente: 6, cad: .85, dano: 16, chumbos: 9, coice: 2.4, recarga: .85, peso: 1.1, vel: 400 },
-  { nome: 'Fuzil de precisão', no: 'Sniper', f: X, u: Z, len: 1.08, punho: [-.56, -.16], apoio: [.3, .05], boca: [1, .14], mira: .36, recorte: [-.32, -.02, -9, -.06], pente: 10, cad: .5, dano: 95, coice: 1.8, recarga: 3.1, peso: 1.35, vel: 850 }
+  { nome: 'Pistola de serviço', arq: 'pistola-servico', len: .198, dupla: true, punho: [-.04, .051], boca: [.099, .125], mira: .155, move: ['slide', 'tiro', .048], pente: 15, cad: .14, dano: 30, coice: .9, recarga: 2.1, peso: .45, vel: 360, salto: 2.6 },
+  { nome: 'Fuzil de assalto', arq: 'rifle-assalto-padrao', ...longa, len: .83, punho: [-.137, .077], apoio: [.15, .157], boca: [.415, .163], mira: .243, visor: [-.03, .217], move: ['charge', 'tiro', .049], pente: 30, cad: .095, dano: 34, recarga: 2.9, vel: 715 },
+  { nome: 'Carabina', arq: 'carabina-pistao', ...longa, len: .72, punho: [-.125, .077], apoio: [.14, .16], boca: [.36, .165], mira: .243, visor: [-.03, .217], move: ['charge', 'tiro', .049], pente: 30, cad: .085, dano: 32, coice: 1.05, recarga: 2.8, peso: .9, vel: 680 },
+  { nome: 'Submetralhadora', arq: 'smg-coronha-dobravel', ...longa, len: .454, punho: [-.029, .066], apoio: [.115, .147], boca: [.227, .153], mira: .216, move: ['charge', 'tiro', .049], pente: 32, cad: .07, dano: 22, coice: .55, recarga: 2.5, peso: .7, vel: 400 },
+  { nome: 'Espingarda de repetição', arq: 'espingarda-pump', x: .008, len: .92, punho: [-.161, .055], apoio: [.121, .122], boca: [.46, .15], mira: .188, move: ['pump', 'ciclo', .076], cartucho: true, pente: 6, cad: .85, dano: 16, chumbos: 9, coice: 2.4, recarga: .85, peso: 1.1, vel: 400 },
+  { nome: 'Fuzil bullpup', arq: 'rifle-bullpup', ...longa, len: .724, punho: [-.113, .077], apoio: [.13, .158], boca: [.362, .163], mira: .23, move: ['charge', 'tiro', .049], pente: 30, cad: .08, dano: 33, coice: .95, recarga: 3.2, peso: .9, vel: 740 },
+  { nome: 'Fuzil de precisão com luneta', arq: 'rifle-marksman-mira', x: -.004, len: 1.234, punho: [-.32, .092], apoio: [.02, .172], boca: [.617, .179], mira: .262, luneta: true, move: ['charge', 'tiro', .049], pente: 10, cad: .32, dano: 85, coice: 1.7, recarga: 3.1, peso: 1.35, vel: 850 },
+  { nome: 'Fuzil de ferrolho', arq: 'sniper-ferrolho-madeira', x: -.015, len: 1.17, punho: [-.236, .053], apoio: [.12, .135], boca: [.585, .145], mira: .205, move: ['bolt', 'ciclo', .082], pente: 5, cad: 1.2, dano: 120, coice: 2, recarga: 3.1, peso: 1.25, vel: 830 },
+  { nome: 'Submetralhadora de tambor', arq: 'smg-carregador-tambor', ...longa, len: .712, punho: [-.097, .111], apoio: [.111, .198], boca: [.356, .198], mira: .266, move: ['charge', 'tiro', .049], pente: 50, cad: .075, dano: 24, coice: .65, recarga: 3.4, peso: 1.05, vel: 285 },
+  { nome: 'Pistola compacta', arq: 'pistola-compacta', len: .17, dupla: true, punho: [-.021, .046], boca: [.085, .119], mira: .149, move: ['slide', 'tiro', .048], pente: 10, cad: .14, dano: 27, coice: 1, recarga: 2, peso: .4, vel: 330, salto: 2.8 },
+  { nome: 'Cano serrado', arq: 'espingarda-cano-serrado', len: .464, punho: [-.187, .069], apoio: [-.02, .118], boca: [.232, .15], mira: .212, move: ['action', 'abre', .595], cartucho: true, pente: 2, cad: .3, dano: 17, chumbos: 10, coice: 2.9, recarga: .8, peso: .7, vel: 380 },
+  { nome: 'Metralhadora', arq: 'metralhadora-uso-geral', ...longa, x: .031, len: 1.2, punho: [-.291, .085], apoio: [.03, .16], boca: [.6, .179], mira: .278, move: ['charge', 'tiro', .049], pente: 100, cad: .085, dano: 38, coice: .9, recarga: 5, peso: 1.7, vel: 820 }
 ];
 
 const pele = new T.MeshStandardMaterial({ color: 0xc08c6e, roughness: .58 }), unha = new T.MeshStandardMaterial({ color: 0xd9ab93, roughness: .35 });
@@ -59,46 +67,62 @@ export class Bracos {
   }
 }
 
-// separa os triângulos do carregador para ele poder sair da arma
-function recortar(corpo, g, h, r) {
-  const pente = new T.Group(), soma = V(0, 0, 0); let n = 0; g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), ms = []; corpo.traverse(m => m.isMesh && ms.push(m));
-  for (const m of ms) {
-    const mt = inv.clone().multiply(m.matrixWorld), P = m.geometry.attributes.position, I = m.geometry.index, tot = I ? I.count : P.count, a = [], b = [], v = V(0, 0, 0), c = V(0, 0, 0);
-    for (let i = 0; i < tot; i += 3) { const t = [0, 1, 2].map(k => I ? I.getX(i + k) : i + k); c.set(0, 0, 0); for (const k of t) c.add(v.fromBufferAttribute(P, k)); c.divideScalar(3).applyMatrix4(mt); const f = -c.z / h, u = c.y / h, dentro = f > r[0] && f < r[1] && u > r[2] && u < r[3]; (dentro ? b : a).push(...t); if (dentro) { soma.add(c); n++; } }
-    if (!b.length) continue; const faz = l => { const q = new T.BufferGeometry(); for (const k in m.geometry.attributes) q.setAttribute(k, m.geometry.attributes[k]); q.setIndex(l); return q; };
-    const o = new T.Mesh(faz(b), m.material); o.matrixAutoUpdate = false; o.matrix.copy(mt); pente.add(o); m.geometry = faz(a);
-  }
-  return n ? { pente, centro: soma.divideScalar(n) } : null;
-}
 function caixinha(cor, w, h, d) { const g = new T.Group(); g.add(new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color: cor, roughness: .5 }))); return g; }
 
-export function montar(def, origem) {
-  const eixo = new T.Group(); eixo.add(origem);
-  if (def.f) { const d = new T.Vector3().crossVectors(def.f, def.u); eixo.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(d, def.u, def.f.clone().negate()).transpose()); }
-  if (def.tomba) eixo.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(X, -def.tomba));
-  if (def.giro) eixo.quaternion.copy(def.giro);
-  const corpo = new T.Group(); corpo.add(eixo); corpo.updateMatrixWorld(true);
-  const b = new T.Box3().setFromObject(corpo), s = b.getSize(V(0, 0, 0)), c = b.getCenter(V(0, 0, 0)), k = def.len / s.z;
-  eixo.position.sub(c); corpo.scale.set(k * (def.fino || 1), k, k);
-  const h = def.len / 2, pt = ([f, a]) => V(0, a * h, -f * h), g = new T.Group(); g.add(corpo);
-  let r = def.recorte && recortar(corpo, g, h, def.recorte);
-  if (!r) { const e = def.cartucho ? caixinha(0xa32019, .019, .019, .06) : caixinha(0x1d1e21, .02, .1, .032); r = { pente: e, centro: def.cartucho ? V(0, -.045, -.06) : pt(def.punho).add(V(0, -.05, .006)) }; if (!def.cartucho) e.children[0].position.copy(r.centro); r.oculto = true; }
-  g.add(r.pente);
-  if (def.visor) {                                     // ponto vermelho, como no vídeo
-    const v = new T.Group(), q = (x, y, w, a, d = .026) => { const o = new T.Mesh(new T.BoxGeometry(w, a, d), metal); o.position.set(x, y, 0); v.add(o); }; q(0, 0, .03, .008, .04); q(-.0145, .015, .003, .028); q(.0145, .015, .003, .028); q(0, .029, .032, .003);
-    const vidro = new T.Mesh(new T.PlaneGeometry(.026, .025), new T.MeshBasicMaterial({ color: 0x9fc4d8, transparent: true, opacity: .1, depthWrite: false })); vidro.position.set(0, .015, 0); v.add(vidro);
-    const ponto = new T.Mesh(new T.CircleGeometry(.0011, 10), new T.MeshBasicMaterial({ color: new T.Color(9, .5, .3) })); ponto.position.set(0, .015, .001); v.add(ponto);
-    v.position.set(0, def.mira * h - .015, h * .55); g.add(v);
-  }
-  sombra(g); g.traverse(m => { if (m.isMesh && m.material.isMeshStandardMaterial) m.material.envMapIntensity = .9; });
-  const qd = new T.Quaternion(), qe = new T.Quaternion();
-  if (def.dupla) qe.setFromEuler(new T.Euler(-.1, -.12, .12)); else qe.setFromEuler(new T.Euler(0, .15, -1.25));
-  const esq = pt(def.apoio); if (def.dupla) esq.add(V(-.012, .004, -.012)); else esq.add(V(0, -.012, 0));
-  return { def, g, corpo, pente: r.pente, penteC: r.centro, oculto: !!r.oculto, dir: { p: pt(def.punho), q: qd }, esq: { p: esq, q: qe }, boca: pt(def.boca), mira: def.mira * h, mun: def.pente };
+function pontoVermelho() {
+  const v = new T.Group(), q = (x, y, w, a, d = .03) => { const o = new T.Mesh(new T.BoxGeometry(w, a, d), metal); o.position.set(x, y, 0); v.add(o); }; q(0, -.002, .034, .01, .05); q(0, -.014, .018, .02, .04); q(-.0165, .024, .003, .038); q(.0165, .024, .003, .038); q(0, .043, .036, .003);
+  const vidro = new T.Mesh(new T.PlaneGeometry(.03, .035), new T.MeshBasicMaterial({ color: 0x9fc4d8, transparent: true, opacity: .08, depthWrite: false })); vidro.position.set(0, .024, 0); v.add(vidro);
+  const ponto = new T.Mesh(new T.CircleGeometry(.0009, 10), new T.MeshBasicMaterial({ color: new T.Color(9, .5, .3) })); ponto.position.set(0, .026, .001); v.add(ponto); return v;
 }
-export function daMalha(soldado, def) { const g = new T.Group(); soldado.getObjectByName(def.no).traverse(m => { if (m.isMesh) g.add(new T.Mesh(m.geometry, m.material)); }); return montar(def, g); }
+// desgaste: sujeira e brilho irregular no metal, calculados na posição da peça
+function gastar(m) {
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vP;float hq(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float nq(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hq(i),hq(i+vec3(1,0,0)),f.x),mix(hq(i+vec3(0,1,0)),hq(i+vec3(1,1,0)),f.x),f.y),mix(mix(hq(i+vec3(0,0,1)),hq(i+vec3(1,0,1)),f.x),mix(hq(i+vec3(0,1,1)),hq(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+float su=nq(vP*30.)*.6+nq(vP*110.)*.4,ri=smoothstep(.8,.9,nq(vec3(vP.xy*260.,vP.z*40.)));roughnessFactor=clamp(roughnessFactor+(su-.45)*.5-ri*.12,.12,1.);diffuseColor.rgb*=.72+su*.5;diffuseColor.rgb+=ri*.02;`);
+  };
+}
+function acabar(g) {
+  sombra(g); g.traverse(q => {
+    if (!q.isMesh || !q.material.isMeshStandardMaterial) return; let m = q.material; if (m.userData.ok) return;
+    if (m.transmission) { q.material = new T.MeshBasicMaterial({ color: 0x24303a }); return; }
+    m.userData.ok = true; m.metalness = Math.min(m.metalness, .55); m.roughness = Math.max(.38, m.roughness); m.envMapIntensity = .9;
+    if (m.name === 'steelBright') m.color.multiplyScalar(.3); else if (/alloy|gunmetal|polymerBlack|rubber/.test(m.name)) m.color.multiplyScalar(.6); else if (m.name === 'walnut') m.color.multiplyScalar(.42); else if (/paint|Tan/.test(m.name)) m.color.multiplyScalar(.55);
+    if (/ember/.test(m.name)) { m.emissiveIntensity = .25; m.color.multiplyScalar(.5); } else gastar(m);
+  });
+}
+const esquerda = def => new T.Quaternion().setFromEuler(def.dupla ? new T.Euler(-.1, -.12, .12) : new T.Euler(0, .15, -1.25));
+// modelo do pacote: escala real, peças com nome
+export function montar(def, cena) {
+  const cy = new T.Box3().setFromObject(cena).getCenter(V(0, 0, 0)).y, eixo = new T.Group(), g = new T.Group(); eixo.rotation.y = Math.PI; eixo.position.set(def.x || 0, -cy, 0); eixo.add(cena); g.add(eixo);
+  const pt = ([z, y]) => V(0, y - cy, -z), no = n => cena.getObjectByName(n), mag = no('magazine'); let pente = new T.Group(), centro, oculto = false;
+  g.updateMatrixWorld(true);
+  if (mag) { const c = new T.Box3().setFromObject(mag).getCenter(V(0, 0, 0)); pente.attach(mag); centro = V(0, c.y, c.z); }
+  else { oculto = true; const c = def.cartucho ? caixinha(0xa32019, .019, .019, .06) : caixinha(0x1d1e21, .06, .09, .12); centro = pt([def.punho[0] + .1, def.punho[1] + .03]); c.children[0].position.copy(centro); pente.add(c); }
+  g.add(pente);
+  if (def.visor) { const v = pontoVermelho(); v.position.copy(pt(def.visor)); g.add(v); }
+  acabar(g);
+  const esq = pt(def.apoio || def.punho); esq.add(def.dupla ? V(-.012, -.012, -.012) : V(0, -.012, 0));
+  const peca = def.move && no(def.move[0]), z0 = peca?.position.z;
+  return {
+    def, g, pente, penteC: centro, oculto, dir: { p: pt(def.punho), q: new T.Quaternion() }, esq: { p: esq, q: esquerda(def) }, boca: pt(def.boca), mira: def.mira - cy, mun: def.pente, puxa: 0, acomp: 0,
+    // s: 0 fechado, 1 todo atrás (ou aberto)
+    mover(s) { if (!peca) return; if (def.move[1] === 'abre') peca.rotation.x = s * def.move[2]; else peca.position.z = z0 - s * def.move[2]; this.acomp = def.move[0] === 'pump' ? s * def.move[2] : 0; }
+  };
+}
+// modelo enviado pela pessoa: medidas em meia arma, porque a escala e a origem são desconhecidas
+function montarSolta(def, origem) {
+  const eixo = new T.Group(); eixo.add(origem); eixo.quaternion.copy(def.giro); const corpo = new T.Group(); corpo.add(eixo); corpo.updateMatrixWorld(true);
+  const b = new T.Box3().setFromObject(corpo), s = b.getSize(V(0, 0, 0)), k = def.len / s.z; eixo.position.sub(b.getCenter(V(0, 0, 0))); corpo.scale.setScalar(k);
+  const h = def.len / 2, pt = ([f, a]) => V(0, a * h, -f * h), g = new T.Group(), pente = caixinha(0x1d1e21, .02, .1, .032), c = pt(def.punho).add(V(0, -.05, .006)); pente.children[0].position.copy(c); g.add(corpo, pente); sombra(g);
+  const esq = pt(def.apoio).add(V(0, -.012, 0)); return { def, g, pente, penteC: c, oculto: true, dir: { p: pt(def.punho), q: new T.Quaternion() }, esq: { p: esq, q: esquerda(def) }, boca: pt(def.boca), mira: def.mira * h, mun: def.pente, acomp: 0, mover() { } };
+}
+export function luvas(cor) { const m = new T.MeshStandardMaterial({ color: cor, roughness: .85 }); return [1, -1].map(L => { const g = mao(L, L > 0); g.traverse(o => { if (o.isMesh) o.material = m; }); return g; }); }
 export function deArquivo(cena, giro, len) {
-  const curta = len < .32; return montar({ nome: 'Arma carregada', giro, len, dupla: curta, punho: [curta ? -.6 : -.4, curta ? -.3 : -.15], apoio: curta ? [-.55, -.42] : [.4, .02], boca: [1, .2], mira: .7, pente: 30, cad: .1, auto: true, dano: 34, coice: 1, recarga: 2.6, peso: 1, vel: 700 }, cena);
+  const curta = len < .32; return montarSolta({ nome: 'Arma enviada', giro, len, dupla: curta, punho: [curta ? -.6 : -.4, curta ? -.3 : -.15], apoio: curta ? [-.55, -.42] : [.4, .02], boca: [1, .2], mira: .7, pente: 30, cad: .1, auto: true, dano: 34, coice: 1, recarga: 2.6, peso: 1, vel: 700 }, cena);
 }
 
 // Recarga em etapas. Devolve a pose da mão esquerda, do carregador e o quanto a arma inclina.

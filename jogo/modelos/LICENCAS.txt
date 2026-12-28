@@ -1,0 +1,74 @@
+MODELOS 3D — ARMAS E SOLDADOS (.glb)
+Baixados em 28/12/2026. Todos gratuitos, uso comercial permitido.
+
+============================================================
+SOLDADOS (pasta soldados/) — CC BY 4.0 (creditar vinish.dev)
+============================================================
+Fonte: https://vinish.dev/free-3d-models/soldiers
+Licença: Creative Commons Attribution 4.0 (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Crédito exigido, ex.: "Infantry Soldier" by vinish.dev
+(https://vinish.dev/free-3d-models/), CC BY 4.0
+Rigged (esqueleto humanoide de 17 ossos), animações: Idle, Walk, Run.
+Sem armas, bandeiras ou insígnias — prender a arma ao osso da mão.
+
+- soldados/infantry-soldier.glb — Infantry Soldier
+  Download: https://vinish-models.pages.dev/soldiers/infantry-soldier.glb
+- soldados/winter-soldier.glb — Winter Soldier
+  Download: https://vinish-models.pages.dev/soldiers/winter-soldier.glb
+- soldados/desert-soldier.glb — Desert Soldier
+  Download: https://vinish-models.pages.dev/soldiers/desert-soldier.glb
+- soldados/combat-medic.glb — Combat Medic
+  Download: https://vinish-models.pages.dev/soldiers/combat-medic.glb
+- soldados/paratrooper.glb — Paratrooper
+  Download: https://vinish-models.pages.dev/soldiers/paratrooper.glb
+- soldados/jungle-scout.glb — Jungle Scout
+  Download: https://vinish-models.pages.dev/soldiers/jungle-scout.glb
+
+============================================================
+ARMAS (pasta armas/) — CC0 1.0 (domínio público, sem crédito)
+============================================================
+Fonte: Mega Weapon Pack, 3DAssets.dev
+https://3dassets.dev/packs/mega-weapon-pack
+Licença: CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+Designs originais inventados (sem marca/modelo real).
+Animações de peças móveis (ferrolho, carregador, slide etc.),
+sem skinning/esqueleto.
+
+- armas/rifle-assalto-padrao.glb — Standard Assault Rifle
+  Página: https://3dassets.dev/assets/mega-weapon-pack-standard-rifle-94762172
+  Animações: magazine-open, magazine-close, charge-open, charge-close
+- armas/carabina-pistao.glb — Piston Carbine
+  Página: https://3dassets.dev/assets/mega-weapon-pack-piston-carbine-94f18964
+  Animações: stock-open, stock-close, magazine-open, magazine-close, charge-open, charge-close
+- armas/rifle-bullpup.glb — Bullpup Rifle
+  Página: https://3dassets.dev/assets/mega-weapon-pack-bullpup-rifle-4e3f0af6
+  Animações: magazine-open, magazine-close, charge-open, charge-close
+- armas/pistola-servico.glb — Service Pistol
+  Página: https://3dassets.dev/assets/mega-weapon-pack-service-pistol-f84987cb
+  Animações: slide-open, slide-close, magazine-open, magazine-close, cock
+- armas/pistola-compacta.glb — Compact Pistol
+  Página: https://3dassets.dev/assets/mega-weapon-pack-compact-pistol-f6c087cf
+  Animações: slide-open, slide-close, magazine-open, magazine-close, cock
+- armas/espingarda-pump.glb — Pump Shotgun
+  Página: https://3dassets.dev/assets/mega-weapon-pack-pump-shotgun-2c9708bd
+  Animações: open, close
+- armas/espingarda-cano-serrado.glb — Sawn Off Shotgun
+  Página: https://3dassets.dev/assets/mega-weapon-pack-sawn-off-shotgun-431c9190
+  Animações: open, close
+- armas/smg-carregador-tambor.glb — Drum Fed SMG
+  Página: https://3dassets.dev/assets/mega-weapon-pack-drum-smg-fc51631f
+  Animações: magazine-open, magazine-close, charge-open, charge-close
+- armas/smg-coronha-dobravel.glb — Folding Stock SMG
+  Página: https://3dassets.dev/assets/mega-weapon-pack-folding-stock-smg-cbcb9a4c
+  Animações: stock-open, stock-close, magazine-open, magazine-close, charge-open, charge-close
+- armas/sniper-ferrolho-madeira.glb — Wood Stock Bolt Sniper
+  Página: https://3dassets.dev/assets/mega-weapon-pack-bolt-sniper-classic-077ac6ed
+  Animações: magazine-open, magazine-close, bolt-open, bolt-close
+- armas/rifle-marksman-mira.glb — Marksman Rifle, Scoped
+  Página: https://3dassets.dev/assets/mega-weapon-pack-marksman-rifle-scoped-cd88371c
+  Animações: magazine-open, magazine-close, charge-open, charge-close, bipod-open, bipod-close
+- armas/metralhadora-uso-geral.glb — General Purpose Machine Gun
+  Página: https://3dassets.dev/assets/mega-weapon-pack-general-purpose-mg-4f11f2e1
+  Animações: charge-open, charge-close, bipod-open, bipod-close

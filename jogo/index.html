@@ -40,7 +40,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:1
 .touch.jogando #touch{display:block}.touch .kbd{display:none}
 #touch button{position:absolute;pointer-events:auto;border-radius:50%;width:64px;height:64px;min-height:0;padding:0;font-size:13px;background:rgba(20,22,16,.55);touch-action:none;user-select:none;-webkit-user-select:none}
 #tFire{right:26px;bottom:104px;width:84px!important;height:84px!important}#tAim{right:124px;bottom:90px}#tRel{right:120px;bottom:170px}#tGun{right:30px;bottom:202px}#tMenu{left:18px;top:18px}#tL{left:18px;bottom:24px}#tR{left:92px;bottom:24px}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{display:none!important}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{display:none!important}a{color:var(--ink)}label.s select{width:100%}
+.luneta::before{content:'';position:absolute;inset:0;background:linear-gradient(#000,#000) 50% 50%/1.5px 78vmin no-repeat,linear-gradient(#000,#000) 50% 50%/78vmin 1.5px no-repeat,radial-gradient(circle,transparent 38vmin,rgba(0,0,0,.6) 39.2vmin,#000 40vmin)}
 .jogo #cam{font:italic 600 14px/1.5 ui-monospace,Menlo,Consolas,monospace;top:26px;right:9%;transform:rotate(4deg) skewY(2deg)}.jogo #cam b{color:var(--ink)}
 .morto #cam{visibility:hidden}.morto #msg{inset:46% 0 auto;color:#d0142c;font:600 17px ui-monospace,Menlo,Consolas,monospace}
 </style>
@@ -65,15 +66,16 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{dis
     <section class="kbd"><h2>Controles</h2><dl>
       <dt>WASD</dt><dd>andar</dd><dt>Shift</dt><dd>correr</dd><dt>Q e E</dt><dd>inclinar na quina</dd><dt>C</dt><dd>agachar</dd>
       <dt>Mouse</dt><dd>apontar e atirar</dd><dt>Botão direito</dt><dd>mirar</dd><dt>R</dt><dd>recarregar; segure para conferir o carregador</dd>
-      <dt>1 a 5</dt><dd>trocar de arma</dd><dt>F</dt><dd>lanterna</dd><dt>V</dt><dd>ligar e desligar a bodycam</dd><dt>Esc</dt><dd>este menu</dd></dl></section>
+      <dt>1 a 9, roda ou G</dt><dd>trocar de arma</dd><dt>F</dt><dd>lanterna</dd><dt>V</dt><dd>ligar e desligar a bodycam</dd><dt>Esc</dt><dd>este menu</dd></dl></section>
     <section><h2>Câmera</h2><select id="estilo" aria-label="Estilo da câmera" style="width:100%"><option value="jogo">Estilo do jogo Bodycam</option><option value="real">Filmagem real de treino</option><option value="" hidden>Ajuste próprio</option></select><div id="sliders"></div><label class="s">Mostrar munição e vida<input id="mostrar" type="checkbox"></label></section>
     <section><h2>Testar modelos</h2>
-      <select id="gunSel" aria-label="Arma" style="width:100%"></select>
+      <label class="s" style="grid-template-columns:auto 1fr">Arma<select id="gunSel"></select></label><label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Inimigo<select id="iniSel"><option value="*">Variado</option><option value="" hidden>Enviado por você</option></select></label>
       <div class="row"><label class="file">Arma .glb<input id="fGun" type="file" accept=".glb"></label><label class="file">Inimigo .glb<input id="fEnemy" type="file" accept=".glb"></label></div>
       <div id="fit" hidden><div class="row"><button data-r="x">Girar X</button><button data-r="y">Girar Y</button><button data-r="z">Girar Z</button></div>
       <label class="s">Comprimento<input id="len" type="range" min="0.15" max="1.4" step="0.01" value="0.8"></label></div>
       <p id="note" role="status"></p></section>
   </div>
+  <p style="font-size:14px">Soldados: “Infantry Soldier”, “Winter Soldier”, “Desert Soldier”, “Combat Medic”, “Paratrooper” e “Jungle Scout”, de <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, com cores, luvas, balaclava e movimentos modificados. Armas: Mega Weapon Pack, <a href="https://3dassets.dev/packs/mega-weapon-pack">3DAssets.dev</a>, CC0.</p>
 </div></div>
 <script type="module" src="js/main.js"></script>
 </body>
