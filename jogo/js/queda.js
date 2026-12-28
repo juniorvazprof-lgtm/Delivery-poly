@@ -46,7 +46,7 @@ const TODOS = ['Spine', 'Chest', 'Neck', 'Head', 'UpperArm_L', 'LowerArm_L', 'Up
 export const tipos = Object.keys(QUEDAS);
 export function escolher({ cabeca, zona, costas, vel, dano }) {
   const s = a => a[Math.random() * a.length | 0]; if (cabeca) return 'cabeca'; if (zona === 'perna') return 'perna'; if (costas || vel > 2.2) return 'frente';
-  if (zona === 'braco') return 'giro'; if (dano > 75) return 'tras'; if (zona === 'barriga') return s(['barriga', 'barriga', 'joelhos']); return s(['tras', 'tras', 'joelhos', 'giro', 'barriga']);
+  if (zona === 'braco') return 'giro'; if (dano > 50) return 'tras'; if (zona === 'barriga') return s(['barriga', 'barriga', 'joelhos']); return s(['tras', 'tras', 'joelhos', 'giro', 'barriga']);
 }
 export class Queda {
   // i: inimigo; lado: 1 esquerda do soldado, -1 direita

@@ -166,7 +166,7 @@ export function criarMundo(renderer) {
   const lamp = [[5.2, -5.6], [-3.6, -12.4], [-7.8, -12.6]].map(([x, z], i) => { const l = new T.PointLight(0xffb466, 0, 9, 1.5); l.position.set(x, 2.25, z); cena.add(l); const b = new T.Mesh(new T.SphereGeometry(.07, 14, 10), new T.MeshBasicMaterial({ color: 0x000000 })); b.position.set(x, 2.42, z); cena.add(b); return { l, b, i }; });
   let forca = 1;
   return {
-    nome: 'galpao', g: cena, fundo, caixas: [...caixas], limites: { x0: -15, x1: 15, z0: -21, z1: 13 }, inicio: new T.Vector3(-7.75, 0, 9), pitch: -.03,
+    nome: 'galpao', piso: () => 'cimento', g: cena, fundo, caixas: [...caixas], limites: { x0: -15, x1: 15, z0: -21, z1: 13 }, inicio: new T.Vector3(-7.75, 0, 9), pitch: -.03,
     ronda: [[-3, 3.5], [-3.5, -5.5], [5, -5.5], [7, 3.5], [-4, -13], [5.5, -11], [-7.8, -4], [0, -18.5], [-7.8, -11]].map(([x, z]) => new T.Vector3(x, 0, z)),
     env, tick(t) { for (const { l, i } of lamp) l.intensity = forca * (i === 1 && Math.sin(t * 23) * Math.sin(t * 7.1) > .6 ? 1.5 : 7); },
     clima(v) { forca = v ? 1 : .35; clima.uSujo.value = v; clima.uLuz.value.setScalar(v ? .3 : .62); sol.intensity = v ? .22 : .5; m.piso.envMapIntensity = v ? .1 : .5; for (const k of ['cinza', 'azul', 'aco', 'preto']) m[k].envMapIntensity = v ? .1 : .4; lamp.forEach(({ b }) => b.material.color.setRGB(9 * forca, 6 * forca, 3 * forca)); return v ? .32 : .6; }

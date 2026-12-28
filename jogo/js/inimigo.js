@@ -13,6 +13,11 @@ const ALTURA = 1.78, sorteia = a => a[Math.random() * a.length | 0], V = (x = 0,
 const PAPEIS = ['avanca', 'flanco', 'fixa'];
 export const NIVEIS = { recruta: { reacao: 1.7, mira: .55, dano: .7, pausa: 1.6, nome: 'Recruta' }, soldado: { reacao: 1, mira: .85, dano: 1, pausa: 1, nome: 'Soldado' }, veterano: { reacao: .6, mira: 1.2, dano: 1.2, pausa: .65, nome: 'Veterano' } };
 // partes do corpo que a bala pode pegar: [zona, osso inicial, osso final, raio]
+// Regra do Bodycam: 100 de vida, sem colete, e o lugar do tiro multiplica o dano da arma. Vale para os dois lados.
+export const ZONAS = { cabeca: 10, peito: 4, barriga: 2.5, braco: 1, perna: 1 };
+// onde pega o tiro que acerta o jogador: chance pelo tamanho de cada parte; atrás de cobertura só sobra a parte de cima
+const ALVO = { cabeca: .06, peito: .22, barriga: .20, braco: .26, perna: .26 };
+function sortearZona(baixo) { const k = Object.keys(ALVO).filter(z => baixo || (z !== 'perna' && z !== 'barriga')); let r = Math.random() * k.reduce((s, z) => s + ALVO[z], 0); return k.find(z => (r -= ALVO[z]) < 0) || 'braco'; }
 const PARTES = [['braco', 'UpperArm_L', 'LowerArm_L', .075], ['braco', 'LowerArm_L', 'Hand_L', .06], ['braco', 'UpperArm_R', 'LowerArm_R', .075], ['braco', 'LowerArm_R', 'Hand_R', .06], ['perna', 'UpperLeg_L', 'LowerLeg_L', .1], ['perna', 'LowerLeg_L', 'Foot_L', .08], ['perna', 'UpperLeg_R', 'LowerLeg_R', .1], ['perna', 'LowerLeg_R', 'Foot_R', .08]];
 const EY = V(0, 1, 0), EX = V(1, 0, 0), qy = v => new T.Quaternion().setFromAxisAngle(EY, v), qx = v => new T.Quaternion().setFromAxisAngle(EX, v);
 
@@ -24,7 +29,7 @@ function capsula(o, d, a, b, r) {
 
 export class Inimigo {
   constructor(cena, eventos, grupo, n) {
-    this.cena = cena; this.ev = eventos; this.grupo = grupo; this.n = n; this.pos = V(); this.g = new T.Group(); cena.add(this.g); this.armas = []; this.mira = this.pe = this.rec = this.baixo = 0; this.vel = V(); this.passada = 0;
+    this.cena = cena; this.ev = eventos; this.grupo = grupo; this.n = n; this.pos = V(); this.g = new T.Group(); cena.add(this.g); this.armas = []; this.mira = this.pe = this.rec = this.baixo = 0; this.vel = V(); this.pisada = 0; this.desdePisada = 1;
     this.maos = [1, -1].map(L => { const m = sombra(new T.Mesh(maoFixa(L, L > 0 ? 'gatilho' : 'apoio').g, maoFixa(L, 'solta').mat)); m.userData.L = L; return m; });
   }
   armar(k) { const [d, cena] = k; let a = this.armas.find(a => a.def === d); if (!a) { a = montar(d, cena.clone(true)); this.armas.push(a); } return a; }
@@ -86,10 +91,10 @@ export class Inimigo {
     const poe = (t, zona, c) => { if (t !== null && t < max && (!r || t < r.t)) { const l = this.g.worldToLocal(o.clone().addScaledVector(d, t)); r = { t, zona, cabeca: zona === 'cabeca', lado: Math.sign(l.x) || 1, quem: this }; } };
     if (!B) { for (const [y, q, z] of [[1.62, .17, 'cabeca'], [1.2, .3, 'peito'], [.85, .27, 'barriga'], [.4, .24, 'perna']]) { const p = V(this.pos.x, y, this.pos.z); poe(capsula(o, d, p, p.clone().add(V(0, .01, 0)), q), z); } return r; }
     const P = n => B[n].getWorldPosition(V()), h = P('Head'), hq = B.Head.getWorldQuaternion(new T.Quaternion()); poe(capsula(o, d, h.clone().add(V(0, .06, .02).applyQuaternion(hq)), h.clone().add(V(0, .14, .02).applyQuaternion(hq)), .125), 'cabeca');
-    const q = P('Hips'), c = P('Chest'), n = P('Neck'); poe(capsula(o, d, q, c, .165), 'barriga'); poe(capsula(o, d, c, n, .185), 'peito'); for (const [z, a, b, k] of PARTES) poe(capsula(o, d, P(a), P(b), k), z); return r;
+    const q = P('Hips'), c = P('Chest'), n = P('Neck'); poe(capsula(o, d, q, c, .165), 'barriga'); poe(capsula(o, d, c, c.clone().lerp(n, .55), .185), 'peito'); poe(capsula(o, d, n, h.clone().add(V(0, .02, 0)), .075), 'cabeca'); for (const [z, a, b, k] of PARTES) poe(capsula(o, d, P(a), P(b), k), z); return r;
   }
   ferir(d, de, dir, hit = {}) {
-    if (this.morto) return false; const dano = hit.cabeca ? 200 : d * (hit.zona === 'braco' ? .6 : hit.zona === 'perna' ? .65 : 1); this.vida -= dano; this.grupo.contato(de, this); this.estado = this.estado === 'ronda' ? 'busca' : this.estado; this.memoria = Math.min(this.memoria, .5);
+    if (this.morto) return false; const dano = d * (ZONAS[hit.zona] || 1); this.vida -= dano; this.grupo.contato(de, this); this.estado = this.estado === 'ronda' ? 'busca' : this.estado; this.memoria = Math.min(this.memoria, .5);
     if (this.vida <= 0) {
       this.morto = .001; this.poca = 1.6; if (!this.ossos) { this.acoes.morte && this.tocar('morte', .08); return true; }
       const costas = dir.x * Math.sin(this.giro) + dir.z * Math.cos(this.giro) > .35, vel = this.vel.length(), tipo = this.forcaQueda || escolher({ cabeca: hit.cabeca, zona: hit.zona, costas, vel, dano: d }); this.queda = new Queda(this, tipo, dir, hit.lado || 1, 1 + Math.min(1.2, d / 110)); return true;
@@ -107,7 +112,7 @@ export class Inimigo {
     }
     if (this.morto) { this.morto += dt; this.mix.update(dt); if (!this.acoes.morte) this.g.rotation.x = -Math.min(1.5, this.morto * 4); if (this.morto > 7 && !this.grupo.unico) this.nascer(jogador.pos); return; }
     this.mix.update(dt); if (this.ossos) this.ossos.Hips.position.x = this.ossos.Hips.position.z = 0;
-    const antes = this.pos.clone(); this.aponta = false; this.pensar(dt, jogador); this.vel.lerp(this.pos.clone().sub(antes).divideScalar(dt).setY(0), 1 - Math.exp(-dt * 12)); this.animar();
+    const antes = this.pos.clone(); this.aponta = false; this.pensar(dt, jogador); this.vel.lerp(this.pos.clone().sub(antes).divideScalar(dt).setY(0), 1 - Math.exp(-dt * 12)); this.animar(); this.pisar(dt);
     this.g.position.copy(this.pos); this.g.rotation.y = this.giro; this.postura(dt, this.aponta ? jogador.olho : null);
     if (this.vida < 100 && (this.gota += antes.distanceTo(this.pos)) > .55) { this.gota = 0; this.ev.sangue(this.pos.x + entre(-.1, .1), this.pos.z + entre(-.1, .1), entre(.02, .05)); }
   }
@@ -116,6 +121,12 @@ export class Inimigo {
     const v = this.vel.length(); if (v < .25) { this.tocar('parado', .2); this.quadril = lerp(this.quadril, 0, .15); return; }
     let a = volta(Math.atan2(this.vel.x, this.vel.z) - this.giro), s = 1; if (Math.abs(a) > 1.75) { a = volta(a + Math.PI); s = -1; } this.quadril = lerp(this.quadril, clamp(a, -1.1, 1.1), .15);
     const passo = this.ossos && v < 2.6 ? 'andar' : 'correr', c = this.acoes[passo]; this.tocar(passo, .18); if (c) c.timeScale = s * v / (passo === 'andar' ? 1.35 : 3);
+  }
+  // som do passo no instante em que o pé toca o chão na animação
+  pisar(dt) {
+    this.desdePisada += dt; const a = this.atual, v = this.vel.length(); if (!a || v < .35 || a === this.acoes.parado) { this.pisando = null; return; }
+    const corre = a === this.acoes.correr, k = Math.floor((a.time / a.getClip().duration - (corre ? .375 : .30)) * 2 + 2) % 2, novo = this.pisando === a && k !== this.pisada; this.pisando = a; this.pisada = k;
+    if (novo && this.desdePisada > .17) { this.desdePisada = 0; this.ev.pisou?.(this.pos, clamp(v / 3, .3, 1.25)); }
   }
   ir(dt, d, v) { this.rumo ??= V(); this.rumo.lerp(d.clone().setY(0).normalize().multiplyScalar(v), 1 - Math.exp(-dt * 9)); this.pos.addScaledVector(this.rumo, dt); colidir(this.pos, .3); }
   virar(dt, a, v) { const e = volta(a - this.giro); this.giro += clamp(e, -v * dt, v * dt); return Math.abs(e); }
@@ -129,9 +140,9 @@ export class Inimigo {
     if ((this.reacao -= dt) > 0 || (this.tiro -= dt) > 0) return; if (this.grupo.a.some(e => e !== this && !e.morto && capsula(lon, dir, V(e.pos.x, .3, e.pos.z), V(e.pos.x, 1.7, e.pos.z), .38) !== null && e.pos.distanceTo(this.pos) < dist)) { this.tiro = .2; this.mov = 0; return; }
     this.tiro = D ? Math.max(.075, D.cad) : .12; this.acoes.atirar?.reset().play(); this.rec = 1; this.nesta = (this.nesta || 0) + 1; if (--this.rajada <= 0) { this.nesta = 0; this.rajada = dist < 7 ? 4 + (Math.random() * 5 | 0) : 2 + (Math.random() * 4 | 0); this.tiro = entre(.28, .75) * N.pausa; }
     if (this.ossos && --this.pente <= 0) { this.recarrega = 2.2; this.ev.recarregou?.(this.pos); }
-    const chance = certeza ? clamp((.60 - dist * .016 - (jogador.vel > 1 ? .14 : 0) - (jogador.agachado ? .08 : 0) - Math.abs(jogador.inclina) * .12 - this.vel.length() * .06 - Math.min(.16, this.nesta * .03)) * N.mira, .05, .7) : 0;
+    const chance = certeza ? clamp((.165 - dist * .0045 - (jogador.vel > 1 ? .04 : 0) - (jogador.agachado ? .022 : 0) - Math.abs(jogador.inclina) * .034 - this.vel.length() * .016 - Math.min(.045, this.nesta * .008)) * N.mira, .018, .2) : 0;
     const boca = V(this.pos.x, 1.35, this.pos.z).addScaledVector(dir, .75); if (this.ossos) this.arma.g.localToWorld(boca.copy(this.arma.boca)); const ok = Math.random() < chance;
-    const fim = alvo.clone(); if (!ok) fim.add(V(entre(-.8, .8), entre(-.3, .7), entre(-.8, .8))).addScaledVector(dir, 8); const d = fim.clone().sub(boca).normalize(), h = raio(boca, d, 60); this.ev.atirou(boca, d, ok ? null : h, ok, N.dano);
+    const fim = alvo.clone(); if (!ok) fim.add(V(entre(-.8, .8), entre(-.3, .7), entre(-.8, .8))).addScaledVector(dir, 8); const d = fim.clone().sub(boca).normalize(), h = raio(boca, d, 60); this.ev.atirou(boca, d, ok ? null : h, ok, ok ? (D?.dano || 35) * N.dano * ZONAS[sortearZona(visivel(lon, V(alvo.x, .75, alvo.z)))] : 0);
   }
   pensar(dt, jogador) {
     if ((this.dor -= dt) > 0) return; const G = this.grupo, N = G.nivel; this.t -= dt; this.abaixa = false; if (this.recarrega > 0 && (this.recarrega -= dt) <= 0) this.pente = this.arma.def.pente;

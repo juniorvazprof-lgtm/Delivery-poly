@@ -17,7 +17,7 @@ const lente = /* glsl */`
 varying vec2 v;
 uniform sampler2D cena, expo;
 uniform vec2 res, giro;
-uniform float t, ang, olho, ruido, auto_, cor, dano, sinal, borda, frio, morte;
+uniform float t, ang, olho, ruido, auto_, cor, dano, perda, sinal, borda, frio, morte;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 x){return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
 // projeção equidistante (fisheye) a partir da imagem retilínea; os cantos coincidem
@@ -66,6 +66,8 @@ void main(){
   float n=h(gl_FragCoord.xy+fract(t)*917.)-.5, nb=h(floor(gl_FragCoord.xy/3.)+fract(t*.7)*531.)-.5;
   c+=(n*.075+nb*.045)*ruido*(1.25-y);
   c=mix(c,vec3(y*.7,y*.08,y*.06),dano*smoothstep(.3,1.8,r)*.8);
+  // vida perdida tira a cor da imagem
+  c=mix(c,vec3(dot(c,L))*(1.-.22*perda*smoothstep(.5,1.9,r)),min(1.,perda*1.15));
   // aro preto da lente
   vec2 k=abs(v*2.-1.); float aro=pow(k.x,2.6)+pow(k.y/1.2,2.6);
   c*=1.-borda*smoothstep(vec3(1.03,1.01,.995),vec3(1.2,1.18,1.165),vec3(aro));     // borda levemente avermelhada
@@ -78,7 +80,7 @@ export class Bodycam {
     this.rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
     this.e = [0, 1].map(() => new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType }));
     const U = v => ({ value: v });
-    this.u = { cena: U(this.rt.texture), expo: U(null), res: U(new T.Vector2(1, 1)), giro: U(new T.Vector2()), t: U(0), ang: U(1), olho: U(1), ruido: U(1), auto_: U(1), cor: U(1), dano: U(0), sinal: U(0), borda: U(1), frio: U(1), morte: U(0) };
+    this.u = { cena: U(this.rt.texture), expo: U(null), res: U(new T.Vector2(1, 1)), giro: U(new T.Vector2()), t: U(0), ang: U(1), olho: U(1), ruido: U(1), auto_: U(1), cor: U(1), dano: U(0), perda: U(0), sinal: U(0), borda: U(1), frio: U(1), morte: U(0) };
     this.final = new T.ShaderMaterial({ vertexShader: vert, fragmentShader: lente, uniforms: this.u, depthTest: false });
     this.media = new T.ShaderMaterial({
       vertexShader: vert, depthTest: false, uniforms: { cena: this.u.cena, ant: U(null), k: U(1), lod: U(8) },
@@ -93,13 +95,13 @@ export class Bodycam {
     this.rt.setSize(Math.round(w * escala), Math.round(h * escala));
     this.media.uniforms.lod.value = Math.max(0, Math.log2(Math.max(w, h) * escala) - 2);
   }
-  render(cena, camera, dt, { ligada, giroX, giroY, dano, sinal, morte }) {
+  render(cena, camera, dt, { ligada, giroX, giroY, dano, perda = 0, sinal, morte }) {
     const u = this.u, on = ligada ? 1 : 0, r = this.r;
     r.getDrawingBufferSize(u.res.value);
     u.t.value = (u.t.value + dt) % 100;
     u.ang.value = Math.atan(Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * Math.hypot(1, camera.aspect));
     u.olho.value = cfg.olho * on; u.ruido.value = cfg.ruido * on; u.auto_.value = cfg.exposicao * on; u.cor.value = cfg.cor * on; u.borda.value = Math.min(1, cfg.borda) * on;
-    u.frio.value = cfg.clima * on; u.morte.value = morte; u.dano.value = dano; u.sinal.value = sinal * on;
+    u.frio.value = cfg.clima * on; u.morte.value = morte; u.dano.value = dano; u.perda.value = perda; u.sinal.value = sinal * on;
     u.giro.value.set(T.MathUtils.clamp(giroX, -.05, .05), T.MathUtils.clamp(giroY, -.05, .05)).multiplyScalar(on * (.8 + cfg.olho * .9));
     r.setRenderTarget(this.rt); r.render(cena, camera);
     // a câmera demora a se adaptar: escurece rápido, clareia devagar

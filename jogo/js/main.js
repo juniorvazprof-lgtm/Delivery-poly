@@ -99,15 +99,16 @@ const cheio = () => { const q = arma.mun / arma.def.pente; return q >= 1 ? 'chei
 
 let avisoT = 0; function aviso(s, t) { $('msg').textContent = s; avisoT = t; }
 const eventos = {
-  sangue, recarregou(p) { if (p.distanceTo(j.olho) < 14) som.clique(); },
-  atirou(o, d, h, acertou, fator = 1) {
+  sangue, pisou(p, forca) { const d = new T.Vector3(p.x, .1, p.z).sub(j.olho); if (d.lengthSq() > 900) return; const c = Math.cos(j.cy), s = Math.sin(j.cy); som.passoDe(d.x * c - d.z * s, d.y, d.x * s + d.z * c, forca, mapa.piso(p.x, p.z), !visivel(j.olho, new T.Vector3(p.x, 1.2, p.z))); },
+  recarregou(p) { if (p.distanceTo(j.olho) < 14) som.clique(); },
+  atirou(o, d, h, acertou, dano = 0) {
     som.tiroLonge(o.distanceTo(j.olho), pan(o), !visivel(o, j.olho)); flash.position.copy(o); flash.intensity = 60; fogo.visible = true; fogo.position.copy(o); fogo.scale.setScalar(.25); j.estresse = Math.min(1, j.estresse + .16);
-    missao?.barulho(o); if (acertou && !missao?.fim) { j.estresse = 1; j.vida -= (8 + Math.random() * 6) * fator; j.dano = 1; j.sinal = 1; j.ultimo = 0; trancoV += 1.4; j.pitch += (Math.random() - .3) * .05; j.yaw += (Math.random() - .5) * .07; som.batida(); som.zumbido(3); if (j.vida <= 0) { j.morto = .001; gatilho.on = false; aviso(toque ? 'Câmera desconectada. Toque em Atirar para voltar.' : 'Câmera desconectada. Clique para voltar.', 1e9); } }
+    missao?.barulho(o); if (acertou && !missao?.fim) { j.estresse = 1; j.vida -= dano; j.dano = 1; j.rastro = 9; j.sinal = 1; j.ultimo = 0; trancoV += 1.4; j.pitch += (Math.random() - .3) * .05; j.yaw += (Math.random() - .5) * .07; som.batida(); som.zumbido(3); if (j.vida <= 0) { j.morto = .001; gatilho.on = false; aviso(toque ? 'Câmera desconectada. Toque em Atirar para voltar.' : 'Câmera desconectada. Clique para voltar.', 1e9); } }
     else { som.zunido(); if (h) marcar(o.clone().addScaledVector(d, h.t), h); }
   }
 };
 function limpar() { for (const m of [...furos.a, ...manchas.a, ...po.a, ...capsulas.a]) m.visible = false; caidos.forEach(o => cena.remove(o)); caidos = []; balas = []; }
-function renascer() { limpar(); Object.assign(j, { yaw: 0, pitch: mapa.pitch, cy: 0, cp: mapa.pitch, vida: 100, morto: 0, dano: 0, sinal: 0, estresse: 0, inclina: 0 }); j.pos.copy(mapa.inicio); j.v.set(0, 0, 0); armas.forEach(a => { if (a) a.mun = a.def.pente; }); if (missao) missao.comecar(inimigos, j.pos); else inimigos.nascer(j.pos); aviso(missao ? 'Há 2 reféns na casa. Encontre e solte os dois.' : '', 5); usar(idx); }
+function renascer() { limpar(); Object.assign(j, { yaw: 0, pitch: mapa.pitch, cy: 0, cp: mapa.pitch, vida: 100, morto: 0, dano: 0, perda: 0, rastro: 0, sinal: 0, estresse: 0, inclina: 0 }); j.pos.copy(mapa.inicio); j.v.set(0, 0, 0); armas.forEach(a => { if (a) a.mun = a.def.pente; }); if (missao) missao.comecar(inimigos, j.pos); else inimigos.nascer(j.pos); aviso(missao ? 'Há 2 reféns na casa. Encontre e solte os dois.' : '', 5); usar(idx); }
 
 // ---------- laço ----------
 const ruido = (t, s) => Math.sin(t * 1.7 + s) * .5 + Math.sin(t * 3.1 + s * 2.3) * .3 + Math.sin(t * 5.3 + s * 4.1) * .2;
@@ -216,7 +217,10 @@ function passoFixo(dt) {
   for (const p of po.a) if (p.visible) { const u = p.userData; u.t += dt; const q = u.t / u.d; if (q >= 1) { p.visible = false; continue; } u.v.multiplyScalar(Math.exp(-dt * 4)); p.position.addScaledVector(u.v, dt); p.scale.setScalar(u.r + (u.f ? 0 : q * .28)); p.material.opacity = (1 - q) * (u.f ? 1 : .5); }
   for (const o of capsulas.a) if (o.visible && o.position.y > .012) { o.userData.v.y -= 9.8 * dt; o.position.addScaledVector(o.userData.v, dt); o.rotation.x += dt * 14; if (o.position.y <= .012) { o.position.y = .012; o.rotation.x = Math.PI / 2; } }
   inimigos.tick(dt, j); if (missao) cuidar(dt, vivo); sombras();
-  j.dano *= Math.exp(-dt * 2.2); if (vivo) { j.sinal *= Math.exp(-dt * 7); if ((j.ultimo += dt) > 5) j.vida = Math.min(100, j.vida + dt * 14); }
+  j.dano *= Math.exp(-dt * 2.2); if (vivo) { j.sinal *= Math.exp(-dt * 7); if ((j.ultimo += dt) > 7) j.vida = Math.min(100, j.vida + dt * 4);
+    // ferido, o jogador deixa rastro de sangue até a vida começar a voltar
+    if (j.vida < 100 && j.rastro > 0) { j.rastro -= dt; if ((j.gota = (j.gota || 0) + j.vel * dt) > .5) { j.gota = 0; sangue(j.pos.x + (Math.random() - .5) * .2, j.pos.z + (Math.random() - .5) * .2, .02 + Math.random() * .03); } } }
+  j.perda = lerp(j.perda || 0, 1 - Math.max(0, j.vida) / 100, 1 - Math.exp(-dt * 6));
   som.dentro(mapa.nome !== 'casa' || (Math.abs(j.pos.x) < 7 && j.pos.z < 4 && j.pos.z > -7));
 }
 
@@ -233,7 +237,7 @@ function quadro(t) {
   }
   camera.fov = naLuneta ? 16 : bodycam ? (camera.aspect < 1 ? 98 : 80) - j.mira * 12 : 68 - j.mira * 18; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   const gx = (camera.rotation.y - ay) * .22, gy = -(camera.rotation.x - ap) * .3; ay = camera.rotation.y; ap = camera.rotation.x;
-  lente.render(cena, camera, dt, { ligada: bodycam, giroX: gx, giroY: gy, dano: j.morto ? .6 : Math.max(j.dano, (1 - j.vida / 100) * .5), sinal: j.sinal, morte: j.morto > 1.1 ? 1 : 0 }); $('hud').classList.toggle('morto', j.morto > 1.1);
+  lente.render(cena, camera, dt, { ligada: bodycam, giroX: gx, giroY: gy, dano: j.morto ? .6 : j.dano * .6, perda: j.perda, sinal: j.sinal, morte: j.morto > 1.1 ? 1 : 0 }); $('hud').classList.toggle('morto', j.morto > 1.1);
 }
 
 // ---------- entrada ----------
@@ -325,4 +329,4 @@ try {
   $('play').textContent = 'Jogar'; $('play').disabled = false; requestAnimationFrame(quadro);
 } catch (x) { console.error(x); $('play').textContent = 'Falha ao carregar'; $('note').textContent = x.message; }
 // acesso para depuração e testes
-window.jogo = { T, j, cfg, camera, usar, puxar, recarregar, passoFixo, renascer, mapa, caminho, visivel, get missao() { return missao; }, get soltando() { return soltando; }, set soltando(v) { soltando = v; }, teclas, joy, get arma() { return arma; }, get inimigo() { return inimigos.a[0]; }, get inimigos() { return inimigos; }, cena, renderer, get bracos() { return bracos; }, suporte, vestir, get balas() { return balas; }, set lean(v) { lean = v; }, estilos, eventos, get checa() { return checa; }, get recarga() { return recarga; }, set falha(v) { falha = v; }, get baixas() { return baixas; }, set mirando(v) { mirando = v; }, set bodycam(v) { bodycam = v; }, set jogando(v) { jogando = v; } };
+window.jogo = { T, j, armas, som, cfg, camera, usar, puxar, recarregar, passoFixo, renascer, mapa, caminho, visivel, get missao() { return missao; }, get soltando() { return soltando; }, set soltando(v) { soltando = v; }, teclas, joy, get arma() { return arma; }, get inimigo() { return inimigos.a[0]; }, get inimigos() { return inimigos; }, cena, renderer, get bracos() { return bracos; }, suporte, vestir, get balas() { return balas; }, set lean(v) { lean = v; }, estilos, eventos, get checa() { return checa; }, get recarga() { return recarga; }, set falha(v) { falha = v; }, get baixas() { return baixas; }, set mirando(v) { mirando = v; }, set bodycam(v) { bodycam = v; }, set jogando(v) { jogando = v; } };

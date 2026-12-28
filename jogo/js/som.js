@@ -24,6 +24,19 @@ export const tiroLonge = (dist, pan, tapado) => { const v = 1.3 / (1 + dist * .0
 export const zumbido = f => { if (!ac) return; const t = ac.currentTime; zum.gain.cancelScheduledValues(t); zum.gain.setValueAtTime(Math.min(.03, zum.gain.value + f * .006), t); zum.gain.setTargetAtTime(0, t + .15, 1.1); };
 export const respirar = f => { pulso(900, 1500, .42, .05 * f, 0, 'bandpass'); pulso(1100, 500, .6, .06 * f, 0, 'bandpass', .5); };
 export const passo = v => { pulso(420, 90, .1, .28 * v); pulso(2600, 1500, .04, .05 * v, 0, 'bandpass'); };
+// Passo de outra pessoa, posicionado em volta do jogador (x direita, y cima, z atrás). Com fone dá para saber de onde vem.
+// piso: [corte do calcanhar, vol, filtro da sola, vol, duração, corpo grave]
+const PISO = { madeira: [340, 1, 1500, .20, .055, .8], azulejo: [460, .7, 3100, .42, .035, .25], cimento: [400, .8, 2300, .34, .045, .3], grama: [230, .55, 3800, .20, .11, .1] };
+export function passoDe(x, y, z, forca, piso, tapado) {
+  if (!ac) return; const [c, cv, s, sv, dur, corpo] = PISO[piso] || PISO.cimento, d = Math.hypot(x, y, z), t = ac.currentTime, vol = forca * 2.1 / (1 + d * .16 + d * d * .012) * (tapado ? .62 : 1); if (vol < .02) return;
+  const p = ac.createPanner(), f = ac.createBiquadFilter(), g = ac.createGain(), k = 1 / Math.max(.3, d); p.panningModel = 'HRTF'; p.rolloffFactor = 0; p.positionX.value = x * k; p.positionY.value = y * k; p.positionZ.value = z * k;
+  f.type = 'lowpass'; f.frequency.value = tapado ? 900 : Math.max(2200, 9000 - d * 420); g.gain.value = vol; const lado = ac.createStereoPanner(); lado.pan.value = x * k * .65; f.connect(g).connect(p); p.connect(lado).connect(saida); const e = ac.createGain(); e.gain.value = .5; p.connect(e).connect(eco);
+  const som = (tipo, fr, q, v, dd, at) => { const o = ac.createBufferSource(), b = ac.createBiquadFilter(), h = ac.createGain(); o.buffer = ruido; o.playbackRate.value = .85 + Math.random() * .3; b.type = tipo; b.frequency.value = fr * (.88 + Math.random() * .24); b.Q.value = q; h.gain.setValueAtTime(.0001, t + at); h.gain.exponentialRampToValueAtTime(v, t + at + .004); h.gain.exponentialRampToValueAtTime(.0008, t + at + dd); o.connect(b).connect(h).connect(f); o.start(t + at, Math.random()); o.stop(t + at + dd + .02); };
+  const rola = .085 - forca * .03; som('lowpass', c, .8, cv, .085, 0); som('bandpass', s, .9, sv, dur, .002); som('lowpass', c * .8, .7, cv * .45, .07, rola); som('bandpass', s * 1.25, .8, sv * .6, dur * 1.3, rola);
+  if (corpo) { const o = ac.createOscillator(), h = ac.createGain(); o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(62, t + .09); h.gain.setValueAtTime(corpo * .7, t); h.gain.exponentialRampToValueAtTime(.001, t + .1); o.connect(h).connect(f); o.start(t); o.stop(t + .11); }
+  if (forca > .5) som('highpass', 4200, .5, .05 * forca, .12, .03);      // equipamento balançando
+  setTimeout(() => { p.disconnect(); lado.disconnect(); e.disconnect(); }, 600);
+}
 export const clique = (a = 0) => pulso(3200, 1800, .035, .5, .15, 'bandpass', a);
 export const zunido = () => pulso(5200, 1500, .13, .5, Math.random() * 2 - 1, 'bandpass');
 export const batida = () => { grave(95, .22, 1); pulso(700, 120, .15, .8); };

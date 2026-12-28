@@ -17,7 +17,7 @@ Depois abra http://localhost:8000.
 | `js/inimigo.js` | esquadra: papéis (avança, flanqueia, segura), níveis de dificuldade, postura e zonas de acerto |
 | `js/queda.js` | sete mortes animadas, escolhidas pelo lugar do tiro |
 | `js/corpo.js` | braços e pernas por geometria e a física que assume no fim da queda |
-| `js/som.js` | sons sintetizados |
+| `js/som.js` | sons sintetizados; `passoDe` posiciona os passos dos inimigos em volta do jogador |
 | `js/main.js` | jogador, câmera, tiro, controles e menu |
 
 Modelos em `modelos/` (fontes em `modelos/LICENCAS.txt`):
@@ -32,3 +32,5 @@ Galpão, mangas e sons são gerados por código.
 `ferramentas/` tem os scripts do Blender 4.0 que geraram os modelos. Eles usam caminhos relativos à pasta de trabalho e ao pacote original em `../pacote/`. Ordem: `mao.py` (luva e pele), `sol1.py`, `sol2.py`, `sol3.py`, `mao3.py`, `manga.py`, `arma.py <nome>`, `normais.py`.
 
 `ferramentas/casa/` gera o mapa da casa. `planta.py` tem as paredes, portas e janelas e `moveis.py` os móveis; `roda.sh` assa a luz com `monta.py` e `assa.py`, `exporta.py` limpa o ruído (OIDN) e grava `modelos/casa/`, e `nav.py` confere se há caminho até cada refém. Mudou um móvel ou uma parede: refaça os três. `gente.py`, `gente2.py` e `gente3.py` geram os reféns.
+
+Dano: segue o Bodycam 0.9.4 (números de callouts.io/bodycam/weapons, lidos dos arquivos do jogo). Vida 100, sem colete; cabeça e pescoço x10, peito x4, barriga x2,5, braços e pernas x1 (`ZONAS` em `js/inimigo.js`). O dano base de cada arma está em `js/arma.js`. A chance de acerto dos inimigos, em `disparar`, é ajuste nosso.
