@@ -1,8 +1,8 @@
-Este é o Shahed 131, um drone iraniano de ataque que só faz a viagem de ida.
-São dois metros e sessenta de comprimento, dois e vinte de envergadura e cento e trinta e cinco quilos.
-A estrutura é de material composto, leve e difícil de ver no radar.
-Atrás, um motor Wankel de trinta e oito cavalos gira a hélice. Ele voa a cerca de cento e oitenta por hora.
-GPS e sensores inerciais seguem uma rota programada antes da decolagem.
-No nariz, a ogiva: de dez a vinte quilos de explosivos, que detonam no impacto.
-O alcance vai de setecentos a novecentos quilômetros. De Havana, isso cobre Miami, Tampa e Orlando.
-Os Estados Unidos dizem que Cuba produzia drones de ataque. O modelo exato ainda não foi confirmado.
+Este é o Shahed 131, drone iraniano de ataque que só faz a viagem de ida.
+Tem dois metros e sessenta de comprimento, dois e vinte de envergadura e pesa cento e trinta e cinco quilos.
+A estrutura de material composto dificulta a detecção por radar.
+Atrás, um motor Wankel de trinta e oito cavalos o leva a cerca de cento e oitenta por hora.
+GPS e sensores inerciais seguem a rota programada antes da decolagem.
+No nariz, vão de dez a vinte quilos de explosivos.
+O alcance, de setecentos a novecentos quilômetros, cobre Miami, Tampa e Orlando a partir de Havana.
+Os Estados Unidos dizem que Cuba produzia drones de ataque. O modelo não foi confirmado.
