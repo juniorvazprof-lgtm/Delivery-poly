@@ -17,7 +17,7 @@ if (matchMedia('(prefers-reduced-motion:reduce)').matches) estilos.real.tremor =
 
 const renderer = new T.WebGLRenderer({ canvas: $('c'), powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.NoToneMapping;
-const cena = new T.Scene(), camera = new T.PerspectiveCamera(88, 1, .02, 120); camera.rotation.order = 'YXZ';
+const cena = new T.Scene(), camera = new T.PerspectiveCamera(88, 1, .02, 190); camera.rotation.order = 'YXZ';
 const lente = new Bodycam(renderer);
 let qualidade = toque ? .9 : 1.25;
 function tamanho() {
@@ -322,7 +322,7 @@ $('mapa').onchange = async e => {
 // ---------- início ----------
 try {
   await new Promise(r => setTimeout(r, 30)); cena.add(luzGeral); inimigos = new Esquadra(cena, eventos); for (const m of [...manchas.a, ...capsulas.a]) luzDoLugar(m.material);
-  await abrirMapa(['galpao', 'casa'].includes(lembrar('mapa')) ? lembrar('mapa') : 'casa');
+  await abrirMapa(['galpao', 'casa'].includes(lembrar('mapa')) ? lembrar('mapa') : 'vila');
   const vis = o => o.traverse(q => { if (q.isMesh && q.material.isMeshStandardMaterial) { refletir(q.material); q.material.envMapIntensity ??= .6; } }); materiais.forEach(refletir);
   const img = u => new T.TextureLoader().loadAsync(`modelos/base/${u}.webp`), pegarArma = async i => { const d = ARMAS[i], { scene } = await carregar(`modelos/armas/${d.arq}.glb`), dele = scene.clone(true); armas[i] = montar(d, scene); vis(armas[i].g); if (['rifle-assalto-padrao', 'carabina-pistao', 'smg-coronha-dobravel', 'rifle-bullpup', 'smg-carregador-tambor'].includes(d.arq)) inimigos.arsenal.push([d, dele]); };
   const TROPA = [['Operador', 'operador'], ['Veterano', 'veterano'], ['Fuzileiro', 'fuzileiro'], ['Batedor', 'batedor']];
@@ -331,7 +331,7 @@ try {
   for (const m of prepararMaos(mao)) { refletir(m); m.envMapIntensity = .8; } prepararManga(dobras, cor, relevo); bracos = new Bracos(suporte);
   listar(); usar(0); vestir(); pronta = true; comecarMapa(); passoFixo(.001);
   // o resto chega enquanto a pessoa já joga
-  window.tudo = (async () => { for (let i = 3; i < ARMAS.length; i++) { if (i === 3) for (const s of TROPA.slice(2)) await pegarGente(s); await pegarArma(i); listar(); } })().catch(x => { console.error(x); $('note').textContent = `Alguns modelos não carregaram: ${x.message}`; });
+  window.tudo = (async () => { for (let i = 3; i < ARMAS.length; i++) { if (i === 3) { for (const s of TROPA.slice(2)) await pegarGente(s); for (const e of inimigos.a) if (!e.morto && !(jogando && visivel(j.olho, new T.Vector3(e.pos.x, 1.5, e.pos.z)))) e.equipar(); } await pegarArma(i); listar(); } })().catch(x => { console.error(x); $('note').textContent = `Alguns modelos não carregaram: ${x.message}`; });
   $('play').textContent = 'Jogar'; $('play').disabled = false; requestAnimationFrame(quadro);
 } catch (x) { console.error(x); $('play').textContent = 'Falha ao carregar'; $('note').textContent = x.message; }
 // acesso para depuração e testes
