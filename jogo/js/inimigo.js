@@ -105,7 +105,7 @@ export class Inimigo {
   tick(dt, jogador) {
     if (!this.modelo) return;
     if (this.queda || this.corpo) {
-      this.morto += dt; if (this.queda) { const c = this.queda.passo(dt); if (c) { this.corpo = c; this.queda = null; } } else this.corpo.passo(dt);
+      this.morto += dt; if (this.queda) { const c = this.queda.passo(dt); if (c) { this.corpo = c; this.queda = null; this.ev.caiu?.(this.pos); } } else this.corpo.passo(dt);
       const s = this.solta, a = this.arma.g; if (s && a.position.y > .035) { s.v.y -= 9.8 * dt; a.position.addScaledVector(s.v, dt); a.rotation.z = Math.min(1.5, a.rotation.z + s.w * dt); a.rotation.x *= Math.exp(-dt * 5); if (a.position.y <= .035) { a.position.y = .035; a.rotation.x = 0; a.rotation.z = 1.5; } }
       if (this.poca > 0 && this.corpo?.t > .9) { this.poca -= dt; const c = this.corpo.p[1]; if (Math.random() < dt * 9) this.ev.sangue(c.x + entre(-.08, .08), c.z + entre(-.08, .08), .1 + (1.6 - this.poca) * .13); }
       if (this.morto > 11 && !this.grupo.unico) { this.cena.attach(this.arma.g); this.arma.g.rotation.set(0, 0, 0); this.nascer(jogador.pos); } return;
@@ -142,7 +142,7 @@ export class Inimigo {
     if (this.ossos && --this.pente <= 0) { this.recarrega = 2.2; this.ev.recarregou?.(this.pos); }
     const chance = certeza ? clamp((.165 - dist * .0045 - (jogador.vel > 1 ? .04 : 0) - (jogador.agachado ? .022 : 0) - Math.abs(jogador.inclina) * .034 - this.vel.length() * .016 - Math.min(.045, this.nesta * .008)) * N.mira, .018, .2) : 0;
     const boca = V(this.pos.x, 1.35, this.pos.z).addScaledVector(dir, .75); if (this.ossos) this.arma.g.localToWorld(boca.copy(this.arma.boca)); const ok = Math.random() < chance;
-    const fim = alvo.clone(); if (!ok) fim.add(V(entre(-.8, .8), entre(-.3, .7), entre(-.8, .8))).addScaledVector(dir, 8); const d = fim.clone().sub(boca).normalize(), h = raio(boca, d, 60); this.ev.atirou(boca, d, ok ? null : h, ok, ok ? (D?.dano || 35) * N.dano * ZONAS[sortearZona(visivel(lon, V(alvo.x, .75, alvo.z)))] : 0);
+    const fim = alvo.clone(); if (!ok) fim.add(V(entre(-.8, .8), entre(-.3, .7), entre(-.8, .8))).addScaledVector(dir, 8); const d = fim.clone().sub(boca).normalize(), h = raio(boca, d, 60); this.ev.atirou(boca, d, ok ? null : h, ok, ok ? (D?.dano || 35) * N.dano * ZONAS[sortearZona(visivel(lon, V(alvo.x, .75, alvo.z)))] : 0, D?.voz);
   }
   pensar(dt, jogador) {
     if ((this.dor -= dt) > 0) return; const G = this.grupo, N = G.nivel; this.t -= dt; this.abaixa = false; if (this.recarrega > 0 && (this.recarrega -= dt) <= 0) this.pente = this.arma.def.pente;

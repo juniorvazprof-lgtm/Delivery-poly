@@ -50,6 +50,7 @@ export async function criarCasa(renderer) {
   const s = d.sonda, bytes = t => Uint8Array.from(atob(t), k => k.charCodeAt(0)), t3 = k => { const t = new T.Data3DTexture(bytes(s[k]), ...s.n); t.format = T.RGBAFormat; t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; }, sA = t3('a'), sB = t3('b');
   return {
     nome: 'casa', g, env, fundo: new T.Color(0x9aa4b0), caixas: d.caixas.map(q => ({ min: q.slice(0, 3), max: q.slice(3, 6), mat: q[6] })), limites: { x0: -12, x1: 12, z0: -11, z1: 12 }, ronda: RONDA, inicio: INICIO, pitch: -.04, tick() { },
+    lugar(x, z) { return Math.abs(x) > 7 || z < -7 || z > 4 ? 'fora' : z < -2.6 ? (x > 4 ? 'deposito' : x > -2 && x < .5 ? 'banheiro' : 'quarto') : z < -1 ? 'corredor' : x > .5 ? 'cozinha' : 'sala'; },
     piso(x, z) { if (Math.abs(x) < 7 && z > -7 && z < 4) return z < -2.6 ? (x > 4 ? 'cimento' : x > -2 && x < .5 ? 'azulejo' : 'madeira') : z > -1 && x > .5 ? 'azulejo' : 'madeira'; return (x > 7 && x < 8.6 && z > -7) || (z > 4 && (z < 6.6 || (x > -2.1 && x < -.4)) && x > -3.6) || (z > 4 && x > 3.8 && x < 8.6) ? 'cimento' : 'grama'; },
     entrar() { sonda.uSondaA.value = sA; sonda.uSondaB.value = sB; sonda.uSMin.value.set(-12, 0, -11); sonda.uSTam.value.set(24, 2.15, 23); sonda.uSTeto.value = d.teto; },
     clima(v) { const k = v ? .62 : 1; u.uForca.value = sonda.uSonda.value = k; mCeu.color.setScalar(k); mL.color.setRGB(9 * k, 6.2 * k, 3.4 * k); return 0; }

@@ -110,3 +110,12 @@ Reféns: MakeHuman — corpos, roupas, cabelos e pele do pacote básico, CC0 1.0
   https://static.makehumancommunity.org/about/license.html
   Alterações: malha reduzida, texturas reunidas, logotipo da camisa removido e esqueleto do soldado.
   As animações Idle, Walk e Run vêm de "Infantry Soldier" (vinish.dev, CC BY 4.0), já creditado acima.
+
+SONS (sons/banco.mp3) — todos CC0 1.0
+Tiros: The Free Firearm Sound Library, de Ben Jaszczak, Brian Nelson, Kevin Heras e Matthew Nanney
+  https://opengameart.org/content/the-free-firearm-sound-library
+  Gravações: AK-47, AR-15, Walther PPQ, Carl Gustav M45, Mossberg, Nova, Mosin Nagant, SKS
+Passos, cápsulas, manejo da arma, impactos, quedas, roupa, respiração e ambientes: BigSoundBank, de Joseph Sardin
+  https://bigsoundbank.com/licenses.html
+  Números: 0006 0179 0716 1103 1104 1157 1254 1318 1355-1357 1359 1361-1363 1365 1367 1368 1371 1515 1517 1590 1984-1986 1988-1992 2205 2206 2435 2452-2454 2456
+  Alterações: recorte, limpeza de chiado, nivelamento e união em um arquivo.

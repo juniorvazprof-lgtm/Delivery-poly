@@ -17,7 +17,8 @@ Depois abra http://localhost:8000.
 | `js/inimigo.js` | esquadra: papéis (avança, flanqueia, segura), níveis de dificuldade, postura e zonas de acerto |
 | `js/queda.js` | sete mortes animadas, escolhidas pelo lugar do tiro |
 | `js/corpo.js` | braços e pernas por geometria e a física que assume no fim da queda |
-| `js/som.js` | sons sintetizados; `passoDe` posiciona os passos dos inimigos em volta do jogador |
+| `js/som.js` | toca as gravações, o eco de cada cômodo e os sons em volta do jogador; sem o banco, usa sons sintetizados |
+| `js/sons.js`, `sons/banco.mp3` | gravações reais em um arquivo só e onde cada uma começa (gerados por `ferramentas/sons/sons.py`) |
 | `js/main.js` | jogador, câmera, tiro, controles e menu |
 
 Modelos em `modelos/` (fontes em `modelos/LICENCAS.txt`):
@@ -27,7 +28,7 @@ Modelos em `modelos/` (fontes em `modelos/LICENCAS.txt`):
 - Mãos: WebXR Input Profiles, MIT; mantenha o aviso em `modelos/LICENCAS.txt`.
 - Casa: móveis e texturas da Poly Haven, CC0; reféns do MakeHuman, CC0.
 
-Galpão, mangas e sons são gerados por código.
+Galpão e mangas são gerados por código. As gravações de som são CC0 (fontes em `modelos/LICENCAS.txt`).
 
 `ferramentas/` tem os scripts do Blender 4.0 que geraram os modelos. Eles usam caminhos relativos à pasta de trabalho e ao pacote original em `../pacote/`. Ordem: `mao.py` (luva e pele), `sol1.py`, `sol2.py`, `sol3.py`, `mao3.py`, `manga.py`, `arma.py <nome>`, `normais.py`.
 

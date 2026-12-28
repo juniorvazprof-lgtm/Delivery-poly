@@ -45,12 +45,13 @@ const po = roda(50, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: t
 const capsulas = roda(24, () => { const m = new T.Mesh(new T.CylinderGeometry(.006, .006, .03, 8), new T.MeshStandardMaterial({ color: 0xc39a45, roughness: .35, metalness: .4 })); m.visible = false; m.userData = { v: new T.Vector3() }; cena.add(m); return m; });
 const manchas = roda(60, () => { const m = new T.Mesh(new T.CircleGeometry(1, 14).rotateX(0), new T.MeshStandardMaterial({ color: 0x2a0504, roughness: .25, transparent: true, opacity: .85, polygonOffset: true, polygonOffsetFactor: -3 })); m.rotation.x = -Math.PI / 2; m.visible = false; cena.add(m); return m; });
 function fumaca(p, n, cor, qtd, forca, faisca) { for (let i = 0; i < qtd; i++) { const s = po.prox(); s.visible = true; s.position.copy(p); s.material.color.set(cor); s.userData.t = 0; s.userData.d = faisca ? .08 + Math.random() * .12 : .35 + Math.random() * .6; s.userData.r = faisca ? .015 : .03 + Math.random() * .07; s.userData.f = faisca; if (faisca) s.material.color.multiplyScalar(6); s.userData.v.copy(n).multiplyScalar(forca * (.4 + Math.random())).add(new T.Vector3(Math.random() - .5, Math.random() * .7, Math.random() - .5).multiplyScalar(forca * .7)); } }
-const pan = p => { const d = p.clone().sub(j.olho).normalize(); return clamp(d.x * Math.cos(j.cy) - d.z * Math.sin(j.cy), -1, 1) * .8; };
+// posição de um som em relação à cabeça: [direita, cima, atrás]
+const ouvido = p => { const x = p.x - j.olho.x, z = p.z - j.olho.z, c = Math.cos(j.cy), s = Math.sin(j.cy); return [x * c - z * s, p.y - j.olho.y, x * s + z * c]; };
 // cada material reage de um jeito: [cor do pó, quantidade, força, cor do furo]
 const IMPACTO = { chapa: [0xe6e2da, 6, 1.1, 0x3a3733], concreto: [0x9b8a84, 6, 1.4, 0x2a2220], madeira: [0xb88a55, 5, 1.2, 0x2a1a0c], papelao: [0xc9a06a, 2, .6, 0x20140a], espuma: [0xd02020, 3, .8, 0x300404], metal: [0xffc070, 7, 2.6, 0x101010] };
 function marcar(p, h) {
   const [cor, n, f, furo] = IMPACTO[h.mat] || IMPACTO.concreto, m = furos.prox(); m.visible = true; m.material.color.set(furo); m.scale.setScalar(h.mat === 'papelao' ? .45 : .5 + Math.random() * .35); m.position.copy(p).addScaledVector(h.n, .004); m.lookAt(p.clone().add(h.n));
-  fumaca(p, h.n, cor, n, f, h.mat === 'metal'); som.impacto(p.distanceTo(j.olho), pan(p), h.mat);
+  fumaca(p, h.n, cor, n, f, h.mat === 'metal'); som.impacto(ouvido(p), h.mat);
 }
 function sangue(x, z, r) { const m = manchas.prox(); m.visible = true; m.position.set(x, .006 + Math.random() * .004, z); m.scale.set(r, r * (.6 + Math.random() * .4), 1); m.rotation.z = Math.random() * 6; }
 
@@ -59,9 +60,9 @@ const frenteArma = () => new T.Vector3(0, 0, -1).applyQuaternion(arma.g.getWorld
 function atirar() {
   const d = arma.def; if (cadencia > 0) return;
   if (recarga > 0) { if (d.cartucho && arma.mun > 0) recarga = 0; else return; }
-  if (arma.mun <= 0) { som.clique(); cadencia = .3; recarregar(); return; }
+  if (arma.mun <= 0) { som.manejo('vazio'); cadencia = .3; recarregar(); return; }
   arma.mun--; cadencia = d.cad; arma.puxa = 1; suporte.updateMatrixWorld(true);
-  const o = arma.g.localToWorld(arma.boca.clone()), base = arma.g.localToWorld(new T.Vector3(0, arma.mira, -15)).sub(o).normalize(); som.tiro(d.coice); som.zumbido(d.coice); inimigos.ouvir(j.pos); missao?.barulho(j.pos); j.estresse = Math.min(1, j.estresse + .025);
+  const o = arma.g.localToWorld(arma.boca.clone()), base = arma.g.localToWorld(new T.Vector3(0, arma.mira, -15)).sub(o).normalize(); som.tiro(d.voz, d.coice); som.zumbido(d.coice); inimigos.ouvir(j.pos); missao?.barulho(j.pos); j.estresse = Math.min(1, j.estresse + .025);
   // se o cano atravessou uma parede, o tiro parte da câmera
   const ate = o.clone().sub(camera.position), L = ate.length(), ini = raio(camera.position, ate.normalize(), L) ? camera.position.clone() : o;
   for (let i = 0; i < (d.chumbos || 1); i++) {
@@ -70,7 +71,7 @@ function atirar() {
   }
   flash.position.copy(o); flash.intensity = 95; fogo.visible = true; fogo.position.copy(o).addScaledVector(base, .04); fogo.scale.setScalar(.1 + Math.random() * .1); fogo.material.rotation = Math.random() * 6;
   fumaca(o, base, 0xb5b5b0, 2, .9);
-  const c = capsulas.prox(); c.visible = true; c.position.copy(arma.g.localToWorld(new T.Vector3(.02, .03, 0))); c.userData.v.set(1.6 + Math.random(), 1.4 + Math.random(), .3).applyQuaternion(suporte.quaternion); c.rotation.set(Math.random() * 3, 0, 1.5);
+  const c = capsulas.prox(); c.visible = true; c.userData.tipo = d.bala; c.position.copy(arma.g.localToWorld(new T.Vector3(.02, .03, 0))); c.userData.v.set(1.6 + Math.random(), 1.4 + Math.random(), .3).applyQuaternion(suporte.quaternion); c.rotation.set(Math.random() * 3, 0, 1.5);
   const m = mirando ? .7 : 1; coice = Math.min(coice + d.coice, 3); j.pitch += .007 * d.coice * m; j.yaw += (Math.random() - .45) * .009 * d.coice * m; torce = (Math.random() - .3) * .05 * d.coice; trancoV += .09 * d.coice; pronto = 1.6;
 }
 // as balas voam de verdade: em 20 m, uma de pistola leva uns 55 ms
@@ -78,7 +79,7 @@ function voar(dt) {
   for (const b of balas) {
     const L = b.v * dt, h = raio(b.p, b.d, L), ini = inimigos.acerto(b.p, b.d, h ? h.t : L), a = missao?.acerto(b.p, b.d, ini ? ini.t : h ? h.t : L) || ini; b.t += dt; if (b.t > .6) b.fim = true;
     if (a) {
-      b.fim = true; const q = b.p.clone().addScaledVector(b.d, a.t); fumaca(q, b.d.clone().negate(), 0x5a1612, 3, .8); som.impacto(q.distanceTo(j.olho), pan(q), 'corpo'); sangue(q.x + b.d.x * .5, q.z + b.d.z * .5, .05 + Math.random() * .07);
+      b.fim = true; const q = b.p.clone().addScaledVector(b.d, a.t); fumaca(q, b.d.clone().negate(), 0x5a1612, 3, .8); som.impacto(ouvido(q), 'corpo'); sangue(q.x + b.d.x * .5, q.z + b.d.z * .5, .05 + Math.random() * .07);
       if (a.refem) a.quem.ferir(b.d); else if (a.quem.ferir(b.dano, j.pos, b.d, a)) baixas++;
     } else if (h) { b.fim = true; marcar(b.p.clone().addScaledVector(b.d, h.t), h); }
     b.p.addScaledVector(b.d, L);
@@ -89,7 +90,7 @@ function recarregar() {
   if (recarga > 0 || arma.mun === arma.def.pente) return; const nervoso = j.estresse > .45;
   falha = nervoso && Math.random() < .4; rSeg = arma.def.recarga * (nervoso ? .86 : 1.12); recarga = rSeg; checa = 0; arma.sons = 0;
 }
-function usar(i) { if (!armas[i]) return; idx = i; if (arma) suporte.remove(arma.g); arma = armas[i]; suporte.add(arma.g); arma.pente.position.set(0, 0, 0); arma.pente.visible = !arma.oculto; recarga = 0; cadencia = .45; sway.y = -.6; $('gunSel').value = i; som.clique(); }
+function usar(i) { if (!armas[i]) return; idx = i; if (arma) suporte.remove(arma.g); arma = armas[i]; suporte.add(arma.g); arma.pente.position.set(0, 0, 0); arma.pente.visible = !arma.oculto; recarga = 0; cadencia = .45; sway.y = -.6; $('gunSel').value = i; som.manejo('pega'); som.clique(); }
 function largarPente() {
   const o = arma.pente.clone(true); o.traverse(m => { m.visible = true; }); const g = new T.Group(); o.position.copy(arma.penteC).negate(); g.add(o); cena.add(g);
   arma.g.localToWorld(g.position.copy(arma.pente.position).add(arma.penteC)); arma.g.getWorldQuaternion(g.quaternion); g.userData = { v: new T.Vector3(j.v.x, -.4, j.v.z), w: new T.Vector3(3 + Math.random() * 3, Math.random() * 2, 2) };
@@ -99,10 +100,11 @@ const cheio = () => { const q = arma.mun / arma.def.pente; return q >= 1 ? 'chei
 
 let avisoT = 0; function aviso(s, t) { $('msg').textContent = s; avisoT = t; }
 const eventos = {
-  sangue, pisou(p, forca) { const d = new T.Vector3(p.x, .1, p.z).sub(j.olho); if (d.lengthSq() > 900) return; const c = Math.cos(j.cy), s = Math.sin(j.cy); som.passoDe(d.x * c - d.z * s, d.y, d.x * s + d.z * c, forca, mapa.piso(p.x, p.z), !visivel(j.olho, new T.Vector3(p.x, 1.2, p.z))); },
-  recarregou(p) { if (p.distanceTo(j.olho) < 14) som.clique(); },
-  atirou(o, d, h, acertou, dano = 0) {
-    som.tiroLonge(o.distanceTo(j.olho), pan(o), !visivel(o, j.olho)); flash.position.copy(o); flash.intensity = 60; fogo.visible = true; fogo.position.copy(o); fogo.scale.setScalar(.25); j.estresse = Math.min(1, j.estresse + .16);
+  sangue, pisou(p, forca) { if (p.distanceToSquared(j.olho) > 900) return; som.passoDe(...ouvido(new T.Vector3(p.x, .1, p.z)), forca, mapa.piso(p.x, p.z), !visivel(j.olho, new T.Vector3(p.x, 1.2, p.z))); },
+  recarregou(p) { if (p.distanceTo(j.olho) > 14) return; const q = ouvido(new T.Vector3(p.x, 1.2, p.z)), t = !visivel(j.olho, new T.Vector3(p.x, 1.2, p.z)); som.manejo('tira', q, t); setTimeout(() => som.manejo('poe', q, t), 1100); setTimeout(() => som.manejo('puxa', q, t), 1700); },
+  caiu(p) { som.queda(ouvido(new T.Vector3(p.x, .2, p.z))); },
+  atirou(o, d, h, acertou, dano = 0, voz = 'fuzil') {
+    som.tiroLonge(ouvido(o), voz, !visivel(o, j.olho)); flash.position.copy(o); flash.intensity = 60; fogo.visible = true; fogo.position.copy(o); fogo.scale.setScalar(.25); j.estresse = Math.min(1, j.estresse + .16);
     missao?.barulho(o); if (acertou && !missao?.fim) { j.estresse = 1; j.vida -= dano; j.dano = 1; j.rastro = 9; j.sinal = 1; j.ultimo = 0; trancoV += 1.4; j.pitch += (Math.random() - .3) * .05; j.yaw += (Math.random() - .5) * .07; som.batida(); som.zumbido(3); if (j.vida <= 0) { j.morto = .001; gatilho.on = false; aviso(toque ? 'Câmera desconectada. Toque em Atirar para voltar.' : 'Câmera desconectada. Clique para voltar.', 1e9); } }
     else { som.zunido(); if (h) marcar(o.clone().addScaledVector(d, h.t), h); }
   }
@@ -147,7 +149,7 @@ function passoFixo(dt) {
   j.v.x = lerp(j.v.x, (-s * f + c * l) / m * V, k); j.v.z = lerp(j.v.z, (-c * f - s * l) / m * V, k);
   const ant = j.pos.clone(); j.pos.addScaledVector(j.v, dt); colidir(j.pos, .3); j.vel = ant.distanceTo(j.pos) / dt;
   const fase = j.passo; j.passo += j.vel * dt * (corre ? 2 : 2.6);
-  if (Math.floor(fase / Math.PI) !== Math.floor(j.passo / Math.PI) && j.vel > .4) { som.passo(j.agachado ? .15 : corre ? 1.2 : .4); trancoV -= (corre ? .5 : .1) * tr; }
+  if (Math.floor(fase / Math.PI) !== Math.floor(j.passo / Math.PI) && j.vel > .4) { som.passo(j.agachado ? .18 : corre ? 1.2 : .45, mapa.piso(j.pos.x, j.pos.z)); trancoV -= (corre ? .5 : .1) * tr; }
   // inclinar o tronco na quina, até uns 14 graus
   const quer = vivo ? (teclas.KeyE || lean > 0 ? 1 : 0) - (teclas.KeyQ || lean < 0 ? 1 : 0) : 0; j.inclina = lerp(j.inclina, quer, 1 - Math.exp(-dt * 6));
   let desl = j.inclina * .42; if (Math.abs(desl) > .02) { const lado = new T.Vector3(Math.cos(j.cy) * Math.sign(desl), 0, -Math.sin(j.cy) * Math.sign(desl)), h = raio(new T.Vector3(j.pos.x, 1.4, j.pos.z), lado, Math.abs(desl) + .2); if (h) desl = Math.sign(desl) * Math.max(0, h.t - .2); }
@@ -180,7 +182,7 @@ function passoFixo(dt) {
     recarga -= dt; let q = 1 - recarga / rSeg;
     if (falha && q > .78) { falha = false; recarga = rSeg * .4; q = .6; som.clique(); sway.y -= .1; }          // errou o encaixe, tenta de novo
     const e = poseRecarga(arma, clamp(q, 0, 1), g0).inclina; rx = .22 * e; rz = (curta ? .3 : .45) * e; x = -.05 * e; y = .035 * e;
-    const marcos = D.cartucho ? [[.86, () => { som.clique(); }]] : [[.2, () => som.clique()], [.24, () => { largarPente(); }], [.8, () => som.clique()], [.89, () => som.pancada()], [.96, () => som.clique()]];
+    const marcos = D.cartucho ? [[.8, () => { som.manejo('cartucho'); }]] : [[.05, () => som.manejo('pega')], [.2, () => som.manejo('tira')], [.24, () => { largarPente(); }], [.76, () => som.manejo('poe')], [.9, () => som.manejo('puxa')]];
     marcos.forEach(([t, fz], i) => { if (q >= t && !(arma.sons & 1 << i)) { arma.sons |= 1 << i; fz(); } });
     if (recarga <= 0) { if (D.cartucho) { arma.mun++; if (arma.mun < D.pente && !gatilho.on) { recarga = rSeg; arma.sons = 0; } } else arma.mun = D.pente; }
   }
@@ -199,7 +201,7 @@ function passoFixo(dt) {
   // peças móveis: ferrolho recua no tiro, trava atrás quando esvazia; bomba e ferrolho manual fazem o ciclo entre tiros
   const tipo = D.move?.[1]; if (tipo) {
     let s = 0; if (tipo === 'tiro') { arma.puxa *= Math.exp(-dt * 26); s = arma.mun === 0 && recarga <= 0 ? 1 : recarga > 0 && arma.mun === 0 && recarga > rSeg * .06 ? 1 : arma.puxa; }
-    else if (tipo === 'ciclo') { const q = 1 - cadencia / D.cad; if (arma.puxa && q > .25) { s = Math.sin(clamp((q - .25) / .6, 0, 1) * Math.PI); if (arma.puxa === 1) { arma.puxa = .9; som.clique(); } else if (arma.puxa === .9 && q > .6) { arma.puxa = .8; som.pancada(); } if (q >= .85) arma.puxa = 0; } }
+    else if (tipo === 'ciclo') { const q = 1 - cadencia / D.cad; if (arma.puxa && q > .25) { s = Math.sin(clamp((q - .25) / .6, 0, 1) * Math.PI); if (arma.puxa === 1) { arma.puxa = .9; som.manejo('puxa'); } else if (arma.puxa === .9 && q > .6) { arma.puxa = .8; som.clique(); } if (q >= .85) arma.puxa = 0; } }
     else { abre = lerp(abre, recarga > 0 ? 1 : 0, 1 - Math.exp(-dt * 10)); s = abre; }
     arma.mover(s); if (arma.acomp && recarga <= 0) bracos.pose(1, noSup(arma.esq.p.clone().add(new T.Vector3(0, 0, arma.acomp))), gq.clone().multiply(arma.esq.q));
   }
@@ -210,18 +212,18 @@ function passoFixo(dt) {
   voar(dt);
   for (const o of caidos) { const u = o.userData; if (o.position.y > .03) { u.v.y -= 9.8 * dt; o.position.addScaledVector(u.v, dt); o.rotation.x += u.w.x * dt; o.rotation.z += u.w.z * dt; if (o.position.y <= .03) { o.position.y = .03; o.rotation.set(0, u.w.y, Math.PI / 2); som.pancada(); } } }
   // estresse e fôlego
-  j.estresse = Math.max(0, j.estresse - dt * .07); j.folego = clamp(j.folego + (corre ? dt * .16 : -dt * .1), 0, 1); const ar = Math.max(est, j.folego); if (vivo && ar > .3 && (respira -= dt) < 0) { som.respirar(ar); respira = 2.6 - ar * 1.3; }
+  j.estresse = Math.max(0, j.estresse - dt * .07); j.folego = clamp(j.folego + (corre ? dt * .16 : -dt * .1), 0, 1); const ar = Math.max(est, j.folego); som.respirar(vivo ? Math.max(ar, (j.perda || 0) * .9) : 0);
 
   // efeitos
   flash.intensity *= Math.exp(-dt * 75); if (flash.intensity < 12) fogo.visible = false;
   for (const p of po.a) if (p.visible) { const u = p.userData; u.t += dt; const q = u.t / u.d; if (q >= 1) { p.visible = false; continue; } u.v.multiplyScalar(Math.exp(-dt * 4)); p.position.addScaledVector(u.v, dt); p.scale.setScalar(u.r + (u.f ? 0 : q * .28)); p.material.opacity = (1 - q) * (u.f ? 1 : .5); }
-  for (const o of capsulas.a) if (o.visible && o.position.y > .012) { o.userData.v.y -= 9.8 * dt; o.position.addScaledVector(o.userData.v, dt); o.rotation.x += dt * 14; if (o.position.y <= .012) { o.position.y = .012; o.rotation.x = Math.PI / 2; } }
+  for (const o of capsulas.a) if (o.visible && o.position.y > .012) { o.userData.v.y -= 9.8 * dt; o.position.addScaledVector(o.userData.v, dt); o.rotation.x += dt * 14; if (o.position.y <= .012) { o.position.y = .012; o.rotation.x = Math.PI / 2; som.capsula(ouvido(o.position), o.userData.tipo, mapa.piso(o.position.x, o.position.z)); } }
   inimigos.tick(dt, j); if (missao) cuidar(dt, vivo); sombras();
   j.dano *= Math.exp(-dt * 2.2); if (vivo) { j.sinal *= Math.exp(-dt * 7); if ((j.ultimo += dt) > 7) j.vida = Math.min(100, j.vida + dt * 4);
     // ferido, o jogador deixa rastro de sangue até a vida começar a voltar
     if (j.vida < 100 && j.rastro > 0) { j.rastro -= dt; if ((j.gota = (j.gota || 0) + j.vel * dt) > .5) { j.gota = 0; sangue(j.pos.x + (Math.random() - .5) * .2, j.pos.z + (Math.random() - .5) * .2, .02 + Math.random() * .03); } } }
   j.perda = lerp(j.perda || 0, 1 - Math.max(0, j.vida) / 100, 1 - Math.exp(-dt * 6));
-  som.dentro(mapa.nome !== 'casa' || (Math.abs(j.pos.x) < 7 && j.pos.z < 4 && j.pos.z > -7));
+  som.lugar(mapa.lugar(j.pos.x, j.pos.z));
 }
 
 const agoraTxt = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
