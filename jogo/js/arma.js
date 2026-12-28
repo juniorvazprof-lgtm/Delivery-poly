@@ -2,6 +2,7 @@
 // Espaço da arma: -Z é o cano, +Y é para cima, origem no centro.
 import * as T from 'three';
 import { sombra } from './modelos.js';
+import { Mao } from './mao.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), Y = V(0, 1, 0), Z = V(0, 0, 1);
 // Medidas em metros no espaço do modelo (+Z é o cano): eixo do cano x, e [z, y] do punho, do apoio e da boca. mira: altura da visada.
@@ -22,48 +23,35 @@ export const ARMAS = [
   { nome: 'Metralhadora', arq: 'metralhadora-uso-geral', ...longa, x: .031, len: 1.2, punho: [-.291, .085], apoio: [.03, .16], boca: [.6, .179], mira: .278, move: ['charge', 'tiro', .049], pente: 100, cad: .085, dano: 38, coice: .9, recarga: 5, peso: 1.7, vel: 820 }
 ];
 
-const pele = new T.MeshStandardMaterial({ color: 0xc08c6e, roughness: .58 }), unha = new T.MeshStandardMaterial({ color: 0xd9ab93, roughness: .35 });
-const tecido = new T.MeshStandardMaterial({ color: 0xb9b8b5, roughness: .98 }), metal = new T.MeshStandardMaterial({ color: 0x1c1d20, roughness: .45 });
-export const materiais = [pele, tecido, metal];
-export function roupa(escura) { pele.color.set(escura ? 0x17181b : 0xc08c6e); pele.roughness = escura ? .85 : .58; unha.color.set(escura ? 0x17181b : 0xd9ab93); unha.roughness = escura ? .85 : .35; tecido.color.set(escura ? 0x1c1f24 : 0x9a9996); }
-
-const seg = (g, a, b, r, m = pele, r2 = r) => {        // osso arredondado entre dois pontos
-  const d = b.clone().sub(a), l = d.length(), o = new T.Mesh(new T.CylinderGeometry(r2, r, l, 12, 1), m); o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(Y, d.normalize()); g.add(o);
-  for (const [p, q] of [[a, r], [b, r2]]) { const e = new T.Mesh(new T.SphereGeometry(q, 12, 8), m); e.position.copy(p); g.add(e); }
-};
-// mão fechada em torno de um eixo vertical na origem; L = 1 direita, -1 esquerda. O pulso sai para trás.
-export const PULSO = L => V(.016 * L, -.02, .105);
-function mao(L, gatilho) {
-  const g = new T.Group(), p = (x, y, z) => V(x * L, y, z);
-  const palma = new T.Mesh(new T.SphereGeometry(1, 18, 14), pele); palma.scale.set(.021, .046, .043); palma.position.copy(p(.026, -.006, .03)); g.add(palma);
-  const dorso = new T.Mesh(new T.SphereGeometry(1, 16, 12), pele); dorso.scale.set(.026, .036, .036); dorso.position.copy(p(.014, -.004, .05)); g.add(dorso);
-  seg(g, p(.018, -.006, .055), PULSO(L), .031, pele, .026);
-  for (let i = 0; i < 4; i++) {
-    const y = .026 - i * .0195, r = .0098 - (i === 3 ? .0014 : 0), base = p(.033, y, .008);
-    if (gatilho && i === 0) { const a = p(.027, y + .006, -.034), b = p(.021, y + .007, -.066); seg(g, base, a, r); seg(g, a, b, r, pele, r * .85); continue; }
-    const a = p(.027, y - .001, -.031), b = p(-.008, y - .002, -.041), c = p(-.027, y - .002, -.018); seg(g, base, a, r); seg(g, a, b, r, pele, r * .95); seg(g, b, c, r * .95, pele, r * .85);
-  }
-  const t0 = p(.012, .03, .042), t1 = p(-.014, .042, .018), t2 = p(-.022, .043, -.016); seg(g, t0, t1, .0135, pele, .0115); seg(g, t1, t2, .0115, pele, .0095);
-  const u = new T.Mesh(new T.SphereGeometry(.0075, 10, 8), unha); u.scale.set(.5, .9, 1.2); u.position.copy(p(-.029, .046, -.016)); g.add(u);
-  return sombra(g);
-}
-function manga(r0, r1, dobras) {                       // y de 0 (perto do pulso) a 1
-  const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40, k = Math.pow(Math.abs(Math.sin(t * Math.PI * dobras + Math.sin(t * 9) * .5)), 6); pts.push(new T.Vector2(r0 + (r1 - r0) * t - k * .0035 + Math.sin(t * 31) * .0011, t)); }
-  return sombra(new T.Mesh(new T.LatheGeometry(pts, 22), tecido));
+const tecido = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), metal = new T.MeshStandardMaterial({ color: 0x1c1d20, roughness: .45 });
+export const materiais = [tecido, metal];
+// manga: malha com dobras de verdade (altura gravada em manga.json) e relevo fino por textura
+let dobras = null;
+export function prepararManga(altura, cor, relevo) { dobras = altura; for (const m of [cor, relevo]) { m.wrapS = m.wrapT = T.RepeatWrapping; } cor.colorSpace = T.SRGBColorSpace; tecido.map = cor; tecido.normalMap = relevo; tecido.normalScale.set(.6, .6); tecido.needsUpdate = true; }
+function manga(r0, r1, fundo) {                        // y de 0 (perto do pulso) a 1
+  const A = dobras.length - 1, B = 24, p = [], uv = [], ix = []; for (let i = 0; i <= A; i++) for (let k = 0; k <= B; k++) { const t = i / A, a = k / B * Math.PI * 2, h = dobras[fundo ? A - i : i][k % B], r = r0 + (r1 - r0) * t + (h - .42) * .0062 * Math.min(1, t * 9 + .15); p.push(Math.cos(a) * r, t, -Math.sin(a) * r); uv.push(k / B, fundo ? 1 - t : t); }
+  for (let i = 0; i < A; i++) for (let k = 0; k < B; k++) { const a = i * (B + 1) + k, b = a + B + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.scale(1, .28, 1); g.computeVertexNormals(); g.scale(1, 1 / .28, 1);
+  const n = g.attributes.normal; for (let i = 0; i <= A; i++) { const a = i * (B + 1), b = a + B; for (const c of 'XYZ') { const m = (n['get' + c](a) + n['get' + c](b)) / 2; n['set' + c](a, m); n['set' + c](b, m); } }
+  return sombra(new T.Mesh(g, tecido));
 }
 // braços completos: ombro fixo no corpo, cotovelo resolvido por geometria
 export class Bracos {
   constructor(pai) {
-    this.b = [1, -1].map(L => { const o = { L, mao: mao(L, L > 0), ante: manga(.036, .05, 6), braco: manga(.05, .066, 4), cot: sombra(new T.Mesh(new T.SphereGeometry(.0505, 18, 14), tecido)), punho: sombra(new T.Mesh(new T.TorusGeometry(.0335, .0055, 8, 22), tecido)) }; pai.add(o.mao, o.ante, o.braco, o.cot, o.punho); return o; });
+    this.b = [1, -1].map(L => { const o = { L, mao: new Mao(L), ante: manga(.0345, .051, false), braco: manga(.051, .068, true), cot: sombra(new T.Mesh(new T.SphereGeometry(.050, 20, 14), tecido)) }; pai.add(o.mao.g, o.ante, o.braco, o.cot); return o; });
   }
+  vestir(luva) { this.b.forEach(o => o.mao.vestir(luva)); tecido.color.set(luva ? 0x4c5058 : 0xd8d6d0); }
+  // dt: tempo para os dedos chegarem à pose; sem dt, chegam na hora
+  dedos(i, pose, gatilho = 0, dt = 0) { this.b[i].mao.posar(pose, dt ? 1 - Math.exp(-dt * 16) : 1, gatilho); }
   // alvo de cada mão: {p, q} no espaço do suporte
   pose(i, p, q) {
-    const o = this.b[i], L = o.L; o.mao.position.copy(p); o.mao.quaternion.copy(q);
-    const pulso = PULSO(L).multiplyScalar(.93).applyQuaternion(q).add(p), ombro = V(.2 * L, -.235, .1), d = pulso.clone().sub(ombro), D = d.length(), f = Math.max(.265, D * .5), u = Math.max(.29, D * .515);
+    const o = this.b[i], L = o.L, m = o.mao; m.g.position.copy(p); m.g.quaternion.copy(q);
+    const pulso = m.pulso.clone().applyQuaternion(q).add(p), ombro = V(.2 * L, -.235, .1), d = pulso.clone().sub(ombro), D = d.length(), f = Math.max(.265, D * .5), u = Math.max(.29, D * .515);
     const dir = d.clone().normalize(), a = (u * u + D * D - f * f) / (2 * D), h = Math.sqrt(Math.max(0, u * u - a * a)), dobra = V(.75 * L, -1, .15); dobra.addScaledVector(dir, -dobra.dot(dir)).normalize();
     const cot = ombro.clone().addScaledVector(dir, a).addScaledVector(dobra, h);
-    const liga = (m, de, ate) => { const e = ate.clone().sub(de), l = e.length(); m.position.copy(de); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(Y, e.divideScalar(l)); };
-    liga(o.ante, pulso, cot); liga(o.braco, cot, ombro); o.cot.position.copy(cot); o.punho.position.copy(pulso); o.punho.quaternion.setFromUnitVectors(Z, cot.clone().sub(pulso).normalize());
+    // a manga cobre o fim da luva; a mão acompanha um pouco o antebraço, como um pulso
+    const eixo = cot.clone().sub(pulso).normalize(), liga = (m, de, ate) => { const e = ate.clone().sub(de), l = e.length(); m.position.copy(de); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(Y, e.divideScalar(l)); };
+    liga(o.ante, pulso.clone().addScaledVector(eixo, -.022), cot); liga(o.braco, cot, ombro); o.cot.position.copy(cot);
   }
 }
 
@@ -89,12 +77,14 @@ function acabar(g) {
   sombra(g); g.traverse(q => {
     if (!q.isMesh || !q.material.isMeshStandardMaterial) return; let m = q.material; if (m.userData.ok) return;
     if (m.transmission) { q.material = new T.MeshBasicMaterial({ color: 0x24303a }); return; }
-    m.userData.ok = true; m.metalness = Math.min(m.metalness, .55); m.roughness = Math.max(.38, m.roughness); m.envMapIntensity = .9;
+    m.userData.ok = true; if (m.map && m.roughnessMap) { m.envMapIntensity = .9; m.metalness = .8; m.normalScale.set(1, 1); for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) m[k].anisotropy = 4; return; } m.metalness = Math.min(m.metalness, .55); m.roughness = Math.max(.38, m.roughness); m.envMapIntensity = .9;
     if (m.name === 'steelBright') m.color.multiplyScalar(.3); else if (/alloy|gunmetal|polymerBlack|rubber/.test(m.name)) m.color.multiplyScalar(.6); else if (m.name === 'walnut') m.color.multiplyScalar(.42); else if (/paint|Tan/.test(m.name)) m.color.multiplyScalar(.55);
     if (/ember/.test(m.name)) { m.emissiveIntensity = .25; m.color.multiplyScalar(.5); } else gastar(m);
   });
 }
-const esquerda = def => new T.Quaternion().setFromEuler(def.dupla ? new T.Euler(-.1, -.12, .12) : new T.Euler(0, .15, -1.25));
+// mão esquerda: na pistola cobre a direita; na arma longa segura por baixo, dedos para o lado de fora e polegar ao longo do cano
+const base3 = (x, z) => { const X = V(...x).normalize(), Z_ = V(...z).negate().normalize(), Y_ = V(0, 0, 0).crossVectors(Z_, X).normalize(); X.crossVectors(Y_, Z_); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y_, Z_)); };
+const esquerda = def => def.dupla ? new T.Quaternion() : base3([.2, .97, 0], [.8, 0, -.6]);
 // modelo do pacote: escala real, peças com nome
 export function montar(def, cena) {
   const cy = new T.Box3().setFromObject(cena).getCenter(V(0, 0, 0)).y, eixo = new T.Group(), g = new T.Group(); eixo.rotation.y = Math.PI; eixo.position.set(def.x || 0, -cy, 0); eixo.add(cena); g.add(eixo);
@@ -105,7 +95,7 @@ export function montar(def, cena) {
   g.add(pente);
   if (def.visor) { const v = pontoVermelho(); v.position.copy(pt(def.visor)); g.add(v); }
   acabar(g);
-  const esq = pt(def.apoio || def.punho); esq.add(def.dupla ? V(-.012, -.012, -.012) : V(0, -.012, 0));
+  const esq = pt(def.apoio || def.punho); if (!def.dupla) esq.add(V(0, -.006, 0));
   const peca = def.move && no(def.move[0]), z0 = peca?.position.z;
   return {
     def, g, pente, penteC: centro, oculto, dir: { p: pt(def.punho), q: new T.Quaternion() }, esq: { p: esq, q: esquerda(def) }, boca: pt(def.boca), mira: def.mira - cy, mun: def.pente, puxa: 0, acomp: 0,
@@ -120,7 +110,6 @@ function montarSolta(def, origem) {
   const h = def.len / 2, pt = ([f, a]) => V(0, a * h, -f * h), g = new T.Group(), pente = caixinha(0x1d1e21, .02, .1, .032), c = pt(def.punho).add(V(0, -.05, .006)); pente.children[0].position.copy(c); g.add(corpo, pente); sombra(g);
   const esq = pt(def.apoio).add(V(0, -.012, 0)); return { def, g, pente, penteC: c, oculto: true, dir: { p: pt(def.punho), q: new T.Quaternion() }, esq: { p: esq, q: esquerda(def) }, boca: pt(def.boca), mira: def.mira * h, mun: def.pente, acomp: 0, mover() { } };
 }
-export function luvas(cor) { const m = new T.MeshStandardMaterial({ color: cor, roughness: .85 }); return [1, -1].map(L => { const g = mao(L, L > 0); g.traverse(o => { if (o.isMesh) o.material = m; }); return g; }); }
 export function deArquivo(cena, giro, len) {
   const curta = len < .32; return montarSolta({ nome: 'Arma enviada', giro, len, dupla: curta, punho: [curta ? -.6 : -.4, curta ? -.3 : -.15], apoio: curta ? [-.55, -.42] : [.4, .02], boca: [1, .2], mira: .7, pente: 30, cad: .1, auto: true, dano: 34, coice: 1, recarga: 2.6, peso: 1, vel: 700 }, cena);
 }

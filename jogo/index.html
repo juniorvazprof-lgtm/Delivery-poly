@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Protótipo bodycam</title>
-<meta name="claude:search" content="Protótipo jogável de tiro em primeira pessoa com câmera corporal estilo bodycam. O jogador percorre uma casa de treino dentro de um galpão, inclina nas quinas, recarrega em etapas, enfrenta um soldado, ajusta a lente e carrega modelos 3D em GLB.">
+<meta name="claude:search" content="Protótipo jogável de tiro em primeira pessoa com câmera corporal estilo bodycam. O jogador percorre uma casa de treino dentro de um galpão, inclina nas quinas, recarrega em etapas, enfrenta uma esquadra, ajusta a lente e carrega modelos 3D em GLB.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600&display=swap">
 <style>
@@ -70,12 +70,13 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{dis
     <section><h2>Câmera</h2><select id="estilo" aria-label="Estilo da câmera" style="width:100%"><option value="jogo">Estilo do jogo Bodycam</option><option value="real">Filmagem real de treino</option><option value="" hidden>Ajuste próprio</option></select><div id="sliders"></div><label class="s">Mostrar munição e vida<input id="mostrar" type="checkbox"></label></section>
     <section><h2>Testar modelos</h2>
       <label class="s" style="grid-template-columns:auto 1fr">Arma<select id="gunSel"></select></label><label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Inimigo<select id="iniSel"><option value="*">Variado</option><option value="" hidden>Enviado por você</option></select></label>
+      <label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Quantos inimigos<select id="quantos"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Dificuldade<select id="nivel"><option value="recruta">Recruta</option><option value="soldado" selected>Soldado</option><option value="veterano">Veterano</option></select></label>
       <div class="row"><label class="file">Arma .glb<input id="fGun" type="file" accept=".glb"></label><label class="file">Inimigo .glb<input id="fEnemy" type="file" accept=".glb"></label></div>
       <div id="fit" hidden><div class="row"><button data-r="x">Girar X</button><button data-r="y">Girar Y</button><button data-r="z">Girar Z</button></div>
       <label class="s">Comprimento<input id="len" type="range" min="0.15" max="1.4" step="0.01" value="0.8"></label></div>
       <p id="note" role="status"></p></section>
   </div>
-  <p style="font-size:14px">Soldados: “Infantry Soldier”, “Winter Soldier”, “Desert Soldier”, “Combat Medic”, “Paratrooper” e “Jungle Scout”, de <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, com cores, luvas, balaclava e movimentos modificados. Armas: Mega Weapon Pack, <a href="https://3dassets.dev/packs/mega-weapon-pack">3DAssets.dev</a>, CC0.</p>
+  <p style="font-size:14px">Soldados: adaptados de “Infantry Soldier”, de <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, com malha e texturas refeitas. Mãos: WebXR Input Profiles, © 2019 Amazon, <a href="modelos/LICENCAS.txt">MIT</a>, com textura refeita. Armas: Mega Weapon Pack, <a href="https://3dassets.dev/packs/mega-weapon-pack">3DAssets.dev</a>, CC0.</p>
 </div></div>
 <script type="module" src="js/main.js"></script>
 </body>
