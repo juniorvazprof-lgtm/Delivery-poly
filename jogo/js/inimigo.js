@@ -1,7 +1,7 @@
 // Esquadra inimiga: cada soldado tem um papel (segurar, flanquear, avançar) e todos dividem o que sabem.
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { caminho, colidir, visivel, raio, mapa, luzDoLugar } from './mundo.js';
+import { caminho, colidir, visivel, raio, mapa } from './mundo.js';
 import { sombra } from './modelos.js';
 import { montar } from './arma.js';
 import { maoFixa } from './mao.js';
@@ -34,8 +34,9 @@ export class Inimigo {
   }
   armar(k) { const [d, cena] = k; let a = this.armas.find(a => a.def === d); if (!a) { a = montar(d, cena.clone(true)); this.armas.push(a); } return a; }
   equipar() {
-    const G = this.grupo; if (G.enviado || !G.soldado || !G.arsenal.length) return; this.trocar(G.soldado, true);
-    const nomes = Object.keys(G.fardas), f = G.fardas[G.escolha] || G.fardas[sorteia(nomes)]; this.modelo.traverse(o => { if (o.isMesh) o.material = f; });
+    const G = this.grupo; if (G.enviado || !G.gente.length || !G.arsenal.length) return;
+    // cada um tem um corpo; repete só quando faltam modelos
+    const uso = q => G.a.filter(e => e !== this && !e.morto && e.origem === q.gltf).length, q = G.gente.find(q => q.nome === G.escolha) || [...G.gente].sort((a, b) => uso(a) - uso(b) || Math.random() - .5)[0]; this.trocar(q.gltf, true);
     this.arma?.g.removeFromParent(); this.arma = this.armar(sorteia(G.arsenal)); const a = this.arma; a.g.position.set(0, 0, 0); this.g.add(a.g); this.pente = a.def.pente;
     this.maos.forEach((m, i) => { const k = i ? a.esq : a.dir, p = k.p.clone(); if (i) p.z = Math.max(p.z, -.17); m.geometry = maoFixa(m.userData.L, i ? 'apoio' : 'gatilho').g; m.position.copy(p); m.quaternion.copy(k.q); a.g.add(m); });
   }
@@ -187,10 +188,9 @@ export class Inimigo {
 }
 
 export class Esquadra {
-  constructor(cena, eventos) { this.cena = cena; this.ev = eventos; this.a = []; this.fardas = {}; this.arsenal = []; this.escolha = -1; this.nivel = NIVEIS.soldado; this.visto = null; }
+  constructor(cena, eventos) { this.cena = cena; this.ev = eventos; this.a = []; this.gente = []; this.arsenal = []; this.escolha = -1; this.nivel = NIVEIS.soldado; this.visto = null; }
   get primeiro() { return this.a[0]; }
   quantos(n, jogador) { while (this.a.length > n) { const e = this.a.pop(); e.g.removeFromParent(); e.arma?.g.removeFromParent(); } while (this.a.length < n) { const e = new Inimigo(this.cena, this.ev, this, this.a.length); this.a.push(e); if (this.enviado) e.trocar(this.enviado); e.nascer(jogador); } }
-  novaFarda(nome, base, mapa) { const m = base.clone(); mapa.colorSpace = T.SRGBColorSpace; mapa.flipY = false; mapa.anisotropy = 4; m.map = mapa; this.fardas[nome] = luzDoLugar(m); }
   enviar(gltf) { this.enviado = gltf; this.a.forEach(e => e.trocar(gltf)); }
   nascer(p) { this.visto = null; this.a.forEach(e => e.nascer(p)); }
   ouvir(p, raioS = 34) { this.calma = false; let ouviu = false; for (const e of this.a) if (!e.morto && e.pos.distanceTo(p) < raioS) { ouviu = true; e.avisar(p, entre(.05, .4)); } if (ouviu) this.visto = p.clone(); }

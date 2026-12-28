@@ -2,6 +2,7 @@ import * as T from 'three';
 import { Bodycam, cfg, nomes, estilos } from './bodycam.js';
 import { criarMundo, usarMapa, luzDoLugar, mapa, raio, colidir, visivel, caminho } from './mundo.js';
 import { criarCasa } from './casa.js';
+import { criarVila } from './vila.js';
 import { Missao } from './refem.js';
 import { carregar, lerArquivo } from './modelos.js';
 import { ARMAS, montar, deArquivo, Bracos, poseRecarga, materiais, prepararManga } from './arma.js';
@@ -57,6 +58,7 @@ function sangue(x, z, r) { const m = manchas.prox(); m.visible = true; m.positio
 
 // ---------- tiro ----------
 const frenteArma = () => new T.Vector3(0, 0, -1).applyQuaternion(arma.g.getWorldQuaternion(new T.Quaternion()));
+function ejetar(d) { suporte.updateMatrixWorld(true); const g12 = d.bala === '12', c = capsulas.prox(); c.visible = true; c.userData.tipo = d.bala; c.material.color.set(g12 ? 0xa8201a : 0xc39a45); c.material.metalness = g12 ? 0 : .4; c.scale.set(g12 ? 1.6 : 1, g12 ? 2 : 1, g12 ? 1.6 : 1); c.position.copy(arma.g.localToWorld(new T.Vector3(.02, .03, 0))); c.userData.v.set(1.6 + Math.random(), 1.4 + Math.random(), .3).applyQuaternion(suporte.quaternion); c.rotation.set(Math.random() * 3, 0, 1.5); }
 function atirar() {
   const d = arma.def; if (cadencia > 0) return;
   if (recarga > 0) { if (d.cartucho && arma.mun > 0) recarga = 0; else return; }
@@ -71,7 +73,7 @@ function atirar() {
   }
   flash.position.copy(o); flash.intensity = 95; fogo.visible = true; fogo.position.copy(o).addScaledVector(base, .04); fogo.scale.setScalar(.1 + Math.random() * .1); fogo.material.rotation = Math.random() * 6;
   fumaca(o, base, 0xb5b5b0, 2, .9);
-  const c = capsulas.prox(); c.visible = true; c.userData.tipo = d.bala; c.position.copy(arma.g.localToWorld(new T.Vector3(.02, .03, 0))); c.userData.v.set(1.6 + Math.random(), 1.4 + Math.random(), .3).applyQuaternion(suporte.quaternion); c.rotation.set(Math.random() * 3, 0, 1.5);
+  if (d.move?.[0] !== 'pump') ejetar(d);
   const m = mirando ? .7 : 1; coice = Math.min(coice + d.coice, 3); j.pitch += .007 * d.coice * m; j.yaw += (Math.random() - .45) * .009 * d.coice * m; torce = (Math.random() - .3) * .05 * d.coice; trancoV += .09 * d.coice; pronto = 1.6;
 }
 // as balas voam de verdade: em 20 m, uma de pistola leva uns 55 ms
@@ -114,6 +116,7 @@ function renascer() { limpar(); Object.assign(j, { yaw: 0, pitch: mapa.pitch, cy
 
 // ---------- laço ----------
 const ruido = (t, s) => Math.sin(t * 1.7 + s) * .5 + Math.sin(t * 3.1 + s * 2.3) * .3 + Math.sin(t * 5.3 + s * 4.1) * .2;
+const vista = new T.Frustum(), mv = new T.Matrix4(), bola = new T.Sphere(new T.Vector3(), 1.9);
 let naLuneta = false, abre = 0, pronto = 0, baixa = 0, torce = 0, corrida = 0, checagem = 0, respira = 0, lean = 0;
 // auxílio de mira: puxa devagar para o peito do inimigo visível mais perto do centro e freia o giro ao passar por ele
 const AJUDA = { leve: { cone: .075, puxa: 1.8, teto: .10, freio: .3 }, media: { cone: .12, puxa: 3.2, teto: .22, freio: .45 } };
@@ -201,7 +204,7 @@ function passoFixo(dt) {
   // peças móveis: ferrolho recua no tiro, trava atrás quando esvazia; bomba e ferrolho manual fazem o ciclo entre tiros
   const tipo = D.move?.[1]; if (tipo) {
     let s = 0; if (tipo === 'tiro') { arma.puxa *= Math.exp(-dt * 26); s = arma.mun === 0 && recarga <= 0 ? 1 : recarga > 0 && arma.mun === 0 && recarga > rSeg * .06 ? 1 : arma.puxa; }
-    else if (tipo === 'ciclo') { const q = 1 - cadencia / D.cad; if (arma.puxa && q > .25) { s = Math.sin(clamp((q - .25) / .6, 0, 1) * Math.PI); if (arma.puxa === 1) { arma.puxa = .9; som.manejo('puxa'); } else if (arma.puxa === .9 && q > .6) { arma.puxa = .8; som.clique(); } if (q >= .85) arma.puxa = 0; } }
+    else if (tipo === 'ciclo') { const q = 1 - cadencia / D.cad; if (arma.puxa && q > .25) { s = Math.sin(clamp((q - .25) / .6, 0, 1) * Math.PI); if (arma.puxa === 1) { arma.puxa = .9; if (D.move[0] === 'pump') { som.manejo('bombaTras'); ejetar(D); } else som.manejo('puxa'); } else if (arma.puxa === .9 && q > .6) { arma.puxa = .8; D.move[0] === 'pump' ? som.manejo('bombaFrente') : som.clique(); } if (q >= .85) arma.puxa = 0; } }
     else { abre = lerp(abre, recarga > 0 ? 1 : 0, 1 - Math.exp(-dt * 10)); s = abre; }
     arma.mover(s); if (arma.acomp && recarga <= 0) bracos.pose(1, noSup(arma.esq.p.clone().add(new T.Vector3(0, 0, arma.acomp))), gq.clone().multiply(arma.esq.q));
   }
@@ -239,6 +242,8 @@ function quadro(t) {
   }
   camera.fov = naLuneta ? 16 : bodycam ? (camera.aspect < 1 ? 98 : 80) - j.mira * 12 : 68 - j.mira * 18; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   const gx = (camera.rotation.y - ay) * .22, gy = -(camera.rotation.x - ap) * .3; ay = camera.rotation.y; ap = camera.rotation.x;
+  // nos mapas sem sombra em tempo real, quem está fora do quadro nem é desenhado
+  if (mapa.nome !== 'galpao') { camera.updateMatrixWorld(); vista.setFromProjectionMatrix(mv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const e of inimigos.a) { bola.center.copy(e.pos).setY(.9); e.g.visible = vista.intersectsSphere(bola); } } else for (const e of inimigos.a) e.g.visible = true;
   lente.render(cena, camera, dt, { ligada: bodycam, giroX: gx, giroY: gy, dano: j.morto ? .6 : j.dano * .6, perda: j.perda, sinal: j.sinal, morte: j.morto > 1.1 ? 1 : 0 }); $('hud').classList.toggle('morto', j.morto > 1.1);
 }
 
@@ -301,11 +306,11 @@ $('fEnemy').onchange = async e => { const f = e.target.files[0]; if (!f) return;
 const prontos = {}, dinamicos = new Set(); let doisRefens = null, pronta = false;
 const refletir = m => { luzDoLugar(m); dinamicos.add(m); m.envMap = mundo.env; };
 async function abrirMapa(n) {
-  prontos[n] ??= n === 'casa' ? await criarCasa(renderer) : criarMundo(renderer);
+  prontos[n] ??= n === 'casa' ? await criarCasa(renderer) : n === 'vila' ? await criarVila(renderer) : criarMundo(renderer);
   if (n === 'casa') doisRefens ??= new Missao(cena, await Promise.all(['homem', 'mulher'].map(q => carregar(`modelos/casa/refem-${q}.glb`))));
   if (missao) cena.remove(missao.g); mundo = prontos[n]; usarMapa(cena, mundo); missao = n === 'casa' ? doisRefens : null; if (missao) cena.add(missao.g);
   for (const m of dinamicos) m.envMap = mundo.env; if (missao) for (const r of missao.a) r.g.traverse(o => { if (o.isMesh) { refletir(o.material); o.material.envMapIntensity = .35; } });
-  $('mapa').value = n; $('linhaQ').hidden = n === 'casa'; $('sobre').textContent = n === 'casa' ? 'Resgate na casa: dois reféns estão presos em cômodos sorteados, com três ou quatro homens armados. Solte os dois e leve-os até o portão. Se você acertar um refém, a missão acaba.' : 'Uma esquadra patrulha a casa de treino. Vá devagar, incline nas quinas e mire: a bala sai do cano, e andar atrapalha a pontaria.';
+  if (!missao) $('quantos').value = n === 'vila' ? (toque ? 4 : 5) : toque ? 2 : 3; $('mapa').value = n; $('linhaQ').hidden = n === 'casa'; $('sobre').textContent = n === 'casa' ? 'Resgate na casa: dois reféns estão presos em cômodos sorteados, com três ou quatro homens armados. Solte os dois e leve-os até o portão. Se você acertar um refém, a missão acaba.' : n === 'vila' ? 'Uma vila inteira para limpar: a rua da feira no meio, o beco de um lado e a oficina do outro, com bar e casa abertos. Os inimigos circulam e se chamam pelo tiro; use as travessas para pegá-los de lado.' : 'Uma esquadra patrulha a casa de treino. Vá devagar, incline nas quinas e mire: a bala sai do cano, e andar atrapalha a pontaria.';
 }
 function comecarMapa() { inimigos.unico = !!missao; inimigos.calma = false; inimigos.postos = null; if (!missao) { inimigos.quantos(0); inimigos.quantos(+$('quantos').value, j.pos.copy(mapa.inicio)); $('tSolta').hidden = $('solta').hidden = true; } renascer(); }
 $('mapa').onchange = async e => {
@@ -317,17 +322,16 @@ $('mapa').onchange = async e => {
 // ---------- início ----------
 try {
   await new Promise(r => setTimeout(r, 30)); cena.add(luzGeral); inimigos = new Esquadra(cena, eventos); for (const m of [...manchas.a, ...capsulas.a]) luzDoLugar(m.material);
-  await abrirMapa(lembrar('mapa') === 'galpao' ? 'galpao' : 'casa');
+  await abrirMapa(['galpao', 'casa'].includes(lembrar('mapa')) ? lembrar('mapa') : 'casa');
   const vis = o => o.traverse(q => { if (q.isMesh && q.material.isMeshStandardMaterial) { refletir(q.material); q.material.envMapIntensity ??= .6; } }); materiais.forEach(refletir);
-  const img = u => new T.TextureLoader().loadAsync(`modelos/base/${u}.webp`), pegarArma = async i => { const d = ARMAS[i], { scene } = await carregar(`modelos/armas/${d.arq}.glb`), dele = scene.clone(true); armas[i] = montar(d, scene); vis(armas[i].g); if ([1, 2, 3, 5, 8].includes(i)) inimigos.arsenal.push([d, dele]); };
-  const TROPA = [['Infantaria', 'infantry'], ['Paraquedista', 'paratrooper'], ['Deserto', 'desert'], ['Selva', 'jungle'], ['Inverno', 'winter'], ['Socorrista', 'medic']], pano = [];
-  const pegarFarda = async ([nome, arq]) => { inimigos.novaFarda(nome, pano[0], await img('farda-' + arq)); $('iniSel').append(new Option(nome, nome)); };
-  const [mao, soldado, cor, relevo] = await Promise.all([carregar('modelos/base/mao.glb'), carregar('modelos/base/soldado.glb'), img('manga-c'), img('manga-n'), pegarArma(0), pegarArma(1)]);
+  const img = u => new T.TextureLoader().loadAsync(`modelos/base/${u}.webp`), pegarArma = async i => { const d = ARMAS[i], { scene } = await carregar(`modelos/armas/${d.arq}.glb`), dele = scene.clone(true); armas[i] = montar(d, scene); vis(armas[i].g); if (['rifle-assalto-padrao', 'carabina-pistao', 'smg-coronha-dobravel', 'rifle-bullpup', 'smg-carregador-tambor'].includes(d.arq)) inimigos.arsenal.push([d, dele]); };
+  const TROPA = [['Operador', 'operador'], ['Veterano', 'veterano'], ['Fuzileiro', 'fuzileiro'], ['Batedor', 'batedor']];
+  const pegarGente = async ([nome, arq]) => { const g = await carregar(`modelos/gente/${arq}.glb`); vis(g.scene); g.scene.traverse(o => { if (o.isMesh) o.material.map.anisotropy = 4; }); inimigos.gente.push({ nome, gltf: g }); $('iniSel').append(new Option(nome, nome)); };
+  const [mao, cor, relevo] = await Promise.all([carregar('modelos/base/mao.glb'), img('manga-c'), img('manga-n'), pegarArma(0), pegarArma(1), pegarArma(2), pegarGente(TROPA[0]), pegarGente(TROPA[1])]);
   for (const m of prepararMaos(mao)) { refletir(m); m.envMapIntensity = .8; } prepararManga(dobras, cor, relevo); bracos = new Bracos(suporte);
-  vis(soldado.scene); soldado.scene.traverse(o => { if (o.isMesh) pano[0] = o.material; }); inimigos.soldado = soldado; await pegarFarda(TROPA[0]);
-  $('quantos').value = toque ? 2 : 3; listar(); usar(0); vestir(); pronta = true; comecarMapa(); passoFixo(.001);
+  listar(); usar(0); vestir(); pronta = true; comecarMapa(); passoFixo(.001);
   // o resto chega enquanto a pessoa já joga
-  window.tudo = (async () => { for (let i = 2; i < ARMAS.length; i++) { await pegarArma(i); listar(); } for (const s of TROPA.slice(1)) await pegarFarda(s); })().catch(x => { console.error(x); $('note').textContent = `Alguns modelos não carregaram: ${x.message}`; });
+  window.tudo = (async () => { for (let i = 3; i < ARMAS.length; i++) { if (i === 3) for (const s of TROPA.slice(2)) await pegarGente(s); await pegarArma(i); listar(); } })().catch(x => { console.error(x); $('note').textContent = `Alguns modelos não carregaram: ${x.message}`; });
   $('play').textContent = 'Jogar'; $('play').disabled = false; requestAnimationFrame(quadro);
 } catch (x) { console.error(x); $('play').textContent = 'Falha ao carregar'; $('note').textContent = x.message; }
 // acesso para depuração e testes

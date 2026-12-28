@@ -67,7 +67,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{dis
 <div id="menu"><div class="box">
   <div><h1>Protótipo bodycam</h1>
   <p id="sobre"></p></div>
-  <label class="mapa">Mapa<select id="mapa"><option value="casa">Resgate na casa</option><option value="galpao">Galpão de treino</option></select></label>
+  <label class="mapa">Mapa<select id="mapa"><option value="vila" hidden disabled>Vila (mapa grande)</option><option value="casa">Resgate na casa</option><option value="galpao">Galpão de treino</option></select></label>
   <button id="play" disabled>Carregando…</button>
   <div class="cols">
     <section class="kbd"><h2>Controles</h2><dl>
@@ -78,13 +78,13 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{dis
       <h2 style="margin-top:18px">Mira e botões</h2><label class="s">Auxílio de mira<select id="ajuda"><option value="nao">Desligado</option><option value="leve">Leve</option><option value="media">Médio</option></select></label><label class="s so-toque">Botões de inclinar<input id="inclinar" type="checkbox" checked></label></section>
     <section><h2>Testar modelos</h2>
       <label class="s" style="grid-template-columns:auto 1fr">Arma<select id="gunSel"></select></label><label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Inimigo<select id="iniSel"><option value="*">Variado</option><option value="" hidden>Enviado por você</option></select></label>
-      <label class="s" id="linhaQ" style="margin-top:8px;grid-template-columns:auto 1fr">Quantos inimigos<select id="quantos"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Dificuldade<select id="nivel"><option value="recruta">Recruta</option><option value="soldado" selected>Soldado</option><option value="veterano">Veterano</option></select></label>
+      <label class="s" id="linhaQ" style="margin-top:8px;grid-template-columns:auto 1fr">Quantos inimigos<select id="quantos"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Dificuldade<select id="nivel"><option value="recruta">Recruta</option><option value="soldado" selected>Soldado</option><option value="veterano">Veterano</option></select></label>
       <div class="row"><label class="file">Arma .glb<input id="fGun" type="file" accept=".glb"></label><label class="file">Inimigo .glb<input id="fEnemy" type="file" accept=".glb"></label></div>
       <div id="fit" hidden><div class="row"><button data-r="x">Girar X</button><button data-r="y">Girar Y</button><button data-r="z">Girar Z</button></div>
       <label class="s">Comprimento<input id="len" type="range" min="0.15" max="1.4" step="0.01" value="0.8"></label></div>
       <p id="note" role="status"></p></section>
   </div>
-  <p style="font-size:14px">Soldados: adaptados de “Infantry Soldier”, de <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, com malha e texturas refeitas. Casa: móveis e texturas da <a href="https://polyhaven.com/">Poly Haven</a> e pessoas do MakeHuman, ambos CC0. Mãos: WebXR Input Profiles, © 2019 Amazon, <a href="modelos/LICENCAS.txt">MIT</a>, com textura refeita. Armas: Mega Weapon Pack, <a href="https://3dassets.dev/packs/mega-weapon-pack">3DAssets.dev</a>, CC0.</p>
+  <p style="font-size:14px">Inimigos: Microsoft Rocketbox, © 2020 Microsoft, <a href="modelos/LICENCAS.txt">MIT</a>, com fardas refeitas; animações de “Infantry Soldier”, de <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Calibre 12: <a href="https://sketchfab.com/3d-models/remington-870-pbrgr-26e37df4c38c4e8a9da8adeb4b66bff6">“Remington 870 (PBR|GR)”, de tris.blend</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adaptada. Casa e vila: móveis e texturas da <a href="https://polyhaven.com/">Poly Haven</a> e pessoas do MakeHuman, ambos CC0. Mãos: WebXR Input Profiles, © 2019 Amazon, <a href="modelos/LICENCAS.txt">MIT</a>, com textura refeita. Armas: Mega Weapon Pack, <a href="https://3dassets.dev/packs/mega-weapon-pack">3DAssets.dev</a>, CC0.</p>
 </div></div>
 <script type="module" src="js/main.js"></script>
 </body>

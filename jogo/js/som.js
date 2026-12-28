@@ -24,7 +24,7 @@ export function iniciar() {
 
 // ---------- eco ----------
 // [duração, brilho, volume, primeiras reflexões em ms]
-const LUGARES = { sala: [.5, 3600, .5, [7, 13, 19, 28]], cozinha: [.6, 5200, .55, [6, 11, 17, 26]], corredor: [.75, 4200, .65, [4, 8, 13, 31, 44]], banheiro: [1.05, 7600, .8, [4, 7, 9, 14, 19]], quarto: [.34, 2600, .4, [6, 12, 18]], deposito: [.55, 4600, .55, [5, 10, 15, 22]], galpao: [2.3, 3000, .6, [22, 41, 63, 88, 120]], fora: [1.5, 1900, .2, [62, 95, 148, 210]] };
+const LUGARES = { sala: [.5, 3600, .5, [7, 13, 19, 28]], cozinha: [.6, 5200, .55, [6, 11, 17, 26]], corredor: [.75, 4200, .65, [4, 8, 13, 31, 44]], banheiro: [1.05, 7600, .8, [4, 7, 9, 14, 19]], quarto: [.34, 2600, .4, [6, 12, 18]], deposito: [.55, 4600, .55, [5, 10, 15, 22]], galpao: [2.3, 3000, .6, [22, 41, 63, 88, 120]], fora: [1.5, 1900, .2, [62, 95, 148, 210]], rua: [1.7, 2300, .3, [28, 47, 95, 140, 230]], beco: [1.1, 2900, .4, [19, 33, 52, 88]] };
 const convs = {};
 function resposta([T, br, , refl]) {
   const n = ac.sampleRate, b = ac.createBuffer(2, n * T | 0, n); for (let k = 0; k < 2; k++) {
@@ -39,7 +39,7 @@ export function lugar(nome) {
   trocarAmbiente(nome);
 }
 // ruído de fundo: rua do lado de fora, geladeira na cozinha, ventilação no galpão
-const AMB = { fora: [['fora', .05]], cozinha: [['geladeira', .022], ['fora', .014]], galpao: [['ventila', .035]], sala: [['fora', .018], ['geladeira', .006]], corredor: [['fora', .01], ['geladeira', .005]] }, lacos = {};
+const AMB = { fora: [['fora', .05]], rua: [['fora', .045]], beco: [['fora', .04]], cozinha: [['geladeira', .022], ['fora', .014]], galpao: [['ventila', .035]], sala: [['fora', .018], ['geladeira', .006]], corredor: [['fora', .01], ['geladeira', .005]] }, lacos = {};
 function ambiente(nome, vol) { if (lacos[nome]) return lacos[nome]; const [[i, d]] = RECORTES[nome], s = ac.createBufferSource(), g = ac.createGain(); s.buffer = banco; s.loop = true; s.loopStart = i + zero; s.loopEnd = i + d + zero; g.gain.value = vol; s.connect(g).connect(saida); s.start(0, i + zero + U() * d * .8); return lacos[nome] = { s, g }; }
 function trocarAmbiente(n) { ambAtual = n; if (!banco) return; const q = Object.fromEntries(AMB[n] || [['fora', .012]]); for (const k of ['fora', 'geladeira', 'ventila']) if (q[k] || lacos[k]) ambiente(k, 0).g.gain.setTargetAtTime(q[k] || 0, ac.currentTime, .35); }
 
@@ -67,8 +67,8 @@ function grave(f, dur, vol) { if (!ac) return; const t = ac.currentTime, o = ac.
 const aberto = () => lugarAtual === 'fora' || lugarAtual === 'galpao';
 // seu tiro: o estouro satura o microfone; dentro de casa o eco do cômodo toma o lugar do eco do campo. O ouvido fica abafado por um instante.
 export const tiro = (classe, forca = 1) => {
-  const den = !aberto(); if (!toca('tiro_' + classe, { vol: 1.7, sala: den ? 1.6 : .8, corta: den ? .13 : 0 })) { pulso(9000, 350, .16 + forca * .08, 1.6); pulso(1200, 90, .4, .9 * forca); }
-  grave(130, .13, .55 + forca * .15); if (!ac) return; const t = ac.currentTime, f = abafa.frequency; f.cancelScheduledValues(t); f.setValueAtTime(den ? 700 : 2200, t); f.setTargetAtTime(16000, t + (den ? .5 : .15), den ? 1.1 : .5);
+  const den = !aberto(); if (!toca('tiro_' + classe, { vol: classe === 'escopeta' ? 1.9 : 1.7, sala: den ? 1.6 : .8, corta: den ? (classe === 'escopeta' ? .22 : .13) : 0 })) { pulso(9000, 350, .16 + forca * .08, 1.6); pulso(1200, 90, .4, .9 * forca); }
+  classe === 'escopeta' ? grave(105, .24, 1.15) : grave(130, .13, .55 + forca * .15); if (!ac) return; const t = ac.currentTime, f = abafa.frequency; f.cancelScheduledValues(t); f.setValueAtTime(den ? 700 : 2200, t); f.setTargetAtTime(16000, t + (den ? .5 : .15), den ? 1.1 : .5);
 };
 // tiro de outro: chega com o atraso do som no ar; atrás de parede só passam os graves
 export const tiroLonge = (p, classe, tapado) => {
@@ -78,10 +78,10 @@ export const tiroLonge = (p, classe, tapado) => {
 export const zumbido = f => { if (!ac) return; const t = ac.currentTime; zum.gain.cancelScheduledValues(t); zum.gain.setValueAtTime(Math.min(.03, zum.gain.value + f * .006), t); zum.gain.setTargetAtTime(0, t + .15, 1.1); };
 // bala passando perto: estalo seco e o rasgo no ar
 export const zunido = () => { const l = U() * 2 - 1; pulso(9000, 5000, .018, .9, l, 'highpass'); pulso(4200, 1100, .16, .45, l, 'bandpass', .012); };
-export const capsula = (p, tipo, piso) => { const v = longe(p, .3); if (piso === 'grama') return; toca('capsula_' + tipo, { p, vol: v * (piso === 'madeira' ? .7 : .9), corte: piso === 'madeira' ? 4200 : 0, tom: piso === 'madeira' ? .9 : 1, sala: .5 }); };
+export const capsula = (p, tipo, piso) => { const v = longe(p, .3); if (piso === 'grama') return; toca('capsula_' + (tipo === '12' ? '9' : tipo), { p, vol: v * (piso === 'madeira' ? .7 : .9), corte: piso === 'madeira' ? 4200 : 0, tom: (piso === 'madeira' ? .9 : 1) * (tipo === '12' ? .55 : 1), sala: .5 }); };
 
 // ---------- arma na mão ----------
-const MANEJO = { clique: ['clique', .5], vazio: ['clique', .8], tira: ['pente_sai', .75], poe: ['pente_entra', .8], puxa: ['ferrolho', .65], cartucho: ['pente_entra', .6, 1.25], pega: ['tecido', .4] };
+const MANEJO = { clique: ['clique', .5], vazio: ['clique', .8], tira: ['pente_sai', .75], poe: ['pente_entra', .8], puxa: ['ferrolho', .65], cartucho: ['pente_entra', .6, 1.25], pega: ['tecido', .4], bombaTras: ['bomba_tras', .62], bombaFrente: ['bomba_frente', .74] };
 export const manejo = (q, p, tapado) => { const [n, v, tom = 1] = MANEJO[q]; if (toca(n, p ? { p, vol: v * longe(p, .22) * 1.4, tom, corte: tapado ? 900 : ar(p) } : { vol: v, tom, sala: .3 })) return; pulso(3200, 1800, .035, .5 * v, 0, 'bandpass'); };
 export const clique = () => manejo('clique');
 export const pancada = () => { if (!toca('pente_entra', { vol: .8, sala: .3 })) pulso(1300, 250, .06, .9, -.1); };

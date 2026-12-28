@@ -10,10 +10,10 @@ const V = (x, y, z) => new T.Vector3(x, y, z), Y = V(0, 1, 0), Z = V(0, 0, 1);
 const longa = { auto: true, coice: 1, peso: 1 };
 export const ARMAS = [
   { nome: 'Pistola de serviço', voz: 'pistola', bala: '9', arq: 'pistola-servico', len: .198, dupla: true, punho: [-.04, .051], boca: [.099, .125], mira: .155, move: ['slide', 'tiro', .048], pente: 15, cad: .14, dano: 30, coice: .9, recarga: 2.1, peso: .45, vel: 360, salto: 2.6 },
+  { nome: 'Calibre 12 de bomba', voz: 'escopeta', bala: '12', arq: 'calibre12-pump', len: .98, punho: [-.33, .05], tomba: -.4, apoio: [.17, .112], boca: [.49, .157], mira: .178, move: ['pump', 'ciclo', .085], cartucho: true, pente: 7, cad: .82, dano: 20, chumbos: 9, coice: 2.7, recarga: .72, peso: 1.1, vel: 400 },
   { nome: 'Fuzil de assalto', voz: 'fuzil', bala: '556', arq: 'rifle-assalto-padrao', ...longa, len: .83, punho: [-.137, .077], apoio: [.15, .157], boca: [.415, .163], mira: .243, visor: [-.03, .217], move: ['charge', 'tiro', .049], pente: 30, cad: .095, dano: 35, recarga: 2.9, vel: 715 },
   { nome: 'Carabina', voz: 'carabina', bala: '556', arq: 'carabina-pistao', ...longa, len: .72, punho: [-.125, .077], apoio: [.14, .16], boca: [.36, .165], mira: .243, visor: [-.03, .217], move: ['charge', 'tiro', .049], pente: 30, cad: .085, dano: 35, coice: 1.05, recarga: 2.8, peso: .9, vel: 680 },
   { nome: 'Submetralhadora', voz: 'smg', bala: '9', arq: 'smg-coronha-dobravel', ...longa, len: .454, punho: [-.029, .066], apoio: [.115, .147], boca: [.227, .153], mira: .216, move: ['charge', 'tiro', .049], pente: 32, cad: .07, dano: 24, coice: .55, recarga: 2.5, peso: .7, vel: 400 },
-  { nome: 'Espingarda de repetição', voz: 'escopeta', bala: '762', arq: 'espingarda-pump', x: .008, len: .92, punho: [-.161, .055], apoio: [.121, .122], boca: [.46, .15], mira: .188, move: ['pump', 'ciclo', .076], cartucho: true, pente: 6, cad: .85, dano: 20, chumbos: 9, coice: 2.4, recarga: .85, peso: 1.1, vel: 400 },
   { nome: 'Fuzil bullpup', voz: 'carabina', bala: '556', arq: 'rifle-bullpup', ...longa, len: .724, punho: [-.113, .077], apoio: [.13, .158], boca: [.362, .163], mira: .23, move: ['charge', 'tiro', .049], pente: 30, cad: .08, dano: 40, coice: .95, recarga: 3.2, peso: .9, vel: 740 },
   { nome: 'Fuzil de precisão com luneta', voz: 'precisao', bala: '762', arq: 'rifle-marksman-mira', x: -.004, len: 1.234, punho: [-.32, .092], apoio: [.02, .172], boca: [.617, .179], mira: .262, luneta: true, move: ['charge', 'tiro', .049], pente: 10, cad: .32, dano: 55, coice: 1.7, recarga: 3.1, peso: 1.35, vel: 850 },
   { nome: 'Fuzil de ferrolho', voz: 'precisao', bala: '762', arq: 'sniper-ferrolho-madeira', x: -.015, len: 1.17, punho: [-.236, .053], apoio: [.12, .135], boca: [.585, .145], mira: .205, move: ['bolt', 'ciclo', .082], pente: 5, cad: 1.2, dano: 110, coice: 2, recarga: 3.1, peso: 1.25, vel: 830 },
@@ -91,14 +91,14 @@ export function montar(def, cena) {
   const pt = ([z, y]) => V(0, y - cy, -z), no = n => cena.getObjectByName(n), mag = no('magazine'); let pente = new T.Group(), centro, oculto = false;
   g.updateMatrixWorld(true);
   if (mag) { const c = new T.Box3().setFromObject(mag).getCenter(V(0, 0, 0)); pente.attach(mag); centro = V(0, c.y, c.z); }
-  else { oculto = true; const c = def.cartucho ? caixinha(0xa32019, .019, .019, .06) : caixinha(0x1d1e21, .06, .09, .12); centro = pt([def.punho[0] + .1, def.punho[1] + .03]); c.children[0].position.copy(centro); pente.add(c); }
+  else { oculto = true; const real = no('cartucho'), c = real ? new T.Group() : def.cartucho ? caixinha(0xa32019, .019, .019, .06) : caixinha(0x1d1e21, .06, .09, .12); centro = pt([def.punho[0] + .1, def.punho[1] + .03]); if (real) { real.removeFromParent(); real.scale.setScalar(1.25); c.add(real); } c.children[0].position.copy(centro); pente.add(c); }
   g.add(pente);
   if (def.visor) { const v = pontoVermelho(); v.position.copy(pt(def.visor)); g.add(v); }
   acabar(g);
   const esq = pt(def.apoio || def.punho); if (!def.dupla) esq.add(V(0, -.006, 0));
   const peca = def.move && no(def.move[0]), z0 = peca?.position.z;
   return {
-    def, g, pente, penteC: centro, oculto, dir: { p: pt(def.punho), q: new T.Quaternion() }, esq: { p: esq, q: esquerda(def) }, boca: pt(def.boca), mira: def.mira - cy, mun: def.pente, puxa: 0, acomp: 0,
+    def, g, pente, penteC: centro, oculto, dir: { p: pt(def.punho), q: new T.Quaternion().setFromAxisAngle(V(1, 0, 0), def.tomba || 0) }, esq: { p: esq, q: esquerda(def) }, boca: pt(def.boca), mira: def.mira - cy, mun: def.pente, puxa: 0, acomp: 0,
     // s: 0 fechado, 1 todo atrás (ou aberto)
     mover(s) { if (!peca) return; if (def.move[1] === 'abre') peca.rotation.x = s * def.move[2]; else peca.position.z = z0 - s * def.move[2]; this.acomp = def.move[0] === 'pump' ? s * def.move[2] : 0; }
   };

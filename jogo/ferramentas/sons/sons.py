@@ -43,6 +43,10 @@ def ate(n,a,b,**k):x=hp(le(n),60);return pega(x,a,b-a,0,.04)
 B['pente_entra']=[ate('1989',.35,.47),ate('1990',.37,.54),ate('1991',.44,.58),ate('1988',.33,.44)]
 B['pente_sai']=[ate('1991',.24,.31),ate('1985',.1,.18),ate('1990',.385,.43)]
 B['ferrolho']=[ate('1984',.03,.19),ate('1984',1.47,1.62),ate('1985',.07,.36),ate('1986',0,.45)]
+def bruto(n,a,b,c=120):
+    x=sf.read(f'tw/{n}.wav',dtype='float32')[0];return pega(limpa(hp(x[int((a-.3)*SR):int((b+.3)*SR)],c),1.6,.1),.3,b-a,0,.05)
+B['bomba_tras']=[bruto('Model__K_22P',4.2,4.42),bruto('Model__K_17P',3.02,3.24),bruto('Model__K_22P',3.25,3.42)]
+B['bomba_frente']=[bruto('Model__K_22P',4.69,4.95),bruto('Model__K_17P',3.88,4.12)]
 B['clique']=[pega(hp(le('1992'),150),refina(hp(le('1992'),150),golpes(le('1992'))[0][0][0]/SR),.12),ate('1988',.34,.375),ate('1991',.44,.468)]
 B['queda']=[ate(n,max(0,golpes(le(n),.25,24)[0][0][0]/SR-.02),1.5) for n in ('2452','2453','2454')]+[ate('2456',.72,1.35)]
 x=hp(le('0006'),70);B['bate_concreto']=[pega(x,refina(x,a/SR),.3,fim=.2) for a,_ in golpes(x)[0][1:9:2]]
@@ -58,6 +62,11 @@ if os.path.exists('tiros.json'):
         B[k]=[]
         for arq,ini,dur in v:
             x=hp(sf.read(arq,dtype='float32')[0],35);y=pega(x,ini,dur,.002,dur*.55);B[k].append(np.tanh(y/abs(y).max()*1.6)*.97)
+# 12: estalo da Mossberg somado ao corpo grave de outra gravação
+def doze(a,n2):
+    x=hp(sf.read('tw/Mossberg__N_26P.wav',dtype='float32')[0],35);w=abs(x[int((a-.05)*SR):int((a+.1)*SR)]);a=a-.05+np.argmax(w>w.max()*.15)/SR;x=pega(x,a,1.8,.002,1.0);y=hp(le(n2),30);k=np.argmax(abs(y)>abs(y).max()*.15);y=y[max(0,k-90):][:len(x)];y=np.pad(y,(0,len(x)-len(y)));y[-9000:]*=np.linspace(1,0,9000)
+    g=sosfiltfilt(butter(2,170,'low',fs=SR,output='sos'),x+y*.5).astype(np.float32);z=x/abs(x).max()+.55*y/abs(y).max()+.9*g/abs(x).max();return np.tanh(z/abs(z).max()*2.3)*.98
+if 'tiro_escopeta' in B:B['tiro_escopeta']=[doze(.78,'2853'),doze(4.57,'2854'),doze(7.95,'2853')]
 sai=[np.zeros(int(.6*SR),np.float32)];sai[0][int(.25*SR):int(.25*SR)+48]=.95;pos=.6;m={}
 for k,v in B.items():
     m[k]=[]

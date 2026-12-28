@@ -9,7 +9,8 @@ Depois abra http://localhost:8000.
 | Arquivo | O que faz |
 |---|---|
 | `js/bodycam.js` | lente, exposição, ruído e cor. `estilos` guarda os dois ajustes: `jogo` e `real` |
-| `js/casa.js` | mapa do resgate: materiais com luz assada, pontos dos reféns, ronda e saída |
+| `js/vila.js` | mapa grande (60 x 46 m): ronda, piso e eco de cada lugar |
+| `js/casa.js` | carregador dos mapas prontos e o mapa do resgate: materiais com luz assada, pontos dos reféns, ronda e saída |
 | `js/refem.js` | reféns (preso, solto, seguindo) e regras da missão |
 | `js/mundo.js` | troca de mapa, luz de quem se mexe, galpão com luz calculada no carregamento, colisão por material e caminho do inimigo |
 | `js/arma.js` | tabela das 12 armas (medidas em metros), braços, mangas, peças móveis e etapas da recarga |
@@ -23,15 +24,18 @@ Depois abra http://localhost:8000.
 
 Modelos em `modelos/` (fontes em `modelos/LICENCAS.txt`):
 
-- Soldados: adaptados de "Infantry Soldier", vinish.dev, CC BY 4.0. O crédito é obrigatório e está no menu do jogo; não remova.
-- Armas: Mega Weapon Pack, 3DAssets.dev, CC0, com retopologia e texturas assadas.
+- Inimigos (`modelos/gente/`): Microsoft Rocketbox, MIT, feitos por `ferramentas/personagem.py`; animações de "Infantry Soldier", vinish.dev, CC BY 4.0. O crédito é obrigatório e está no menu do jogo; não remova.
+- Calibre 12: "Remington 870 (PBR|GR)", tris.blend, CC BY 4.0, feita por `ferramentas/calibre12.py`. Crédito obrigatório, no menu.
+- Demais armas: Mega Weapon Pack, 3DAssets.dev, CC0, com retopologia e texturas assadas.
 - Mãos: WebXR Input Profiles, MIT; mantenha o aviso em `modelos/LICENCAS.txt`.
-- Casa: móveis e texturas da Poly Haven, CC0; reféns do MakeHuman, CC0.
+- Casa e vila: móveis e texturas da Poly Haven, CC0; reféns do MakeHuman, CC0.
 
 Galpão e mangas são gerados por código. As gravações de som são CC0 (fontes em `modelos/LICENCAS.txt`).
 
 `ferramentas/` tem os scripts do Blender 4.0 que geraram os modelos. Eles usam caminhos relativos à pasta de trabalho e ao pacote original em `../pacote/`. Ordem: `mao.py` (luva e pele), `sol1.py`, `sol2.py`, `sol3.py`, `mao3.py`, `manga.py`, `arma.py <nome>`, `normais.py`.
 
 `ferramentas/casa/` gera o mapa da casa. `planta.py` tem as paredes, portas e janelas e `moveis.py` os móveis; `roda.sh` assa a luz com `monta.py` e `assa.py`, `exporta.py` limpa o ruído (OIDN) e grava `modelos/casa/`, e `nav.py` confere se há caminho até cada refém. Mudou um móvel ou uma parede: refaça os três. `gente.py`, `gente2.py` e `gente3.py` geram os reféns.
+
+`ferramentas/vila/` faz o mesmo para a vila, com `planta.py`, `moveis.py` e `ronda.py`.
 
 Dano: segue o Bodycam 0.9.4 (números de callouts.io/bodycam/weapons, lidos dos arquivos do jogo). Vida 100, sem colete; cabeça e pescoço x10, peito x4, barriga x2,5, braços e pernas x1 (`ZONAS` em `js/inimigo.js`). O dano base de cada arma está em `js/arma.js`. A chance de acerto dos inimigos, em `disparar`, é ajuste nosso.

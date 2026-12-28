@@ -1,9 +1,36 @@
 O QUE MUDOU NESTE PROJETO
 - modelos/armas: as 12 armas passaram por retopologia e tiveram desgaste, relevo e cor assados em textura.
-- modelos/base/soldado.glb: malha e texturas novas; o esqueleto e as animações Idle, Walk e Run vêm de
+- modelos/gente: quatro inimigos feitos de avatares Microsoft Rocketbox (MIT, abaixo). As animações Idle, Walk e Run vêm de
   "Infantry Soldier" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. O crédito continua obrigatório.
+- modelos/armas/calibre12-pump.glb: "Remington 870 (PBR|GR)", de tris.blend (https://sketchfab.com/tris09), CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/remington-870-pbrgr-26e37df4c38c4e8a9da8adeb4b66bff6
+  Alterações: escala, peças reunidas (corpo, bomba, cartucho) e texturas reduzidas. O crédito é obrigatório.
+- modelos/vila: mapa próprio; móveis e texturas da Poly Haven, CC0 (lista no fim).
 - modelos/base/mao.glb: mão "generic-hand" do WebXR Input Profiles, com luva e pele refeitas. Licença MIT, abaixo.
 Os arquivos originais dos soldados listados adiante não são mais usados nem distribuídos aqui.
+
+============================================================
+PESSOAS (modelos/gente) — MIT
+============================================================
+Fonte: Microsoft Rocketbox Avatar Library, https://github.com/microsoft/Microsoft-Rocketbox
+Arquivos GLB: https://huggingface.co/datasets/codepawl/rocketbox-avatars-glb (military-male-01, 03 e 04, police-male-02)
+Alterações: esqueleto do jogo, mãos retiradas, texturas reunidas em um atlas, cores das fardas trocadas, bandeiras e letreiros removidos.
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ============================================================
 MÃO (modelos/base/mao.glb e ferramentas/hand-right.glb) — MIT
@@ -119,3 +146,8 @@ Passos, cápsulas, manejo da arma, impactos, quedas, roupa, respiração e ambie
   https://bigsoundbank.com/licenses.html
   Números: 0006 0179 0716 1103 1104 1157 1254 1318 1355-1357 1359 1361-1363 1365 1367 1368 1371 1515 1517 1590 1984-1986 1988-1992 2205 2206 2435 2452-2454 2456
   Alterações: recorte, limpeza de chiado, nivelamento e união em um arquivo.
+  Pela 12: Mossberg e Model 12 (tiro e bomba) da Firearm Library, BigSoundBank 2853 e 2854 (corpo grave do tiro).
+
+MAPA VILA (modelos/vila e modelos/casa/t) — Poly Haven, CC0 1.0
+  Modelos: Barrel_01 CashRegister_01 GothicBed_01 barrel_03 cardboard_box_01 cement_bag concrete_road_barrier_02 covered_car dining_chair_02 dining_table drawer_cabinet electric_stove exterior_aircon_unit fancy_picture_frame_01 hand_truck hanging_industrial_lamp ladder_sectioned_01 metal_office_desk metal_stool_02 metal_tool_chest metal_toolbox metal_trash_can modern_coffee_table_01 old_tyre painted_wooden_bench painted_wooden_cabinet painted_wooden_cabinet_02 painted_wooden_stool painted_wooden_table planter_box_01 plastic_crate_02 plastic_monobloc_chair_01 portable_generator potted_plant_04 power_box_01 propane_tank sofa_02 steel_frame_shelves_01 steel_frame_shelves_03 street_lamp_02 television_02 tool_cart trashbag utility_box_01 wall_clock wooden_crate_01 wooden_crate_02
+  Texturas novas: asphalt_02 blue_plaster_weathered concrete_floor_worn_001 painted_metal_shutter red_brick_plaster_patch_02 red_plaster_weathered rusted_shutter worn_corrugated_iron worn_mossy_plasterwall denim_fabric
