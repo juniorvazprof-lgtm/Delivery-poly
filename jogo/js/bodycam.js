@@ -5,11 +5,11 @@ import * as T from 'three';
 // "jogo" foi calibrado por um gameplay do Bodycam; "real", por uma filmagem de treino.
 // clima e guarda não têm controle próprio: 1 = casa escura e arma baixa quando não aponta.
 export const estilos = {
-  real: { olho: .3, tremor: .5, ruido: .3, exposicao: 1, cor: .7, folga: 1, borda: 0, clima: 0, guarda: 0 },
-  jogo: { olho: 1, tremor: 1.2, ruido: .5, exposicao: .55, cor: 1, folga: 1, borda: 1, clima: 1, guarda: 1 }
+  real: { olho: .3, tremor: .5, ruido: .3, exposicao: 1, cor: .7, sujeira: .6, folga: 1, borda: 0, clima: 0, guarda: 0 },
+  jogo: { olho: 1, tremor: 1.2, ruido: .5, exposicao: .55, cor: 1, sujeira: 1, folga: 1, borda: 1, clima: 1, guarda: 1 }
 };
 export const cfg = { ...estilos.jogo };
-export const nomes = { olho: 'Olho de peixe', tremor: 'Balanço', ruido: 'Ruído e compressão', exposicao: 'Exposição automática', cor: 'Cor lavada', folga: 'Arma solta da câmera', borda: 'Aro preto' };
+export const nomes = { olho: 'Olho de peixe', tremor: 'Balanço', ruido: 'Ruído e compressão', exposicao: 'Exposição automática', cor: 'Cor lavada', sujeira: 'Sujeira e reflexo na lente', folga: 'Arma solta da câmera', borda: 'Aro preto' };
 
 const vert = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 
@@ -17,8 +17,17 @@ const lente = /* glsl */`
 varying vec2 v;
 uniform sampler2D cena, expo;
 uniform vec2 res, giro;
-uniform float t, ang, olho, ruido, auto_, cor, dano, perda, sinal, borda, frio, morte;
+uniform float t, ang, olho, ruido, auto_, cor, dano, perda, sinal, borda, frio, morte, sujeira;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float nq(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+// marcas de dedo, pó e riscos finos no vidro; só aparecem quando a luz bate
+float marcas(vec2 p){
+  float d=smoothstep(.45,.85,nq(p*2.3+7.)*.65+nq(p*vec2(9.,5.)+3.)*.35)*.55;
+  vec2 g=p*13.,i=floor(g); float a=h(i+11.),r=h(i+5.);
+  d+=step(.8,a)*smoothstep(.16+r*.12,.0,length(fract(g)-.5-(vec2(r,a)-.5)*.5))*.9;
+  vec2 q=mat2(.8,.6,-.6,.8)*p; d+=smoothstep(.965,1.,nq(vec2(q.x*70.,q.y*1.6)))*.5; return d;
+}
+vec3 forte(vec2 p,float l){vec2 k=step(abs(p-.5),vec2(.5));return max(textureLod(cena,p,l).rgb-1.1,0.)*k.x*k.y;}
 vec3 aces(vec3 x){return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
 // projeção equidistante (fisheye) a partir da imagem retilínea; os cantos coincidem
 vec2 dist(vec2 uv,float k){
@@ -36,6 +45,8 @@ void main(){
   // ao levar dano a imagem quebra em blocos e as linhas escorregam
   if(sinal>.45){vec2 b=vec2(64.,64.*res.y/res.x); uv=(floor(uv*b)+.5)/b;}
   float faixa=floor(uv.y*28.); uv.x+=(h(vec2(faixa,floor(t*24.)))-.5)*.09*sinal*step(.6,h(vec2(faixa*3.,floor(t*18.))));
+  // o sensor lê a imagem linha por linha: girar rápido entorta as verticais
+  uv.x+=giro.x*(uv.y-.5)*1.6*min(olho,1.);
   vec3 c=vec3(0.);
   float ca=.006*olho*r*r;
   for(int i=0;i<9;i++){                       // desfoque de movimento
@@ -50,12 +61,23 @@ void main(){
   // compressão: a cor tem menos resolução que o brilho
   vec3 bl=textureLod(cena,u,3.).rgb; const vec3 L=vec3(.2126,.7152,.0722);
   float y=dot(c,L); c=mix(c,bl*(y/max(dot(bl,L),1e-3)),.55*ruido*step(1e-3,dot(bl,L)));
+  // com muito movimento falta banda: a imagem vira blocos, até o próximo quadro completo
+  float mexe=smoothstep(.006,.034,length(giro))*(.45+.55*fract(t*1.4))*min(ruido*1.6,1.);
+  if(mexe>.01){vec2 nb=vec2(80.,80.*res.y/res.x),b=(floor(u*nb)+.5)/nb;vec3 q=textureLod(cena,b,2.5).rgb;float det=abs(dot(q,L)-y)/(dot(q,L)+.05);float ql=dot(q,L);c=mix(c,q*(floor(sqrt(ql)*18.+.5)*floor(sqrt(ql)*18.+.5)/324.)/max(ql,1e-3),mexe*(1.-smoothstep(.25,.9,det))*step(.25,h(floor(u*nb)+floor(t*12.))));}
   // nitidez artificial de câmera barata
   c+=(y-dot(textureLod(cena,u,1.5).rgb,L))*.45*min(auto_,1.);
   c=max(c,0.);
   // brilho espalhado pela lente
   c+=(textureLod(cena,u,4.5).rgb+textureLod(cena,u,6.).rgb)*.035*max(auto_,olho);
-  float media=texture2D(expo,vec2(.5)).r;
+  if(sujeira>0.){                             // luz forte acende a sujeira e cria reflexos do outro lado da lente
+    vec2 o=1.-u; vec3 luz=forte(u,5.)+forte(u,6.5)*1.4;
+    c+=luz*marcas(v*vec2(res.x/res.y,1.))*.16*sujeira;
+    c+=(forte(mix(vec2(.5),o,.55),5.)*vec3(.5,.8,1.)*.02+forte(mix(vec2(.5),o,1.25),5.5)*vec3(1.,.6,.35)*.02+forte(mix(vec2(.5),u,-.28),4.)*vec3(.45,1.,.6)*.014)*sujeira;
+    c+=(forte(u+vec2(.09,0.),4.)+forte(u-vec2(.09,0.),4.)+(forte(u+vec2(.2,0.),5.)+forte(u-vec2(.2,0.),5.))*.6)*vec3(.55,.75,1.)*.02*sujeira;
+  }
+  vec4 ex=texture2D(expo,vec2(.5)); float media=ex.a;
+  // balanço de branco automático: corrige só parte da cor da luz, e com atraso
+  vec3 wb=clamp(vec3(media)/max(ex.rgb,1e-3),.7,1.5); c*=mix(vec3(1.),wb,.38*min(auto_*1.6,1.));
   c*=pow(clamp(.25/max(media,.02),.3,6.),min(auto_,1.));
   c*=1.-.42*olho*smoothstep(.55,2.,r);
   c=aces(c*1.05);
@@ -78,15 +100,15 @@ export class Bodycam {
   constructor(renderer) {
     this.r = renderer;
     this.rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
-    this.e = [0, 1].map(() => new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType }));
+    this.e = [0, 1].map(() => new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType }));   // rgb: cor média, a: brilho médio
     const U = v => ({ value: v });
-    this.u = { cena: U(this.rt.texture), expo: U(null), res: U(new T.Vector2(1, 1)), giro: U(new T.Vector2()), t: U(0), ang: U(1), olho: U(1), ruido: U(1), auto_: U(1), cor: U(1), dano: U(0), perda: U(0), sinal: U(0), borda: U(1), frio: U(1), morte: U(0) };
+    this.u = { cena: U(this.rt.texture), expo: U(null), res: U(new T.Vector2(1, 1)), giro: U(new T.Vector2()), t: U(0), ang: U(1), olho: U(1), ruido: U(1), auto_: U(1), cor: U(1), dano: U(0), perda: U(0), sinal: U(0), borda: U(1), frio: U(1), morte: U(0), sujeira: U(1) };
     this.final = new T.ShaderMaterial({ vertexShader: vert, fragmentShader: lente, uniforms: this.u, depthTest: false });
     this.media = new T.ShaderMaterial({
-      vertexShader: vert, depthTest: false, uniforms: { cena: this.u.cena, ant: U(null), k: U(1), lod: U(8) },
-      fragmentShader: `uniform sampler2D cena,ant;uniform float k,lod;void main(){float s=0.;
-      for(int i=0;i<9;i++){vec2 p=vec2(float(i%3)*.25+.25,float(i/3)*.2+.15);s+=min(dot(textureLod(cena,p,lod).rgb,vec3(.2126,.7152,.0722)),4.);}
-      gl_FragColor=vec4(mix(texture2D(ant,vec2(.5)).r,s/9.,k));}`
+      vertexShader: vert, depthTest: false, uniforms: { cena: this.u.cena, ant: U(null), sobe: U(1), desce: U(1), lod: U(8) },
+      fragmentShader: `uniform sampler2D cena,ant;uniform float sobe,desce,lod;void main(){vec4 s=vec4(0.);
+      for(int i=0;i<9;i++){vec2 p=vec2(float(i%3)*.25+.25,float(i/3)*.2+.15);vec3 q=min(textureLod(cena,p,lod).rgb,4.);s+=vec4(q,dot(q,vec3(.2126,.7152,.0722)));}
+      s/=9.;vec4 a=texture2D(ant,vec2(.5));gl_FragColor=vec4(mix(a.rgb,s.rgb,min(1.,desce*.6)),mix(a.a,s.a,s.a>a.a?sobe:desce));}`
     });
     this.tela = new T.Mesh(new T.PlaneGeometry(2, 2), this.final); this.tela.frustumCulled = false;
     this.s = new T.Scene().add(this.tela); this.cam = new T.Camera(); this.primeiro = true;
@@ -101,12 +123,12 @@ export class Bodycam {
     u.t.value = (u.t.value + dt) % 100;
     u.ang.value = Math.atan(Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * Math.hypot(1, camera.aspect));
     u.olho.value = cfg.olho * on; u.ruido.value = cfg.ruido * on; u.auto_.value = cfg.exposicao * on; u.cor.value = cfg.cor * on; u.borda.value = Math.min(1, cfg.borda) * on;
-    u.frio.value = cfg.clima * on; u.morte.value = morte; u.dano.value = dano; u.perda.value = perda; u.sinal.value = sinal * on;
+    u.frio.value = cfg.clima * on; u.morte.value = morte; u.sujeira.value = cfg.sujeira * on; u.dano.value = dano; u.perda.value = perda; u.sinal.value = sinal * on;
     u.giro.value.set(T.MathUtils.clamp(giroX, -.05, .05), T.MathUtils.clamp(giroY, -.05, .05)).multiplyScalar(on * (.8 + cfg.olho * .9));
     r.setRenderTarget(this.rt); r.render(cena, camera);
     // a câmera demora a se adaptar: escurece rápido, clareia devagar
     const [a, b] = this.e; this.tela.material = this.media;
-    this.media.uniforms.ant.value = a.texture; this.media.uniforms.k.value = this.primeiro ? 1 : 1 - Math.exp(-dt * 1.3); this.primeiro = false;
+    this.media.uniforms.ant.value = a.texture; this.media.uniforms.sobe.value = this.primeiro ? 1 : 1 - Math.exp(-dt * 3.2); this.media.uniforms.desce.value = this.primeiro ? 9 : 1 - Math.exp(-dt * .85); this.primeiro = false;
     r.setRenderTarget(b); r.render(this.s, this.cam); this.e.reverse();
     u.expo.value = b.texture; this.tela.material = this.final;
     r.setRenderTarget(null); r.render(this.s, this.cam);
