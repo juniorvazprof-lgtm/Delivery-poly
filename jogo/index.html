@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Protótipo bodycam</title>
+<meta name="claude:search" content="Protótipo jogável de tiro em primeira pessoa com câmera corporal estilo bodycam. O jogador anda por um galpão, troca de arma, enfrenta um soldado inimigo, ajusta a lente e carrega modelos 3D em GLB para testar.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#eef0ea;--dim:#a9ada3;--bg:#12140f;--line:#3b3f35;--rec:#ff4a36}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000}
+#cam{position:absolute;top:18px;right:22px;text-align:right;font-weight:500;font-size:15px}
+#cam b{color:var(--rec)}
+#ammo{position:absolute;right:26px;bottom:22px;text-align:right;font-size:15px}
+#ammo strong{font:600 34px/1 "Barlow Condensed",sans-serif;display:block}
+#info{position:absolute;left:26px;bottom:22px;font-size:15px}
+#msg{position:absolute;inset:auto 0 24%;text-align:center;font:600 24px "Barlow Condensed",sans-serif}
+#menu{position:fixed;inset:0;overflow:auto;background:rgba(12,14,10,.8);display:grid;place-items:center;padding:20px}
+#menu[hidden]{display:none}
+.box{width:min(880px,100%);display:grid;gap:22px}
+h1{font:600 clamp(36px,7vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+h2{font:600 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+p{margin:6px 0 0;color:var(--dim);max-width:62ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:26px}
+button,select,.file{font:600 16px Barlow,sans-serif;color:var(--ink);background:#262a20;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover,.file:hover{background:#343a2b}
+button:focus-visible,select:focus-visible,input:focus-visible,.file:focus-within{outline:2px solid #fff;outline-offset:2px}
+#play{background:var(--ink);color:#12140f;font-size:19px;padding:12px 34px;justify-self:start}
+#play:disabled{opacity:.6;cursor:wait}
+.file{display:flex;align-items:center;justify-content:center}.file input{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.row>*{flex:1}
+label.s{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:10px;min-height:34px;font-size:15px}
+input[type=range]{width:100%;accent-color:var(--rec)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:15px}dt{font-weight:600}dd{margin:0;color:var(--dim)}
+#note{min-height:1.4em;font-size:15px}
+#touch{position:fixed;inset:0;pointer-events:none;display:none}
+.touch.jogando #touch{display:block}.touch .kbd{display:none}
+#touch button{position:absolute;pointer-events:auto;border-radius:50%;width:64px;height:64px;min-height:0;padding:0;font-size:13px;background:rgba(20,22,16,.55);touch-action:none;user-select:none;-webkit-user-select:none}
+#tFire{right:26px;bottom:104px;width:84px!important;height:84px!important}#tAim{right:124px;bottom:90px}#tRel{right:120px;bottom:170px}#tGun{right:30px;bottom:202px}#tMenu{left:18px;top:18px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="cam"><b>●</b> REC <span id="clock"></span><br>CÂMERA CORPORAL 01</div>
+  <div id="info"></div>
+  <div id="ammo"><strong id="n"></strong><span id="gun"></span></div>
+  <div id="msg" role="status"></div>
+</div>
+<div id="touch">
+  <button id="tMenu">Menu</button><button id="tFire">Atirar</button><button id="tAim">Mirar</button><button id="tRel">Recarga</button><button id="tGun">Arma</button>
+</div>
+<div id="menu"><div class="box">
+  <div><h1>Protótipo bodycam</h1>
+  <p>Um soldado inimigo patrulha o galpão. Não há mira na tela: a bala sai do cano da arma.</p></div>
+  <button id="play" disabled>Carregando…</button>
+  <div class="cols">
+    <section class="kbd"><h2>Controles</h2><dl>
+      <dt>WASD</dt><dd>andar</dd><dt>Shift</dt><dd>correr</dd><dt>C</dt><dd>agachar</dd>
+      <dt>Mouse</dt><dd>apontar e atirar</dd><dt>Botão direito</dt><dd>mirar</dd><dt>R</dt><dd>recarregar</dd>
+      <dt>1 a 5</dt><dd>trocar de arma</dd><dt>F</dt><dd>lanterna</dd><dt>V</dt><dd>ligar e desligar a bodycam</dd><dt>Esc</dt><dd>este menu</dd></dl></section>
+    <section><h2>Câmera</h2><div id="sliders"></div></section>
+    <section><h2>Testar modelos</h2>
+      <select id="gunSel" aria-label="Arma" style="width:100%"></select>
+      <div class="row"><label class="file">Arma .glb<input id="fGun" type="file" accept=".glb"></label><label class="file">Inimigo .glb<input id="fEnemy" type="file" accept=".glb"></label></div>
+      <div id="fit" hidden><div class="row"><button data-r="x">Girar X</button><button data-r="y">Girar Y</button><button data-r="z">Girar Z</button></div>
+      <label class="s">Comprimento<input id="len" type="range" min="0.15" max="1.4" step="0.01" value="0.8"></label></div>
+      <p id="note" role="status"></p></section>
+  </div>
+</div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

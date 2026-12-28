@@ -1,0 +1,25 @@
+// Sons sintetizados, com microfone "estourando" como numa câmera barata.
+let ac, saida, eco, ruido;
+export function iniciar() {
+  if (ac) return ac.resume(); ac = new (window.AudioContext || window.webkitAudioContext)();
+  const n = ac.sampleRate; ruido = ac.createBuffer(1, n * 2, n); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const sat = ac.createWaveShaper(), c = new Float32Array(513); for (let i = 0; i < 513; i++) c[i] = Math.tanh((i / 256 - 1) * 2.6) * .75; sat.curve = c;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7200; const comp = ac.createDynamicsCompressor(); comp.release.value = .35;
+  saida = ac.createGain(); saida.gain.value = .8; saida.connect(sat).connect(lp).connect(comp).connect(ac.destination);
+  const ir = ac.createBuffer(2, n * 1.6, n); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 4); }
+  const cv = ac.createConvolver(); cv.buffer = ir; eco = ac.createGain(); eco.gain.value = .25; eco.connect(cv).connect(saida);
+}
+export const dentro = v => { if (ac) eco.gain.setTargetAtTime(v ? .6 : .18, ac.currentTime, .2); };
+function pulso(f0, f1, dur, vol, pan = 0, tipo = 'lowpass', atraso = 0) {
+  if (!ac) return; const t = ac.currentTime + atraso, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner();
+  s.buffer = ruido; f.type = tipo; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); p.pan.value = pan;
+  s.connect(f).connect(g).connect(p); p.connect(saida); p.connect(eco); s.start(t, Math.random()); s.stop(t + dur + .02);
+}
+function grave(f, dur, vol) { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(35, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(saida); o.start(t); o.stop(t + dur); }
+export const tiro = (forca = 1) => { pulso(9000, 350, .16 + forca * .08, 1.6); pulso(1200, 90, .4, .9 * forca); grave(150, .16, 1.1); };
+export const tiroLonge = (dist, pan) => { const v = 1.1 / (1 + dist * .09); pulso(5200, 260, .22, v, pan); pulso(700, 80, .5, v * .7, pan, 'lowpass', .02); };
+export const passo = v => { pulso(420, 90, .1, .28 * v); pulso(2600, 1500, .04, .05 * v, 0, 'bandpass'); };
+export const clique = (a = 0) => pulso(3200, 1800, .035, .5, .15, 'bandpass', a);
+export const zunido = () => pulso(5200, 1500, .13, .5, Math.random() * 2 - 1, 'bandpass');
+export const batida = () => { grave(95, .22, 1); pulso(700, 120, .15, .8); };
+export const impacto = (dist, pan) => pulso(2400, 400, .08, .5 / (1 + dist * .15), pan, 'bandpass');
