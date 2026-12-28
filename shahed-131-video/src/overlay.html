@@ -30,5 +30,5 @@ window.draw=f=>{ $('l1').innerHTML=$('l2').innerHTML=$('l3').innerHTML=$('s').in
   for(const[n,a,b,d,k]of C){const o=eo((f-74-d+4)/7);if(o<=0)continue;const[x,y]=XY(f,n);const st=k===-1||k===-2?`right:${1920-x+22}px`:k===2?`left:${x-60}px`:k===3?`left:${x-150}px`:`left:${x+22}px`;
    h+=`<div class="city ${k===0||k===3?'off':k===-2?'lim':''}" style="${st};top:${k===2?y-62:k===3?y-62:y-16}px;opacity:${o}">${a}<i>${b}</i></div>`}
   $('l3').innerHTML=h}
- const F=Math.min(...[36,74].map(c=>f>=c?f-c:99));$('fl').style.opacity=F<4?[.75,.35,.12,.03][F]:0;
+ const F=Math.min(...[36,74].map(c=>f>=c?f-c:99));$('fl').style.opacity=F<4?[.45,.2,.08,.02][F]:0;
 }</script>

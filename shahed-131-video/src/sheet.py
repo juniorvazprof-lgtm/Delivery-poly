@@ -9,7 +9,7 @@ w.node_tree.nodes['Background'].inputs[0].default_value = (.16, .19, .21, 1); w.
 for loc, e, sz in (((3,-3,4), 260, 2), ((-3,3,2), 180, 2), ((0,0,-4), 60, 4)):
     l = bpy.data.lights.new('a', 'AREA'); l.energy = e; l.size = sz; o = bpy.data.objects.new('a', l); o.location = loc
     o.rotation_euler = (-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); bpy.context.collection.objects.link(o)
-c = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', c); bpy.context.collection.objects.link(cam); s.camera = cam; c.lens = 70
+c = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', c); bpy.context.collection.objects.link(cam); s.camera = cam; c.lens = 58
 v = {'34frente': (4.6,-3.6,2.0), '34tras': (-4.6,-3.4,2.2), 'topo': (.001,0,6.4), 'baixo': (3,2.6,-4.0)}
 for k in (sys.argv[1:] or v):
     cam.location = v[k]; cam.rotation_euler = (-Vector(v[k])).to_track_quat('-Z', 'Y').to_euler()
