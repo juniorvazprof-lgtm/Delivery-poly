@@ -2,7 +2,7 @@ import * as T from 'three';
 import { caminho, colidir, visivel, raio } from './mundo.js';
 import { sombra } from './modelos.js';
 
-const RONDA = [[-6, -20], [-10, -9], [0, -7], [9, -8], [8, -20], [14.5, -14], [-14.5, -3], [2, 1]].map(([x, z]) => new T.Vector3(x, 0, z));
+const RONDA = [[-3, 3.5], [-3.5, -5.5], [5, -5.5], [7, 3.5], [-4, -13], [5.5, -11], [-7.8, -4], [0, -18.5], [-7.8, -11]].map(([x, z]) => new T.Vector3(x, 0, z));
 const ALTURA = 1.78, sorteia = a => a[Math.random() * a.length | 0];
 
 export class Inimigo {
@@ -58,7 +58,7 @@ export class Inimigo {
       this.visto = jogador.pos.clone(); this.tocar('atirar'); const erro = vira(dir, 7);
       if ((this.reacao -= dt) < 0 && erro < .15 && (this.tiro -= dt) < 0) {
         this.tiro = .13; this.acoes.atirar?.reset().play(); if (--this.rajada < 0) { this.rajada = 2 + (Math.random() * 3 | 0); this.tiro = .7 + Math.random() * .6; }
-        const chance = T.MathUtils.clamp(.62 - dist * .017 - (jogador.vel > 1 ? .17 : 0) - (jogador.agachado ? .1 : 0), .1, .6);
+        const chance = T.MathUtils.clamp(.62 - dist * .017 - (jogador.vel > 1 ? .17 : 0) - (jogador.agachado ? .1 : 0) - Math.abs(jogador.inclina) * .12, .1, .6);
         const boca = olho.clone().addScaledVector(dir, .75); boca.y = 1.35; const ok = Math.random() < chance;
         const fim = alvo.clone(); if (!ok) fim.add(new T.Vector3((Math.random() - .5) * 1.4, Math.random() * .8, (Math.random() - .5) * 1.4)).addScaledVector(dir, 8);
         const d = fim.clone().sub(boca).normalize(), h = raio(boca, d, 60); this.ev.atirou(boca, d, ok ? null : h, ok);
@@ -73,7 +73,7 @@ export class Inimigo {
     if (this.estado === 'ronda' && !this.rota.length) { this.tocar('parado'); this.giro += Math.sin(performance.now() / 900) * dt * .8; if ((this.pausa = (this.pausa ?? 1) - dt) < 0) { this.rota = caminho(this.pos, sorteia(RONDA)); this.pausa = 1 + Math.random() * 2; } return; }
     const p = this.rota[0]; if (!p) return; const d = p.clone().sub(this.pos).setY(0);
     if (d.length() < .25) { this.rota.shift(); return; }
-    const v = this.estado === 'busca' ? 3.1 : 1.7; this.tocar('correr'); if (this.acoes.correr) this.acoes.correr.timeScale = v / 3.2;
+    const v = this.estado === 'busca' ? 2.4 : 1.2; this.tocar('correr'); if (this.acoes.correr) this.acoes.correr.timeScale = v / 3.2;
     vira(d, 8); this.pos.addScaledVector(d.normalize(), v * dt); colidir(this.pos, .3);
   }
 }

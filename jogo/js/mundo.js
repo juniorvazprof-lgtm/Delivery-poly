@@ -1,101 +1,197 @@
-// Cenário: pátio e galpão feitos de caixas. Cada caixa também é um colisor.
+// Cenário: galpão com uma casa de treino sem teto, como no vídeo de referência.
+// Tudo é feito de caixas; cada caixa também é um colisor com um tipo de material.
 import * as T from 'three';
-import { carregar, sombra } from './modelos.js';
 
-export const caixas = [];            // {min:[x,y,z],max:[x,y,z]}
-export const limites = { x0: -17, x1: 17, z0: -27, z1: 14 };
+export const caixas = [];            // {min:[x,y,z],max:[x,y,z],mat}
+export const limites = { x0: -15, x1: 15, z0: -21, z1: 13 };
+export const TETO = 6.2;
+const CLARABOIAS = []; for (const x of [-9, 0, 9]) for (const z of [-15, -4, 7]) CLARABOIAS.push([x, z, 2.4, 4]);   // x, z, largura, comprimento
 
 let semente = 7; const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
-function textura(base, manchas, blocos) {
-  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
-  g.fillStyle = base; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < manchas; i++) {
-    const x = rnd() * 512, y = rnd() * 512, r = 15 + rnd() * 90, e = rnd() > .45 ? '0,0,0' : '255,250,235';
-    for (const [dx, dy] of [[0, 0], [512, 0], [-512, 0], [0, 512], [0, -512]]) {
-      const q = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); q.addColorStop(0, `rgba(${e},.09)`); q.addColorStop(1, `rgba(${e},0)`);
-      g.fillStyle = q; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
-    }
-  }
-  const d = g.getImageData(0, 0, 512, 512); for (let i = 0; i < d.data.length; i += 4) { const n = (rnd() - .5) * 26; for (let k = 0; k < 3; k++) d.data[i + k] += n; } g.putImageData(d, 0, 0);
-  if (blocos) { g.strokeStyle = 'rgba(0,0,0,.33)'; g.lineWidth = 3; for (let y = 0; y < 8; y++) { g.strokeRect(-9, y * 64, 530, 64); for (let x = 0; x < 5; x++) { g.beginPath(); g.moveTo(x * 128 + (y % 2) * 64, y * 64); g.lineTo(x * 128 + (y % 2) * 64, y * 64 + 64); g.stroke(); } } }
-  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
+function tela(n, pinta, cor = true) {
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); pinta(g, n);
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (cor) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-const mat = (map, color, rough = .92, metal = 0) => new T.MeshStandardMaterial({ map, color, roughness: rough, metalness: metal });
-
-export async function criarMundo(cena) {
-  const tc = textura('#a3a097', 90), tb = textura('#b0aca0', 60, true), tm = textura('#8f8578', 70);
-  const M = { chao: mat(tc, 0x8d8c86), piso: mat(tc, 0x5d5c58, .7), muro: mat(tb, 0xb7b1a2), dentro: mat(tb, 0x77756c), teto: mat(tc, 0x4a4a48), madeira: mat(tm, 0xa07a4c), ferro: mat(tm, 0x54666b, .55), tambor: mat(tm, 0x9a4a34, .6) };
-
-  function caixa(x, y, z, w, h, d, m, colide = true) {
-    const g = new T.BoxGeometry(w, h, d), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
-    for (let i = 0; i < p.count; i++) {      // UV em metros, para a textura não esticar
-      const X = p.getX(i) + x, Y = p.getY(i) + y, Z = p.getZ(i) + z;
-      Math.abs(n.getX(i)) > .5 ? uv.setXY(i, Z / 3, Y / 3) : Math.abs(n.getY(i)) > .5 ? uv.setXY(i, X / 3, Z / 3) : uv.setXY(i, X / 3, Y / 3);
+function manchas(g, n, qtd, r0, r1, a, claro = '255,255,255', escuro = '0,0,0') {
+  for (let i = 0; i < qtd; i++) {
+    const x = rnd() * n, y = rnd() * n, r = r0 + rnd() * r1, e = rnd() > .5 ? escuro : claro;
+    for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) {
+      if (x + dx + r < 0 || x + dx - r > n || y + dy + r < 0 || y + dy - r > n) continue;
+      const q = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); q.addColorStop(0, `rgba(${e},${a})`); q.addColorStop(1, `rgba(${e},0)`); g.fillStyle = q; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
     }
-    const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; cena.add(o);
-    if (colide) caixas.push({ min: [x - w / 2, y - h / 2, z - d / 2], max: [x + w / 2, y + h / 2, z + d / 2] });
-    return o;
   }
-  // parede reta com vãos [inicio, fim, base, topo]
-  function parede(eixo, fixo, a, b, m, vaos = [], H = 3.6, e = .25) {
-    const peca = (s, t, y0, y1) => { if (t - s < .01 || y1 - y0 < .01) return; const c = (s + t) / 2, y = (y0 + y1) / 2; eixo === 'x' ? caixa(c, y, fixo, t - s, y1 - y0, e, m) : caixa(fixo, y, c, e, y1 - y0, t - s, m); };
-    let s = a; for (const [i, f, y0, y1] of vaos) { peca(s, i, 0, H); peca(i, f, 0, y0); peca(i, f, y1, H); s = f; } peca(s, b, 0, H);
-  }
+}
+function grao(g, n, f) { const d = g.getImageData(0, 0, n, n); for (let i = 0; i < d.data.length; i += 4) { const k = (rnd() - .5) * f; d.data[i] += k; d.data[i + 1] += k; d.data[i + 2] += k; } g.putImageData(d, 0, 0); }
+function risco(g, x, y, l, ang, cor, w) { g.strokeStyle = cor; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(ang) * l * .5 + rnd() * 4, y + Math.sin(ang) * l * .5 + rnd() * 4, x + Math.cos(ang) * l, y + Math.sin(ang) * l); g.stroke(); }
 
-  caixa(0, -.1, -6.5, 60, .2, 60, M.chao, false);
-  caixa(0, .005, -13, 24, .02, 22, M.piso, false);
-  caixas.push({ min: [-40, -1, -40], max: [40, 0, 40] });
-  // muro do terreno
-  parede('x', 14, -17, 17, M.muro, [], 3); parede('x', -27, -17, 17, M.muro, [], 3);
-  parede('z', -17, -27, 14, M.muro, [], 3); parede('z', 17, -27, 14, M.muro, [], 3);
-  // galpão x[-12,12] z[-24,-2]
-  const P = 2.3;
-  parede('x', -2, -12, 12, M.muro, [[-9, -6, 1, 2.4], [-1.1, 1.1, 0, P], [6, 9, 1, 2.4]]);
-  parede('x', -24, -12, 12, M.muro, [[-8, -6.4, 0, P], [3, 6, 1, 2.4]]);
-  parede('z', -12, -24, -2, M.muro, [[-18, -15, 1, 2.4], [-8, -6, 1, 2.4]]);
-  parede('z', 12, -24, -2, M.muro, [[-19, -17.4, 0, P], [-9, -6, 1, 2.4]]);
-  parede('x', -11, -12, 12, M.dentro, [[-7, -5.4, 0, P], [4, 5.6, 0, P]]);
-  parede('z', 0, -24, -11, M.dentro, [[-18.5, -16.9, 0, P]]);
-  // telhado com claraboias
-  for (const [x0, x1, z0, z1] of [[-12, 12, -5, -1.8], [-12, -4, -8, -5], [-1, 12, -8, -5], [-12, 12, -15, -8], [-12, 5, -18, -15], [9, 12, -18, -15], [-12, 12, -24.2, -18]]) caixa((x0 + x1) / 2, 3.7, (z0 + z1) / 2, x1 - x0, .2, z1 - z0, M.teto);
-  // cobertura
-  for (const [x, z, w, h, d] of [[-4, 4, 1.2, 1.2, 1.2], [-4.2, 2.9, .8, .8, .8], [9, 1.5, 1.4, 1.4, 1.4], [3, -6.5, 1.3, 1.1, 1.3], [-8, -6, 1.2, 1.2, 2], [-8, -14.5, 2.2, 1.1, .9], [-4, -21, 1.2, 1.2, 1.2], [7, -14, 1.2, 1.2, 1.2], [7.2, -14, .8, 2, .8], [3, -21, 2.4, 1.1, 1]]) caixa(x, h / 2 + .01, z, w, h, d, M.madeira);
-  for (const [x, z] of [[9.6, -4], [10.3, -4.4], [-10.8, -12.2], [10.9, -22.7], [-14.5, -10], [14.6, -6]]) {
-    const o = new T.Mesh(new T.CylinderGeometry(.3, .3, .9, 20), M.tambor); o.position.set(x, .46, z); o.castShadow = o.receiveShadow = true; cena.add(o);
-    caixas.push({ min: [x - .28, 0, z - .28], max: [x + .28, .92, z + .28] });
-  }
-  for (const x of [-6, 6]) for (const z of [-6.5, -17.5]) caixa(x, 1.8, z, .3, 3.6, .3, M.ferro);
-  // carros
-  for (const [nome, x, z, g] of [['sedan', 6, 6.5, .5], ['van', -10, 6, 1.45]]) {
-    const o = sombra((await carregar(`modelos/${nome}.glb`)).scene); o.scale.multiplyScalar(1.45); o.position.set(x, 0, z); o.rotation.y = g; cena.add(o); o.updateMatrixWorld(true);
-    o.traverse(m => { if (m.isMesh) m.material.color.set(0x8a8a88); });
-    const l = 1.9, c = Math.cos(g), s = Math.sin(g);      // três cubos seguem a diagonal do carro
-    for (const k of [-.65, 0, .65]) caixas.push({ min: [x + s * l * k - .85, 0, z + c * l * k - .85], max: [x + s * l * k + .85, 1.6, z + c * l * k + .85] });
-  }
-
-  // luz
-  cena.background = new T.Color(0xc9d2d6); cena.fog = new T.Fog(0xc9d2d6, 25, 90);
-  cena.add(new T.HemisphereLight(0xcfdcea, 0x6b6253, 1.05));
-  const sol = new T.DirectionalLight(0xffe6c2, 4); sol.position.set(17, 22, 6); sol.target.position.set(0, 0, -7); sol.castShadow = true;
-  sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 70 }); sol.shadow.bias = -.0004; sol.shadow.normalBias = .03; cena.add(sol, sol.target);
-  const lampadas = [[-6, -17], [0, -4], [6, -20]].map(([x, z]) => {
-    const l = new T.PointLight(0xffe2b0, 9, 13, 1.6); l.position.set(x, 3.2, z); cena.add(l);
-    const b = new T.Mesh(new T.BoxGeometry(1.2, .06, .16), new T.MeshBasicMaterial({ color: new T.Color(5, 4.4, 3.4) })); b.position.set(x, 3.5, z); cena.add(b); return l;
+function texturas() {
+  // chapa pintada: 3,66 m por lado, emenda vertical a cada 1,22 m
+  const s = 7; let chapa, relevo;
+  const parede = (g, n, alt) => {
+    semente = s; g.fillStyle = alt ? '#808080' : '#d3d0ca'; g.fillRect(0, 0, n, n); if (!alt) manchas(g, n, 70, 60, 260, .045);
+    semente = 99; for (let i = 0; i < 3; i++) { const x = (i + .5) * n / 3; g.fillStyle = alt ? '#000' : 'rgba(50,48,45,.8)'; g.fillRect(x, 0, alt ? 4 : 2, n); if (!alt) { g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x + 3, 0, 5, n); } for (let y = 20; y < n; y += 118) { g.fillStyle = alt ? '#555' : 'rgba(90,85,80,.4)'; for (const d of [-12, 14]) { g.beginPath(); g.arc(x + d, y, 2.4, 0, 7); g.fill(); } } }
+    for (let i = 0; i < 130; i++) { g.fillStyle = alt ? '#4a4a4a' : `rgba(70,64,58,${.12 + rnd() * .35})`; g.beginPath(); g.ellipse(rnd() * n, rnd() * n, 1 + rnd() * 2.6, 1 + rnd() * 2, rnd() * 3, 0, 7); g.fill(); }
+    for (let i = 0; i < 60; i++) risco(g, rnd() * n, rnd() * n, 8 + rnd() * 60, rnd() * 6.3, alt ? 'rgba(60,60,60,.5)' : `rgba(95,88,80,${rnd() * .22})`, .6 + rnd());
+    grao(g, n, alt ? 14 : 9);
+  };
+  chapa = tela(1024, (g, n) => parede(g, n, false)); relevo = tela(1024, (g, n) => parede(g, n, true), false);
+  const piso = tela(1024, (g, n) => {
+    g.fillStyle = '#7a4a42'; g.fillRect(0, 0, n, n); manchas(g, n, 120, 30, 200, .07, '190,150,135', '30,12,10');
+    for (let i = 0; i < 420; i++) { g.fillStyle = `rgba(225,215,205,${.15 + rnd() * .5})`; g.fillRect(rnd() * n, rnd() * n, 1 + rnd() * 2, 1 + rnd() * 2); }
+    for (let i = 0; i < 40; i++) risco(g, rnd() * n, rnd() * n, 30 + rnd() * 200, rnd() * 6.3, `rgba(${rnd() > .5 ? '220,205,195' : '25,10,10'},${rnd() * .16})`, 1 + rnd() * 2);
+    g.fillStyle = 'rgba(25,12,10,.75)'; g.fillRect(0, 0, 3, n); g.fillRect(0, 0, n, 3); grao(g, n, 10);
   });
-  return { tick(t) { lampadas[2].intensity = Math.sin(t * 23) * Math.sin(t * 7.1) > .55 ? 1 : 9; } };
+  const brilho = tela(512, (g, n) => { g.fillStyle = '#5a5a5a'; g.fillRect(0, 0, n, n); manchas(g, n, 90, 20, 110, .16); grao(g, n, 26); }, false);
+  const ondulada = tela(256, (g, n) => { for (let x = 0; x < n; x++) { const k = 128 + Math.sin(x / n * Math.PI * 16) * 34; g.fillStyle = `rgb(${k},${k},${k - 3})`; g.fillRect(x, 0, 1, n); } manchas(g, n, 14, 20, 90, .12); grao(g, n, 10); });
+  const madeira = tela(512, (g, n) => { g.fillStyle = '#b98650'; g.fillRect(0, 0, n, n); for (let i = 0; i < 240; i++) risco(g, 0, rnd() * n, n, (rnd() - .5) * .04, `rgba(${rnd() > .5 ? '80,45,20' : '225,180,125'},${rnd() * .2})`, 1 + rnd() * 3); grao(g, n, 12); });
+  const papelao = tela(256, (g, n) => { g.fillStyle = '#c19763'; g.fillRect(0, 0, n, n); manchas(g, n, 20, 15, 60, .08); grao(g, n, 12); });
+  const liso = tela(256, (g, n) => { g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, n, n); manchas(g, n, 40, 8, 60, .1); for (let i = 0; i < 30; i++) risco(g, rnd() * n, rnd() * n, 5 + rnd() * 40, rnd() * 6, `rgba(60,55,50,${rnd() * .35})`, 1); grao(g, n, 10); });
+  return { chapa, relevo, piso, brilho, ondulada, madeira, papelao, liso };
 }
 
-// raio contra as caixas; devolve {t, n} ou null
+// Luz indireta: guardada em cada vértice e somada como luz própria do material.
+export const clima = { uLuz: { value: new T.Vector3(1, 1, 1) }, uSujo: { value: 0 } };
+function comLuz(m) {
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, clima);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 luz;varying vec3 vLuz;varying vec3 vMundo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLuz=luz;vMundo=(modelMatrix*vec4(position,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vLuz,vMundo;uniform vec3 uLuz;uniform float uSujo;
+float hs(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){return ns(p)*.5+ns(p*2.1+7.)*.27+ns(p*4.3+3.)*.15+ns(p*9.1)*.08;}`).replace('#include <map_fragment>',`#include <map_fragment>
+if(uSujo>0.){float a=fbm(vMundo*vec3(1.3,.8,1.3)),b=fbm(vMundo*2.6+19.),esc=fbm(vMundo*vec3(7.,.55,7.));
+float alto=step(.02,vMundo.y),fino=ns(vMundo*24.)*.07+ns(vMundo*55.)*.035;
+float q=b*.55+a*.45+fino+.1*smoothstep(1.9,2.6,vMundo.y)+.09*(1.-smoothstep(0.,.5,vMundo.y));
+float desc=smoothstep(.672,.684,q)*alto,bei=(smoothstep(.655,.67,q)-smoothstep(.672,.684,q))*alto;
+diffuseColor.rgb*=mix(1.,.42+a*.75,uSujo);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.6,.53,.46),desc*uSujo);diffuseColor.rgb*=1.+bei*.22*uSujo;
+diffuseColor.rgb*=mix(1.,smoothstep(.12,.62,esc)*.5+.5,uSujo);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.04,1.,.93),.45*uSujo);
+diffuseColor.rgb*=1.-uSujo*.45*exp(-vMundo.y*3.5)*step(.02,vMundo.y);}`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vLuz*uLuz;');
+  }; m.customProgramCacheKey = () => 'luz'; return m;
+}
+
+export function criarMundo(cena, renderer) {
+  const X = texturas(), lum = [], M = (o, tipo, esc = 1) => { const m = comLuz(new T.MeshStandardMaterial(o)); m.userData = { tipo, esc }; return m; };
+  const m = {
+    parede: M({ map: X.chapa, bumpMap: X.relevo, bumpScale: 1.2, roughness: .82 }, 'chapa', 3.66),
+    piso: M({ map: X.piso, color: 0xa89a96, roughnessMap: X.brilho, roughness: .8 }, 'concreto', 4),
+    metal: M({ map: X.ondulada, color: 0xa9a8a4, roughness: .75 }, 'metal', 1.6),
+    trelica: M({ color: 0xd2d0cb, roughness: .7 }, 'metal'),
+    madeira: M({ map: X.madeira, roughness: .7 }, 'madeira', 1.4), laranja: M({ map: X.madeira, color: 0xf0a060, roughness: .65 }, 'madeira', 1.4),
+    papelao: M({ map: X.papelao, roughness: .95 }, 'madeira', 1), vermelho: M({ map: X.liso, color: 0xd01818, roughness: .6 }, 'espuma', 1.2),
+    cinza: M({ map: X.liso, color: 0x6d767c, roughness: .5 }, 'metal', 1), azul: M({ map: X.liso, color: 0x2a55a8, roughness: .5 }, 'metal', 1), aco: M({ map: X.liso, color: 0xcf6a22, roughness: .55 }, 'metal', 1), preto: M({ map: X.liso, color: 0x2a2a2c, roughness: .6 }, 'metal', 1)
+  };
+  function caixa(x, y, z, w, h, d, mt, { colide = true, passo = .42, giro = 0 } = {}) {
+    const g = new T.BoxGeometry(w, h, d, Math.max(1, Math.ceil(w / passo)), Math.max(1, Math.ceil(h / passo)), Math.max(1, Math.ceil(d / passo)));
+    const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, e = mt.userData.esc;
+    for (let i = 0; i < p.count; i++) { const a = p.getX(i) + x, b = p.getY(i) + y, c = p.getZ(i) + z; Math.abs(n.getX(i)) > .5 ? uv.setXY(i, c / e, b / e) : Math.abs(n.getY(i)) > .5 ? uv.setXY(i, a / e, c / e) : uv.setXY(i, a / e, b / e); }
+    const o = new T.Mesh(g, mt); o.position.set(x, y, z); o.rotation.y = giro; o.receiveShadow = true; o.castShadow = y < 4; cena.add(o); lum.push(o);
+    if (colide) caixas.push({ min: [x - w / 2, y - h / 2, z - d / 2], max: [x + w / 2, y + h / 2, z + d / 2], mat: mt.userData.tipo }); return o;
+  }
+  // parede reta com portas [inicio, fim]; a verga fica por cima
+  function parede(eixo, fixo, a, b, portas = [], H = 2.6, e = .16, mt = m.parede) {
+    const peca = (s, t, y0, y1) => { if (t - s < .01) return; const c = (s + t) / 2, y = (y0 + y1) / 2; eixo === 'x' ? caixa(c, y, fixo, t - s, y1 - y0, e, mt) : caixa(fixo, y, c, e, y1 - y0, t - s, mt); };
+    let s = a; for (const [i, f] of portas) { peca(s, i, 0, H); peca(i, f, 2.12, H); s = f; } peca(s, b, 0, H);
+  }
+  caixa(0, -.1, -4, 32, .2, 36, m.piso, { passo: .55 });
+  // galpão
+  parede('x', 13, -15, 15, [], TETO, .2, m.metal); parede('x', -21, -15, 15, [], TETO, .2, m.metal); parede('z', -15, -21, 13, [], TETO, .2, m.metal); parede('z', 15, -21, 13, [], TETO, .2, m.metal);
+  caixa(0, TETO + .1, -4, 30, .1, 34, m.metal, { passo: 1.1 });
+  // casa de treino: corredor à esquerda e cinco cômodos
+  parede('x', 6, -9, 9, [[-8.35, -7.15], [5, 6.2]]); parede('x', -16, -9, 9, [[-1, .2], [6, 7.2]]);
+  parede('z', -9, -16, 6, [[-13, -11.8]]); parede('z', 9, -16, 6, [[-4, -2.8]]);
+  parede('z', -6.5, -9, 6, [[-6.2, -5], [1, 2.2]]); parede('x', -9, -9, 9, [[-8.4, -7.2], [-2, -.8], [4, 5.2]]);
+  parede('z', 1.5, -9, 6, [[-7.5, -6.3], [3, 4.2]]); parede('x', -1.5, -6.5, 1.5, [[-3, -1.8]]); parede('x', -2, 1.5, 9, [[6, 7.2]]);
+  parede('z', 2, -16, -9, [[-13, -11.8]]);
+  // forro só em parte da casa, para alternar claro e escuro
+  caixa(5.25, 2.66, -5.5, 7.5, .1, 7, m.parede); caixa(-3.5, 2.66, -12.5, 11, .1, 7, m.parede); caixa(-7.75, 2.66, -3.4, 2.5, .1, 3.2, m.parede);
+  // vigas do teto
+  const barras = [], barra = (a, b, r) => barras.push([a, b, r]);
+  for (let z = -20; z <= 12; z += 3.2) {
+    for (const y of [5.25, 5.95]) barra([-15, y, z], [15, y, z], .045);
+    for (let x = -15; x < 15; x += 1.2) { barra([x, 5.25, z], [x + .6, 5.95, z], .02); barra([x + .6, 5.95, z], [x + 1.2, 5.25, z], .02); }
+  }
+  for (let x = -14; x <= 14; x += 2) barra([x, 6.05, -21], [x, 6.05, 13], .035);
+  const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ color: 0xd2d0cb, roughness: .7, emissive: 0xd2d0cb, emissiveIntensity: .2 }), barras.length), o3 = new T.Object3D();
+  barras.forEach(([a, b, r], i) => { const A = new T.Vector3(...a), B = new T.Vector3(...b); o3.position.copy(A).lerp(B, .5); o3.scale.set(r * 2, r * 2, A.distanceTo(B)); o3.lookAt(B); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); }); cena.add(im);
+  caixa(-13.6, 4.6, -4, .8, .7, 33, m.trelica, { passo: 1.2 }); caixa(4, 4.7, -20, 20, .6, .7, m.trelica, { passo: 1.2 });
+  // claraboias e luminárias
+  const claro = new T.MeshBasicMaterial({ color: new T.Color(7.5, 7.8, 8.2) });
+  for (const [x, z, w, d] of CLARABOIAS) { const q = new T.Mesh(new T.PlaneGeometry(w, d), claro); q.rotation.x = Math.PI / 2; q.position.set(x, TETO + .03, z); cena.add(q); for (const k of [-.33, 0, .33]) barraClara(x + k * w, z, d); }
+  function barraClara(x, z, d) { const q = new T.Mesh(new T.BoxGeometry(.05, .04, d), new T.MeshBasicMaterial({ color: 0xb0b0ac })); q.position.set(x, TETO, z); cena.add(q); }
+  // objetos
+  const mesa = (x, z, w, d, mt = m.laranja) => { caixa(x, .74, z, w, .05, d, mt); for (const i of [-1, 1]) for (const j of [-1, 1]) caixa(x + i * (w / 2 - .05), .36, z + j * (d / 2 - .05), .05, .72, .05, mt, { colide: false }); caixas.push({ min: [x - w / 2, .3, z - d / 2], max: [x + w / 2, .72, z + d / 2], mat: 'vazado' }); };
+  const arquivo = (x, z, giro = 0) => { caixa(x, .66, z, .48, 1.32, .6, m.cinza); for (let i = 0; i < 4; i++) { caixa(x, .18 + i * .32, z + .305, .42, .28, .012, m.cinza, { colide: false }); caixa(x, .22 + i * .32, z + .32, .12, .02, .02, m.preto, { colide: false }); } };
+  const tambor = (x, z, mt) => { const g = new T.CylinderGeometry(.29, .29, .88, 24, 4), o = new T.Mesh(g, mt); o.position.set(x, .44, z); o.castShadow = o.receiveShadow = true; cena.add(o); lum.push(o); caixas.push({ min: [x - .27, 0, z - .27], max: [x + .27, .88, z + .27], mat: 'metal' }); };
+  const forma = new T.Shape(); [[-.23, 0], [.23, 0], [.23, .42], [.15, .56], [.08, .56], [.08, .76], [-.08, .76], [-.08, .56], [-.15, .56], [-.23, .42]].forEach(([x, y], i) => i ? forma.lineTo(x, y) : forma.moveTo(x, y));
+  const alvo = (x, y, z, giro) => { const g = new T.ExtrudeGeometry(forma, { depth: .008, bevelEnabled: false }), o = new T.Mesh(g, m.papelao); o.position.set(x, y, z); o.rotation.y = giro; o.castShadow = true; cena.add(o); lum.push(o); const s = Math.abs(Math.sin(giro)) > .5; caixas.push({ min: [x - (s ? .02 : .2), y, z - (s ? .2 : .02)], max: [x + (s ? .02 : .2), y + .74, z + (s ? .2 : .02)], mat: 'papelao' }); };
+  caixa(-6.68, .95, -2.6, .1, 1.9, 1, m.vermelho);                                  // tatame encostado no corredor
+  caixa(-5.6, .5, 5.45, 1.2, 1, .5, m.laranja);
+  mesa(-1, 5.2, 1.4, .7); alvo(-1, .77, 5.3, Math.PI); arquivo(.95, -.9); alvo(.95, 1.33, -.95, 0);
+  mesa(-5.6, -8.3, .8, .8); alvo(-5.6, .77, -8.4, 0); mesa(-1.4, -4.6, 1.8, .9, m.madeira); arquivo(8.55, -8.4); alvo(8.55, 1.33, -8.4, 0);
+  mesa(5, 1.6, 1.6, .8); alvo(5.2, .77, 1.5, 0); caixa(8.1, .5, 5.2, 1, 1, 1, m.madeira); caixa(8.2, 1.3, 5.3, .6, .6, .6, m.madeira);
+  arquivo(-3, -15.4); arquivo(-3.5, -15.4); alvo(-3.2, 1.33, -15.4, 0); mesa(5, -12.6, 1.5, .8, m.madeira); alvo(8, .9, -15.6, 0); caixa(8, .45, -15.5, .6, .9, .5, m.laranja);
+  for (const [x, z, c] of [[-12.4, 9.5, m.azul], [-13.1, 9.1, m.azul], [-12.9, 9.9, m.aco], [12.6, -9, m.azul], [13.2, -9.4, m.aco], [12, -18.6, m.azul], [-7.9, -14.9, m.azul], [3.2, -8.3, m.aco]]) tambor(x, z, c);
+  // estantes de carga nos lados do galpão
+  for (const [x, z] of [[13.6, 3], [-13.6, -12]]) { for (const dz of [-1.5, 0, 1.5]) for (const dx of [-.45, .45]) caixa(x + dx, 2, z + dz, .08, 4, .08, m.azul, { colide: false }); for (const y of [.5, 1.8, 3.1]) caixa(x, y, z, 1, .1, 3.2, m.aco, { colide: false }); for (const [dz, y, s] of [[-.8, .95, .8], [.6, .9, .7], [-.4, 2.2, .7], [.9, 2.25, .8], [0, 3.5, .7]]) caixa(x, y, z + dz, .8, s, s * 1.2, m.madeira, { colide: false }); caixas.push({ min: [x - .5, 0, z - 1.6], max: [x + .5, 4, z + 1.6], mat: 'madeira' }); }
+
+  assar(lum);
+  // reflexo borrado das claraboias no piso, nas armas e no soldado
+  cena.background = new T.Color(0x8d8b87);
+  const pm = new T.PMREMGenerator(renderer), env = pm.fromScene(cena, .02, .1, 60, { position: new T.Vector3(-4, 1.7, 2) }).texture; pm.dispose();
+  m.piso.envMap = env; m.piso.envMapIntensity = .55; for (const k of ['cinza', 'azul', 'aco', 'preto']) { m[k].envMap = env; m[k].envMapIntensity = .4; }
+  const sol = new T.DirectionalLight(0xf6f8ff, .75); sol.position.set(3, 18, 1); sol.target.position.set(0, 0, -4); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
+  Object.assign(sol.shadow.camera, { left: -17, right: 17, top: 19, bottom: -19, near: 13, far: 20 }); sol.shadow.bias = -.0004; sol.shadow.normalBias = .02; sol.shadow.radius = 5; cena.add(sol, sol.target);
+  // lâmpadas quentes nos cômodos cobertos
+  const lamp = [[5.2, -5.6], [-3.6, -12.4], [-7.8, -12.6]].map(([x, z], i) => { const l = new T.PointLight(0xffb466, 0, 9, 1.5); l.position.set(x, 2.25, z); cena.add(l); const b = new T.Mesh(new T.SphereGeometry(.07, 14, 10), new T.MeshBasicMaterial({ color: 0x000000 })); b.position.set(x, 2.42, z); cena.add(b); return { l, b, i }; });
+  let forca = 1;
+  return {
+    env, tick(t) { for (const { l, i } of lamp) l.intensity = forca * (i === 1 && Math.sin(t * 23) * Math.sin(t * 7.1) > .6 ? 1.5 : 7); },
+    clima(v) { forca = v ? 1 : .35; clima.uSujo.value = v; clima.uLuz.value.setScalar(v ? .3 : .62); sol.intensity = v ? .22 : .5; m.piso.envMapIntensity = v ? .1 : .5; for (const k of ['cinza', 'azul', 'aco', 'preto']) m[k].envMapIntensity = v ? .1 : .4; lamp.forEach(({ b }) => b.material.color.setRGB(9 * forca, 6 * forca, 3 * forca)); }
+  };
+}
+
+// Luz do céu pelas claraboias + rebatida nas paredes, por vértice
+function assar(objs) {
+  const N = caixas.length, B = new Float32Array(N * 6); caixas.forEach((c, i) => B.set([...c.min, ...c.max], i * 6));
+  const bate = (ox, oy, oz, dx, dy, dz, max) => {           // distância até a caixa mais próxima ou -1
+    let r = max; const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
+    for (let k = 0; k < N * 6; k += 6) {
+      let a = (B[k] - ox) * ix, b = (B[k + 3] - ox) * ix, t0 = a < b ? a : b, t1 = a < b ? b : a; if (t1 < 0 || t0 > r) continue;
+      a = (B[k + 1] - oy) * iy; b = (B[k + 4] - oy) * iy; if (a < b) { if (a > t0) t0 = a; if (b < t1) t1 = b; } else { if (b > t0) t0 = b; if (a < t1) t1 = a; } if (t0 > t1) continue;
+      a = (B[k + 2] - oz) * iz; b = (B[k + 5] - oz) * iz; if (a < b) { if (a > t0) t0 = a; if (b < t1) t1 = b; } else { if (b > t0) t0 = b; if (a < t1) t1 = a; }
+      if (t0 <= t1 && t1 > 0) r = t0 > 0 ? t0 : 0;
+    } return r < max ? r : -1;
+  };
+  const dirs = []; for (let i = 0; i < 20; i++) { const u = (i + .5) / 20, a = i * 2.39996; dirs.push([Math.sqrt(u) * Math.cos(a), Math.sqrt(1 - u), Math.sqrt(u) * Math.sin(a)]); }
+  const focos = []; for (const [x, z, w, d] of CLARABOIAS) for (const k of [-.3, 0, .3]) focos.push([x + k * w * .8, TETO - .05, z + k * d]);
+  const p = new T.Vector3(), n = new T.Vector3(), t = new T.Vector3(), b = new T.Vector3();
+  for (const o of objs) {
+    o.updateMatrixWorld(); const P = o.geometry.attributes.position, Q = o.geometry.attributes.normal, L = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) {
+      p.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); n.fromBufferAttribute(Q, i).transformDirection(o.matrixWorld); p.addScaledVector(n, .03);
+      let s = 0; for (const f of focos) { const x = f[0] - p.x, y = f[1] - p.y, z = f[2] - p.z, d2 = x * x + y * y + z * z, d = Math.sqrt(d2), c = (n.x * x + n.y * y + n.z * z) / d; if (c <= 0 || y <= 0 || d > 15) continue; if (bate(p.x, p.y, p.z, x / d, y / d, z / d, d) < 0) s += c * (y / d) * 3.3 / (d2 + 2); }
+      t.set(Math.abs(n.y) > .9 ? 1 : 0, Math.abs(n.y) > .9 ? 0 : 1, 0); b.crossVectors(n, t).normalize(); t.crossVectors(b, n);
+      let amb = 0; for (const [u, v, w] of dirs) { const x = t.x * u + n.x * v + b.x * w, y = t.y * u + n.y * v + b.y * w, z = t.z * u + n.z * v + b.z * w, h = bate(p.x, p.y, p.z, x, y, z, 7); amb += h < 0 ? 1 : .25 + .55 * Math.min(1, h / 2.6); }
+      amb = amb / 20 * .3; const chao = Math.max(0, -n.y) * .05 + (1 - Math.abs(n.y)) * Math.max(0, 1 - p.y / 1.4) * .025;
+      L[i * 3] = s + amb + chao * 1.2; L[i * 3 + 1] = s * 1.005 + amb * .985 + chao * .85; L[i * 3 + 2] = s * 1.03 + amb * .96 + chao * .75;
+    }
+    o.geometry.setAttribute('luz', new T.BufferAttribute(L, 3));
+  }
+}
+
+// raio contra as caixas; devolve {t, n, mat} ou null
 export function raio(o, d, max = 100) {
   let melhor = null, tm = max; const O = [o.x, o.y, o.z], D = [d.x, d.y, d.z];
   for (const c of caixas) {
+    if (c.mat === 'vazado') continue;
     let a = 0, b = tm, eixo = -1;
     for (let i = 0; i < 3 && a <= b; i++) {
       if (Math.abs(D[i]) < 1e-9) { if (O[i] < c.min[i] || O[i] > c.max[i]) b = -1; continue; }
       let p = (c.min[i] - O[i]) / D[i], q = (c.max[i] - O[i]) / D[i]; if (p > q) [p, q] = [q, p];
       if (p > a) { a = p; eixo = i; } b = Math.min(b, q);
     }
-    if (a <= b && eixo >= 0 && a < tm) { tm = a; const n = new T.Vector3(); n.setComponent(eixo, -Math.sign(D[eixo])); melhor = { t: a, n }; }
+    if (a <= b && eixo >= 0 && a < tm) { tm = a; const n = new T.Vector3(); n.setComponent(eixo, -Math.sign(D[eixo])); melhor = { t: a, n, mat: c.mat }; }
   }
   return melhor;
 }

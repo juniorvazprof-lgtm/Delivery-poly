@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Protótipo bodycam</title>
-<meta name="claude:search" content="Protótipo jogável de tiro em primeira pessoa com câmera corporal estilo bodycam. O jogador anda por um galpão, troca de arma, enfrenta um soldado inimigo, ajusta a lente e carrega modelos 3D em GLB para testar.">
+<meta name="claude:search" content="Protótipo jogável de tiro em primeira pessoa com câmera corporal estilo bodycam. O jogador percorre uma casa de treino dentro de um galpão, inclina nas quinas, recarrega em etapas, enfrenta um soldado, ajusta a lente e carrega modelos 3D em GLB.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600&display=swap">
 <style>
@@ -39,7 +39,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:1
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
 .touch.jogando #touch{display:block}.touch .kbd{display:none}
 #touch button{position:absolute;pointer-events:auto;border-radius:50%;width:64px;height:64px;min-height:0;padding:0;font-size:13px;background:rgba(20,22,16,.55);touch-action:none;user-select:none;-webkit-user-select:none}
-#tFire{right:26px;bottom:104px;width:84px!important;height:84px!important}#tAim{right:124px;bottom:90px}#tRel{right:120px;bottom:170px}#tGun{right:30px;bottom:202px}#tMenu{left:18px;top:18px}
+#tFire{right:26px;bottom:104px;width:84px!important;height:84px!important}#tAim{right:124px;bottom:90px}#tRel{right:120px;bottom:170px}#tGun{right:30px;bottom:202px}#tMenu{left:18px;top:18px}#tL{left:18px;bottom:24px}#tR{left:92px;bottom:24px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{display:none!important}
+.jogo #cam{font:italic 600 14px/1.5 ui-monospace,Menlo,Consolas,monospace;top:26px;right:9%;transform:rotate(4deg) skewY(2deg)}.jogo #cam b{color:var(--ink)}
+.morto #cam{visibility:hidden}.morto #msg{inset:46% 0 auto;color:#d0142c;font:600 17px ui-monospace,Menlo,Consolas,monospace}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
 </head>
@@ -52,18 +55,18 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:1
   <div id="msg" role="status"></div>
 </div>
 <div id="touch">
-  <button id="tMenu">Menu</button><button id="tFire">Atirar</button><button id="tAim">Mirar</button><button id="tRel">Recarga</button><button id="tGun">Arma</button>
+  <button id="tMenu">Menu</button><button id="tL">Inclinar esq.</button><button id="tR">Inclinar dir.</button><button id="tFire">Atirar</button><button id="tAim">Mirar</button><button id="tRel">Recarga</button><button id="tGun">Arma</button>
 </div>
 <div id="menu"><div class="box">
   <div><h1>Protótipo bodycam</h1>
-  <p>Um soldado inimigo patrulha o galpão. Não há mira na tela: a bala sai do cano da arma.</p></div>
+  <p>Um soldado patrulha a casa de treino. Vá devagar, incline nas quinas e mire: a bala sai do cano, e andar atrapalha a pontaria.</p></div>
   <button id="play" disabled>Carregando…</button>
   <div class="cols">
     <section class="kbd"><h2>Controles</h2><dl>
-      <dt>WASD</dt><dd>andar</dd><dt>Shift</dt><dd>correr</dd><dt>C</dt><dd>agachar</dd>
-      <dt>Mouse</dt><dd>apontar e atirar</dd><dt>Botão direito</dt><dd>mirar</dd><dt>R</dt><dd>recarregar</dd>
+      <dt>WASD</dt><dd>andar</dd><dt>Shift</dt><dd>correr</dd><dt>Q e E</dt><dd>inclinar na quina</dd><dt>C</dt><dd>agachar</dd>
+      <dt>Mouse</dt><dd>apontar e atirar</dd><dt>Botão direito</dt><dd>mirar</dd><dt>R</dt><dd>recarregar; segure para conferir o carregador</dd>
       <dt>1 a 5</dt><dd>trocar de arma</dd><dt>F</dt><dd>lanterna</dd><dt>V</dt><dd>ligar e desligar a bodycam</dd><dt>Esc</dt><dd>este menu</dd></dl></section>
-    <section><h2>Câmera</h2><div id="sliders"></div></section>
+    <section><h2>Câmera</h2><select id="estilo" aria-label="Estilo da câmera" style="width:100%"><option value="jogo">Estilo do jogo Bodycam</option><option value="real">Filmagem real de treino</option><option value="" hidden>Ajuste próprio</option></select><div id="sliders"></div><label class="s">Mostrar munição e vida<input id="mostrar" type="checkbox"></label></section>
     <section><h2>Testar modelos</h2>
       <select id="gunSel" aria-label="Arma" style="width:100%"></select>
       <div class="row"><label class="file">Arma .glb<input id="fGun" type="file" accept=".glb"></label><label class="file">Inimigo .glb<input id="fEnemy" type="file" accept=".glb"></label></div>
