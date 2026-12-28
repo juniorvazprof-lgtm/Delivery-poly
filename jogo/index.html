@@ -39,7 +39,6 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:1
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
 .touch.jogando #touch{display:block}.touch .kbd{display:none}
 #touch button{position:absolute;pointer-events:auto;border-radius:50%;width:64px;height:64px;min-height:0;padding:0;font-size:13px;background:rgba(20,22,16,.55);touch-action:none;user-select:none;-webkit-user-select:none}
-#touch button.on{background:rgba(236,232,214,.85);color:#14160f}
 #tFire{right:26px;bottom:104px;width:84px!important;height:84px!important}#tAim{right:124px;bottom:90px}#tRel{right:120px;bottom:170px}#tGun{right:30px;bottom:202px}#tMenu{left:18px;top:18px}#tL{left:18px;bottom:24px}#tR{left:92px;bottom:24px}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{display:none!important}a{color:var(--ink)}label.s select{width:100%}
 .luneta::before{content:'';position:absolute;inset:0;background:linear-gradient(#000,#000) 50% 50%/1.5px 78vmin no-repeat,linear-gradient(#000,#000) 50% 50%/78vmin 1.5px no-repeat,radial-gradient(circle,transparent 38vmin,rgba(0,0,0,.6) 39.2vmin,#000 40vmin)}
@@ -66,7 +65,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{dis
   <div class="cols">
     <section class="kbd"><h2>Controles</h2><dl>
       <dt>WASD</dt><dd>andar</dd><dt>Shift</dt><dd>correr</dd><dt>Q e E</dt><dd>inclinar na quina</dd><dt>C</dt><dd>agachar</dd>
-      <dt>Mouse</dt><dd>apontar e atirar; a mira abre ao atirar</dd><dt>Botão direito</dt><dd>mirar</dd><dt>R</dt><dd>recarregar; segure para conferir o carregador</dd>
+      <dt>Mouse</dt><dd>apontar e atirar</dd><dt>Botão direito</dt><dd>mirar</dd><dt>R</dt><dd>recarregar; segure para conferir o carregador</dd>
       <dt>1 a 9, roda ou G</dt><dd>trocar de arma</dd><dt>F</dt><dd>lanterna</dd><dt>V</dt><dd>ligar e desligar a bodycam</dd><dt>Esc</dt><dd>este menu</dd></dl></section>
     <section><h2>Câmera</h2><select id="estilo" aria-label="Estilo da câmera" style="width:100%"><option value="jogo">Estilo do jogo Bodycam</option><option value="real">Filmagem real de treino</option><option value="" hidden>Ajuste próprio</option></select><div id="sliders"></div><label class="s">Mostrar munição e vida<input id="mostrar" type="checkbox"></label></section>
     <section><h2>Testar modelos</h2>
