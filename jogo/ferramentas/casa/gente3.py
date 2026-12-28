@@ -1,7 +1,7 @@
 import numpy as np,json,struct
 from PIL import Image
 from glb import G
-SO='/home/user/Delivery-poly/jogo/modelos/base/soldado.glb'
+SO='../../modelos/base/soldado.glb'
 for nome in('homem','mulher'):
     d=np.load(f'out/{nome}-l.npz');g=G(SO);S=g.src;no=json.loads(json.dumps(S['nodes']));J=d['j'];pai={c:i for i,x in enumerate(no[:17]) for c in x.get('children',[])};h0=np.array(no[0]['translation'])
     for i in range(17):no[i]['translation']=(J[i]-(J[pai[i]] if i in pai else 0)).tolist()
