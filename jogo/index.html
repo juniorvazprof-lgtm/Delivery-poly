@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Protótipo bodycam</title>
-<meta name="claude:search" content="Protótipo jogável de tiro em primeira pessoa com câmera corporal estilo bodycam. O jogador percorre uma casa de treino dentro de um galpão, inclina nas quinas, recarrega em etapas, enfrenta uma esquadra, ajusta a lente e carrega modelos 3D em GLB.">
+<meta name="claude:search" content="Protótipo jogável de tiro em primeira pessoa com câmera corporal estilo bodycam. O jogador resgata dois reféns em uma casa ou percorre um galpão de treino, inclina nas quinas, recarrega em etapas, enfrenta uma esquadra, ajusta a lente e carrega modelos 3D em GLB.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600&display=swap">
 <style>
@@ -18,6 +18,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #ammo strong{font:600 34px/1 "Barlow Condensed",sans-serif;display:block}
 #info{position:absolute;left:26px;bottom:22px;font-size:15px}
 #msg{position:absolute;inset:auto 0 24%;text-align:center;font:600 24px "Barlow Condensed",sans-serif}
+#obj{position:absolute;top:20px;left:0;right:0;text-align:center;font-size:15px;font-weight:500}
+@media(pointer:coarse){#msg{left:230px!important;right:230px!important;font-size:19px!important;bottom:auto!important;top:56px}}
+#solta{position:absolute;inset:auto 0 36%;text-align:center;font:600 20px "Barlow Condensed",sans-serif}
+.mapa{display:flex;align-items:center;gap:12px;font-weight:600}.mapa select{min-width:210px}
 #menu{position:fixed;inset:0;overflow:auto;background:rgba(12,14,10,.8);display:grid;place-items:center;padding:20px}
 #menu[hidden]{display:none}
 .box{width:min(880px,100%);display:grid;gap:22px}
@@ -39,7 +43,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:1
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
 .touch.jogando #touch{display:block}.touch .kbd,body:not(.touch) .so-toque{display:none}
 #touch button{position:absolute;pointer-events:auto;border-radius:50%;width:64px;height:64px;min-height:0;padding:0;font-size:13px;background:rgba(20,22,16,.55);touch-action:none;user-select:none;-webkit-user-select:none}
-#tFire{right:26px;bottom:104px;width:84px!important;height:84px!important}#tAim{right:124px;bottom:90px}#tRel{right:120px;bottom:170px}#tGun{right:30px;bottom:202px}#tMenu{left:18px;top:18px}#tL{left:18px;bottom:24px}#tR{left:92px;bottom:24px}
+#tFire{right:26px;bottom:104px;width:84px!important;height:84px!important}#tAim{right:124px;bottom:90px}#tRel{right:120px;bottom:170px}#tGun{right:30px;bottom:202px}#tMenu{left:18px;top:18px}#tSolta{right:200px;bottom:34px;width:76px!important;height:76px!important;background:rgba(236,232,214,.85)!important;color:#14160f}#tL{left:18px;bottom:24px}#tR{left:92px;bottom:24px}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{display:none!important}a{color:var(--ink)}label.s select{width:100%}
 .luneta::before{content:'';position:absolute;inset:0;background:linear-gradient(#000,#000) 50% 50%/1.5px 78vmin no-repeat,linear-gradient(#000,#000) 50% 50%/78vmin 1.5px no-repeat,radial-gradient(circle,transparent 38vmin,rgba(0,0,0,.6) 39.2vmin,#000 40vmin)}
 .jogo #cam{font:italic 600 14px/1.5 ui-monospace,Menlo,Consolas,monospace;top:26px;right:9%;transform:rotate(4deg) skewY(2deg)}.jogo #cam b{color:var(--ink)}
@@ -53,31 +57,34 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{dis
   <div id="cam"><b>●</b> REC <span id="clock"></span><br>CÂMERA CORPORAL 01</div>
   <div id="info"></div>
   <div id="ammo"><strong id="n"></strong><span id="gun"></span></div>
+  <div id="obj" hidden></div>
+  <div id="solta" hidden></div>
   <div id="msg" role="status"></div>
 </div>
 <div id="touch">
-  <button id="tMenu">Menu</button><button id="tL">Inclinar esq.</button><button id="tR">Inclinar dir.</button><button id="tFire">Atirar</button><button id="tAim">Mirar</button><button id="tRel">Recarga</button><button id="tGun">Arma</button>
+  <button id="tMenu">Menu</button><button id="tL">Inclinar esq.</button><button id="tR">Inclinar dir.</button><button id="tFire">Atirar</button><button id="tAim">Mirar</button><button id="tRel">Recarga</button><button id="tGun">Arma</button><button id="tSolta" hidden>Soltar</button>
 </div>
 <div id="menu"><div class="box">
   <div><h1>Protótipo bodycam</h1>
-  <p>Uma esquadra patrulha a casa de treino. Vá devagar, incline nas quinas e mire: a bala sai do cano, e andar atrapalha a pontaria.</p></div>
+  <p id="sobre"></p></div>
+  <label class="mapa">Mapa<select id="mapa"><option value="casa">Resgate na casa</option><option value="galpao">Galpão de treino</option></select></label>
   <button id="play" disabled>Carregando…</button>
   <div class="cols">
     <section class="kbd"><h2>Controles</h2><dl>
       <dt>WASD</dt><dd>andar</dd><dt>Shift</dt><dd>correr</dd><dt>Q e E</dt><dd>inclinar na quina</dd><dt>C</dt><dd>agachar</dd>
       <dt>Mouse</dt><dd>apontar e atirar</dd><dt>Botão direito</dt><dd>mirar</dd><dt>R</dt><dd>recarregar; segure para conferir o carregador</dd>
-      <dt>1 a 9, roda ou G</dt><dd>trocar de arma</dd><dt>F</dt><dd>lanterna</dd><dt>V</dt><dd>ligar e desligar a bodycam</dd><dt>Esc</dt><dd>este menu</dd></dl></section>
+      <dt>1 a 9, roda ou G</dt><dd>trocar de arma</dd><dt>Espaço</dt><dd>segure para soltar um refém</dd><dt>F</dt><dd>lanterna</dd><dt>V</dt><dd>ligar e desligar a bodycam</dd><dt>Esc</dt><dd>este menu</dd></dl></section>
     <section><h2>Câmera</h2><select id="estilo" aria-label="Estilo da câmera" style="width:100%"><option value="jogo">Estilo do jogo Bodycam</option><option value="real">Filmagem real de treino</option><option value="" hidden>Ajuste próprio</option></select><div id="sliders"></div><label class="s">Mostrar munição e vida<input id="mostrar" type="checkbox"></label>
       <h2 style="margin-top:18px">Mira e botões</h2><label class="s">Auxílio de mira<select id="ajuda"><option value="nao">Desligado</option><option value="leve">Leve</option><option value="media">Médio</option></select></label><label class="s so-toque">Botões de inclinar<input id="inclinar" type="checkbox" checked></label></section>
     <section><h2>Testar modelos</h2>
       <label class="s" style="grid-template-columns:auto 1fr">Arma<select id="gunSel"></select></label><label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Inimigo<select id="iniSel"><option value="*">Variado</option><option value="" hidden>Enviado por você</option></select></label>
-      <label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Quantos inimigos<select id="quantos"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Dificuldade<select id="nivel"><option value="recruta">Recruta</option><option value="soldado" selected>Soldado</option><option value="veterano">Veterano</option></select></label>
+      <label class="s" id="linhaQ" style="margin-top:8px;grid-template-columns:auto 1fr">Quantos inimigos<select id="quantos"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Dificuldade<select id="nivel"><option value="recruta">Recruta</option><option value="soldado" selected>Soldado</option><option value="veterano">Veterano</option></select></label>
       <div class="row"><label class="file">Arma .glb<input id="fGun" type="file" accept=".glb"></label><label class="file">Inimigo .glb<input id="fEnemy" type="file" accept=".glb"></label></div>
       <div id="fit" hidden><div class="row"><button data-r="x">Girar X</button><button data-r="y">Girar Y</button><button data-r="z">Girar Z</button></div>
       <label class="s">Comprimento<input id="len" type="range" min="0.15" max="1.4" step="0.01" value="0.8"></label></div>
       <p id="note" role="status"></p></section>
   </div>
-  <p style="font-size:14px">Soldados: adaptados de “Infantry Soldier”, de <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, com malha e texturas refeitas. Mãos: WebXR Input Profiles, © 2019 Amazon, <a href="modelos/LICENCAS.txt">MIT</a>, com textura refeita. Armas: Mega Weapon Pack, <a href="https://3dassets.dev/packs/mega-weapon-pack">3DAssets.dev</a>, CC0.</p>
+  <p style="font-size:14px">Soldados: adaptados de “Infantry Soldier”, de <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, com malha e texturas refeitas. Casa: móveis e texturas da <a href="https://polyhaven.com/">Poly Haven</a> e pessoas do MakeHuman, ambos CC0. Mãos: WebXR Input Profiles, © 2019 Amazon, <a href="modelos/LICENCAS.txt">MIT</a>, com textura refeita. Armas: Mega Weapon Pack, <a href="https://3dassets.dev/packs/mega-weapon-pack">3DAssets.dev</a>, CC0.</p>
 </div></div>
 <script type="module" src="js/main.js"></script>
 </body>

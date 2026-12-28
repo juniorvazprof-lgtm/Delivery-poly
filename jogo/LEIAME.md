@@ -9,7 +9,9 @@ Depois abra http://localhost:8000.
 | Arquivo | O que faz |
 |---|---|
 | `js/bodycam.js` | lente, exposição, ruído e cor. `estilos` guarda os dois ajustes: `jogo` e `real` |
-| `js/mundo.js` | cenário, luz calculada no carregamento, colisão por material e caminho do inimigo |
+| `js/casa.js` | mapa do resgate: materiais com luz assada, pontos dos reféns, ronda e saída |
+| `js/refem.js` | reféns (preso, solto, seguindo) e regras da missão |
+| `js/mundo.js` | troca de mapa, luz de quem se mexe, galpão com luz calculada no carregamento, colisão por material e caminho do inimigo |
 | `js/arma.js` | tabela das 12 armas (medidas em metros), braços, mangas, peças móveis e etapas da recarga |
 | `js/mao.js` | mãos com 25 ossos e as poses dos dedos |
 | `js/inimigo.js` | esquadra: papéis (avança, flanqueia, segura), níveis de dificuldade, postura e zonas de acerto |
@@ -23,7 +25,10 @@ Modelos em `modelos/` (fontes em `modelos/LICENCAS.txt`):
 - Soldados: adaptados de "Infantry Soldier", vinish.dev, CC BY 4.0. O crédito é obrigatório e está no menu do jogo; não remova.
 - Armas: Mega Weapon Pack, 3DAssets.dev, CC0, com retopologia e texturas assadas.
 - Mãos: WebXR Input Profiles, MIT; mantenha o aviso em `modelos/LICENCAS.txt`.
+- Casa: móveis e texturas da Poly Haven, CC0; reféns do MakeHuman, CC0.
 
-Cenário, mangas e sons são gerados por código.
+Galpão, mangas e sons são gerados por código.
 
 `ferramentas/` tem os scripts do Blender 4.0 que geraram os modelos. Eles usam caminhos relativos à pasta de trabalho e ao pacote original em `../pacote/`. Ordem: `mao.py` (luva e pele), `sol1.py`, `sol2.py`, `sol3.py`, `mao3.py`, `manga.py`, `arma.py <nome>`, `normais.py`.
+
+`ferramentas/casa/` gera o mapa da casa. `planta.py` tem as paredes, portas e janelas e `moveis.py` os móveis; `roda.sh` assa a luz com `monta.py` e `assa.py`, `exporta.py` limpa o ruído (OIDN) e grava `modelos/casa/`, e `nav.py` confere se há caminho até cada refém. Mudou um móvel ou uma parede: refaça os três. `gente.py`, `gente2.py` e `gente3.py` geram os reféns.

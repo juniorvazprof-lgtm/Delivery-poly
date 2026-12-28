@@ -100,3 +100,13 @@ sem skinning/esqueleto.
 - armas/metralhadora-uso-geral.glb — General Purpose Machine Gun
   Página: https://3dassets.dev/assets/mega-weapon-pack-general-purpose-mg-4f11f2e1
   Animações: charge-open, charge-close, bipod-open, bipod-close
+
+CASA DO RESGATE (modelos/casa)
+Móveis e texturas: Poly Haven, https://polyhaven.com/ — CC0 1.0 (https://polyhaven.com/license)
+  Modelos: ClassicNightstand_01 GothicBed_01 cardboard_box_01 ceiling_fan covered_car desk_lamp_arm_01 dining_chair_02 dining_table drawer_cabinet electric_stove fancy_picture_frame_01 hanging_picture_frame_01 metal_office_desk metal_toolbox metal_trash_can modern_arm_chair_01 modern_ceiling_lamp_01 modern_coffee_table_01 modern_wooden_cabinet old_bed_frame old_tyre ornate_mirror_01 painted_wooden_cabinet painted_wooden_nightstand plastic_monobloc_chair_01 potted_plant_01 potted_plant_04 shrub_01 side_table_01 sofa_02 sofa_03 steel_frame_shelves_01 street_lamp_01 television_02 throw_pillows_01 trashbag vintage_cabinet_01 vintage_day_bed vintage_microwave vintage_oil_lamp vintage_suitcase wall_clock wooden_bookshelf_worn wooden_crate_01 wooden_table_02 
+  Texturas: beige_wall_001 beige_wall_002 blue_plaster_wall brown_floor_tiles brown_mud_leaves_01 clay_roof_tiles_02 concrete_block_wall concrete_pavement damaged_plaster dark_wood denim_fabric dirty_carpet floor_tiles_06 granite_tile grey_tiles herringbone_parquet interior_tiles leafy_grass long_white_tiles old_wooden_floor_02 painted_plaster_wall plastered_wall_04 white_plaster_02 wood_floor_worn wood_table_001 worn_plaster_wall yellow_plaster 
+  Alterações: malha reduzida, texturas reunidas em um atlas e luz assada no Blender.
+Reféns: MakeHuman — corpos, roupas, cabelos e pele do pacote básico, CC0 1.0
+  https://static.makehumancommunity.org/about/license.html
+  Alterações: malha reduzida, texturas reunidas, logotipo da camisa removido e esqueleto do soldado.
+  As animações Idle, Walk e Run vêm de "Infantry Soldier" (vinish.dev, CC BY 4.0), já creditado acima.

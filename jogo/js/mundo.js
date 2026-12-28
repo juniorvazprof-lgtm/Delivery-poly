@@ -1,10 +1,29 @@
-// Cenário: galpão com uma casa de treino sem teto, como no vídeo de referência.
+// Mapas: troca, colisão e caminhos. Aqui também nasce o galpão, com uma casa de treino sem teto, como no vídeo de referência.
 // Tudo é feito de caixas; cada caixa também é um colisor com um tipo de material.
 import * as T from 'three';
 
 export const caixas = [];            // {min:[x,y,z],max:[x,y,z],mat}
 export const limites = { x0: -15, x1: 15, z0: -21, z1: 13 };
-export const TETO = 6.2;
+export const mapa = { nome: '', ronda: [], inicio: new T.Vector3() };   // o que está em uso; usarMapa troca tudo de uma vez
+export function usarMapa(cena, m) { if (mapa.g) cena.remove(mapa.g); caixas.length = 0; caixas.push(...m.caixas); Object.assign(limites, m.limites); livre = null; Object.assign(mapa, m); cena.add(m.g); cena.background = m.fundo; sonda.uSonda.value = 0; m.entrar?.(); }
+
+// Luz de quem se mexe (armas, mãos, soldados, reféns) nos mapas com luz pronta: lida numa grade 3D pela posição.
+export const CEU = 2.6;
+const vazia = () => { const t = new T.Data3DTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, 1); t.needsUpdate = true; return t; };
+export const sonda = { uSondaA: { value: vazia() }, uSondaB: { value: vazia() }, uSMin: { value: new T.Vector3() }, uSTam: { value: new T.Vector3(1, 1, 1) }, uSTeto: { value: 8 }, uSonda: { value: 0 } };
+const comSonda = new WeakSet();
+export function luzDoLugar(m) {
+  if (!m?.isMeshStandardMaterial || comSonda.has(m)) return m; comSonda.add(m); const antes = m.onBeforeCompile;
+  m.onBeforeCompile = function (s, r) {
+    antes.call(this, s, r); Object.assign(s.uniforms, sonda);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOnde;').replace('#include <project_vertex>', '#include <project_vertex>\nvOnde=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOnde;uniform highp sampler3D uSondaA,uSondaB;uniform vec3 uSMin,uSTam;uniform float uSTeto,uSonda;').replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+if(uSonda>0.){vec3 pS=((vOnde-uSMin)/uSTam).xzy,sa=texture(uSondaA,pS).rgb,sb=texture(uSondaB,pS).rgb*2.-1.;sa=sa*sa*uSTeto*uSonda;
+vec3 nS=inverseTransformDirection(normal,viewMatrix);irradiance+=sa*3.14159*max(.12,1.+dot(sb,nS));iblIrradiance=vec3(0.);radiance*=min(1.6,dot(sa,vec3(.5)));}`);
+  };
+  m.customProgramCacheKey = () => 'sonda' + antes.toString(); return m;
+}
+const TETO = 6.2;
 const CLARABOIAS = []; for (const x of [-9, 0, 9]) for (const z of [-15, -4, 7]) CLARABOIAS.push([x, z, 2.4, 4]);   // x, z, largura, comprimento
 
 let semente = 7; const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
@@ -70,7 +89,8 @@ diffuseColor.rgb*=1.-uSujo*.45*exp(-vMundo.y*3.5)*step(.02,vMundo.y);}`).replace
   }; m.customProgramCacheKey = () => 'luz'; return m;
 }
 
-export function criarMundo(cena, renderer) {
+export function criarMundo(renderer) {
+  const cena = new T.Group(); caixas.length = 0;
   const X = texturas(), lum = [], M = (o, tipo, esc = 1) => { const m = comLuz(new T.MeshStandardMaterial(o)); m.userData = { tipo, esc }; return m; };
   const m = {
     parede: M({ map: X.chapa, bumpMap: X.relevo, bumpScale: 1.2, roughness: .82 }, 'chapa', 3.66),
@@ -137,8 +157,8 @@ export function criarMundo(cena, renderer) {
 
   assar(lum);
   // reflexo borrado das claraboias no piso, nas armas e no soldado
-  cena.background = new T.Color(0x8d8b87);
-  const pm = new T.PMREMGenerator(renderer), env = pm.fromScene(cena, .02, .1, 60, { position: new T.Vector3(-4, 1.7, 2) }).texture; pm.dispose();
+  const fundo = new T.Color(0x8d8b87), prova = new T.Scene(); prova.background = fundo; prova.add(cena);
+  const pm = new T.PMREMGenerator(renderer), env = pm.fromScene(prova, .02, .1, 60, { position: new T.Vector3(-4, 1.7, 2) }).texture; pm.dispose();
   m.piso.envMap = env; m.piso.envMapIntensity = .55; for (const k of ['cinza', 'azul', 'aco', 'preto']) { m[k].envMap = env; m[k].envMapIntensity = .4; }
   const sol = new T.DirectionalLight(0xf6f8ff, .75); sol.position.set(3, 18, 1); sol.target.position.set(0, 0, -4); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
   Object.assign(sol.shadow.camera, { left: -17, right: 17, top: 19, bottom: -19, near: 13, far: 20 }); sol.shadow.bias = -.0004; sol.shadow.normalBias = .02; sol.shadow.radius = 5; cena.add(sol, sol.target);
@@ -146,8 +166,10 @@ export function criarMundo(cena, renderer) {
   const lamp = [[5.2, -5.6], [-3.6, -12.4], [-7.8, -12.6]].map(([x, z], i) => { const l = new T.PointLight(0xffb466, 0, 9, 1.5); l.position.set(x, 2.25, z); cena.add(l); const b = new T.Mesh(new T.SphereGeometry(.07, 14, 10), new T.MeshBasicMaterial({ color: 0x000000 })); b.position.set(x, 2.42, z); cena.add(b); return { l, b, i }; });
   let forca = 1;
   return {
+    nome: 'galpao', g: cena, fundo, caixas: [...caixas], limites: { x0: -15, x1: 15, z0: -21, z1: 13 }, inicio: new T.Vector3(-7.75, 0, 9), pitch: -.03,
+    ronda: [[-3, 3.5], [-3.5, -5.5], [5, -5.5], [7, 3.5], [-4, -13], [5.5, -11], [-7.8, -4], [0, -18.5], [-7.8, -11]].map(([x, z]) => new T.Vector3(x, 0, z)),
     env, tick(t) { for (const { l, i } of lamp) l.intensity = forca * (i === 1 && Math.sin(t * 23) * Math.sin(t * 7.1) > .6 ? 1.5 : 7); },
-    clima(v) { forca = v ? 1 : .35; clima.uSujo.value = v; clima.uLuz.value.setScalar(v ? .3 : .62); sol.intensity = v ? .22 : .5; m.piso.envMapIntensity = v ? .1 : .5; for (const k of ['cinza', 'azul', 'aco', 'preto']) m[k].envMapIntensity = v ? .1 : .4; lamp.forEach(({ b }) => b.material.color.setRGB(9 * forca, 6 * forca, 3 * forca)); }
+    clima(v) { forca = v ? 1 : .35; clima.uSujo.value = v; clima.uLuz.value.setScalar(v ? .3 : .62); sol.intensity = v ? .22 : .5; m.piso.envMapIntensity = v ? .1 : .5; for (const k of ['cinza', 'azul', 'aco', 'preto']) m[k].envMapIntensity = v ? .1 : .4; lamp.forEach(({ b }) => b.material.color.setRGB(9 * forca, 6 * forca, 3 * forca)); return v ? .32 : .6; }
   };
 }
 
