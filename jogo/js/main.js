@@ -26,7 +26,17 @@ addEventListener('resize', tamanho); tamanho();
 // ---------- estado ----------
 const j = { pos: new T.Vector3(-7.75, 0, 9), olho: new T.Vector3(), yaw: 0, pitch: -.07, cy: 0, cp: -.07, vel: 0, v: new T.Vector3(), alt: 1.6, vida: 100, inclina: 0, estresse: 0, folego: 0, morto: 0, agachado: false, passo: 0, mira: 0, dano: 0, sinal: 0, ultimo: 9 };
 let jogando = false, bodycam = true, arma = null, armas = [], idx = 0, baixas = 0, cadencia = 0, recarga = 0, coice = 0, sway = new T.Vector2(), falha = false, checa = 0, rSeg = 0, balas = [], caidos = [], tempo = 0, mostrar = false, inimigos, mundo, tranco = 0, trancoV = 0, parede = 0;
-const teclas = {}, gatilho = { on: false, novo: false }; let mirando = false;
+const teclas = {}, gatilho = { on: false, novo: false }; 
+// mirando é o resultado; vem do gatilho (miraTiro), do botão direito do mouse (miraMouse) ou do botão Mirar, que solta sozinho (miraToque, em segundos)
+let mirando = false, miraMouse = false, miraToque = 0, miraTiro = 0, querCorrer = false, atiraParado = false;
+const baixarMira = () => { mirando = miraMouse = querCorrer = atiraParado = false; miraToque = miraTiro = 0; };
+function decidirMira(dt, correr) {
+  // começar a correr derruba a mira na hora; apertar o gatilho no meio da corrida para de correr e mira
+  if (correr && !querCorrer) { miraToque = miraTiro = 0; miraMouse = atiraParado = gatilho.novo = false; } querCorrer = correr; if (!correr) atiraParado = false;
+  const atirando = gatilho.on || gatilho.novo; if (!atirando && miraTiro <= 0) atiraParado = false; const corre = correr && !atiraParado;
+  if (!corre && atirando) { miraTiro = .35; miraToque = 0; } else miraTiro = Math.max(0, miraTiro - dt);   // folga curta para toques seguidos
+  miraToque = corre ? 0 : Math.max(0, miraToque - dt); mirando = !corre && (miraTiro > 0 || miraToque > 0 || miraMouse); $('tAim').classList.toggle('on', miraToque > 0); return corre;
+}
 const joy = { x: 0, y: 0 };
 
 // ---------- efeitos ----------
@@ -100,11 +110,11 @@ const eventos = {
   sangue, recarregou(p) { if (p.distanceTo(j.olho) < 14) som.clique(); },
   atirou(o, d, h, acertou, fator = 1) {
     som.tiroLonge(o.distanceTo(j.olho), pan(o), !visivel(o, j.olho)); flash.position.copy(o); flash.intensity = 60; fogo.visible = true; fogo.position.copy(o); fogo.scale.setScalar(.25); j.estresse = Math.min(1, j.estresse + .16);
-    if (acertou) { j.estresse = 1; j.vida -= (8 + Math.random() * 6) * fator; j.dano = 1; j.sinal = 1; j.ultimo = 0; trancoV += 1.4; j.pitch += (Math.random() - .3) * .05; j.yaw += (Math.random() - .5) * .07; som.batida(); som.zumbido(3); if (j.vida <= 0) { j.morto = .001; gatilho.on = false; aviso(toque ? 'Câmera desconectada. Toque em Atirar para voltar.' : 'Câmera desconectada. Clique para voltar.', 1e9); } }
+    if (acertou) { j.estresse = 1; j.vida -= (8 + Math.random() * 6) * fator; j.dano = 1; j.sinal = 1; j.ultimo = 0; trancoV += 1.4; j.pitch += (Math.random() - .3) * .05; j.yaw += (Math.random() - .5) * .07; som.batida(); som.zumbido(3); if (j.vida <= 0) { j.morto = .001; gatilho.on = false; baixarMira(); aviso(toque ? 'Câmera desconectada. Toque em Atirar para voltar.' : 'Câmera desconectada. Clique para voltar.', 1e9); } }
     else { som.zunido(); if (h) marcar(o.clone().addScaledVector(d, h.t), h); }
   }
 };
-function renascer() { Object.assign(j, { yaw: 0, pitch: -.03, cy: 0, cp: -.03, vida: 100, morto: 0, dano: 0, sinal: 0, estresse: 0, inclina: 0 }); j.pos.set(-7.75, 0, 9); j.v.set(0, 0, 0); armas.forEach(a => { if (a) a.mun = a.def.pente; }); inimigos.nascer(j.pos); aviso('', 0); usar(idx); }
+function renascer() { Object.assign(j, { yaw: 0, pitch: -.03, cy: 0, cp: -.03, vida: 100, morto: 0, dano: 0, sinal: 0, estresse: 0, inclina: 0 }); baixarMira(); j.pos.set(-7.75, 0, 9); j.v.set(0, 0, 0); armas.forEach(a => { if (a) a.mun = a.def.pente; }); inimigos.nascer(j.pos); aviso('', 0); usar(idx); }
 
 // ---------- laço ----------
 const ruido = (t, s) => Math.sin(t * 1.7 + s) * .5 + Math.sin(t * 3.1 + s * 2.3) * .3 + Math.sin(t * 5.3 + s * 4.1) * .2;
@@ -114,7 +124,7 @@ function passoFixo(dt) {
   const tr = bodycam ? cfg.tremor : .1, vivo = !j.morto, D = arma.def, est = j.estresse;
   // movimento tático: passos curtos, arranque e parada com inércia
   const f = vivo ? (teclas.KeyW ? 1 : 0) - (teclas.KeyS ? 1 : 0) - joy.y : 0, l = vivo ? (teclas.KeyD ? 1 : 0) - (teclas.KeyA ? 1 : 0) + joy.x : 0, m = Math.max(1, Math.hypot(f, l));
-  const corre = (teclas.ShiftLeft || teclas.ShiftRight || Math.hypot(joy.x, joy.y) > .97) && f > 0 && !mirando && !j.agachado && recarga <= 0;
+  const corre = decidirMira(dt, !!(vivo && (teclas.ShiftLeft || teclas.ShiftRight || Math.hypot(joy.x, joy.y) > .97) && f > 0 && !j.agachado && recarga <= 0));
   const V = j.agachado ? 1.05 : mirando ? 1.25 : corre ? 3.9 : 1.9, s = Math.sin(j.yaw), c = Math.cos(j.yaw), k = 1 - Math.exp(-dt * (corre ? 5 : 6.5));
   j.v.x = lerp(j.v.x, (-s * f + c * l) / m * V, k); j.v.z = lerp(j.v.z, (-c * f - s * l) / m * V, k);
   const ant = j.pos.clone(); j.pos.addScaledVector(j.v, dt); colidir(j.pos, .3); j.vel = ant.distanceTo(j.pos) / dt;
@@ -213,14 +223,14 @@ function quadro(t) {
 function olhar(dx, dy, s) { const k = s * (naLuneta ? .14 : 1 - j.mira * .45); if (j.morto) return; j.yaw -= dx * k; j.pitch -= dy * k; const w = arma.def.peso; sway.x = clamp(sway.x + dx * k * .3 * w, -.16, .16); sway.y = clamp(sway.y + dy * k * .3 * w, -.5, .12); }
 const trava = () => { if (toque) return; try { const p = $('c').requestPointerLock?.(); p?.catch?.(() => { }); } catch { /* sem trava: o mouse ainda gira a câmera */ } };
 function comecar() { som.iniciar(); jogando = true; document.body.classList.add('jogando'); $('menu').hidden = true; $('hud').hidden = false; ult = performance.now(); trava(); document.activeElement?.blur(); }
-function pausar() { jogando = false; gatilho.on = gatilho.novo = mirando = false; $('hud').hidden = true; document.body.classList.remove('jogando'); for (const k in teclas) teclas[k] = false; $('menu').hidden = false; $('play').textContent = 'Continuar'; if (document.pointerLockElement) document.exitPointerLock(); }
+function pausar() { jogando = false; gatilho.on = gatilho.novo = false; baixarMira(); $('hud').hidden = true; document.body.classList.remove('jogando'); for (const k in teclas) teclas[k] = false; $('menu').hidden = false; $('play').textContent = 'Continuar'; if (document.pointerLockElement) document.exitPointerLock(); }
 $('play').onclick = comecar;
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && jogando) pausar(); });
 addEventListener('blur', () => { gatilho.on = false; for (const k in teclas) teclas[k] = false; });
 addEventListener('mousemove', e => { if (jogando && !toque) olhar(e.movementX, e.movementY, .0021); });
-const puxar = on => { if (on && j.morto > 1.2) return renascer(); gatilho.on = on; if (on) gatilho.novo = true; };   // um toque rápido também dispara
-$('c').addEventListener('mousedown', e => { if (!jogando || toque) return; if (!document.pointerLockElement) trava(); e.button === 0 ? puxar(true) : e.button === 2 && (mirando = true); });
-addEventListener('mouseup', e => { if (toque) return; e.button === 0 ? puxar(false) : e.button === 2 && (mirando = false); });
+const puxar = on => { if (on && j.morto > 1.2) return renascer(); gatilho.on = on; if (on) { gatilho.novo = true; atiraParado = true; } };   // um toque rápido também dispara
+$('c').addEventListener('mousedown', e => { if (!jogando || toque) return; if (!document.pointerLockElement) trava(); e.button === 0 ? puxar(true) : e.button === 2 && (miraMouse = true); });
+addEventListener('mouseup', e => { if (toque) return; e.button === 0 ? puxar(false) : e.button === 2 && (miraMouse = false); });
 function trocarArma(n) { for (let k = 1; k <= armas.length; k++) { const i = (idx + n * k + armas.length * k) % armas.length; if (armas[i]) return usar(i); } }
 addEventListener('wheel', e => { if (jogando && Math.abs(e.deltaY) > 3 && cadencia <= 0) trocarArma(Math.sign(e.deltaY)); }, { passive: true });
 addEventListener('contextmenu', e => { if (jogando) e.preventDefault(); });
@@ -236,7 +246,7 @@ $('c').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || !
 $('c').addEventListener('pointermove', e => { const d = dedos.get(e.pointerId); if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; if (d.anda) { const l = Math.max(60, Math.hypot(x, y)); joy.x = x / l; joy.y = y / l; } else { olhar(x, y, .0052); d.x = e.clientX; d.y = e.clientY; } });
 for (const n of ['pointerup', 'pointercancel']) $('c').addEventListener(n, e => { if (dedos.get(e.pointerId)?.anda) joy.x = joy.y = 0; dedos.delete(e.pointerId); });
 $('tFire').onpointerdown = () => puxar(true); $('tFire').onpointerup = $('tFire').onpointercancel = $('tFire').onpointerleave = () => puxar(false);
-$('tAim').onclick = () => mirando = !mirando; $('tRel').onclick = recarregar; $('tGun').onclick = () => trocarArma(1); $('tMenu').onclick = pausar;
+$('tAim').onclick = () => { miraToque = miraToque > 0 ? 0 : 5; }; $('tRel').onclick = recarregar; $('tGun').onclick = () => trocarArma(1); $('tMenu').onclick = pausar;
 for (const [id, v] of [['tL', -1], ['tR', 1]]) { $(id).onpointerdown = () => lean = v; $(id).onpointerup = $(id).onpointercancel = $(id).onpointerleave = () => lean = 0; }
 
 // ---------- menu ----------
@@ -273,4 +283,4 @@ try {
   $('play').textContent = 'Jogar'; $('play').disabled = false; requestAnimationFrame(quadro);
 } catch (x) { console.error(x); $('play').textContent = 'Falha ao carregar'; $('note').textContent = x.message; }
 // acesso para depuração e testes
-window.jogo = { T, j, cfg, camera, usar, puxar, recarregar, passoFixo, teclas, get arma() { return arma; }, get inimigo() { return inimigos.a[0]; }, get inimigos() { return inimigos; }, cena, renderer, get bracos() { return bracos; }, suporte, vestir, get balas() { return balas; }, set lean(v) { lean = v; }, estilos, eventos, get checa() { return checa; }, get recarga() { return recarga; }, set falha(v) { falha = v; }, get baixas() { return baixas; }, set mirando(v) { mirando = v; }, set bodycam(v) { bodycam = v; }, set jogando(v) { jogando = v; } };
+window.jogo = { T, j, cfg, camera, usar, puxar, recarregar, passoFixo, teclas, get arma() { return arma; }, get inimigo() { return inimigos.a[0]; }, get inimigos() { return inimigos; }, cena, renderer, get bracos() { return bracos; }, suporte, vestir, get balas() { return balas; }, set lean(v) { lean = v; }, estilos, eventos, get checa() { return checa; }, get recarga() { return recarga; }, set falha(v) { falha = v; }, get baixas() { return baixas; }, get mirando() { return mirando; }, set mirando(v) { miraMouse = v; }, joy, set bodycam(v) { bodycam = v; }, set jogando(v) { jogando = v; } };
