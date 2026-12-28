@@ -10,11 +10,12 @@ export const RONDA = [[-2.6, 1.4], [-3.2, .4], [1.25, 2.4], [5.4, 1.9], [5.3, -.
 export const INICIO = V(-1.25, 10.6), SAIDA = V(-1.25, 10.2);
 
 const nota = /* glsl */`vec3 lz=LUZ;lz=lz*lz*uTeto*3.14159*uForca;iblIrradiance=vec3(0.);irradiance=lz;radiance*=min(1.,dot(lz,vec3(.16)));`;
+// centroid: na borda de um triângulo minúsculo a luz seria extrapolada para fora dele e viraria um ponto branco
 function assado(m, u, moveis) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', moveis ? '#include <common>\nattribute vec3 luz;varying vec3 vLz;' : '#include <common>\nattribute vec2 uvLuz;varying vec2 vLm;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${moveis ? 'vLz=luz;' : 'vLm=uvLuz;'}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uLm;uniform float uTeto,uForca;varying ${moveis ? 'vec3 vLz' : 'vec2 vLm'};`).replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + nota.replace('LUZ', moveis ? 'vLz' : 'texture2D(uLm,vLm).rgb'));
+    s.vertexShader = s.vertexShader.replace('#include <common>', moveis ? '#include <common>\nattribute vec3 luz;centroid varying vec3 vLz;' : '#include <common>\nattribute vec2 uvLuz;centroid varying vec2 vLm;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${moveis ? 'vLz=luz;' : 'vLm=uvLuz;'}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uLm;uniform float uTeto,uForca;centroid varying ${moveis ? 'vec3 vLz' : 'vec2 vLm'};`).replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + nota.replace('LUZ', moveis ? 'clamp(vLz,0.,1.)' : 'texture2D(uLm,vLm).rgb'));
     // no atlas dos móveis o canal azul guarda a aspereza
     if (moveis) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.;mapN.z=sqrt(max(0.,1.-dot(mapN.xy,mapN.xy)));normal=normalize(tbn*mapN);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*max(.25,texture2D(normalMap,vNormalMapUv).z);');
   }; m.customProgramCacheKey = () => 'casa' + moveis; return m;

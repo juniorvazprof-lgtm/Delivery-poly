@@ -19,7 +19,7 @@ const renderer = new T.WebGLRenderer({ canvas: $('c'), powerPreference: 'high-pe
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.NoToneMapping;
 const cena = new T.Scene(), camera = new T.PerspectiveCamera(88, 1, .02, 190); camera.rotation.order = 'YXZ';
 const lente = new Bodycam(renderer);
-let qualidade = toque ? .9 : 1.25;
+let qualidade = toque ? 1 : 1.25; const QMIN = .62, ritmo = { s: 0, n: 0, antes: 0, q: 0, fim: 0 };
 function tamanho() {
   const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, 1.5); renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   camera.aspect = w / h; lente.tamanho(w * pr, h * pr, qualidade / Math.max(1, pr * .85));
@@ -230,13 +230,19 @@ function passoFixo(dt) {
 }
 
 const agoraTxt = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
-let ult = 0, ay = 0, ap = 0, lento = 0;
+let ult = 0, ay = 0, ap = 0;
 function quadro(t) {
   requestAnimationFrame(quadro); const real = Math.min((t - ult) / 1000, .25), dt = Math.min(real, .05); ult = t; if (!mundo || dt <= 0) return;
   if (jogando) {
     passoFixo(dt);
-    // baixa a resolução se o aparelho não der conta
-    lento = real > .03 ? lento + 1 : Math.max(0, lento - 1); if (lento > 50 && qualidade > .55) { qualidade *= .8; lento = 0; tamanho(); }
+    // Baixa a resolução só quando isso adianta: com economia de bateria o aparelho trava em 30 quadros por segundo e a imagem piorava à toa.
+    if (real < .2) { ritmo.s += real; ritmo.n++; }
+    if (ritmo.n >= 75) {
+      const m = ritmo.s / ritmo.n; ritmo.s = ritmo.n = 0;
+      if (ritmo.antes) { if (m > ritmo.antes * .9) { qualidade = ritmo.q; tamanho(); ritmo.fim = 8; } ritmo.antes = 0; }
+      else if (ritmo.fim > 0) ritmo.fim--;
+      else if (m > .0365 && qualidade > QMIN) { ritmo.antes = m; ritmo.q = qualidade; qualidade = Math.max(QMIN, qualidade * .82); tamanho(); }
+    }
     $('cam').hidden = !bodycam || cfg.borda < .5; $('ammo').hidden = $('info').hidden = !mostrar; $('clock').textContent = agoraTxt(); $('n').textContent = recarga > 0 ? 'Recarregando' : `${arma.mun} / ${arma.def.pente}`; $('gun').textContent = arma.def.nome; if (missao) { const v = inimigos.a.filter(e => !e.morto).length; $('obj').textContent = `Reféns ${missao.salvos}/${missao.a.length}  ·  Inimigos ${v}`; } $('obj').hidden = !missao; $('info').textContent = `Vida ${Math.max(0, Math.ceil(j.vida))}  ·  Abates ${baixas}`;
     if ((avisoT -= dt) < 0) $('msg').textContent = '';
   }
