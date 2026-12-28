@@ -37,7 +37,7 @@ input[type=range]{width:100%;accent-color:var(--rec)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:15px}dt{font-weight:600}dd{margin:0;color:var(--dim)}
 #note{min-height:1.4em;font-size:15px}
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
-.touch.jogando #touch{display:block}.touch .kbd{display:none}
+.touch.jogando #touch{display:block}.touch .kbd,body:not(.touch) .so-toque{display:none}
 #touch button{position:absolute;pointer-events:auto;border-radius:50%;width:64px;height:64px;min-height:0;padding:0;font-size:13px;background:rgba(20,22,16,.55);touch-action:none;user-select:none;-webkit-user-select:none}
 #tFire{right:26px;bottom:104px;width:84px!important;height:84px!important}#tAim{right:124px;bottom:90px}#tRel{right:120px;bottom:170px}#tGun{right:30px;bottom:202px}#tMenu{left:18px;top:18px}#tL{left:18px;bottom:24px}#tR{left:92px;bottom:24px}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{display:none!important}a{color:var(--ink)}label.s select{width:100%}
@@ -60,14 +60,15 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{dis
 </div>
 <div id="menu"><div class="box">
   <div><h1>Protótipo bodycam</h1>
-  <p>Um soldado patrulha a casa de treino. Vá devagar, incline nas quinas e mire: a bala sai do cano, e andar atrapalha a pontaria.</p></div>
+  <p>Uma esquadra patrulha a casa de treino. Vá devagar, incline nas quinas e mire: a bala sai do cano, e andar atrapalha a pontaria.</p></div>
   <button id="play" disabled>Carregando…</button>
   <div class="cols">
     <section class="kbd"><h2>Controles</h2><dl>
       <dt>WASD</dt><dd>andar</dd><dt>Shift</dt><dd>correr</dd><dt>Q e E</dt><dd>inclinar na quina</dd><dt>C</dt><dd>agachar</dd>
       <dt>Mouse</dt><dd>apontar e atirar</dd><dt>Botão direito</dt><dd>mirar</dd><dt>R</dt><dd>recarregar; segure para conferir o carregador</dd>
       <dt>1 a 9, roda ou G</dt><dd>trocar de arma</dd><dt>F</dt><dd>lanterna</dd><dt>V</dt><dd>ligar e desligar a bodycam</dd><dt>Esc</dt><dd>este menu</dd></dl></section>
-    <section><h2>Câmera</h2><select id="estilo" aria-label="Estilo da câmera" style="width:100%"><option value="jogo">Estilo do jogo Bodycam</option><option value="real">Filmagem real de treino</option><option value="" hidden>Ajuste próprio</option></select><div id="sliders"></div><label class="s">Mostrar munição e vida<input id="mostrar" type="checkbox"></label></section>
+    <section><h2>Câmera</h2><select id="estilo" aria-label="Estilo da câmera" style="width:100%"><option value="jogo">Estilo do jogo Bodycam</option><option value="real">Filmagem real de treino</option><option value="" hidden>Ajuste próprio</option></select><div id="sliders"></div><label class="s">Mostrar munição e vida<input id="mostrar" type="checkbox"></label>
+      <h2 style="margin-top:18px">Mira e botões</h2><label class="s">Auxílio de mira<select id="ajuda"><option value="nao">Desligado</option><option value="leve">Leve</option><option value="media">Médio</option></select></label><label class="s so-toque">Botões de inclinar<input id="inclinar" type="checkbox" checked></label></section>
     <section><h2>Testar modelos</h2>
       <label class="s" style="grid-template-columns:auto 1fr">Arma<select id="gunSel"></select></label><label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Inimigo<select id="iniSel"><option value="*">Variado</option><option value="" hidden>Enviado por você</option></select></label>
       <label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Quantos inimigos<select id="quantos"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Dificuldade<select id="nivel"><option value="recruta">Recruta</option><option value="soldado" selected>Soldado</option><option value="veterano">Veterano</option></select></label>

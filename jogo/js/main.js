@@ -109,13 +109,27 @@ function renascer() { Object.assign(j, { yaw: 0, pitch: -.03, cy: 0, cp: -.03, v
 // ---------- laço ----------
 const ruido = (t, s) => Math.sin(t * 1.7 + s) * .5 + Math.sin(t * 3.1 + s * 2.3) * .3 + Math.sin(t * 5.3 + s * 4.1) * .2;
 let naLuneta = false, abre = 0, pronto = 0, baixa = 0, torce = 0, corrida = 0, checagem = 0, respira = 0, lean = 0;
+// auxílio de mira: puxa devagar para o peito do inimigo visível mais perto do centro e freia o giro ao passar por ele
+const AJUDA = { leve: { cone: .075, puxa: 1.8, teto: .10, freio: .3 }, media: { cone: .12, puxa: 3.2, teto: .22, freio: .45 } };
+let ajuda = null, noAlvo = 0, giroT = 9;
+function ajudar(dt) {
+  noAlvo = 0; giroT += dt; if (!ajuda || recarga > 0) return; let m = null;
+  for (const e of inimigos.a) {
+    if (e.morto) continue; const p = new T.Vector3(e.pos.x, 1.32 - .3 * (e.baixo || 0), e.pos.z), d = p.clone().sub(camera.position), l = d.length(); if (l > 30 || l < .8) continue;
+    const a = Math.atan2(-d.x, -d.z) - j.yaw, y = Math.atan2(Math.sin(a), Math.cos(a)), x = Math.atan2(d.y, Math.hypot(d.x, d.z)) - j.pitch, q = Math.hypot(x, y); if (q < ajuda.cone && (!m || q < m.q) && visivel(camera.position, p)) m = { x, y, q };
+  }
+  if (!m) return; noAlvo = 1 - m.q / ajuda.cone;
+  // só puxa quando a pessoa está mirando, atirando ou mexendo a visão; parada, a mão não se move sozinha
+  if ((mirando || gatilho.on || giroT < .15) && m.q > .004) { const v = Math.min(m.q * ajuda.puxa, ajuda.teto) * dt / m.q; j.yaw += m.y * v; j.pitch += m.x * v; }
+}
 function passoFixo(dt) {
   tempo += dt; cadencia -= dt; mundo.tick(tempo);
   const tr = bodycam ? cfg.tremor : .1, vivo = !j.morto, D = arma.def, est = j.estresse;
   // movimento tático: passos curtos, arranque e parada com inércia
   const f = vivo ? (teclas.KeyW ? 1 : 0) - (teclas.KeyS ? 1 : 0) - joy.y : 0, l = vivo ? (teclas.KeyD ? 1 : 0) - (teclas.KeyA ? 1 : 0) + joy.x : 0, m = Math.max(1, Math.hypot(f, l));
   const corre = (teclas.ShiftLeft || teclas.ShiftRight || Math.hypot(joy.x, joy.y) > .97) && f > 0 && !mirando && !j.agachado && recarga <= 0;
-  const V = j.agachado ? 1.05 : mirando ? 1.25 : corre ? 3.9 : 1.9, s = Math.sin(j.yaw), c = Math.cos(j.yaw), k = 1 - Math.exp(-dt * (corre ? 5 : 6.5));
+  const acelera = teclas.ShiftLeft || teclas.ShiftRight || Math.hypot(joy.x, joy.y) > .97; if (vivo) ajudar(dt);
+  const V = j.agachado ? 1.05 : mirando ? (acelera ? 2.3 : 1.75) : corre ? 3.9 : 1.9, s = Math.sin(j.yaw), c = Math.cos(j.yaw), k = 1 - Math.exp(-dt * (corre ? 5 : 6.5));
   j.v.x = lerp(j.v.x, (-s * f + c * l) / m * V, k); j.v.z = lerp(j.v.z, (-c * f - s * l) / m * V, k);
   const ant = j.pos.clone(); j.pos.addScaledVector(j.v, dt); colidir(j.pos, .3); j.vel = ant.distanceTo(j.pos) / dt;
   const fase = j.passo; j.passo += j.vel * dt * (corre ? 2 : 2.6);
@@ -210,7 +224,7 @@ function quadro(t) {
 }
 
 // ---------- entrada ----------
-function olhar(dx, dy, s) { const k = s * (naLuneta ? .14 : 1 - j.mira * .45); if (j.morto) return; j.yaw -= dx * k; j.pitch -= dy * k; const w = arma.def.peso; sway.x = clamp(sway.x + dx * k * .3 * w, -.16, .16); sway.y = clamp(sway.y + dy * k * .3 * w, -.5, .12); }
+function olhar(dx, dy, s) { const k = s * (naLuneta ? .14 : 1 - j.mira * .45) * (ajuda ? 1 - ajuda.freio * noAlvo : 1); if (j.morto) return; giroT = 0; j.yaw -= dx * k; j.pitch -= dy * k; const w = arma.def.peso; sway.x = clamp(sway.x + dx * k * .3 * w, -.16, .16); sway.y = clamp(sway.y + dy * k * .3 * w, -.5, .12); }
 const trava = () => { if (toque) return; try { const p = $('c').requestPointerLock?.(); p?.catch?.(() => { }); } catch { /* sem trava: o mouse ainda gira a câmera */ } };
 function comecar() { som.iniciar(); jogando = true; document.body.classList.add('jogando'); $('menu').hidden = true; $('hud').hidden = false; ult = performance.now(); trava(); document.activeElement?.blur(); }
 function pausar() { jogando = false; gatilho.on = gatilho.novo = mirando = false; $('hud').hidden = true; document.body.classList.remove('jogando'); for (const k in teclas) teclas[k] = false; $('menu').hidden = false; $('play').textContent = 'Continuar'; if (document.pointerLockElement) document.exitPointerLock(); }
@@ -245,6 +259,11 @@ const vestir = () => { mundo.clima(cfg.clima); bracos.vestir(!!cfg.clima); luzGe
 $('estilo').onchange = e => { Object.assign(cfg, estilos[e.target.value]); vestir(); for (const k in nomes) $('s-' + k).value = cfg[k]; };
 $('nivel').onchange = e => { inimigos.nivel = NIVEIS[e.target.value]; };
 $('quantos').onchange = e => { inimigos.quantos(+e.target.value, j.pos); if (!jogando) passoFixo(.001); };
+// opções de controle, lembradas neste aparelho quando o navegador deixa
+const guardar = (k, v) => { try { localStorage.setItem('bodycam-' + k, v); } catch { /* sem armazenamento: vale só nesta visita */ } }, lembrar = k => { try { return localStorage.getItem('bodycam-' + k); } catch { return null; } };
+$('ajuda').onchange = e => { ajuda = AJUDA[e.target.value] || null; guardar('ajuda', e.target.value); };
+$('inclinar').onchange = e => { $('tL').hidden = $('tR').hidden = !e.target.checked; lean = 0; guardar('inclinar', e.target.checked ? 1 : 0); };
+{ const a = lembrar('ajuda'); $('ajuda').value = a in AJUDA || a === 'nao' ? a : toque ? 'leve' : 'nao'; ajuda = AJUDA[$('ajuda').value] || null; $('inclinar').checked = lembrar('inclinar') !== '0'; $('tL').hidden = $('tR').hidden = !$('inclinar').checked; }
 $('mostrar').onchange = e => { mostrar = e.target.checked; };
 const listar = () => { $('gunSel').replaceChildren(...armas.map((a, i) => a && new Option(`${i + 1}. ${a.def.nome}`, i)).filter(Boolean)); $('gunSel').value = idx; };
 $('gunSel').onchange = e => { usar(+e.target.value); if (!jogando) passoFixo(.001); };
@@ -273,4 +292,4 @@ try {
   $('play').textContent = 'Jogar'; $('play').disabled = false; requestAnimationFrame(quadro);
 } catch (x) { console.error(x); $('play').textContent = 'Falha ao carregar'; $('note').textContent = x.message; }
 // acesso para depuração e testes
-window.jogo = { T, j, cfg, camera, usar, puxar, recarregar, passoFixo, teclas, get arma() { return arma; }, get inimigo() { return inimigos.a[0]; }, get inimigos() { return inimigos; }, cena, renderer, get bracos() { return bracos; }, suporte, vestir, get balas() { return balas; }, set lean(v) { lean = v; }, estilos, eventos, get checa() { return checa; }, get recarga() { return recarga; }, set falha(v) { falha = v; }, get baixas() { return baixas; }, set mirando(v) { mirando = v; }, set bodycam(v) { bodycam = v; }, set jogando(v) { jogando = v; } };
+window.jogo = { T, j, cfg, camera, usar, puxar, recarregar, passoFixo, teclas, joy, get arma() { return arma; }, get inimigo() { return inimigos.a[0]; }, get inimigos() { return inimigos; }, cena, renderer, get bracos() { return bracos; }, suporte, vestir, get balas() { return balas; }, set lean(v) { lean = v; }, estilos, eventos, get checa() { return checa; }, get recarga() { return recarga; }, set falha(v) { falha = v; }, get baixas() { return baixas; }, set mirando(v) { mirando = v; }, set bodycam(v) { bodycam = v; }, set jogando(v) { jogando = v; } };
