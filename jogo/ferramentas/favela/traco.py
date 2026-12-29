@@ -13,6 +13,8 @@ for m in re.finditer(r'<path ([^>]*?)/>',t):
         q=[float(v) for v in re.findall(r'-?[\d.]+',d)];xs,ys=q[::2],q[1::2];w_,h_=max(xs)-min(xs),max(ys)-min(ys)
         if w_<25:ESC.append(PG(min(xs),min(ys))+PG(max(xs),max(ys)))
 CLARO=[q for q in CLARO if q[1]<50]
+# larguras pedidas depois de jogar: direita (escadao, ate a laje B) igual a esquerda (ladeira) e centro com 1,90 m
+for i_,w_ in {4:2.8,6:2.8,7:2.8,3:1.9}.items():VIAS[i_]=(w_,VIAS[i_][1])
 FL=[]                                                                      # lances: x, z de cima, z de baixo
 for x,ys in LANCES.items():
     ys=sorted(ys);g=[ys[0:1]]
