@@ -143,7 +143,7 @@ function ajudar(dt) {
 let fimT = 0;
 // ---------- caderno ----------
 // só pode ser aberto nos segundos iniciais; no fim da partida ou do resgate ele abre sozinho com o resultado
-const podeCaderno = () => !j.morto && (partida?.ativa ? partida.fase === 'prep' : !!missao?.fim || desdeInicio < 6);
+const podeCaderno = () => !j.morto && (partida?.ativa ? partida.fase === 'prep' : !!missao?.fim || desdeInicio < 8);
 const anotar = () => caderno.escrever(partida?.ativa ? partida.anotacoes : missao ? { titulo: missao.fim === 'vitoria' ? 'Resgate feito!' : missao.fim ? 'Refém atingido' : 'Resgate', sub: `${missao.salvos}/${missao.a.length}`, grupos: [{ nome: 'Hoje', cor: '#1b55b8', linhas: [['Eu', baixas, quedas, true]] }], notas: missao.fim === 'vitoria' ? [`Tempo: ${Math.floor(missao.t / 60)} min ${Math.floor(missao.t % 60)} s`] : missao.fim ? ['Não atirar perto deles.'] : ['Achar os 2 reféns', 'e levar até o portão.'] } : { titulo: 'Treino', sub: '', grupos: [{ nome: 'Hoje', cor: '#1b55b8', linhas: [['Eu', baixas, quedas, true]] }] });
 function abrirCaderno(on = !caderno.on) { if (on && !podeCaderno()) return; if (on === caderno.on) return; caderno.on = on; if (on) { anotar(); mirando = false; gatilho.on = gatilho.novo = false; } som.manejo('pega'); }
 let quedas = 0;
@@ -157,7 +157,7 @@ const borroes = Array.from({ length: 11 }, () => { const m = new T.Mesh(new T.Pl
 function sombras() { const q = mapa.nome !== 'galpao' ? [...inimigos.a, ...(missao?.a || []), ...(partida?.ativa ? partida.aliados.a : [])] : []; borroes.forEach((m, i) => { const e = q[i]; m.visible = !!e && e.g.visible; if (!m.visible) return; const p = e.corpo?.p?.[0] || e.pos, y = mapa.chao(p.x, p.z, e.pos.y); m.position.set(p.x, y + .016, p.z); m.rotation.set(Math.atan((mapa.chao(p.x, p.z + .4, y) - mapa.chao(p.x, p.z - .4, y)) / -.8), 0, Math.atan((mapa.chao(p.x + .4, p.z, y) - mapa.chao(p.x - .4, p.z, y)) / .8)); m.scale.setScalar(e.corpo ? 1.5 : e.joelho > .5 ? 1.15 : .95); }); }
 function passoFixo(dt) {
   tempo += dt; desdeInicio += dt; cadencia -= dt; mundo.tick(tempo);
-  if (partida?.ativa && partida.acabou && partida.fase === 'prep' && !caderno.on && desdeInicio > .5 && desdeInicio < .6) abrirCaderno(true); if (caderno.on && !podeCaderno()) abrirCaderno(false); const le = caderno.passo(dt);
+  if (partida?.ativa && partida.acabou && partida.fase === 'prep' && !caderno.on && desdeInicio > .5 && desdeInicio < .6) abrirCaderno(true); if (caderno.on && !podeCaderno()) abrirCaderno(false); const le = caderno.passo(dt, camera);
   const tr = bodycam ? cfg.tremor : .1, vivo = !j.morto, preso = partida?.espera ? 0 : 1, D = arma.def, est = j.estresse;
   // movimento tático: passos curtos, arranque e parada com inércia
   const f = vivo ? (teclas.KeyW ? 1 : 0) - (teclas.KeyS ? 1 : 0) - joy.y : 0, l = vivo ? (teclas.KeyD ? 1 : 0) - (teclas.KeyA ? 1 : 0) + joy.x : 0, m = Math.max(1, Math.hypot(f, l));
@@ -187,7 +187,7 @@ function passoFixo(dt) {
   camera.position.set(j.pos.x + cl * late, base + j.alt - Math.abs(Math.sin(P)) * .03 * an - Math.abs(desl) * .16 + tranco * .1 + Math.sin(tempo * (1.5 + est)) * .004 * (1 + est), j.pos.z - sl * late);
   const nt = (1 + est * 1.6) * tr;
   camera.rotation.set(j.cp + tranco * .16 * tr + Math.sin(P * 2) * .006 * an + ruido(tempo, 1) * .008 * nt, j.cy + Math.sin(P) * .011 * an + ruido(tempo, 5) * .009 * nt, -desl * (.58 + cfg.clima * .25) - vl * .02 * tr + Math.sin(P) * .013 * an + ruido(tempo * .7, 3) * .012 * nt + tranco * .08 * tr);
-  if (!vivo) { j.morto += dt; const q = Math.min(1, j.morto * 1.8), e = q * q; camera.position.y = lerp(camera.position.y, base + .16, e); camera.rotation.z += e * 1.35; camera.rotation.x = lerp(camera.rotation.x, .1, e); j.sinal = .5 + Math.random() * .5; }
+  if (!vivo) { j.morto += dt; const q = Math.min(1, j.morto * 1.8), e = q * q; camera.position.y = lerp(camera.position.y, base + .16, e); camera.rotation.z += e * 1.35; camera.rotation.x = lerp(camera.rotation.x, .1, e); j.sinal = 0; }
   j.olho.copy(camera.position); mapa.camera = j.olho;
   // morto numa partida: assiste pela câmera presa ao peito de um colega vivo
   const colega = !vivo && partida?.ativa ? partida.vista : null; if (colega) { const e = colega, a = e.giro + Math.PI, w = Math.min(1.4, e.vel.length() / 2.2) * tr; e.passoCam = (e.passoCam || 0) + e.vel.length() * dt * 2.4; giroCam = giroCam === null ? a : giroCam + Math.atan2(Math.sin(a - giroCam), Math.cos(a - giroCam)) * (1 - Math.exp(-dt * 7)); camera.position.set(e.pos.x - Math.sin(giroCam) * .2, e.pos.y + 1.5 - .34 * e.baixo - Math.abs(Math.sin(e.passoCam)) * .03 * w, e.pos.z - Math.cos(giroCam) * .2); camera.rotation.set(-.04 + ruido(tempo, 1) * .01 * tr, giroCam + Math.sin(e.passoCam) * .012 * w, Math.sin(e.passoCam) * .014 * w); j.sinal *= Math.exp(-dt * 9); } else giroCam = null;
@@ -276,7 +276,7 @@ function quadro(t) {
   const gx = (camera.rotation.y - ay) * .22, gy = -(camera.rotation.x - ap) * .3; ay = camera.rotation.y; ap = camera.rotation.x;
   // nos mapas sem sombra em tempo real, quem está fora do quadro nem é desenhado
   if (mapa.nome !== 'galpao') { camera.updateMatrixWorld(); vista.setFromProjectionMatrix(mv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const e of [...inimigos.a, ...partida.aliados.a]) { bola.center.copy(e.pos); bola.center.y += .9; e.g.visible = vista.intersectsSphere(bola) && !(e === partida.vista && giroCam !== null) && descoberto(e, dt); } } else for (const e of inimigos.a) e.g.visible = true;
-  mundo.segue?.(camera.position); const longe = giroCam !== null; lente.render(cena, camera, dt, { ligada: bodycam, giroX: gx, giroY: gy, dano: longe ? 0 : j.morto ? .6 : j.dano * .6, perda: longe ? 0 : j.perda, sinal: j.sinal, morte: j.morto > 1.1 && !longe ? 1 : 0 }); $('hud').classList.toggle('morto', j.morto > 1.1 && !longe);
+  mundo.segue?.(camera.position); const longe = giroCam !== null; lente.render(cena, camera, dt, { ligada: bodycam, giroX: gx, giroY: gy, dano: longe || j.morto ? 0 : j.dano * .6, perda: longe || j.morto ? 0 : j.perda, sinal: j.sinal, limpo: j.morto ? 1 : caderno.k, sobre: caderno.porCima() }); document.body.classList.toggle('lendo', caderno.on);
 }
 
 // ---------- entrada ----------

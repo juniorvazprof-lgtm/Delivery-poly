@@ -12,7 +12,7 @@ Depois abra http://localhost:8000.
 | `js/vila.js` | mapa grande (60 x 46 m): ronda, piso e eco de cada lugar |
 | `js/favela.js` | favela no morro (40 x 51 m, três alturas): ligação do mapa, ecos e pisos; a altura do chão vem em `piso`, no JSON |
 | `js/times.js` | dois times: rodadas, abates e mortes, cores, bases e câmera do colega para quem morreu |
-| `js/caderno.js` | caderno de anotações com o placar, que só abre nos segundos iniciais |
+| `js/caderno.js` | caderno aberto com o placar, só nos segundos iniciais; as folhas são desenhadas nítidas por cima da lente |
 | `js/casa.js` | carregador dos mapas prontos e o mapa do resgate: materiais com luz assada, pontos dos reféns, ronda e saída |
 | `js/refem.js` | reféns (preso, solto, seguindo) e regras da missão |
 | `js/mundo.js` | troca de mapa, luz de quem se mexe, galpão com luz calculada no carregamento, colisão por material e caminho do inimigo |

@@ -3,7 +3,7 @@ import * as T from 'three';
 import { mapa } from './mundo.js';
 import { Esquadra } from './inimigo.js';
 
-export const RODADAS = 4, TEMPO = 150, PREPARO = 6;
+export const RODADAS = 4, TEMPO = 150, PREPARO = 8;
 // farda de cada time: azul é o seu, vermelho é o rival
 export const CORES = { nos: new T.Color(.06, .28, .88), eles: new T.Color(.62, .06, .035) };
 const NOMES = [['Souza', 'Rocha', 'Lima', 'Prates'], ['Cobra', 'Pardal', 'Grilo', 'Faísca', 'Tubarão', 'Bagre']];

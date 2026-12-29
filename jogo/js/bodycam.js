@@ -23,7 +23,7 @@ const lente = /* glsl */`
 varying vec2 v;
 uniform sampler2D cena, expo;
 uniform vec2 res, giro;
-uniform float t, ang, olho, ruido, auto_, cor, dano, perda, sinal, borda, frio, morte, sujeira;
+uniform float t, ang, olho, ruido, auto_, cor, dano, perda, sinal, borda, frio, limpo, sujeira;
 ${abrir}
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float nq(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -44,11 +44,6 @@ vec2 dist(vec2 uv,float k){
 }
 void main(){
   vec2 uv=v; float r=length((v-.5)*vec2(res.x/res.y,1.))*2.;
-  if(morte>0.){                               // câmera desconectada: faixas de estática
-    float q=floor(t*9.),y0=fract(v.y+h(vec2(q,3.))*.6),b=floor(y0*4.+h(vec2(q,1.))*1.5),f=h(vec2(b,q)),bar=h(vec2(floor(v.x*150.),b+q));
-    float g=f>.8?bar*.75:f>.45?.12+bar*.16:.05+h(gl_FragCoord.xy+t)*.05; g*=step(.02,fract(y0*4.)); g+=step(.985,h(vec2(floor(v.x*60.),q+b)))*.3;
-    gl_FragColor=vec4(vec3(g),1.); return;
-  }
   // ao levar dano a imagem quebra em blocos e as linhas escorregam
   if(sinal>.45){vec2 b=vec2(64.,64.*res.y/res.x); uv=(floor(uv*b)+.5)/b;}
   float faixa=floor(uv.y*28.); uv.x+=(h(vec2(faixa,floor(t*24.)))-.5)*.09*sinal*step(.6,h(vec2(faixa*3.,floor(t*18.))));
@@ -69,7 +64,7 @@ void main(){
   vec3 bl=ab(textureLod(cena,u,3.).rgb); const vec3 L=vec3(.2126,.7152,.0722);
   float y=dot(c,L); c=mix(c,bl*(y/max(dot(bl,L),1e-3)),.55*ruido*step(1e-3,dot(bl,L)));
   // com muito movimento falta banda: a imagem vira blocos, até o próximo quadro completo
-  float mexe=smoothstep(.006,.034,length(giro))*(.45+.55*fract(t*1.4))*min(ruido*1.6,1.);
+  float mexe=smoothstep(.006,.034,length(giro))*(.45+.55*fract(t*1.4))*min(ruido*1.6,1.)*(1.-limpo);
   if(mexe>.01){vec2 nb=vec2(80.,80.*res.y/res.x),b=(floor(u*nb)+.5)/nb;vec3 q=ab(textureLod(cena,b,2.5).rgb);float det=abs(dot(q,L)-y)/(dot(q,L)+.05);float ql=dot(q,L);c=mix(c,q*(floor(sqrt(ql)*18.+.5)*floor(sqrt(ql)*18.+.5)/324.)/max(ql,1e-3),mexe*(1.-smoothstep(.25,.9,det))*step(.25,h(floor(u*nb)+floor(t*12.))));}
   // nitidez artificial de câmera barata
   c+=(y-dot(ab(textureLod(cena,u,1.5).rgb),L))*.45*min(auto_,1.);
@@ -93,7 +88,7 @@ void main(){
   c*=mix(vec3(1.),mix(vec3(.9,.99,1.14),vec3(1.,1.01,1.03),smoothstep(.1,.9,y)),frio);
   c=pow(c,vec3(1./2.2));
   float n=h(gl_FragCoord.xy+fract(t)*917.)-.5, nb=h(floor(gl_FragCoord.xy/3.)+fract(t*.7)*531.)-.5;
-  c+=(n*.075+nb*.045)*ruido*(1.25-y);
+  c+=(n*.075+nb*.045)*ruido*(1.25-y)*(1.-.5*limpo);
   c=mix(c,vec3(y*.7,y*.08,y*.06),dano*smoothstep(.3,1.8,r)*.8);
   // vida perdida tira a cor da imagem
   c=mix(c,vec3(dot(c,L))*(1.-.22*perda*smoothstep(.5,1.9,r)),min(1.,perda*1.15));
@@ -109,7 +104,7 @@ export class Bodycam {
     this.rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
     this.e = [0, 1].map(() => new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType }));   // rgb: cor média, a: brilho médio
     const U = v => ({ value: v });
-    this.u = { cena: U(this.rt.texture), expo: U(null), res: U(new T.Vector2(1, 1)), giro: U(new T.Vector2()), t: U(0), ang: U(1), olho: U(1), ruido: U(1), auto_: U(1), cor: U(1), dano: U(0), perda: U(0), sinal: U(0), borda: U(1), frio: U(1), morte: U(0), sujeira: U(1) };
+    this.u = { cena: U(this.rt.texture), expo: U(null), res: U(new T.Vector2(1, 1)), giro: U(new T.Vector2()), t: U(0), ang: U(1), olho: U(1), ruido: U(1), auto_: U(1), cor: U(1), dano: U(0), perda: U(0), sinal: U(0), borda: U(1), frio: U(1), limpo: U(0), sujeira: U(1) };
     this.final = new T.ShaderMaterial({ vertexShader: vert, fragmentShader: lente, uniforms: this.u, depthTest: false });
     this.media = new T.ShaderMaterial({
       vertexShader: vert, depthTest: false, uniforms: { cena: this.u.cena, ant: U(null), sobe: U(1), desce: U(1), lod: U(8) },
@@ -124,13 +119,13 @@ export class Bodycam {
     this.rt.setSize(Math.round(w * escala), Math.round(h * escala));
     this.media.uniforms.lod.value = Math.max(0, Math.log2(Math.max(w, h) * escala) - 2);
   }
-  render(cena, camera, dt, { ligada, giroX, giroY, dano, perda = 0, sinal, morte }) {
+  render(cena, camera, dt, { ligada, giroX, giroY, dano, perda = 0, sinal, limpo = 0, sobre = null }) {
     const u = this.u, on = ligada ? 1 : 0, r = this.r;
     r.getDrawingBufferSize(u.res.value);
     u.t.value = (u.t.value + dt) % 100;
     u.ang.value = Math.atan(Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * Math.hypot(1, camera.aspect));
     u.olho.value = cfg.olho * on; u.ruido.value = cfg.ruido * on; u.auto_.value = cfg.exposicao * on; u.cor.value = cfg.cor * on; u.borda.value = Math.min(1, cfg.borda) * on;
-    u.frio.value = cfg.clima * on; u.morte.value = morte; u.sujeira.value = cfg.sujeira * on; u.dano.value = dano; u.perda.value = perda; u.sinal.value = sinal * on;
+    u.frio.value = cfg.clima * on; u.limpo.value = limpo; u.sujeira.value = cfg.sujeira * on; u.dano.value = dano; u.perda.value = perda; u.sinal.value = sinal * on;
     u.giro.value.set(T.MathUtils.clamp(giroX, -.05, .05), T.MathUtils.clamp(giroY, -.05, .05)).multiplyScalar(on * (.8 + cfg.olho * .9));
     r.toneMappingExposure = 2; r.setRenderTarget(this.rt); r.render(cena, camera); r.toneMappingExposure = 1;
     // a câmera demora a se adaptar: escurece rápido, clareia devagar
@@ -139,5 +134,7 @@ export class Bodycam {
     r.setRenderTarget(b); r.render(this.s, this.cam); this.e.reverse();
     u.expo.value = b.texture; this.tela.material = this.final;
     r.setRenderTarget(null); r.render(this.s, this.cam);
+    // o que precisa ser lido vai por cima da lente, na resolução da tela, com a mesma curvatura
+    if (sobre) { sobre.ang.value = u.ang.value; sobre.olho.value = u.olho.value; sobre.aspecto.value = u.res.value.x / u.res.value.y; r.autoClear = false; r.clearDepth(); r.render(sobre.cena, camera); r.autoClear = true; }
   }
 }
