@@ -26,7 +26,7 @@ for n,a in((b'color',lm),(b'output',res)):o.oidnSetSharedFilterImage(f,n,a.ctype
 o.oidnCommitFilter(f);o.oidnExecuteFilter(f);e=C.c_char_p();print('oidn',o.oidnGetDeviceError(dv,C.byref(e)),e.value,res.mean(),lm.mean())
 res=res[ix[0],ix[1]].clip(0)
 np.save('out/lm-limpo.npy',res);# clareia as sombras (a tela do celular tem pouco contraste) sem mudar a cor
-def claro(a):l=np.maximum(a@np.array([.2126,.7152,.0722],np.float32),1e-4)[...,None];return a*(1.25*l**.62/l)
+def claro(a):l=np.maximum(a@np.array([.2126,.7152,.0722],np.float32),1e-4)[...,None];return a*(1.33*l**.50/l)
 cod=lambda a:np.sqrt(np.clip(claro(a)/TETO,0,1))
 img=(cod(res)*255+np.random.RandomState(1).rand(LM,LM,1)-.5).clip(0,255).round().astype(np.uint8)[::-1];Image.fromarray(img).save(OUT+'luz.webp',quality=90,method=6)
 g=G();no=[];g.j['materials']=[];NM=list(D['mat'])
