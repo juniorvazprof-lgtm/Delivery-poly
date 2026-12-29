@@ -1,6 +1,6 @@
 O QUE MUDOU NESTE PROJETO
 - modelos/armas: as 12 armas passaram por retopologia e tiveram desgaste, relevo e cor assados em textura.
-- modelos/gente: quatro inimigos feitos de avatares Microsoft Rocketbox (MIT, abaixo). As animações Idle, Walk e Run vêm de
+- modelos/gente: oito personagens (quatro policiais, quatro bandidos) feitos de avatares Microsoft Rocketbox (MIT, abaixo). As animações Idle, Walk e Run vêm de
   "Infantry Soldier" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. O crédito continua obrigatório.
 - modelos/armas/calibre12-pump.glb: "Remington 870 (PBR|GR)", de tris.blend (https://sketchfab.com/tris09), CC BY 4.0
   (https://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/remington-870-pbrgr-26e37df4c38c4e8a9da8adeb4b66bff6
@@ -14,8 +14,11 @@ Os arquivos originais dos soldados listados adiante não são mais usados nem di
 PESSOAS (modelos/gente) — MIT
 ============================================================
 Fonte: Microsoft Rocketbox Avatar Library, https://github.com/microsoft/Microsoft-Rocketbox
-Arquivos GLB: https://huggingface.co/datasets/codepawl/rocketbox-avatars-glb (military-male-01, 03 e 04, police-male-02)
-Alterações: esqueleto do jogo, mãos retiradas, texturas reunidas em um atlas, cores das fardas trocadas, bandeiras e letreiros removidos.
+Arquivos GLB: https://huggingface.co/datasets/codepawl/rocketbox-avatars-glb (military-male-01 e 04,
+police-male-02 e 04, male-adult-01, 17 e 18, sports-male-01 e 04)
+Alterações: esqueleto do jogo, mãos retiradas, texturas reunidas em um atlas, cores das fardas, roupas e pele trocadas,
+bandeiras, insígnias, marcas e letreiros removidos; panos no rosto, coletes, bolsos, rádio e corrente são próprios. A polícia não usa
+brasão nem nome de tropa real.
 
 Copyright (c) 2020 Microsoft
 

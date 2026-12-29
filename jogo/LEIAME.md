@@ -12,7 +12,7 @@ Depois abra http://localhost:8000.
 | `js/vila.js` | mapa grande (60 x 46 m): ronda, piso e eco de cada lugar |
 | `js/favela.js` | favela Alto do Sol, planta V5 (bases a 67 m uma da outra, 12 m de desnível): ligação do mapa, ecos e pisos; paredes em ângulo, alturas do chão e o que se vê de cada trecho vêm no JSON |
 | `js/desgaste.js` | desgaste no material da favela: limo, umidade, tinta descascada até o tijolo, sujeira, poças e detritos; também faz a luz pronta respeitar o relevo das texturas |
-| `js/times.js` | dois times: rodadas, abates e mortes, cores, bases e câmera do colega para quem morreu |
+| `js/times.js` | dois times: polícia (base de baixo) e bandidos (base de cima), com o jogador em qualquer um; rodadas, abates e mortes, e câmera do colega para quem morreu |
 | `js/caderno.js` | caderno aberto com o placar, só nos segundos iniciais; as folhas são desenhadas nítidas por cima da lente |
 | `js/casa.js` | carregador dos mapas prontos e o mapa do resgate: materiais com luz assada, pontos dos reféns, ronda e saída |
 | `js/refem.js` | reféns (preso, solto, seguindo) e regras da missão |
@@ -28,11 +28,13 @@ Depois abra http://localhost:8000.
 
 Modelos em `modelos/` (fontes em `modelos/LICENCAS.txt`):
 
-- Inimigos (`modelos/gente/`): Microsoft Rocketbox, MIT, feitos por `ferramentas/personagem.py`; animações de "Infantry Soldier", vinish.dev, CC BY 4.0. O crédito é obrigatório e está no menu do jogo; não remova.
+- Personagens (`modelos/gente/`): quatro policiais e quatro bandidos. Microsoft Rocketbox, MIT, feitos por `ferramentas/personagem.py` (recebe a pasta com `e/*.glb` e `tx/*.png` tirados dos originais; pinta por posição no corpo e modela pano, colete, rádio e corrente); animações de "Infantry Soldier", vinish.dev, CC BY 4.0. O crédito é obrigatório e está no menu do jogo; não remova.
 - Calibre 12: "Remington 870 (PBR|GR)", tris.blend, CC BY 4.0, feita por `ferramentas/calibre12.py`. Crédito obrigatório, no menu.
 - Demais armas: Mega Weapon Pack, 3DAssets.dev, CC0, com retopologia e texturas assadas.
 - Mãos: WebXR Input Profiles, MIT; mantenha o aviso em `modelos/LICENCAS.txt`.
 - Casa, vila e favela: móveis e texturas da Poly Haven, CC0; reféns do MakeHuman, CC0.
+
+Som do tiro: `js/som.js` leva a gravação limpa e soma o eco do lugar; ao ar livre são reflexões separadas (fachadas, depois o morro). `ferramentas/sons/mede.py` compara o que sai do jogo com a gravação original.
 
 Galpão e mangas são gerados por código. As gravações de som são CC0 (fontes em `modelos/LICENCAS.txt`).
 

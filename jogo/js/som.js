@@ -1,7 +1,7 @@
 // Som: gravações reais (sons/banco.mp3, recortes em sons.js), eco de cada cômodo e o microfone barato da câmera.
 // Enquanto o banco não carrega, sons sintetizados simples ocupam o lugar.
 import { RECORTES } from './sons.js';
-let ac, saida, mistura, mundo, abafa, eco, ruido, zum, banco = null, zero = 0, vozes = 0, bafo, lugarAtual, ambAtual; const ult = {};
+let ac, saida, arma, mistura, mundo, abafa, eco, ruido, zum, banco = null, zero = 0, vozes = 0, bafo, lugarAtual, ambAtual; const ult = {};
 export let pronto = Promise.resolve();
 const U = Math.random, var_ = k => 1 + (U() - .5) * 2 * k;
 
@@ -11,8 +11,10 @@ export function iniciar() {
   ruido = ac.createBuffer(1, n * 2, n); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = U() * 2 - 1;
   // microfone: estoura no tiro, perde agudo e o ganho automático fecha e volta aos poucos
   const sat = ac.createWaveShaper(), c = new Float32Array(1025); for (let i = 0; i < 1025; i++) c[i] = Math.tanh((i / 512 - 1) * 2.4) * .8; sat.curve = c; sat.oversample = '2x';
-  const grave = ac.createBiquadFilter(); grave.type = 'highpass'; grave.frequency.value = 70; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 8200; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 3; comp.attack.value = .012; comp.release.value = .3;
-  mistura = ganho(1); saida = ganho(.8); saida.connect(sat).connect(mistura); mistura.connect(grave).connect(lp).connect(comp).connect(ganho(.76)).connect(ac.destination);
+  const grave = ac.createBiquadFilter(); grave.type = 'highpass'; grave.frequency.value = 45; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 14500; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -8; comp.knee.value = 8; comp.ratio.value = 3; comp.attack.value = .012; comp.release.value = .3;
+  mistura = ganho(1); saida = ganho(.8); saida.connect(sat).connect(mistura); mistura.connect(grave).connect(lp).connect(comp).connect(ganho(.72)).connect(ac.destination);
+  // o seu tiro tem caminho próprio: a curva é suave e vai até o dobro do volume, então o estouro arredonda sem rachar nem engolir o médio
+  const doce = ac.createWaveShaper(), cd = new Float32Array(1025); for (let i = 0; i < 1025; i++) cd[i] = Math.tanh((i / 512 - 1) * 2.2) * 1.42; doce.curve = cd; doce.oversample = '2x'; arma = ganho(.5); arma.connect(doce).connect(mistura);
   mundo = ganho(1); abafa = ac.createBiquadFilter(); abafa.type = 'lowpass'; abafa.frequency.value = 16000; // o som dos outros não passa pelo estouro do microfone: com muita gente atirando ele virava uma massa. Um limitador próprio segura os picos.
   const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .12; mundo.connect(abafa).connect(lim).connect(ganho(.95)).connect(mistura); eco = ganho(1);
   zum = ganho(0); const o = ac.createOscillator(); o.frequency.value = 5400; o.connect(zum).connect(ac.destination); o.start();
@@ -25,12 +27,19 @@ export function iniciar() {
 
 // ---------- eco ----------
 // [duração, brilho, volume, primeiras reflexões em ms]
-const LUGARES = { sala: [.5, 3600, .5, [7, 13, 19, 28]], cozinha: [.6, 5200, .55, [6, 11, 17, 26]], corredor: [.75, 4200, .65, [4, 8, 13, 31, 44]], banheiro: [1.05, 7600, .8, [4, 7, 9, 14, 19]], quarto: [.34, 2600, .4, [6, 12, 18]], deposito: [.55, 4600, .55, [5, 10, 15, 22]], galpao: [2.3, 3000, .6, [22, 41, 63, 88, 120]], fora: [1.5, 1900, .2, [62, 95, 148, 210]], rua: [1.1, 2600, .2, [28, 47, 95, 140]], beco: [.7, 3400, .28, [9, 17, 31, 52]] };
+const LUGARES = { sala: [.5, 3600, .5, [7, 13, 19, 28]], cozinha: [.6, 5200, .55, [6, 11, 17, 26]], corredor: [.75, 4200, .65, [4, 8, 13, 31, 44]], banheiro: [1.05, 7600, .8, [4, 7, 9, 14, 19]], quarto: [.34, 2600, .4, [6, 12, 18]], deposito: [.55, 4600, .55, [5, 10, 15, 22]], galpao: [2.3, 3000, .6, [22, 41, 63, 88, 120]], 
+  // ao ar livre não há chiado de sala: o som bate em cada fachada e volta depois do morro. [ms, força, brilho em Hz]
+  fora: [2.6, 1500, .30, null, [[74, .55, 5200], [131, .42, 4300], [212, .5, 3200], [318, .36, 2500], [455, .3, 1900], [640, .22, 1500], [890, .15, 1100]]],
+  rua: [2.3, 1700, .30, null, [[31, .8, 7600], [52, .55, 6400], [88, .5, 5200], [143, .4, 4200], [226, .46, 3100], [342, .34, 2400], [505, .27, 1800], [730, .18, 1300], [980, .11, 1000]]],
+  beco: [1.7, 2300, .42, null, [[11, 1, 9000], [19, .8, 8200], [29, .66, 7200], [41, .5, 6200], [67, .42, 5200], [118, .3, 4000], [205, .3, 2900], [345, .22, 2100], [560, .14, 1500]]] };
 const convs = {}; let pede = null, pedeT = 0;   // só troca o eco depois de um instante no lugar novo
-function resposta([T, br, , refl]) {
+function resposta([T, br, , refl, campo]) {
   const n = ac.sampleRate, b = ac.createBuffer(2, n * T | 0, n); for (let k = 0; k < 2; k++) {
     const q = b.getChannelData(k); let y = 0; for (let i = 0; i < q.length; i++) { const t = i / n, a = Math.exp(-6.28 * br * Math.exp(-2.2 * t / T) / n); y = y * a + (U() * 2 - 1) * (1 - a); q[i] = y * Math.exp(-6.9 * t / T) * Math.min(1, t / .012); }
-    refl.forEach((ms, j) => { const i = (ms * var_(.12) / 1000 * n) | 0; for (let m = 0; m < 22; m++) if (i + m < q.length) q[i + m] += (U() * 2 - 1) * .35 * Math.exp(-m / 7) / (1 + j * .45); });
+    if (campo) {                                                              // a cauda difusa entra devagar, por baixo dos ecos separados
+      for (let i = 0; i < q.length; i++) q[i] *= .030 * Math.min(1, Math.max(0, (i / n - .05) / .22)) * Math.exp(3.4 * i / n / T);
+      for (const [ms, f, hz] of campo) { const i = ms * var_(.09) / 1000 * n | 0, a = Math.exp(-6.28 * hz / n), dur = (1.2 + ms / 26) / 1000 * n; let y = 0; const sinal = U() < .5 ? -1 : 1; for (let m = 0; m < dur * 5 && i + m < q.length; m++) { y = y * a + ((m === 0 ? sinal * 5 : 0) + (U() * 2 - 1) * Math.exp(-m / dur)) * (1 - a); q[i + m] += y * f * 1.5 / Math.sqrt(1 - a) / Math.sqrt(1 + ms / 40); } }
+    } else refl.forEach((ms, j) => { const i = (ms * var_(.12) / 1000 * n) | 0; for (let m = 0; m < 22; m++) if (i + m < q.length) q[i + m] += (U() * 2 - 1) * .35 * Math.exp(-m / 7) / (1 + j * .45); });
     let e = 0; for (const v of q) e += v * v; e = 1 / Math.sqrt(e); for (let i = 0; i < q.length; i++) q[i] *= e;       // mesma energia em todo cômodo
   } return b;
 }
@@ -46,12 +55,14 @@ function trocarAmbiente(n) { ambAtual = n; if (!banco) return; const q = Object.
 
 // ---------- tocar ----------
 // p = [x direita, y cima, z atrás] em metros, ou nada para o que está com o jogador
-function toca(nome, { vol = 1, tom = 1, p, corte = 0, sala = .5, atraso = 0, corta = 0, proprio = !p, fonte } = {}) {
+function toca(nome, { vol = 1, tom = 1, p, corte = 0, sala = .5, atraso = 0, corta = 0, proprio = !p, fonte, corteEco = 0, via, claro = 0 } = {}) {
   if (!ac || !banco || !RECORTES[nome]) return false; if (vozes > 24 && vol < .35) return true; const L = RECORTES[nome]; let k = U() * L.length | 0; if (k === ult[nome]) k = (k + 1) % L.length; ult[nome] = k;
-  const [ini, dur] = L[k], t = ac.currentTime + atraso, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = banco; s.playbackRate.value = tom * var_(.035); let no = s, sai = proprio ? saida : mundo; const nos = [g];
+  const [ini, dur] = L[k], t = ac.currentTime + atraso, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = banco; s.playbackRate.value = tom * var_(.035); let no = s, sai = via || (proprio ? saida : mundo); const nos = [g];
   if (corte) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = corte; no.connect(f); no = f; }
+  if (claro) { const f = ac.createBiquadFilter(); f.type = 'highshelf'; f.frequency.value = 420; f.gain.value = claro; no.connect(f); no = f; }
   g.gain.setValueAtTime(vol, t); if (corta) g.gain.setTargetAtTime(0, t + corta, corta * .55); no.connect(g);
-  const e = ac.createGain(); e.gain.value = sala; g.connect(e).connect(eco); nos.push(e);
+  const e = ac.createGain(); e.gain.value = sala; nos.push(e);
+  if (corteEco) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = corteEco; s.connect(f).connect(e).connect(eco); nos.push(f); } else g.connect(e).connect(eco);   // de trás da parede, o eco chega mais claro que o som direto
   // quem atira de novo corta a cauda do próprio tiro anterior; sem isso, uma rajada empilhava dezenas de gravações
   if (fonte) { const v = caudas.get(fonte); if (v) { v.gain.cancelScheduledValues(t); v.gain.setTargetAtTime(0, t + .02, fonte === 'eu' ? .12 : .06); } caudas.set(fonte, g); }
   // posição completa (de cima, de trás) só para o que está perto; o resto usa esquerda e direita, bem mais leve no celular
@@ -59,7 +70,7 @@ function toca(nome, { vol = 1, tom = 1, p, corte = 0, sala = .5, atraso = 0, cor
   vozes++; s.onended = () => { vozes--; if (caudas.get(fonte) === g) caudas.delete(fonte); nos.forEach(q => q.disconnect()); }; s.start(t, ini + zero, dur); if (corta) s.stop(t + corta * 5); return true;
 }
 const caudas = new Map(); let finos = 0;
-const longe = (p, a) => 1 / (1 + Math.hypot(...p) * a), ar = p => Math.max(1400, 15000 - Math.hypot(...p) * 420);
+const longe = (p, a) => 1 / (1 + Math.hypot(...p) * a), ar = p => Math.max(2600, 17000 * Math.exp(-Math.hypot(...p) / 55));
 
 function pulso(f0, f1, dur, vol, pan = 0, tipo = 'lowpass', atraso = 0) {
   if (!ac) return; const t = ac.currentTime + atraso, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner();
@@ -70,14 +81,16 @@ function grave(f, dur, vol) { if (!ac) return; const t = ac.currentTime, o = ac.
 
 // ---------- tiros ----------
 const aberto = () => ['fora', 'galpao', 'rua', 'beco'].includes(lugarAtual);
-// seu tiro: o estouro satura o microfone; dentro de casa o eco do cômodo toma o lugar do eco do campo. O ouvido fica abafado por um instante.
+// seu tiro: estouro limpo e seco; ao ar livre vem depois o eco das casas e do morro, dentro de casa o do cômodo
 export const tiro = (classe, forca = 1) => {
-  const den = !aberto(), beco = lugarAtual === 'beco'; if (!toca('tiro_' + classe, { fonte: 'eu', vol: classe === 'escopeta' ? 1.9 : 1.7, sala: den ? 1.6 : beco ? 1.1 : .8, corta: den ? (classe === 'escopeta' ? .22 : .13) : 0 })) { pulso(9000, 350, .16 + forca * .08, 1.6); pulso(1200, 90, .4, .9 * forca); }
-  classe === 'escopeta' ? grave(105, .24, 1.15) : grave(130, .13, .55 + forca * .15); if (!ac) return; const t = ac.currentTime, f = abafa.frequency; f.cancelScheduledValues(t); f.setValueAtTime(den ? 1100 : beco ? 3200 : 4200, t); f.setTargetAtTime(16000, t + (den ? .3 : .08), den ? .6 : .25);
+  const den = !aberto(), doze = classe === 'escopeta';
+  if (!toca('tiro_' + classe, { fonte: 'eu', via: arma, claro: doze ? 7 : 0, vol: doze ? 1.15 : 1.6, sala: den ? 1.6 : 1, corta: den ? (doze ? .22 : .13) : 0 })) { pulso(9000, 350, .16 + forca * .08, 1.6); pulso(1200, 90, .4, .9 * forca); }
+  doze ? grave(100, .14, .2) : grave(120, .07, .16 + forca * .06); if (!ac || !den) return;
+  const t = ac.currentTime, f = abafa.frequency; f.cancelScheduledValues(t); f.setValueAtTime(1100, t); f.setTargetAtTime(16000, t + .3, .6);   // só em lugar fechado o ouvido fica abafado
 };
-// tiro de outro: chega com o atraso do som no ar; atrás de parede só passam os graves
+// tiro de outro: chega com o atraso do som no ar. Atrás de parede o som direto perde o agudo, mas o eco dá a volta pelas casas
 export const tiroLonge = (p, classe, tapado, fonte) => {
-  const d = Math.hypot(...p), v = longe(p, tapado ? .13 : .075); if (toca('tiro_' + classe, { p, fonte, vol: v * (tapado ? 1.05 : 1.25), corte: tapado ? Math.max(700, 1500 - d * 28) : ar(p), sala: tapado ? .35 : .4, corta: aberto() ? 0 : .16, atraso: d / 343 })) return;
+  const d = Math.hypot(...p), v = longe(p, tapado ? .10 : .07), a = aberto(); if (toca('tiro_' + classe, { p, fonte, vol: v * (tapado ? .95 : 1.25), corte: tapado ? a ? Math.max(1500, 3600 - d * 32) : Math.max(700, 1500 - d * 28) : ar(p), corteEco: tapado && a ? Math.max(2600, 7000 - d * 60) : 0, sala: a ? (tapado ? 1.5 * v : .7 + Math.min(.6, d / 60)) : tapado ? .35 : .4, corta: a ? 0 : .16, atraso: d / 343 })) return;
   if (tapado) { pulso(620, 90, .3, v * 1.1, p[0] / d * .5); pulso(300, 60, .6, v * .7, 0, 'lowpass', .03); } else { pulso(6500, 260, .2, v * 1.2, p[0] / d); pulso(700, 80, .5, v * .7, p[0] / d, 'lowpass', .02); }
 };
 export const zumbido = f => { if (!ac) return; const t = ac.currentTime; zum.gain.cancelScheduledValues(t); zum.gain.setValueAtTime(Math.min(.03, zum.gain.value + f * .006), t); zum.gain.setTargetAtTime(0, t + .15, 1.1); };

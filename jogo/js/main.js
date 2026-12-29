@@ -5,7 +5,7 @@ import { criarCasa } from './casa.js';
 import { criarVila } from './vila.js';
 import { criarFavela } from './favela.js';
 import { Missao } from './refem.js';
-import { Partida, CORES } from './times.js';
+import { Partida, LADOS, outro } from './times.js';
 import { Caderno } from './caderno.js';
 import { carregar, lerArquivo } from './modelos.js';
 import { ARMAS, montar, deArquivo, Bracos, poseRecarga, materiais, prepararManga } from './arma.js';
@@ -120,7 +120,7 @@ const eventos = {
   }
 };
 function limpar() { for (const m of [...furos.a, ...manchas.a, ...po.a, ...capsulas.a]) m.visible = false; caidos.forEach(o => cena.remove(o)); caidos = []; balas = []; }
-function renascer() { limpar(); Object.assign(j, { yaw: 0, pitch: mapa.pitch, cy: 0, cp: mapa.pitch, vida: 100, morto: 0, dano: 0, perda: 0, rastro: 0, sinal: 0, estresse: 0, inclina: 0 }); j.pos.copy(partida?.ativa ? mapa.bases[0] : mapa.inicio); base = j.pos.y; j.v.set(0, 0, 0); desdeInicio = 0; caderno.on = false; armas.forEach(a => { if (a) a.mun = a.def.pente; }); if (missao) missao.comecar(inimigos, j.pos); else if (partida?.ativa) partida.rodada(); else inimigos.nascer(j.pos); usar(idx); }
+function renascer() { limpar(); Object.assign(j, { yaw: 0, pitch: mapa.pitch, cy: 0, cp: mapa.pitch, vida: 100, morto: 0, dano: 0, perda: 0, rastro: 0, sinal: 0, estresse: 0, inclina: 0 }); j.pos.copy(partida?.ativa ? partida.aliados.base.p : mapa.inicio); if (partida?.ativa) j.yaw = partida.aliados.base.giro - Math.PI; base = j.pos.y; j.v.set(0, 0, 0); desdeInicio = 0; caderno.on = false; armas.forEach(a => { if (a) a.mun = a.def.pente; }); if (missao) missao.comecar(inimigos, j.pos); else if (partida?.ativa) partida.rodada(); else inimigos.nascer(j.pos); usar(idx); }
 
 // ---------- laço ----------
 const ruido = (t, s) => Math.sin(t * 1.7 + s) * .5 + Math.sin(t * 3.1 + s * 2.3) * .3 + Math.sin(t * 5.3 + s * 4.1) * .2;
@@ -165,7 +165,7 @@ function passoFixo(dt) {
   const acelera = teclas.ShiftLeft || teclas.ShiftRight || Math.hypot(joy.x, joy.y) > .97; if (vivo) ajudar(dt);
   const V = j.agachado ? 1.05 : mirando ? (acelera ? 2.3 : 1.75) : corre ? 3.9 : 1.9, s = Math.sin(j.yaw), c = Math.cos(j.yaw), k = 1 - Math.exp(-dt * (corre ? 5 : 6.5));
   j.v.x = lerp(j.v.x, (-s * f + c * l) / m * V * preso, k); j.v.z = lerp(j.v.z, (-c * f - s * l) / m * V * preso, k);
-  const ant = j.pos.clone(); j.pos.addScaledVector(j.v, dt); colidir(j.pos, .3); j.vel = Math.hypot(ant.x - j.pos.x, ant.z - j.pos.z) / dt; base = lerp(base, j.pos.y, 1 - Math.exp(-dt * 14));
+  const ant = j.pos.clone(); j.pos.addScaledVector(j.v, dt); colidir(j.pos, .3, ant); j.vel = Math.hypot(ant.x - j.pos.x, ant.z - j.pos.z) / dt; base = lerp(base, j.pos.y, 1 - Math.exp(-dt * 14));
   const fase = j.passo; j.passo += j.vel * dt * (corre ? 2 : 2.6);
   if (Math.floor(fase / Math.PI) !== Math.floor(j.passo / Math.PI) && j.vel > .4) { som.passo(j.agachado ? .18 : corre ? 1.2 : .45, mapa.piso(j.pos.x, j.pos.z)); trancoV -= (corre ? .5 : .1) * tr; }
   // inclinar o tronco na quina, até uns 14 graus
@@ -314,7 +314,7 @@ for (const [id, v] of [['tL', -1], ['tR', 1]]) { $(id).onpointerdown = () => lea
 
 // ---------- menu ----------
 for (const k in nomes) { const l = document.createElement('label'); l.className = 's'; l.textContent = nomes[k]; const i = document.createElement('input'); Object.assign(i, { type: 'range', min: 0, max: k === 'borda' ? 1 : k === 'olho' ? 1.15 : 2, step: .05, value: cfg[k], id: 's-' + k }); i.oninput = () => { cfg[k] = +i.value; $('estilo').value = ''; }; l.append(i); $('sliders').append(l); }
-const vestir = () => { luzGeral.intensity = mundo.clima(cfg.clima); bracos?.vestir(!!cfg.clima, partida?.ativa ? 0x3f68c0 : 0); document.body.classList.toggle('jogo', !!cfg.clima); };
+const vestir = () => { luzGeral.intensity = mundo.clima(cfg.clima); bracos?.vestir(meuLado() === 'policia', meuLado() === 'policia' ? 0x33363c : 0x7d8188); document.body.classList.toggle('jogo', !!cfg.clima); };
 $('estilo').onchange = e => { Object.assign(cfg, estilos[e.target.value]); vestir(); for (const k in nomes) $('s-' + k).value = cfg[k]; };
 $('nivel').onchange = e => { inimigos.nivel = NIVEIS[e.target.value]; };
 $('quantos').onchange = e => { if (partida.ativa) comecarMapa(); else inimigos.quantos(+e.target.value, j.pos); if (!jogando) passoFixo(.001); };
@@ -336,33 +336,31 @@ $('fEnemy').onchange = async e => { const f = e.target.files[0]; if (!f) return;
 
 // ---------- mapas ----------
 const prontos = {}, dinamicos = new Set(); let doisRefens = null, pronta = false;
-// farda na cor do time: mantém dobras e sujeira do tecido, poupa a pele do rosto e escurece a calça
-const tingidas = new Map();
-function tingir(m, cor) {
-  const k = m.uuid + cor.getHexString(); if (tingidas.has(k)) return tingidas.get(k); const c = m.clone(); c.envMapIntensity = m.envMapIntensity;
-  c.onBeforeCompile = s => {
-    s.uniforms.uTime = { value: cor }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vAlto;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlto=position.y;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAlto;uniform vec3 uTime;').replace('#include <map_fragment>', `#include <map_fragment>
-{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));float pele=smoothstep(1.46,1.50,vAlto)*smoothstep(.10,.22,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.001))*smoothstep(.08,.16,l);
-float tronco=smoothstep(.92,.98,vAlto);vec3 t=uTime*(.15+l*3.1);diffuseColor.rgb=mix(diffuseColor.rgb,mix(t*.42,t,tronco),(1.-pele)*mix(.72,.86,tronco));}`);
-  };
-  refletir(c); tingidas.set(k, c); return c;
+// mão dos bots: luva na polícia, pele nua no tom de cada bandido
+const maos = new Map();
+function maoDe(q) {
+  if (!q.pele) return peleMao?.[0]; if (!maos.has(q.pele)) { const m = peleMao[1].clone(); m.color.set(q.pele); refletir(m); m.envMapIntensity = .5; maos.set(q.pele, m); } return maos.get(q.pele);
 }
+let peleMao = null;
 const refletir = m => { luzDoLugar(m); dinamicos.add(m); m.envMap = mundo.env; };
 async function abrirMapa(n) {
   prontos[n] ??= n === 'casa' ? await criarCasa(renderer) : n === 'vila' ? await criarVila(renderer) : n === 'favela' ? await criarFavela(renderer) : criarMundo(renderer);
   if (n === 'casa') doisRefens ??= new Missao(cena, await Promise.all(['homem', 'mulher'].map(q => carregar(`modelos/casa/refem-${q}.glb`))));
   if (missao) cena.remove(missao.g); mundo = prontos[n]; usarMapa(cena, mundo); missao = n === 'casa' ? doisRefens : null; if (missao) cena.add(missao.g);
   for (const m of dinamicos) m.envMap = mundo.env; if (missao) for (const r of missao.a) r.g.traverse(o => { if (o.isMesh) { refletir(o.material); o.material.envMapIntensity = .35; } });
-  if (!missao) $('quantos').value = n !== 'galpao' ? (toque ? 4 : 5) : toque ? 2 : 3; $('mapa').value = n; mostrarModo(); $('sobre').textContent = n === 'casa' ? 'Resgate na casa: dois reféns estão presos em cômodos sorteados, com três ou quatro homens armados. Solte os dois e leve-os até o portão. Se você acertar um refém, a missão acaba.' : n === 'favela' ? 'Alto do Sol: favela no morro, em dois times. Sua base fica embaixo e a deles em cima, 12 metros acima. Suba pela ladeira até a quadra, pelo centro até o bar da esquina ou pelo escadão até a laje. Atrás do bar, a travessa da caixa alta liga os dois lados.' : n === 'vila' ? 'Uma vila inteira para limpar: a rua da feira no meio, o beco de um lado e a oficina do outro, com bar e casa abertos. Os inimigos circulam e se chamam pelo tiro; use as travessas para pegá-los de lado.' : 'Uma esquadra patrulha a casa de treino. Vá devagar, incline nas quinas e mire: a bala sai do cano, e andar atrapalha a pontaria.';
+  if (!missao) $('quantos').value = n !== 'galpao' ? (toque ? 4 : 5) : toque ? 2 : 3; $('mapa').value = n; mostrarModo(); $('sobre').textContent = n === 'casa' ? 'Resgate na casa: dois reféns estão presos em cômodos sorteados, com três ou quatro homens armados. Solte os dois e leve-os até o portão. Se você acertar um refém, a missão acaba.' : n === 'favela' ? 'Alto do Sol: favela no morro, em dois times. A polícia sobe pela base de baixo e os bandidos seguram o alto, 12 metros acima. Os caminhos são a ladeira pela quadra, o centro pelo bar da esquina e o escadão pela laje. Atrás do bar, a travessa da caixa alta liga os dois lados.' : n === 'vila' ? 'Uma vila inteira para limpar: a rua da feira no meio, o beco de um lado e a oficina do outro, com bar e casa abertos. Os inimigos circulam e se chamam pelo tiro; use as travessas para pegá-los de lado.' : 'Uma esquadra patrulha a casa de treino. Vá devagar, incline nas quinas e mire: a bala sai do cano, e andar atrapalha a pontaria.';
 }
 // dois times só nos mapas com base para cada lado
 const dois = () => !!mapa.bases && $('modo').value === 'times';
-function mostrarModo() { $('linhaM').hidden = !mapa.bases; $('linhaA').hidden = !dois(); $('linhaQ').hidden = mapa.nome === 'casa'; $('rotQ').textContent = dois() ? 'Bots no time rival' : 'Quantos inimigos'; }
+function mostrarModo() { $('linhaM').hidden = !mapa.bases; $('linhaA').hidden = !dois(); $('linhaL').hidden = mapa.nome === 'casa'; $('linhaQ').hidden = mapa.nome === 'casa'; $('rotQ').textContent = dois() ? 'Bots no time rival' : 'Quantos inimigos'; }
 $('modo').onchange = e => { guardar('modo', e.target.value); mostrarModo(); comecarMapa(); passoFixo(.001); };
+// no resgate o jogador é sempre a polícia
+const meuLado = () => mapa.nome === 'casa' ? 'policia' : $('lado').value;
+$('lado').onchange = e => { guardar('lado', e.target.value); comecarMapa(); passoFixo(.001); };
+$('lado').value = lembrar('lado') in LADOS ? lembrar('lado') : 'policia';
 $('aliados').onchange = e => { guardar('aliados', e.target.value); comecarMapa(); passoFixo(.001); };
 $('modo').value = lembrar('modo') === 'solo' ? 'solo' : 'times'; $('aliados').value = /^[0-4]$/.test(lembrar('aliados') ?? '') ? lembrar('aliados') : toque ? 3 : 4;
-function comecarMapa() { partida.desligar(); inimigos.unico = !!missao; inimigos.calma = false; inimigos.postos = null; if (!missao) { inimigos.quantos(0); quedas = baixas = 0; if (dois()) partida.ligar(+$('aliados').value); vestir(); inimigos.quantos(+$('quantos').value, j.pos.copy(mapa.inicio)); $('tSolta').hidden = $('solta').hidden = true; } renascer(); }
+function comecarMapa() { partida.desligar(); { const l = outro(meuLado()); inimigos.farda = q => q.lado === l; } inimigos.unico = !!missao; inimigos.calma = false; inimigos.postos = null; if (!missao) { inimigos.quantos(0); quedas = baixas = 0; if (dois()) partida.ligar(+$('aliados').value, meuLado()); vestir(); inimigos.quantos(+$('quantos').value, j.pos.copy(mapa.inicio)); $('tSolta').hidden = $('solta').hidden = true; } renascer(); }
 $('mapa').onchange = async e => {
   const n = e.target.value; $('mapa').disabled = $('play').disabled = true; $('play').textContent = 'Carregando…'; $('note').textContent = '';
   try { await abrirMapa(n); guardar('mapa', n); vestir(); comecarMapa(); passoFixo(.001); } catch (x) { console.error(x); $('note').textContent = `Não consegui abrir o mapa: ${x.message}`; $('mapa').value = mapa.nome; }
@@ -371,17 +369,20 @@ $('mapa').onchange = async e => {
 
 // ---------- início ----------
 try {
-  await new Promise(r => setTimeout(r, 30)); cena.add(luzGeral); inimigos = new Esquadra(cena, eventos); partida = new Partida(cena, eventos, inimigos, j); inimigos.tinge = partida.aliados.tinge = tingir; for (const m of [...manchas.a, ...capsulas.a]) luzDoLugar(m.material);
+  await new Promise(r => setTimeout(r, 30)); cena.add(luzGeral); inimigos = new Esquadra(cena, eventos); partida = new Partida(cena, eventos, inimigos, j); inimigos.mao = partida.aliados.mao = maoDe; for (const m of [...manchas.a, ...capsulas.a]) luzDoLugar(m.material);
   await abrirMapa(['galpao', 'casa', 'vila'].includes(lembrar('mapa')) ? lembrar('mapa') : 'favela');
   const vis = o => o.traverse(q => { if (q.isMesh && q.material.isMeshStandardMaterial) { refletir(q.material); q.material.envMapIntensity ??= .6; } }); materiais.forEach(refletir);
   const img = u => new T.TextureLoader().loadAsync(`modelos/base/${u}.webp`), pegarArma = async i => { const d = ARMAS[i], { scene } = await carregar(`modelos/armas/${d.arq}.glb`), dele = scene.clone(true); armas[i] = montar(d, scene); vis(armas[i].g); if (['rifle-assalto-padrao', 'carabina-pistao', 'smg-coronha-dobravel', 'rifle-bullpup', 'smg-carregador-tambor'].includes(d.arq)) inimigos.arsenal.push([d, dele]); };
-  const TROPA = [['Operador', 'operador'], ['Veterano', 'veterano'], ['Fuzileiro', 'fuzileiro'], ['Batedor', 'batedor']];
-  const pegarGente = async ([nome, arq]) => { const g = await carregar(`modelos/gente/${arq}.glb`); vis(g.scene); g.scene.traverse(o => { if (o.isMesh) o.material.map.anisotropy = 4; }); inimigos.gente.push({ nome, gltf: g }); $('iniSel').append(new Option(nome, nome)); };
-  const [mao, cor, relevo] = await Promise.all([carregar('modelos/base/mao.glb'), img('manga-c'), img('manga-n'), pegarArma(0), pegarArma(1), pegarArma(2), pegarGente(TROPA[0]), pegarGente(TROPA[1])]);
-  for (const m of prepararMaos(mao)) { refletir(m); m.envMapIntensity = .8; } prepararManga(dobras, cor, relevo); bracos = new Bracos(suporte); caderno = new Caderno(suporte, refletir);
+  const TROPA = [
+    ['Operador', 'operador', 'policia'], ['Sem camisa', 'gorila', 'bandido', 0xd9a37c], ['Choque', 'choque', 'policia'], ['Capuz', 'capuz', 'bandido', 0x8a6350],
+    ['Boina', 'boina', 'policia'], ['Boné', 'bone', 'bandido', 0xf0c4a0], ['Batedor', 'batedor', 'policia'], ['Regata', 'regata', 'bandido', 0x8a6350]
+  ];
+  const pegarGente = async ([nome, arq, lado, pele]) => { const g = await carregar(`modelos/gente/${arq}.glb`); vis(g.scene); g.scene.traverse(o => { if (o.isMesh) o.material.map.anisotropy = 4; }); inimigos.gente.push({ nome, gltf: g, lado, pele }); $('iniSel').append(new Option(nome, nome)); };
+  const [mao, cor, relevo] = await Promise.all([carregar('modelos/base/mao.glb'), img('manga-c'), img('manga-n'), pegarArma(0), pegarArma(1), pegarArma(2), ...TROPA.slice(0, 4).map(pegarGente)]);
+  for (const m of peleMao = prepararMaos(mao)) { refletir(m); m.envMapIntensity = .8; } prepararManga(dobras, cor, relevo); bracos = new Bracos(suporte); caderno = new Caderno(suporte, refletir);
   listar(); usar(0); vestir(); pronta = true; comecarMapa(); passoFixo(.001);
   // o resto chega enquanto a pessoa já joga
-  window.tudo = (async () => { for (let i = 3; i < ARMAS.length; i++) { if (i === 3) { for (const s of TROPA.slice(2)) await pegarGente(s); for (const e of [...inimigos.a, ...partida.aliados.a]) if (!e.morto && !(jogando && visivel(j.olho, new T.Vector3(e.pos.x, e.pos.y + 1.5, e.pos.z)))) e.equipar(); } await pegarArma(i); listar(); } })().catch(x => { console.error(x); $('note').textContent = `Alguns modelos não carregaram: ${x.message}`; });
+  window.tudo = (async () => { for (let i = 3; i < ARMAS.length; i++) { if (i === 3) { for (const s of TROPA.slice(4)) await pegarGente(s); for (const e of [...inimigos.a, ...partida.aliados.a]) if (!e.morto && !(jogando && visivel(j.olho, new T.Vector3(e.pos.x, e.pos.y + 1.5, e.pos.z)))) e.equipar(); } await pegarArma(i); listar(); } })().catch(x => { console.error(x); $('note').textContent = `Alguns modelos não carregaram: ${x.message}`; });
   $('play').textContent = 'Jogar'; $('play').disabled = false; requestAnimationFrame(quadro);
 } catch (x) { console.error(x); $('play').textContent = 'Falha ao carregar'; $('note').textContent = x.message; }
 // acesso para depuração e testes

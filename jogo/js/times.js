@@ -4,28 +4,31 @@ import { mapa } from './mundo.js';
 import { Esquadra } from './inimigo.js';
 
 export const RODADAS = 4, TEMPO = 150, PREPARO = 8;
-// farda de cada time: azul é o seu, vermelho é o rival
-export const CORES = { nos: new T.Color(.06, .28, .88), eles: new T.Color(.62, .06, .035) };
-const NOMES = [['Souza', 'Rocha', 'Lima', 'Prates'], ['Cobra', 'Pardal', 'Grilo', 'Faísca', 'Tubarão', 'Bagre']];
+// os dois lados: a polícia entra pela base 0 (embaixo) e os bandidos seguram a base 1 (em cima), seja qual for o lado do jogador
+export const LADOS = {
+  policia: { base: 0, nome: 'Polícia', cor: '#1b55b8', gente: ['Souza', 'Rocha', 'Lima', 'Prates', 'Nunes', 'Farias'] },
+  bandido: { base: 1, nome: 'Bandidos', cor: '#b3261e', gente: ['Cobra', 'Pardal', 'Grilo', 'Faísca', 'Tubarão', 'Bagre'] }
+};
+export const outro = l => l === 'policia' ? 'bandido' : 'policia';
 const seta = () => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(4, 7); g.lineTo(28, 7); g.lineTo(16, 25); g.fill(); return new T.CanvasTexture(c); };
 export class Partida {
   constructor(cena, eventos, rivais, j) {
-    this.rivais = rivais; this.j = j; this.ativa = false; this.conta = new Map(); const A = this.aliados = new Esquadra(cena, eventos); A.gente = rivais.gente; A.arsenal = rivais.arsenal; A.unico = true; A.farda = q => q.nome === 'Operador';
+    this.rivais = rivais; this.j = j; this.ativa = false; this.conta = new Map(); const A = this.aliados = new Esquadra(cena, eventos); A.gente = rivais.gente; A.arsenal = rivais.arsenal; A.unico = true;
     const t = seta(); this.setas = Array.from({ length: 5 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: t, color: new T.Color(.25, .75, 2.2), transparent: true, opacity: .75, depthWrite: false, depthTest: false, fog: false })); s.scale.setScalar(.15); s.visible = false; cena.add(s); return s; });
   }
-  ligar(n) {
-    const { rivais: R, aliados: A, j } = this, [a, b] = mapa.bases; this.ativa = true; R.unico = true; R.farda = q => q.nome !== 'Operador';
-    A.base = { p: a, lado: 1, giro: Math.PI, corre: mapa.arranque?.[0] }; R.base = { p: b, lado: -1, giro: 0, vira: -1, corre: mapa.arranque?.[1] }; A.amigo = j; A.cor = CORES.nos; R.cor = CORES.eles; A.rivais = () => R.a.map(e => e.comoAlvo); R.rivais = () => [j, ...A.a.map(e => e.comoAlvo)];
+  ligar(n, lado = 'policia') {
+    const { rivais: R, aliados: A, j } = this, B = [{ p: mapa.bases[0], lado: 1, giro: Math.PI, corre: mapa.arranque?.[0] }, { p: mapa.bases[1], lado: -1, giro: 0, vira: -1, corre: mapa.arranque?.[1] }]; this.ativa = true; this.lado = lado; R.unico = true; A.farda = q => q.lado === lado;
+    A.base = B[LADOS[lado].base]; R.base = B[1 - LADOS[lado].base]; A.amigo = j; A.rivais = () => R.a.map(e => e.comoAlvo); R.rivais = () => [j, ...A.a.map(e => e.comoAlvo)];
     A.quantos(0); A.quantos(n, j.pos); this.zerar();
   }
-  desligar() { if (!this.ativa) return; this.ativa = false; this.aliados.quantos(0); const R = this.rivais; R.rivais = R.base = R.farda = R.cor = null; R.espera = false; this.setas.forEach(s => { s.visible = false; }); this.vista = null; }
+  desligar() { if (!this.ativa) return; this.ativa = false; this.aliados.quantos(0); const R = this.rivais; R.rivais = R.base = null; R.espera = false; this.setas.forEach(s => { s.visible = false; }); this.vista = null; }
   zerar() { this.nos = this.eles = 0; this.acabou = false; this.conta.clear(); }
   // abates e mortes de cada um; o jogador é 'eu'
   de(q) { if (!this.conta.has(q)) this.conta.set(q, [0, 0]); return this.conta.get(q); }
   registrar(autor, vitima) { if (!this.ativa || this.acabou) return; this.de(autor)[0]++; this.de(vitima)[1]++; }
   get anotacoes() {
-    const linha = (e, n) => [n, ...this.de(e)], ordem = l => l.sort((a, b) => b[1] - a[1] || a[2] - b[2]), { rivais: R, aliados: A } = this;
-    return { titulo: this.acabou ? (this.nos > this.eles ? 'Vencemos!' : 'Perdemos') : `Rodada ${this.nos + this.eles + 1}`, sub: `${this.nos} x ${this.eles}`, grupos: [{ nome: 'Azul', cor: '#1b55b8', linhas: ordem([[...linha('eu', 'Eu'), true], ...A.a.map((e, i) => linha(e, NOMES[0][i]))]) }, { nome: 'Vermelho', cor: '#b3261e', linhas: ordem(R.a.map((e, i) => linha(e, NOMES[1][i]))) }] };
+    const linha = (e, n) => [n, ...this.de(e)], M = LADOS[this.lado], V = LADOS[outro(this.lado)], ordem = l => l.sort((a, b) => b[1] - a[1] || a[2] - b[2]), { rivais: R, aliados: A } = this;
+    return { titulo: this.acabou ? (this.nos > this.eles ? 'Vencemos!' : 'Perdemos') : `Rodada ${this.nos + this.eles + 1}`, sub: `${this.nos} x ${this.eles}`, grupos: [{ nome: M.nome, cor: M.cor, linhas: ordem([[...linha('eu', 'Eu'), true], ...A.a.map((e, i) => linha(e, M.gente[i]))]) }, { nome: V.nome, cor: V.cor, linhas: ordem(R.a.map((e, i) => linha(e, V.gente[i]))) }] };
   }
   get espera() { return this.ativa && this.fase === 'prep'; }
   // chamada quando todos voltam às bases

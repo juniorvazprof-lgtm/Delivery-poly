@@ -36,7 +36,7 @@ export class Inimigo {
   equipar() {
     const G = this.grupo; if (G.enviado || !G.gente.length || !G.arsenal.length) return;
     // cada um tem um corpo; repete só quando faltam modelos
-    const uso = q => G.a.filter(e => e !== this && !e.morto && e.origem === q.gltf).length, pode = G.farda ? G.gente.filter(G.farda) : G.gente, q = G.gente.find(q => q.nome === G.escolha) || [...(pode.length ? pode : G.gente)].sort((a, b) => uso(a) - uso(b) || Math.random() - .5)[0]; this.trocar(q.gltf, true); this.modelo.traverse(o => { if (o.isMesh) { o.userData.original ??= o.material; o.material = G.cor ? G.tinge(o.userData.original, G.cor) : o.userData.original; } });
+    const uso = q => G.a.filter(e => e !== this && !e.morto && e.origem === q.gltf).length, pode = G.farda ? G.gente.filter(G.farda) : G.gente, q = G.gente.find(q => q.nome === G.escolha) || [...(pode.length ? pode : G.gente)].sort((a, b) => uso(a) - uso(b) || Math.random() - .5)[0]; this.trocar(q.gltf, true); this.maos.forEach(m => { m.material = G.mao?.(q) || m.material; });
     this.arma?.g.removeFromParent(); this.arma = this.armar(sorteia(G.arsenal)); const a = this.arma; a.g.position.set(0, 0, 0); this.g.add(a.g); this.pente = a.def.pente;
     this.maos.forEach((m, i) => { const k = i ? a.esq : a.dir, p = k.p.clone(); if (i) p.z = Math.max(p.z, -.17); m.geometry = maoFixa(m.userData.L, i ? 'apoio' : 'gatilho').g; m.position.copy(p); m.quaternion.copy(k.q); a.g.add(m); });
   }
@@ -132,7 +132,7 @@ export class Inimigo {
   ir(dt, d, v) {
     const R = this.rumo ??= V(); if (this.parou) { R.set(0, 0, 0); this.parou = false; } this.andei = true;
     const q = d.clone().setY(0); if (q.lengthSq() < 1e-8) return; q.normalize().multiplyScalar(v).sub(R); const l = q.length(), m = 11 * dt; if (l > m) q.multiplyScalar(m / l); R.add(q);
-    const x = this.pos.x, z = this.pos.z; this.pos.addScaledVector(R, dt); colidir(this.pos, .3);
+    const x = this.pos.x, z = this.pos.z, de = this.pos.clone(); this.pos.addScaledVector(R, dt); colidir(this.pos, .3, de);
     // bateu de raspão: o embalo passa a seguir a parede em vez de insistir contra ela
     const vx = (this.pos.x - x) / dt, vz = (this.pos.z - z) / dt; if (Math.hypot(vx - R.x, vz - R.z) > .25) { R.x += (vx - R.x) * .5; R.z += (vz - R.z) * .5; }
   }

@@ -231,10 +231,11 @@ function raioChao(O, D, max) {
   const passo = Math.abs(D[1]) > .5 ? .15 : .3; let a = 0; if (max > 60) max = 60;
   for (let t = passo; ; t += passo) { const b = Math.min(t, max); if (f(b) < 0) { let u = a, v = b; for (let i = 0; i < 7; i++) { const m = (u + v) / 2; f(m) < 0 ? v = m : u = m; } const x = O[0] + D[0] * u, z = O[2] + D[2] * u, e = .2, h = mapa.chao(x, z, 0); return { t: u, n: new T.Vector3(h - mapa.chao(x + e, z, h), e, h - mapa.chao(x, z + e, h)).normalize(), mat: 'chao' }; } a = b; if (b >= max) return null; }
 }
+// só empurra quem está do lado livre da parede: numa quina em ponta, a parede do outro lado da casa também fica perto, e não pode puxar o corpo para lá
 function empurraParedes(p, r, y) {
   for (const w of pc.get(chaveP(Math.floor(p.x / PM) + 2048, Math.floor(p.z / PM) + 2048)) || []) {
     if (w.y0 > y + 1.7) continue; const dx = p.x - w.x, dz = p.z - w.z, s = dx * w.tx + dz * w.tz;
-    if (s >= 0 && s <= w.l) { const d = -dx * w.tz + dz * w.tx; if (d < r && d > -.6) { p.x -= w.tz * (r - d); p.z += w.tx * (r - d); } }
+    if (s >= 0 && s <= w.l) { const d = -dx * w.tz + dz * w.tx; if (d < r && (d > -.12 || (d > -.6 && !mapa.dentro(p.x, p.z)))) { p.x -= w.tz * (r - d); p.z += w.tx * (r - d); } }
     else { const q = s < 0 ? 0 : w.l, ex = dx - w.tx * q, ez = dz - w.tz * q, d = Math.hypot(ex, ez); if (d < r && d > 1e-5) { p.x += ex / d * (r - d); p.z += ez / d * (r - d); } }
   }
 }
@@ -256,7 +257,12 @@ export function raio(o, d, max = 100) {
 export function visivel(a, b) { const d = b.clone().sub(a), l = d.length(); return !raio(a, d.divideScalar(l), l); }
 
 // empurra um círculo (jogador ou inimigo) para fora das caixas
-export function colidir(p, r) {
+// 'ant' = onde ele estava: se o empurrão levar mais longe do que o passo dado (fresta entre um caixote e a parede), ele só para, em vez de pular
+export function colidir(p, r, ant) {
+  const passo = ant ? Math.hypot(p.x - ant.x, p.z - ant.z) : 0; empurra(p, r);
+  if (ant && Math.hypot(p.x - ant.x, p.z - ant.z) > passo + .015) { const a = ant.clone(); empurra(a, r); if (Math.hypot(a.x - ant.x, a.z - ant.z) < .03) p.copy(a); }
+}
+function empurra(p, r) {
   const y = p.y = mapa.chao(p.x, p.z, p.y);
   for (let k = 0; k < 3; k++) { if (mapa.paredes) empurraParedes(p, r, y); for (const c of caixas) {
     if (c.mat === 'chao' || c.max[1] < y + .3 || c.min[1] > y + 1.7) continue;

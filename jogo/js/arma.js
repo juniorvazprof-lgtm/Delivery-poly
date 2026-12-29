@@ -40,6 +40,7 @@ export class Bracos {
   constructor(pai) {
     this.b = [1, -1].map(L => { const o = { L, mao: new Mao(L), ante: manga(.0345, .051, false), braco: manga(.051, .068, true), cot: sombra(new T.Mesh(new T.SphereGeometry(.050, 20, 14), tecido)) }; pai.add(o.mao.g, o.ante, o.braco, o.cot); return o; });
   }
+  // polícia: luva e manga preta; bandido: mão nua e moletom cinza
   vestir(luva, cor) { this.b.forEach(o => o.mao.vestir(luva)); tecido.color.set(cor || (luva ? 0x4c5058 : 0xd8d6d0)); }
   // dt: tempo para os dedos chegarem à pose; sem dt, chegam na hora
   dedos(i, pose, gatilho = 0, dt = 0) { this.b[i].mao.posar(pose, dt ? 1 - Math.exp(-dt * 16) : 1, gatilho); }
