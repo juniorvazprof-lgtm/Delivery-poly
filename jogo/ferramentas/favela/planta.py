@@ -58,7 +58,7 @@ def tipo_piso(x,z,v=None):
         q=SALAS[k]
         if q[0]-.01<=x<=q[2]+.01 and q[1]-.01<=z<=q[3]+.01:return m
     if v is None:m=min((LineString(p).distance(Point(x,z)),i) for i,(w,p) in enumerate(VIAS));v=m[1]
-    return {'ladeira':'calcada','quadra':'calcada','oficina':'mosaico','atalho':'mosaico','saida':'mosaico','defesaBar':'mosaico'}.get(NOMES[v],'cimento')
+    return {'ladeira':'calcada','quadra':'calcada','oficina':'mosaico','atalho':'mosaico','saida':'mosaico','defesaBar':'mosaico','travessaA':'calcada','travessaB':'calcada'}.get(NOMES[v],'cimento')
 for g,h in PLANO:c=g.representative_point();tampa(g,h,tipo_piso(c.x,c.y))
 for g,o,d,L,h0,h1,lance,v,w in CORPO:
     mt=tipo_piso(0,99,v);f=lambda x,z:h0+(h1-h0)*((x-o[0])*d[0]+(z-o[1])*d[1])/L
@@ -107,7 +107,7 @@ for q in lotes:
     c.na=int(RS.choice([1,2,2,2,3]));c.y0=c.lo
     while c.y0+PE*c.na<c.hi+2.35:c.na+=1
     if c.so:c.na=max(1,int(np.ceil((8.95-c.y0)/PE)));c.y0=9-RS.uniform(.15,.9)-PE*c.na
-    elif q.distance(LAJE)<17 and not c.toca and c.c.x>24:t=9+RS.uniform(-2.4,.4)-.12*max(0,q.distance(LAJE)-3);c.na=1;c.y0=t-PE
+    elif q.distance(LAJE)<17 and not c.toca and c.c.x>27:t=9+RS.uniform(-2.4,.4)-.12*max(0,q.distance(LAJE)-3);c.na=1;c.y0=t-PE
     elif c.longe:c.na=int(RS.choice([1,2,2,3]))
     c.top=c.y0+PE*c.na;c.via=-1;CASAS.append(c)
     if c.toca:a=[(I.intersection(v).area,i) for i,v in enumerate(VIAG)];c.via=max(a)[1] if max(a)[0]>0 else -1
@@ -117,7 +117,7 @@ def topo(x,z):                                                                  
     if CHAO.contains(Point(x,z)):return alt(x,z),1
     r=arv.query(Point(x,z),predicate='within');return (max(CASAS[k].top for k in r),0) if len(r) else (-9.,0)
 # ---- cores: cada via tem a sua, para o jogador saber onde esta (notas das referencias)
-T_,B_='reboco','tijolo';COR={'defesaA':['branco','verde',B_,'amarelo',T_],'defesaB':['rosa',B_,T_,'celeste','amarelo'],'defesaBar':[T_,'verde',B_,'azul','branco'],'meio':['amarelo',B_,'laranja',T_,'azul'],'ladeira':[B_,T_,'branco',B_,'amarelo'],'quadra':[T_,B_,'branco','rosa',B_],'escadao':['pedra','verde'],'escadaoB':['pedra','verde'],'oficina':['terra',T_,'terra',B_],'varal':['laranja',B_,'terra','amarelo'],'conector':['azul',B_,T_],'acesso':['celeste',T_,B_],'atalho':['celeste'],'saida':['celeste',T_]}
+T_,B_='reboco','tijolo';COR={'defesaA':['branco','verde',B_,'amarelo',T_],'defesaB':['rosa',B_,T_,'celeste','amarelo'],'defesaBar':[T_,'verde',B_,'azul','branco'],'meio':['amarelo',B_,'laranja',T_,'azul'],'ladeira':[B_,T_,'branco',B_,'amarelo'],'quadra':[T_,B_,'branco','rosa',B_],'escadao':['pedra','verde'],'escadaoB':['pedra','verde'],'oficina':['terra',T_,'terra',B_],'varal':['laranja',B_,'terra','amarelo'],'conector':['azul',B_,T_],'acesso':['celeste',T_,B_],'atalho':['celeste'],'saida':['celeste',T_],'travessaA':['verde','branco',B_],'travessaB':['celeste','rosa',T_]}
 for c in CASAS:
     v=NOMES[c.via] if c.via>=0 else None;p=COR.get(v,[B_]*6+[T_,T_,'azul','rosa','verde','amarelo','laranja','branco'])
     if v in('escadao','escadaoB'):                                               # muro de pedra de um lado, casa verde do outro
@@ -129,11 +129,11 @@ for c in CASAS:
         if k==c.na-1 and k>0 and RS.rand()<.45:m=B_
         c.mt.append(str(m))
     if c.sala=='bar':c.mt[0]='azul'
-    if c.sala=='quadra' and c.c.x<-41:c.mt=['vermelho']*min(2,c.na)+c.mt[2:]     # a fachada vermelha chama para a quadra quem vem da oficina
-    if c.sala=='quadra' and c.c.x>-41 and c.mt[0]==B_:c.mt[0]='branco'
+    if c.sala=='quadra' and c.c.x<-29:c.mt=['vermelho']*min(2,c.na)+c.mt[2:]     # a fachada vermelha chama para a quadra quem vem da oficina
+    if c.sala=='quadra' and c.c.x>-29 and c.mt[0]==B_:c.mt[0]='branco'
     c.tp='longe' if c.longe else str(RS.choice(['l','l','c','t','t','z']));c.tp='z' if c.so and RS.rand()<.75 else c.tp
 # ---- marcos: placas, murais e portas de aco em pontos escolhidos (x, z perto da parede)
-MARCOS=[(-41.5,-14,'mural',7.4),(-34,-19,'mural2',4.2),(-26.5,-17,'quadraA',2.6),(-1,-4.5,'bar',3.0),(2,-3.2,'sol',1.15),(-4,-.2,'azulejo',1.6),(-22.9,-6.9,'oficina',2.4),(-17.2,-.2,'aco',2.),(-14.7,-1,'aco2',1.9),(-20,-13.4,'setaA',1.0),(28,-10.6,'lajeB',2.2),(9.9,-7,'varal',1.),(23.3,28,'escadao',.95),(-9,37.9,'mercado',3.2),(-34,36.,'salao',2.6),(-36.5,25,'aco',2.4),(-39.4,25,'ferrugem',2.4),(1,45,'mural',6.),(6.5,43.6,'moto',2.4),(-4.5,44,'aco',1.9),(-2,-45,'mural2',4.),(-7,-44,'gelo',1.6),(3,-40,'lan',1.8),(-29,36.,'acai',1.6),(-27,14.5,'setaA',1.1),(-5.3,18.4,'setaBar',1.2),(-32,.0,'setaA',1.),(29.4,14.7,'setaB',1.1),(-40.8,10,'aco',2.),(-10.3,15,'paz',.8),(20.6,28,'paz',.8)]
+MARCOS=[(-25.7,-12.5,'mural',5.),(-16.2,-12.5,'mural2',4.2),(-13,-10.4,'quadraA',2.6),(-2.4,-6,'bar',3.),(5,.75,'sol',1.15),(-5,1.05,'azulejo',1.6),(-10,0,'oficina',2.4),(-12,-1.3,'aco',1.8),(-26,7.4,'setaA',1.),(27.5,-8,'lajeB',2.2),(21.6,7,'setaB',1.1),(8,-12,'varal',1.),(7.6,30.6,'escadao',.95),(-19.4,28.4,'mercado',3.2),(-15,25,'salao',2.6),(1,35.5,'mural',6.),(-4.8,35.5,'moto',2.4),(6.5,34.5,'aco',1.8),(0,-38,'mural2',4.),(-4.4,-38,'gelo',1.6),(4.4,-38,'lan',1.8),(13,19,'acai',1.6),(9.6,33.4,'paz',.8),(-5,14.85,'paz',.8),(-1.6,14,'setaBar',1.2),(-22.5,11.1,'setaA',1.),(19.6,20.4,'ferrugem',2.4),(17.6,-20.6,'aco',2.2),(-17.6,-23.4,'aco2',2.2),(-4.2,-23,'aco',1.6),(9.6,-13.5,'setaB',1.)]
 def dec(F,c,l,tipo,y):
     d=lambda *q,**k:F.placa(c,*q,**k)
     if tipo=='mural':d(y+.5,l,(0,0,1024,384),esp=.012)

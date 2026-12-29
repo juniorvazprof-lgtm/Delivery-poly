@@ -19,21 +19,19 @@ def cobre(x,z,L=2.4,mt='tijolo',H=2.5,chapa=0,luz=0):                           
     g2=Polygon([a+t*w/2,b+t*w/2,b-t*w/2,a-t*w/2]);tampa(g2,y+PE,'concreto',5)
     if luz:m=(a+b)/2;LUZES.append((m[0],y-.16,m[1],22))
 # coberturas: a faixa de sombra avisa que vem uma curva
-cobre(-16,-3.4,3,'terra',luz=1);cobre(-23.8,-14,1.8,H=2.6,chapa=1);cobre(-21.6,-11.6,1.6,H=2.55,chapa=1);cobre(12.6,-9,1.6,H=2.7,chapa=1);cobre(16,-12,.1) if 0 else None
-cobre(22,-30.6,2.6,'rosa',luz=1);cobre(-19,-36,2.8,'verde',H=2.8,luz=1);cobre(4,-28,.1) if 0 else None;cobre(0,-8,2.6,'azul',H=2.7,luz=1);cobre(-5.,7,2.6,'tijolo',H=2.7,luz=1);cobre(-4.6,29,2.2,'reboco',H=2.6);cobre(-17,16,2.2,'tijolo',luz=1);cobre(33.4,14,2.8,'verde',H=2.6,luz=1);cobre(6,16,1.8,'celeste',H=2.6,luz=1);cobre(38,2,.1) if 0 else None
-cobre(-36,9,2.6,'branco',H=2.8,luz=1);cobre(-23,36.5,3.,'tijolo',H=2.9,luz=1);cobre(17.5,35,2.4,'reboco',H=2.7,luz=1);cobre(28,18,1.6,H=2.6,chapa=1);cobre(34,2.6,2.,'tijolo',H=2.6);cobre(-28.4,25,.1) if 0 else None;cobre(-34,24.4,.1) if 0 else None
+for q in ((-18.8,27,2.6,'reboco',2.6,0,1),(-11.6,29.8,2.4,'tijolo',2.7,0,1),(-21,14.5,1.8,'zinco',2.6,1),(-1,19.2,1.9,'celeste',2.7,0,1),(3,6.1,1.6,'zinco',2.6,1),(2,-7.8,2.4,'azul',2.7,0,1),(-17.2,-22,2.8,'verde',2.8,0,1),(18.8,-22,2.8,'rosa',2.7,0,1),(11,-33,2.4,'reboco',2.7),(-11,-33,1.8,'zinco',2.6,1),(24.4,-18.4,2.,'tijolo',2.7,0,1),(-8.2,-20.3,2.2,'terra',2.6,0,1),(6.2,-22.1,1.8,'zinco',2.6,1),(18.4,19,2.4,'verde',2.7,0,1),(12.2,29.9,2.4,'branco',2.8,0,1),(-6.1,-1.15,1.5,'zinco',2.55,1),(7.4,-2.35,2.,'laranja',2.6,0,1),(13.1,-12,1.6,'zinco',2.6,1),(-5.2,16,2.6,'tijolo',2.6,0,1),(-11.2,13.8,2.,'azul',2.6),(5.8,16,2.2,'celeste',2.6,0,1),(14,7,2.4,'amarelo',2.6,0,1)):cobre(*q)
 # quadra A
 y=AY['quadra'];x0,z0,x1,z1=SALAS['quadra']
-for k,(a,h) in enumerate(((x0+2.,.42),(x0+1.35,.84),(x0+.7,1.26))):caixa(x0,a,y+(0 if k==0 else .42*k),y+h,-18,-12,'concreto','BO'[0],None,13)
-COL.append(([x0,y,-18],[x0+2,y+1.26,-12],'concreto'))
+for k,(a,h) in enumerate(((x0+2.5,.42),(x0+1.75,.84),(x0+.95,1.26))):caixa(x0,a,y+.42*k,y+h,-11,-6,'concreto','B',None,13)   # arquibancada
+COL.append(([x0,y,-11],[x0+2.5,y+1.26,-6],'concreto'))
 def risca(x0,z0,x1,z1,y,mt='branco',w=.08):F=Q((x0,z0),(x1,z1));quad(F.p(0,y+.006,w/2),F.p(F.L,y+.006,w/2)-F.p(0,y+.006,w/2),F.p(0,0,-w)-F.p(0,0,0),mt,8)
-for q in((-39,-18.6,-27,-18.6),(-39,-9.4,-27,-9.4),(-39,-18.6,-39,-9.4),(-27,-18.6,-27,-9.4),(-39,-14,-27,-14)):risca(*q,y)
-for k in range(20):a,b=k*np.pi/10,(k+1)*np.pi/10;risca(-33+1.6*np.cos(b),-14+1.6*np.sin(b),-33+1.6*np.cos(a),-14+1.6*np.sin(a),y)
-EXTRA={'traves':[(-31.6,-28.8,-18.75,y,1),(-39.0,-36.4,-9.25,y,-1)],'tanques':[],'arvores':[]}
+for q in((-26.2,-12.1,-13.6,-12.1),(-26.2,-1.9,-13.6,-1.9),(-26.2,-12.1,-26.2,-1.9),(-13.6,-12.1,-13.6,-1.9),(-26.2,-7,-13.6,-7)):risca(*q,y)
+for k in range(20):a,b=k*np.pi/10,(k+1)*np.pi/10;risca(-20+1.6*np.cos(b),-7+1.6*np.sin(b),-20+1.6*np.cos(a),-7+1.6*np.sin(a),y)
+EXTRA={'traves':[(-18.4,-15.6,-12.2,y,1),(-28.6,-26.,-1.75,y,-1)],'tanques':[],'arvores':[]}
 CX,CX2,B1,T1,T2,TB,VS,CD,MT,PL,PN='wooden_crate_01','wooden_crate_02','concrete_road_barrier_02','barrel_03','Barrel_01','trashbag','potted_plant_04','plastic_monobloc_chair_01','painted_wooden_table','plastic_crate_02','old_tyre'
-for x,e,g in((-29.5,1.9,2),(-28.5,1.8,-6),(-27.55,1.8,5)):mv(CX2,x,-10.35,g,0,e,'madeira')
-mv(CX,-28.6,-10.3,12,.82,1.6,'madeira');mv(B1,-36.6,-14.6,88,0,1,'concreto');mv(B1,-30.6,-14.9,84,0,1,'concreto');mv(T1,-27.,-18.4,0,0,1,'metal');mv(T2,-27.1,-17.7,40,0,1,'metal');mv('dirty_football',-34.4,-12.2,0,.11,1);enc(-38,-18.9,'painted_wooden_bench',.4,1.1,0,'madeira')
-[enc(x,z,VS,.35,1.4) for x,z in((-31.9,-9.1),(-41.3,-11),(-26.7,-12))]
+for x,e,g in((-18.4,1.9,2),(-17.2,1.8,-6),(-16.1,1.8,5)):mv(CX2,x,-4.5,g,0,e,'madeira')
+mv(CX,-17.3,-4.45,12,.82,1.6,'madeira');mv(CX2,-15.9,-10.4,6,0,1.8,'madeira');mv(CX,-15.8,-10.35,-14,.8,1.5,'madeira');mv(B1,-23.4,-7.6,88,0,1,'concreto');mv(T1,-13.5,-1.95,0,0,1,'metal');mv(T2,-14.15,-1.95,40,0,1,'metal');mv('dirty_football',-20.6,-8.6,0,.11,1);enc(-25.6,-12.4,'painted_wooden_bench',.4,1.1,0,'madeira')
+[enc(x,z,VS,.35,1.4) for x,z in((-17.8,-1.6),(-28.9,-11.8),(-13.1,-9.))]
 # laje B: parapeito, caixa d'agua, churrasqueira, varal
 y=AY['laje']
 for c in CASAS:
@@ -48,17 +46,18 @@ for c in CASAS:
                 if not LAJE.contains(Point(m[0],m[2])):F=Q(b,a)
                 if c.top<y+.9 and not CHAO.buffer(-.05).contains(Point(*F.p(F.L/2,0,-.3)[[0,2]])):
                     F.cx(0,F.L,c.top-.3,y+.95,-.13,0,'tijolo','B',14);F.cx(0,F.L,y+.95,y+1.0,-.15,.02,'concreto','',9);PAREDES.append((*F.o,*(F.o+F.t*F.L),round(y-.5,2),round(y+1.,2),'tijolo'))
-caixa(35,36.4,y,y+.9,-16,-14.6,'tijolo','B',None,14);COL.append(([35,y,-16],[36.4,y+2.1,-14.6],'concreto'));EXTRA['tanques'].append((35.7,-15.3,y+.9,.66))
-caixa(29,31,y,y+1.05,-11,-9.5,'tijolo','B',None,14);caixa(28.96,31.04,y+1.05,y+1.1,-11.04,-9.46,'granito','',None,14);COL.append(([29,y,-11],[31,y+1.1,-9.5],'concreto'))
-PANOS+=[(A(28.4,y+1.95,-16.7),A(34.4,y+1.9,-16.75),6),(A(37.7,y+1.95,-13.8),A(37.75,y+1.95,-9.6),6)];TOPO+=[(28.4,-16.7,y,2.,'m'),(34.4,-16.75,y,1.95,'m'),(37.7,-13.8,y,2.,'m'),(37.75,-9.6,y,2.,'m')]
-mv('sofa_02',36.9,-12.,-90,0,1,'espuma');mv(CD,34.6,-11.,130);mv(CD,33.6,-9.9,200);mv(PL,35.4,-10.4,10,0,1.1);mv('boombox',35.4,-10.4,200,.28,1);mv(CX2,33.2,-13.4,5,0,1.8,'madeira');mv(CX,32.3,-13.5,-12,0,1.5,'madeira');mv(T1,28.5,-14.2,0,0,1,'metal');mv(VS,28.5,-11.9,0,0,1.4);mv('propane_tank',30.,-11.4);mv('ladder_sectioned_01',37.6,-14.4,-90,0,1.2)
+caixa(19,20.7,y,y+.9,-11,-9.5,'tijolo','B',None,14);COL.append(([19,y,-11],[20.7,y+2.1,-9.5],'concreto'));EXTRA['tanques'].append((19.85,-10.25,y+.9,.66))
+caixa(16,18,y,y+1.05,-5.1,-3.6,'tijolo','B',None,14);caixa(15.96,18.04,y+1.05,y+1.1,-5.14,-3.56,'granito','',None,14);COL.append(([16,y,-5.1],[18,y+1.1,-3.6],'concreto'))
+PANOS+=[(A(21.6,y+1.95,-11.75),A(23.2,y+1.9,-11.75),4),(A(27.2,y+1.95,-9.4),A(27.2,y+1.95,-3.4),6)];TOPO+=[(21.6,-11.75,y,2.,'m'),(23.2,-11.75,y,1.95,'m'),(27.2,-9.4,y,2.,'m'),(27.2,-3.4,y,2.,'m')]
+mv(CX2,24.45,-5.25,5,0,1.8,'madeira');mv(CX,25.3,-5.3,-12,0,1.5,'madeira');mv(CX,24.5,-5.25,22,.8,1.4,'madeira');mv('sofa_02',26.7,-8.2,-90,0,1,'espuma');mv(CD,25.2,-9.2,130);mv(CD,24.6,-7.9,200);mv(PL,25.5,-8.2,10,0,1.1);mv('boombox',25.5,-8.2,200,.28,1);mv(T1,15.,-9.,0,0,1,'metal');mv(VS,14.95,-7.9,0,0,1.4);mv('propane_tank',18.4,-4.4);mv('ladder_sectioned_01',27.1,-10.8,-90,0,1.2);mv(CD,17.2,-6.1,170);mv(MT,22.,-6.7,20,0,.7,'mesa')
 # bar da esquina: balcao, toldo de zinco, mesa
-y=AY['bar'];caixa(-3.8,-1.8,y,y+1.02,-4,-3,'azulejo','B',None,16);caixa(-3.86,-1.74,y+1.02,y+1.07,-4.06,-2.92,'granito','',None,18);COL.append(([-3.8,y,-4],[-1.8,y+1.07,-3],'madeira'))
-caixa(-3.98,-1.5,y+2.42,y+2.46,-4.48,-2.2,'zinco','',None,10);[caixa(x,x+.08,y,y+2.42,-2.3,-2.22,'madeira','BC',None,8) for x in(-1.62,)];caixa(-3.98,-1.5,y+2.34,y+2.42,-2.3,-2.22,'madeira','',None,8);LUZES.append((-2.7,y+2.3,-3.4,26))
-mv('CashRegister_01',-2.2,-3.5,0,1.07,.8);mv('metal_stool_02',-3.2,-2.55,0,0,1.5);mv('metal_stool_02',-2.3,-2.6,50,0,1.5);mv(MT,1.35,-.15,0,0,.62,'mesa');mv(CD,1.3,-.95,0);mv(CD,.5,.05,80);mv('small_lpg_tank' if 0 else 'propane_tank',-3.75,-2.5);mv(VS,-3.7,.2,0,0,1.3);mv(PL,1.7,-4.2,8,0,1.1);mv(PL,1.7,-4.2,14,.27,1.1);mv('television_02',-3.6,-4.15,30,1.75,.7)
-# bases
-mv('covered_car',3.9,44.05,0+90,0,1,'metal');mv(T1,-4.1,44.6,0,0,1,'metal');mv(T2,-4.15,43.95,30,0,1,'metal');mv(CX2,-3.6,39.6,4,0,1.8,'madeira');mv(CX,-3.6,39.6,20,.8,1.5,'madeira');mv(CX2,5.8,39.6,-5,0,1.7,'madeira');mv(CX2,-6.4,-39.6,6,0,1.8,'madeira');mv(CX,-6.4,-39.6,-9,.8,1.5,'madeira');mv(T1,2.6,-44.6,0,0,1,'metal');mv(T2,1.9,-44.6,30,0,1,'metal');mv(CX2,2.4,-39.6,3,0,1.7,'madeira');mv(B1,-3.6,-44.3,0,0,1,'concreto')
-enc(-1.5,44.9,'painted_wooden_bench',.4,1.1,0,'madeira');enc(-5.5,-44.8,'painted_wooden_bench',.4,1.1,0,'madeira');[enc(x,z,n,.42,e) for x,z,n,e in((3.6,39.1,TB,1.2),(4.3,39.1,TB,1.),(-2.4,39.1,VS,1.4),(-6.8,-43,TB,1.2),(.8,-39.1,VS,1.4))]
+y=AY['bar'];caixa(-4,-1.5,y,y+1.02,-5,-3.8,'azulejo','B',None,16);caixa(-4.06,-1.44,y+1.02,y+1.07,-5.06,-3.72,'granito','',None,18);COL.append(([-4,y,-5],[-1.5,y+1.07,-3.8],'madeira'))
+caixa(-4.98,-1.2,y+2.42,y+2.46,-5.98,-2.9,'zinco','',None,10);caixa(-1.32,-1.24,y,y+2.42,-3.0,-2.92,'madeira','BC',None,8);caixa(-4.98,-1.2,y+2.34,y+2.42,-3.0,-2.92,'madeira','',None,8);LUZES.append((-2.9,y+2.3,-4.2,26))
+mv('CashRegister_01',-2.,-4.4,0,1.07,.8);mv('metal_stool_02',-3.5,-3.3,0,0,1.5);mv('metal_stool_02',-2.4,-3.3,50,0,1.5);mv(MT,3.2,.4,0,0,.9,'mesa');mv(CD,3.1,-.75,0);mv(CD,2.,.5,80);mv(CD,4.3,.9,250);mv('propane_tank',-4.7,-3.2);mv(VS,-4.6,.75,0,0,1.3);mv(PL,4.6,-4.6,8,0,1.1);mv(PL,4.6,-4.6,14,.27,1.1);mv(T1,-4.6,1.5,0,0,1,'metal');mv('television_02',-4.6,-5.6,30,1.75,.7)
+# bases: as tres saidas de cada uma ficam livres na largura toda
+mv('covered_car',3.7,34.5,90,0,1,'metal');mv(CX2,3.6,29.8,4,0,1.8,'madeira');mv(CX,4.5,29.85,20,0,1.5,'madeira');mv(CX,3.6,29.8,-12,.8,1.5,'madeira');mv(T1,-6.1,34.9,0,0,1,'metal');mv(T2,-6.15,34.25,30,0,1,'metal');mv(CX2,-4.6,29.15,-5,0,1.7,'madeira')
+mv(CX2,-5.4,-32.6,6,0,1.8,'madeira');mv(CX,-5.4,-32.6,-9,.8,1.5,'madeira');mv(T1,5.6,-37.5,0,0,1,'metal');mv(T2,4.95,-37.6,30,0,1,'metal');mv(CX2,3.4,-32.6,3,0,1.7,'madeira');mv(B1,-1.6,-37.3,0,0,1,'concreto')
+enc(-2.6,35.4,'painted_wooden_bench',.4,1.1,0,'madeira');enc(-4.4,-37.9,'painted_wooden_bench',.4,1.1,0,'madeira');[enc(x,z,n,.42,e) for x,z,n,e in((5.4,28.6,TB,1.2),(-3.4,28.6,VS,1.4),(5.9,-32.1,VS,1.4),(-3.9,-32.1,TB,1.1))]
 # recuos: cada um com um assunto, sempre nos cantos fora da passagem
 TEMA={(-23.2,6.9):0}
 def canto(i,lst):
@@ -66,16 +65,15 @@ def canto(i,lst):
     for (_,x,z),t in zip(cs,lst):
         for n,h,e,*g in t:mv(n,x,z,g[0] if g else RS.randint(360),h,e)
 pn=[(PN,.08,1.1),(PN,.26,1.1),(PN,.44,1.1)];lix=[(TB,0,1.1)];vaso=[(VS,0,1.4)];cx=[(PL,0,1.1,8),(PL,.27,1.1,15)];cad=[(CD,0,1)];pap=[('cardboard_box_01',0,1.4,10)];tb=[('plastic_jerrycan',0,1.2)];bar=[(T1,0,.95)];cim=[('cement_bag',0,1,0),('cement_bag',.18,1,4),('cement_bag',.36,1,-5)]
-for q,l in(((-29,-14.5),[bar,lix,vaso]),((26.5,-15.5),[lix,vaso]),((-5.5,-19.5),[vaso,cad,cx])):pass
 def acha(x,z):return min(range(5,len(CL)),key=lambda i:abs((CL[i][0]+CL[i][2])/2-x)+abs((CL[i][1]+CL[i][3])/2-z))
-for (x,z),l in {(-27,13):[bar,pn,lix],(28,14):[lix,vaso,cx],(-4,18):[cx,vaso,lix],(14,13):[lix,tb],(18,13):[vaso,pap],(-22,-8):[pn,tb,bar],(-16,0):[cim,pap,lix],(9,-9):[vaso,cx,cad],(33,21):[vaso,lix],(38,6):[vaso,cad],(23,28):[lix,vaso,pn],(-3,-22):[cad,vaso,cx],(22,-27):[vaso,pap,cad],(-9,16):[cx,cad,lix],(-20,16):[lix,tb]}.items():canto(acha(x,z),l)
+for (x,z),l in {(-20,12):[bar,vaso],(21,9):[lix,vaso],(0,16):[cx,vaso],(-10,-2):[pn,tb,cim],(10,-12):[vaso,cx],(-3,-21):[cad,vaso,cx],(15,19):[lix,pn],(-24,7):[vaso,lix,cx],(25,8):[vaso,cad,tb],(-15,27):[pap,lix,pn]}.items():canto(acha(x,z),l)
 # trechos largos: alguns volumes encostados, sempre com mais de 1,2 m livres
 for g,o,d,L,h0,h1,l,v,w in CORPO:
     e=np.array([-d[1],d[0]])
     if w>=2 and not l:
         s=RS.uniform(.8,2.2);sd=1
         while s<L-.6:
-            q=o+d*s+e*sd*(w/2-.05);r=RS.randint(9 if w>2.5 else 7);k=[(TB,.4,1.15),(VS,.34,1.4),(CD,.4,1),(PL,.3,1.1),(PN,.42,1.1),(TB,.4,1.),('cement_bag',.3,1.),(T1,.36,1),(CX2,.42,1.4)][r];enc(*q,k[0],k[1],k[2],.08 if k[0]==PN else 0,{T1:'metal',CX2:'madeira'}.get(k[0]));s+=RS.uniform(2.4,4.6);sd=-sd
+            q=o+d*s+e*sd*(w/2-.05);r=RS.choice([0,1,2,3,4,6,7] if w>2.5 else [1,3,6]);k=[(TB,.4,1.15),(VS,.34,1.4),(CD,.4,1),(PL,.3,1.1),(PN,.42,1.1),(TB,.4,1.),('cement_bag',.3,1.),(T1,.36,1),(CX2,.42,1.4)][r];enc(*q,k[0],k[1],k[2],.08 if k[0]==PN else 0,{T1:'metal',CX2:'madeira'}.get(k[0]));s+=RS.uniform(3.2,5.6);sd=-sd
     elif w>1.3 and not l and L>2 and RS.rand()<.55:q=o+d*RS.uniform(.5,L-.5)+e*(w/2-.02)*RS.choice([-1,1]);k=[(VS,.22,1.1),('plastic_jerrycan',.2,1.1),(TB,.3,.85)][RS.randint(3)];enc(*q,*k)
     if l:                                                                        # corrimao azul de um lado
         a,b=o+e*(w/2-.07),o+d*L+e*(w/2-.07);CORR.append((A(a[0],h0+.92,a[1]),A(b[0],h1+.92,b[1])))
@@ -84,7 +82,7 @@ for g,o,d,L,h0,h1,l,v,w in CORPO:
     for k in range(3+int(w>1.3)+int(w>2)):                                       # fios ao longo do beco, em alturas diferentes
         u=RS.uniform(-.45,.45)*w;u2=np.clip(u+RS.uniform(-.4,.4),-.47*w,.47*w);y0,y1=RS.uniform(3.,5.4,2);a,b=o+e*u-d*.4,o+d*(L+.4)+e*u2;FIOS.append((A(a[0],h0+y0,a[1]),A(b[0],h1+y1,b[1]),RS.uniform(.08,.35),float(RS.choice([.008,.011,.016]))))
     for k in range(int(L/2.6)):s=RS.uniform(0,L);y=h0+(h1-h0)*s/L+RS.uniform(3.,4.8);a,b=o+d*s-e*w/2,o+d*(s+RS.uniform(-1,1))+e*w/2;FIOS.append((A(a[0],y,a[1]),A(b[0],y+RS.uniform(-.5,.5),b[1]),.08,.009))
-    n={'varal':.95,'escadao':.25,'escadaoB':.3,'quadra':.35,'meio':.3,'defesaB':.35,'conector':.25,'defesaA':.3,'defesaBar':.35}.get(NOMES[v],0)
+    n={'varal':.95,'escadao':.25,'escadaoB':.3,'quadra':.35,'meio':.3,'defesaB':.35,'conector':.25,'defesaA':.3,'defesaBar':.35,'travessaA':.8,'travessaB':.8}.get(NOMES[v],0)
     for k in range(max(1,int(L/1.7)) if NOMES[v]=='varal' else 1):               # roupa pendurada acima da cabeca
         if RS.rand()<n:
             s=RS.uniform(.4,L-.4);y=h0+(h1-h0)*s/L+RS.uniform(2.75,3.5);sl=e*RS.choice([-1,1])
@@ -92,7 +90,7 @@ for g,o,d,L,h0,h1,l,v,w in CORPO:
             else:a,b=o+d*max(.1,s-.9)+sl*w*.36,o+d*min(L-.1,s+.9)+sl*w*.36
             PANOS.append((A(a[0],y,a[1]),A(b[0],y+.05,b[1]),int(RS.randint(2,4))))
 # postes nos cantos, com gatos ate as casas
-for x,z,a,t in((-28.8,11.7,0,1),(-41.2,-9.4,.4,0),(6.2,39.3,0,1),(-4.3,-.0,1.2,0),(2.7,-39.3,0,1),(28.3,-9.25,0,0),(29.2,12.7,.8,1),(-26.8,-18.7,0,0),(37.2,-16.7,.8,0)):POSTES.append((x,alt(x,z),z,a,t));COL.append(([x-.12,alt(x,z),z-.12],[x+.12,alt(x,z)+7,z+.12],'concreto'))
+for x,z,a,t in((-17.8,13.7,0,1),(-28.7,-1.8,.4,0),(-6.2,28.8,0,1),(4.7,1.7,1.2,0),(5.7,-32.3,0,1),(14.8,-2.3,0,0),(18.8,10.7,.8,1),(-13.3,-12.2,0,0),(27.2,-11.7,.8,0),(-5.2,-19.3,.3,1)):POSTES.append((x,alt(x,z),z,a,t));COL.append(([x-.12,alt(x,z),z-.12],[x+.12,alt(x,z)+7,z+.12],'concreto'))
 for i,(x,y,z,a,t) in enumerate(POSTES):
     k=0
     for _ in range(60):
@@ -105,10 +103,10 @@ EXTRA['arvores']=EXTRA['arvores'][:80];print('arvores',len(EXTRA['arvores']),'co
 # ---- pontos de ronda, rotas (duas por caminho, de baixo para cima) e bases
 V=lambda i:[tuple(q) for q in VIAS[i][1]]
 RONDA=[];[RONDA.append((float(x),float(z))) for w,p in VIAS for x,z in p if not any(np.hypot(x-a,z-b)<1.2 for a,b in RONDA)]
-RONDA+=[(-38,-15),(-38,-10.5),(-29,-17.5),(-29,-12.6),(-34,-17.8),(29.5,-16),(33.5,-16.),(36.6,-10.),(32.5,-10.5),(34,-14.6),(-3.2,-.6),(1.1,-3.4),(-.9,-3.6),(-2.4,41),(4.6,40.6),(-5.6,-42.5),(1.4,-41.5),(9,-6.5),(-38,25),(-36,9),(33.5,14),(28,17.5),(38,10)]
-rev=lambda q:q[::-1];D0,A0,B0,C0=V(0),V(1),V(2),V(3);lad,qua,es1,es2,ofi,var,con,ace,ata,sai=[V(i) for i in range(4,14)]
-A_=(-34,-14.4);B2=(33,-12.4)
-sobeA=lad[1:]+qua[1:-1]+[(-34,-10.6),(-35.2,-14.6),(-34,-17.6)]+rev(D0[:-1])[0:-1];sobeB=es1[1:]+es2[1:-1]+[(31,-12.4),(34.2,-12.6),(31.6,-15.6)]+rev(A0[:-1])[0:-1];meio=C0[1:-1]+[(-1,-.6)]
-subB=[(-.2,-3.2)]+rev(B0[:-1])[0:-1]
-ROTAS={'ladeira':sobeA,'ladeira pelo meio':C0[1:5]+rev(con)[1:]+qua[1:-1]+[(-34,-10.6),(-31.8,-15.4),(-34,-17.6)]+rev(D0[:-1])[0:-1],'bar':meio+subB,'bar e varal':meio+var[1:-1]+[(31,-12.4),(31.6,-15.6)]+rev(A0[:-1])[0:-1],'escadao':sobeB,'atalho':C0[1:5]+ace[1:]+ata[1:]+sai[1:]+es2[1:-1]+[(31,-12.4),(34.2,-12.6),(31.6,-15.6)]+rev(A0[:-1])[0:-1]}
-BASES=[(.6,41.6),(-2,-42)]
+RONDA+=[(-25.2,-4.2),(-25.,-10.2),(-18.6,-9.4),(-14.5,-5.8),(-21.4,-3.4),(-19.4,-11.2),(16.6,-7.8),(22.4,-8.8),(22.4,-4.),(26.2,-3.6),(18.6,-7.),(-3.6,-.9),(3.4,-3.4),(.4,-4.6),(-2.6,1.1),(-4.4,32.8),(4.6,32.),(-4,-34.6),(4,-35.6),(-22,22),(-22,15.6),(21,14),(18,19),(9,11.5),(25,3),(-13,-26.5),(13,-26.5),(3,9.5),(10,-7.5)]
+RONDA=[q for q in RONDA if CHAO.buffer(-.4).contains(Point(q))]
+rev=lambda q:q[::-1];D0,A0,B0,C0=V(0),V(1),V(2),V(3);lad,qua,es1,es2,ofi,var,con,ace,ata,sai,tA,tB=[V(i) for i in range(4,16)]
+deA=rev(D0[:-1])[:-1];deB=rev(A0[:-1])[:-1];pA=[(-23.6,-4.4),(-21,-6.2),(-20.6,-10.2)];pB=[(23,-3.6),(21.6,-7.4),(24.2,-10.4)]
+meio=C0[1:-1]+[(-.5,-.4)];bN=[(.9,-3.4)]+rev(B0[:-1])
+ROTAS={'ladeira':lad[1:]+qua[1:-2]+pA+deA,'ladeira pelo meio':C0[1:4]+rev(con)[1:]+qua[1:-2]+pA+deA,'bar':meio+bN[:-1],'bar e oficina':meio+rev(ofi)[1:4]+[(-19.4,-7.6),(-20.6,-10.2)]+deA,'bar e varal':meio+var[1:5]+[(17.8,-8.4),(22.6,-9.),(24.2,-10.4)]+deB,'escadao':es1[1:]+es2[1:-1]+pB+deB,'atalho':C0[1:4]+ace[1:]+ata[1:]+sai[1:]+es2[1:-1]+pB+deB,'caixa alta pela quadra':meio+bN[:-3]+[(-3,-21)]+rev(tA)[1:]+deA[1:],'caixa alta pela laje':meio+bN[:-3]+[(-3,-21)]+tB[1:]+deB[3:]}
+BASES=[(0,32),(0,-35)]

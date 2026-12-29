@@ -267,7 +267,14 @@ export class Inimigo {
 // Dois times: 'rivais' devolve os alvos, 'base' é onde nasce, 'amigo' é o jogador (só no time dele) e 'segue' quem o acompanha.
 export class Esquadra {
   constructor(cena, eventos) { this.cena = cena; this.ev = eventos; this.a = []; this.gente = []; this.arsenal = []; this.escolha = -1; this.nivel = NIVEIS.soldado; this.visto = null; this.rivais = this.base = this.amigo = this.segue = null; this.espera = false; this.sorte = 0; }
-  rotaDe(n) { const r = Object.values(mapa.rotas || {}); if (!r.length) return null; const m = r.length / 2 | 0, faixa = [0, 1, 0, 2, 1, 2][n % 6], a = m > 2 ? r[((faixa + this.sorte) % m) * 2 + ((this.sorte >> 1) + (n > 2)) % 2] : r[(n + this.sorte) % r.length]; return this.base?.lado > 0 ? a : [...a].reverse(); }
+  rotaDe(n) {
+    const r = Object.values(mapa.rotas || {}), B = this.base; if (!r.length) return null;
+    // na favela cada um sai pela boca do seu lado da base (esquerda, meio, direita): assim ninguém cruza o caminho do colega na largada
+    if (B && mapa.paredes) {
+      const q = r.map(a => B.lado > 0 ? a : [...a].reverse()), k = this.sorte + n, s = [[0, 1, 0, 2, 1, 0], [1, 2, 0, 2, 1, 0], [0, 1, 0, 2, 2, 0]][this.sorte % 3][n % 6], c = B.vira < 0 ? 2 - s : s, op = q.filter(a => { const x = a[0].x - B.p.x; return (x < -2 ? 0 : x > 2 ? 2 : 1) === c; });
+      if (op.length) return op[k % op.length];
+    }
+    const m = r.length / 2 | 0, faixa = [0, 1, 0, 2, 1, 2][n % 6], a = m > 2 ? r[((faixa + this.sorte) % m) * 2 + ((this.sorte >> 1) + (n > 2)) % 2] : r[(n + this.sorte) % r.length]; return this.base?.lado > 0 ? a : [...a].reverse(); }
   get primeiro() { return this.a[0]; }
   quantos(n, jogador) { while (this.a.length > n) { const e = this.a.pop(); e.g.removeFromParent(); e.arma?.g.removeFromParent(); } while (this.a.length < n) { const e = new Inimigo(this.cena, this.ev, this, this.a.length); this.a.push(e); if (this.enviado) e.trocar(this.enviado); e.nascer(jogador); } }
   enviar(gltf) { this.enviado = gltf; this.a.forEach(e => e.trocar(gltf)); }

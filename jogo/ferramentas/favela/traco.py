@@ -2,19 +2,17 @@
 import re,json,numpy as np
 from shapely.geometry import LineString,Polygon,box,Point,MultiPolygon
 from shapely.ops import unary_union
-t=open('../ref/p.svg').read();t=re.sub(r'<defs>.*?</defs>','',t,flags=re.S);PX=lambda x,y:((x-40)/7.2-50,(870-y)/7.2-50);PG=lambda x,y:((x-40)/7.2-50,(y-150)/7.2-50)
+t=open('../ref/p5.svg').read();t=re.sub(r'<defs>.*?</defs>','',t,flags=re.S);PX=lambda x,y:((x-40)/7.2-50,(870-y)/7.2-50);PG=lambda x,y:((x-40)/7.2-50,(y-150)/7.2-50)
 VIAS=[];LANCES={};CLARO=[];ESC=[]
 for m in re.finditer(r'<path ([^>]*?)/>',t):
     a=m[1];d=re.search(r' d="([^"]*)"',a)[1];w=re.search(r'stroke-width="([\d.]+)"',a);s=re.search(r'stroke="rgb\(([^"]*)\)"',a);f=re.search(r'fill="rgb\(([^"]*)\)"',a);p=[tuple(map(float,q)) for q in re.findall(r'[ML] (-?[\d.]+) (-?[\d.]+)',d)]
-    if w and s and s[1].startswith('94.9'):VIAS.append((float(w[1])/7.2,[PX(*q) for q in p]))
-    elif w and s and w[1]=='0.756':LANCES.setdefault(round((p[0][0]+p[1][0])/2,1),[]).append(p[0][1])
-    elif f and f[1].startswith('94.9') and len(p)>=4:xs,ys=[q[0] for q in p],[q[1] for q in p];CLARO.append(PG(min(xs),min(ys))+PG(max(xs),max(ys)))
+    if w and s and (s[1].startswith(('95.68','31.37','63.5')) or s[1].startswith('100%, 81.9')) and float(w[1])>10:VIAS.append((float(w[1])/7.2,[PX(*q) for q in p]))
+    elif w and s and w[1]=='0.792':LANCES.setdefault(round((p[0][0]+p[1][0])/2,1),[]).append(p[0][1])
+    elif f and f[1].startswith('95.68') and len(p)>=4:xs,ys=[q[0] for q in p],[q[1] for q in p];CLARO.append(PG(min(xs),min(ys))+PG(max(xs),max(ys)))
     elif f and f[1].startswith('7.84') and 'C' in d:
         q=[float(v) for v in re.findall(r'-?[\d.]+',d)];xs,ys=q[::2],q[1::2];w_,h_=max(xs)-min(xs),max(ys)-min(ys)
         if w_<25:ESC.append(PG(min(xs),min(ys))+PG(max(xs),max(ys)))
 CLARO=[q for q in CLARO if q[1]<50]
-# larguras pedidas depois de jogar: direita (escadao, ate a laje B) igual a esquerda (ladeira) e centro com 1,90 m
-for i_,w_ in {4:2.8,6:2.8,7:2.8,3:1.9}.items():VIAS[i_]=(w_,VIAS[i_][1])
 FL=[]                                                                      # lances: x, z de cima, z de baixo
 for x,ys in LANCES.items():
     ys=sorted(ys);g=[ys[0:1]]
@@ -23,11 +21,9 @@ for x,ys in LANCES.items():
 
 R2=lambda v:round(v,3)
 # ---- alturas: cada lance sobe 3 m; o que falta e' ladeira distribuida pelos trechos retos
-def reparte(p,h0,h1):
-    L=np.r_[0,np.cumsum([max(.1,np.hypot(b[0]-a[0],b[1]-a[1])-2) for a,b in zip(p,p[1:])])];return list(h0+(h1-h0)*L/L[-1])
-v=[q for _,q in VIAS]
-ALT=[reparte(v[0][:6],12,9)+[6,6],[12]*6+[9]*2,[12]*3+[9]*2+[6]*3,[0]*4+[3]*3+[6]*3][0:3]+[[0]*4+[3]*2+[6]*3]+[reparte(v[4],0,3),reparte(v[5],3,6),[0,0,0,0,3,3,6,6,6],[6,6,9,9,9,9,9,9],[6]*6,[6]*4+[9]*4,[3]*6,[3,3.9,4.5,5.1],[5.1,5.1],[5.1,5.1,5.4,5.7,6.]]
-NOMES='defesaA defesaB defesaBar meio ladeira quadra escadao escadaoB oficina varal conector acesso atalho saida'.split()
+# alturas de cada vertice: planta V5, tudo plano fora dos lances
+ALT=[[12]*3+[9]*2+[6],[12]*3+[9]*5,[12]+[9]*2+[6]*4,[0]*2+[3]*3+[6]*3,[0]*4+[3]*2,[3]*3+[6]*3,[0]*3+[3]*2+[6],[6]*2+[9]*3,[6]*5,[6]*3+[9]*4,[3]*4,[3]*2+[6]*2,[6]*2,[6]*2,[9]*3,[9]*4]
+NOMES='defesaA defesaB defesaBar meio ladeira quadra escadao escadaoB oficina varal conector acesso atalho saida travessaA travessaB'.split()
 for (w,p),a,n in zip(VIAS,ALT,NOMES):assert len(p)==len(a),(n,len(p),len(a))
 SALAS=dict(zip('defesa ataque quadra laje bar'.split(),CLARO[:5]))
 def nivel(x,z):                                                            # altura do vertice de via mais perto
@@ -39,9 +35,6 @@ QUAD=[(box(*q),nivel((q[0]+q[2])/2,(q[1]+q[3])/2)) for q in CLARO];BQ=unary_unio
 TIRA=[];CORPO=[]                                                               # corpo: (poligono, origem, direcao, comprimento, h0, h1, lance, via, largura)
 VAO={}
 for passo in(0,1):
-  if passo:
-    def rep(i,j,h0,h1):L=np.r_[0,np.cumsum([VAO.get((i,k),0) for k in range(j)])];ALT[i][:j+1]=[float(q) for q in h0+(h1-h0)*L/L[-1]]
-    rep(0,5,12,9);rep(4,len(v[4])-1,0,3);rep(5,len(v[5])-1,3,6);T=[VAO.get((11,k),0) for k in range(3)]+[VAO.get((13,k),0) for k in range(4)];L=[3+3*q/sum(T) for q in np.r_[0,np.cumsum(T)]];ALT[11]=L[:4];ALT[12]=[L[3]]*2;ALT[13]=L[3:]
   TIRA=[]
   for i,((w,p),a) in enumerate(zip(VIAS,ALT)):
     TIRA.append(LineString(p).buffer(w/2,cap_style='flat',join_style='mitre',mitre_limit=3))
@@ -60,6 +53,7 @@ for passo in(0,1):
         if fl:
             f=fl[0];q=sorted((abs(f[1]-o[1]),abs(f[2]-o[1])));q=(max(q[0],s0),min(q[1],s1));corpo(s0,q[0],h0,h0,0);corpo(*q,h0,h1,1);corpo(q[1],s1,h1,h1,0)
         else:corpo(s0,s1,h0,h1,0)
+TIRA.append(LineString([(12,7),(16,7),(21,9)]).buffer(.9,cap_style='flat',join_style='mitre'))                     # boca do atalho sem entalhe
 CHAO=unary_union(TIRA+[q for q,_ in QUAD]).buffer(.004,join_style='mitre').buffer(-.004,join_style='mitre').simplify(.012)
 PECAS=[(c[0],)+c[1:] for c in CORPO];resto=CHAO.difference(unary_union([c[0].buffer(1e-4) for c in CORPO]))
 PLANO=[(g,nivel(*np.array(g.representative_point().coords[0]))) for g in getattr(resto,'geoms',[resto]) if g.area>.01]
@@ -98,7 +92,7 @@ if __name__=='__main__':
             for q,l in N[u]:
                 if d+l<D.get(q,1e9):D[q]=d+l;heapq.heappush(f,(d+l,q))
         return D
-    at,de=dist((1,42)),dist((-2,-42));print({k:(round(at[q]),round(de[q])) for k,q in dict(A=(-34,-14),B=(33,-13),bar=(-1,-2),J1=(-27,13),meio=(-4,18),leste=(28,14),base=(-2,-42)).items()})
+    at,de=dist((0,32)),dist((0,-35));print({k:(round(at[q],1),round(de[q],1)) for k,q in dict(A=(-21,-7),B=(21,-7),bar=(0,-2)).items()})
 
     # malha dos bots: celula .25, corpo .31
     from shapely import contains_xy

@@ -160,10 +160,10 @@ for x,y,z,en in pl.LUZES:
     l=bpy.data.lights.new('l','POINT');l.energy=en;l.color=(1,.72,.42);l.shadow_soft_size=.09;o=bpy.data.objects.new('l',l);o.location=B(np.array([x,y-.12,z]));S.collection.objects.link(o)
 S.render.engine='CYCLES';S.cycles.use_denoising=False;S.cycles.max_bounces=7;S.cycles.diffuse_bounces=6;S.cycles.caustics_reflective=S.cycles.caustics_refractive=False;S.cycles.sample_clamp_indirect=6
 if ARG[0]=='ver':
-    h=lambda x,z,o=1.6:(x,chao(x,z)+o,z);VIS={'atk':(h(-3.6,44.4),h(1,36,1.8)),'ladeira':(h(-29.2,33),h(-34,29,1.7)),'ladeira2':(h(-38,28),h(-37.6,20,1.8)),'ladeira3':(h(-28.6,20),h(-27,12,1.6)),'quadraA':(h(-27.2,-9.8),h(-40,-16,2.4)),'oficina':(h(-22,-7.8),h(-22,-14,1.5)),'oficina2':(h(-16,-.4),h(-16,-7,1.6)),'bar':(h(-.9,3.4),h(-1.4,-6,1.6)),'bar2':(h(1.6,-4),h(-4,.4,1.4)),'varal':(h(9,-4.4),h(9,-10,1.9)),'varal2':(h(16,-8.8),h(16,-17,2.6)),'atalho':(h(13.2,13),h(20,13,1.5)),'saida':(h(20,12.8),h(20.3,9,1.6)),'escadao':(h(23,35.2),h(23,27,2.6)),'escadao2':(h(33.1,20.6),h(33,30,1)),'escadao3':(h(38,14),h(38,5,3)),'escb':(h(34,5.6),h(33.8,-1.6,1.6)),'laje':(h(29.4,-9.4),h(37,-16.6,1.4)),'laje2':(h(31,-15.6),h(38,-9,1.2)),'laje3':(h(36.2,-10),h(28,-17,1.6)),'defA':(h(-15,-36),h(-23,-36,1.5)),'defB':(h(22,-33.8),h(22,-27,1.6)),'mid':(h(-4,25.4),h(-4,17,2.4)),'mid2':(h(-9,16.4),h(-9,7,3)),'dbar':(h(4,-31),h(4,-23,.8)),'base2':(h(2.4,-39.6),h(-6,-44,1.4)),'planta':None}
+    h=lambda x,z,o=1.6:(x,chao(x,z)+o,z);VIS={'planta':None}
     for n in ARG[1].split(','):
         cd=bpy.data.cameras.new('c');o=bpy.data.objects.new('c',cd);S.collection.objects.link(o);S.camera=o;S.cycles.samples=24;S.render.resolution_x,S.render.resolution_y=560,340;cd.sensor_width=36;cd.lens=17
-        if VIS[n] is None:cd.type='ORTHO';cd.ortho_scale=112;o.location=(0,0,90);S.render.resolution_x,S.render.resolution_y=1100,1100;S.cycles.samples=8
+        if VIS[n] is None:cd.type='ORTHO';cd.ortho_scale=88;o.location=(0,0,90);S.render.resolution_x=S.render.resolution_y=int((ARG+[1100])[2]);S.cycles.samples=8
         else:a,b=[Vector(B(np.array(q))) for q in VIS[n]];o.location=a;o.rotation_euler=(b-a).to_track_quat('-Z','Y').to_euler()
         S.view_settings.view_transform='Filmic';S.view_settings.exposure=-.1;S.render.filepath=f'{D}/out/r_{n}.png';bpy.ops.render.render(write_still=True);log(n)
 else:
