@@ -30,15 +30,24 @@ def claro(a):l=np.maximum(a@np.array([.2126,.7152,.0722],np.float32),1e-4)[...,N
 cod=lambda a:np.sqrt(np.clip(claro(a)/TETO,0,1))
 img=(cod(res)*255+np.random.RandomState(1).rand(LM,LM,1)-.5).clip(0,255).round().astype(np.uint8)[::-1];Image.fromarray(img).save(OUT+'luz.webp',quality=90,method=6)
 g=G();no=[];g.j['materials']=[];NM=list(D['mat'])
+# materiais velhos no lugar dos lisos, sem mexer na luz ja calculada
+VELHO={'tijolo':('tijolo_velho',(1.12,1.10,1.08)),'cimento':('cimento_velho',(1.05,1.03,1.0))}
+for k_,(a_,c_) in VELHO.items():D['mat'][k_][:2]=[a_,c_]
 def dedupe(*a):
     c=np.concatenate([x.reshape(len(x),-1).astype(np.float64) for x in a],1).round(5);_,i,iv=np.unique(c,axis=0,return_index=True,return_inverse=True);return i,iv.ravel()
 off=np.r_[0,np.cumsum(mi[:,0])]
+# por vertice: distancia ate a beirada de cima da face (de onde a agua escorre) e idade da parede
+gasto=np.zeros((len(m['v']),4),np.uint8);gasto[:,3]=255
+for f_ in range(len(mi)):
+    a=slice(off[f_],off[f_+1]);v_=m['v'][a];n_=m['nf'][a.start];gasto[a,0]=((v_[:,1].max()-v_[:,1])/4*255).clip(0,255)
+    k_=np.random.RandomState((int(round(float(n_[0])*20))*7919+int(round(float(n_[2])*20))*104729+int(round(float(v_[0]@n_)*4))*31+int(mi[f_,1])*17)%(2**31));gasto[a,1]=int(k_.beta(1.6,1.5)*255)
 for t,n in enumerate(NM):
     ids=[];tri=[]
     for f_ in np.nonzero(mi[:,1]==t)[0]:a=off[f_];tri+=[a+x for q in PL['TRI'][f_] for x in q]
     if not tri:continue
     tri=np.array(tri).reshape(-1,3);tri,BLO[n]=ordena(tri,m['v']);q,iv=np.unique(tri.ravel(),return_inverse=True);iv=iv.ravel();uv=m['uv'][q].copy();uv[:,1]*=-1;l=m['ul'][q].copy();l[:,1]=1-l[:,1]
     at={'POSITION':g.ac(m['v'][q].astype(np.float32),'VEC3',34962,True),'NORMAL':g.ac(np.c_[(m['nf'][q]*127).round(),np.zeros(len(q))].astype(np.int8).view(np.uint8).reshape(-1,4),'VEC4',34962),'TEXCOORD_0':g.ac(uv.astype(np.float32),'VEC2',34962),'TEXCOORD_1':g.ac((l*65535).round().astype(np.uint16),'VEC2',34962,norm=True)}
+    at['COLOR_0']=g.ac(gasto[q],'VEC4',34962,norm=True)
     a=g.j['accessors'][at['NORMAL']];a.update(componentType=5120,type='VEC3',normalized=True);g.j['bufferViews'][a['bufferView']]['byteStride']=4
     g.j['meshes'].append({'name':n,'primitives':[{'attributes':at,'indices':g.ac(iv.astype(np.uint16 if len(q)<65536 else np.uint32),'SCALAR',34963)}]});no.append({'name':n,'mesh':len(g.j['meshes'])-1})
 # moveis
@@ -64,11 +73,11 @@ g.j['nodes']=no;g.j['scenes']=[{'nodes':list(range(len(no)))}];g.j['scene']=0;g.
 Image.open('out/atlas-c.png').save(OUT+'moveis-c.webp',quality=84,method=6)
 a=np.asarray(Image.open('out/atlas-n.png'));Image.fromarray(np.dstack([a[...,0],a[...,1],a[...,3]])).resize((1024,1024),3).save(OUT+'moveis-n.webp',quality=86,method=6)
 G1={'herringbone_parquet','old_wooden_floor_02','interior_tiles','painted_plaster_wall','yellow_plaster','floor_tiles_06','clay_roof_tiles_02','damaged_plaster','asphalt_02','red_brick_plaster_patch_02','red_plaster_weathered','blue_plaster_weathered'}
-G1|={'tijolo_baiano','placas','placas2'}
+G1|={'tijolo_baiano','placas','placas2','tijolo_velho','cimento_velho'}
 for n in sorted({x[0] for x in D['mat'].values()}):
     r=1024 if n in G1 else 512
     if os.path.exists(f'{TX}{n}-c.webp') and n!='placas2':continue
-    Image.open(f'ph/tex/{n}-d.jpg').convert('RGB').resize((r,r),3).save(f'{TX}{n}-c.webp',quality=80,method=6);Image.open(f'ph/tex/{n}-n.jpg').convert('RGB').resize((512,512),3).save(f'{TX}{n}-n.webp',quality=80,method=6)
+    Image.open(f'ph/tex/{n}-d.jpg').convert('RGB').resize((r,r),3).save(f'{TX}{n}-c.webp',quality=80,method=6);Image.open(f'ph/tex/{n}-n.jpg').convert('RGB').resize((1024,1024) if 'velho' in n else (512,512),3).save(f'{TX}{n}-n.webp',quality=80,method=6)
 # sondas: quatro alturas acima do piso em cada coluna de 0,5 m; so as colunas perto do piso vao para o arquivo
 s=np.load('out/sondas.npz');ny,nz,nx=s['n'];Pp=s['p'];E=np.zeros((len(Pp),6,3),np.float32);E[s['usa']]=s['e'];dentro=~s['usa']
 for b in D['caixas']:
@@ -92,7 +101,23 @@ for g_ in np.unique(reg):
 nt=np.bincount(Bk,minlength=NB*NB);cu=[nt[list(v)].sum() for v in vis.values()];print('visto por trecho: media',int(np.mean(cu)),'p95',int(np.percentile(cu,95)),'max',int(max(cu)),'de',int(nt.sum()),'trechos',len(vis))
 bits=np.zeros((len(vis),NB*NB),np.uint8)
 for i_,v in enumerate(vis.values()):bits[i_,list(v)]=1
-json.dump({'bases':D['bases'],'ronda':D['ronda'],'rotas':D['rotas'],'caixas':D['caixas'],'paredes':D['paredes'],'luzes':D['luzes'],'mat':{k:[v[0],[round(x,3) for x in v[1]],v[2]] for k,v in D['mat'].items()},'teto':TETO,'sonda':sonda,'terreno':piso,'blocos':BLO,'vis':{'lado':RV,'n':40,'min':-50,'t':list(vis),'b':b64(np.packbits(bits,axis=1))}},open(OUT+'favela.json','w'),separators=(',',':'),default=float)
+# ---- desgaste: camadas que repetem e o mapa de sujeira do chao (R canto encardido, G limo, B poca)
+from PIL import ImageDraw
+from scipy.ndimage import gaussian_filter as gf,maximum_filter,zoom
+Image.open('out/desgaste.png').save(OUT+'desgaste.webp',quality=82,method=6);Image.open('out/detrito.png').save(OUT+'detrito.webp',quality=80,method=6)
+MS=2048;pa=Image.new('L',(MS,MS),0);dw=ImageDraw.Draw(pa);q_=lambda v:(v+50)/100*MS
+for w_ in D['paredes']:dw.line([q_(w_[0]),q_(w_[1]),q_(w_[2]),q_(w_[3])],fill=255,width=1)
+dp=edt(np.asarray(pa)==0)*100/MS;rr_=np.random.RandomState(8)
+def ru_(n,k=4):
+    s_=0
+    for i_ in range(k):s_=s_+zoom(rr_.rand(n*2**i_,n*2**i_),MS/(n*2**i_),order=1 if n*2**i_>=256 else 3)[:MS,:MS]*.55**i_
+    return (s_-s_.min())/(s_.max()-s_.min())
+gz=zoom(GH,MS/400,order=1);gy_,gx_=np.gradient(gf(gz,8));decl=np.hypot(gx_,gy_)*MS/100;larg=maximum_filter(np.where(dp<4,dp,0)[::4,::4],size=33);larg=zoom(larg,4,order=1)
+beco=(1-(larg-.7)/1.6).clip(0,1);r1,r2=ru_(60),ru_(24)
+suj=(np.exp(-dp/.20)*(.55+.9*r1)+.45*np.exp(-dp/.7)*r2+.25*beco).clip(0,1);limo=((np.exp(-dp/.16)*1.2+.25*beco)*((r2-.38)*3.2).clip(0,1)*(.35+.65*beco)).clip(0,1)
+poca=(((ru_(34)-.60)*14).clip(0,1)*(1-(decl-.02)/.05).clip(0,1)*(dp>.12)*(.35+.65*beco));poca=gf(poca.clip(0,1),1.2)
+Image.fromarray((np.dstack([suj,limo,poca])*255).astype(np.uint8)).save(OUT+'sujeira.webp',quality=70,method=6)
+json.dump({'desgaste':1,'bases':D['bases'],'ronda':D['ronda'],'rotas':D['rotas'],'caixas':D['caixas'],'paredes':D['paredes'],'luzes':D['luzes'],'mat':{k:[v[0],[round(x,3) for x in v[1]],v[2]] for k,v in D['mat'].items()},'teto':TETO,'sonda':sonda,'terreno':piso,'blocos':BLO,'vis':{'lado':RV,'n':40,'min':-50,'t':list(vis),'b':b64(np.packbits(bits,axis=1))}},open(OUT+'favela.json','w'),separators=(',',':'),default=float)
 import shutil;[shutil.copy(f'../favela/out/horizonte-{q}.webp',OUT) for q in 'ns']
 tot=0
 for r,_,fs in os.walk(OUT):

@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { carregar } from './modelos.js';
 import { sonda, CEU } from './mundo.js';
+import { sombra, tipo, alturas } from './desgaste.js';
 
 const V = (x, z) => new T.Vector3(x, 0, z);
 // onde um refém pode estar: [x, z, giro, cômodo]
@@ -11,14 +12,15 @@ export const INICIO = V(-1.25, 10.6), SAIDA = V(-1.25, 10.2);
 
 const nota = /* glsl */`vec3 lz=LUZ;lz=lz*lz*uTeto*3.14159*uForca;iblIrradiance=vec3(0.);irradiance=lz;radiance*=min(1.,dot(lz,vec3(.16)));`;
 // centroid: na borda de um triângulo minúsculo a luz seria extrapolada para fora dele e viraria um ponto branco
-function assado(m, u, moveis) {
+function assado(m, u, moveis, velho = -1) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', moveis ? '#include <common>\nattribute vec3 luz;centroid varying vec3 vLz;' : '#include <common>\nattribute vec2 uvLuz;centroid varying vec2 vLm;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${moveis ? 'vLz=luz;' : 'vLm=uvLuz;'}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uLm;uniform float uTeto,uForca;centroid varying ${moveis ? 'vec3 vLz' : 'vec2 vLm'};`).replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + nota.replace('LUZ', moveis ? 'clamp(vLz,0.,1.)' : 'texture2D(uLm,vLm).rgb'));
     // no atlas dos móveis o canal azul guarda a aspereza
     if (moveis) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.;mapN.z=sqrt(max(0.,1.-dot(mapN.xy,mapN.xy)));normal=normalize(tbn*mapN);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*max(.25,texture2D(normalMap,vNormalMapUv).z);');
-  }; m.customProgramCacheKey = () => 'casa' + moveis; return m;
+    if (velho >= 0) sombra(s, u, velho);
+  }; m.customProgramCacheKey = () => 'casa' + moveis + velho; return m;
 }
 
 // alturas do piso numa grade de 25 cm, com a máscara do que é piso de verdade
@@ -42,11 +44,12 @@ export async function criarPronto(renderer, C) {
   [gl, d] = await Promise.all([carregar(`${B}${C.nome}.glb`), fetch(`${B}${C.nome}.json`).then(r => r.json())]);
   const usa = new Set(gl.scene.children.map(o => o.name)), nomes = [...new Set(Object.entries(d.mat).filter(([k]) => usa.has(k)).map(([, m]) => m[0]))], T2 = {}, [lm, mc, mn] = await Promise.all([tex(B + 'luz', false, false), tex(B + 'moveis-c', true, false), tex(B + 'moveis-n', false, false), ...nomes.map(async n => { T2[n] = await Promise.all([tex(`modelos/casa/t/${n}-c`, true), tex(`modelos/casa/t/${n}-n`)]); })]);
   lm.generateMipmaps = false; lm.minFilter = T.LinearFilter;
-  const u = { uLm: { value: lm }, uTeto: { value: d.teto }, uForca: { value: 1 } }, feitos = [], mMov = assado(new T.MeshStandardMaterial({ map: mc, normalMap: mn, roughness: 1, alphaTest: .4, side: T.FrontSide }), u, true); feitos.push(mMov);
+  const ter = d.terreno && terreno(d.terreno), gasta = d.desgaste ? await Promise.all([tex(B + 'desgaste', false), tex(B + 'sujeira', false, false), tex(B + 'detrito', true)]) : null; gasta?.forEach(t => { t.anisotropy = t === gasta[2] ? 2 : 1; });
+  const u = { uLm: { value: lm }, uTeto: { value: d.teto }, uForca: { value: 1 }, ...(gasta ? { uGa: { value: gasta[0] }, uSu: { value: gasta[1] }, uDe: { value: gasta[2] }, uTj: { value: (() => { const t = T2.tijolo_velho[0].clone(); t.anisotropy = 1; return t; })() }, uAl: { value: alturas(d.terreno, ter.chao, d.terreno.min, d.terreno.passo) }, uSolD: { value: new T.Vector3(...C.sol).normalize() } } : {}) }, v_ = n => gasta ? tipo(n) : -1, feitos = [], mMov = assado(new T.MeshStandardMaterial({ map: mc, normalMap: mn, roughness: 1, alphaTest: .4, side: T.FrontSide }), u, true, v_('moveis')); feitos.push(mMov);
   for (const o of [...gl.scene.children]) {
-    const G = o.geometry, mov = o.name.startsWith('moveis'); if (mov) { G.setAttribute('luz', G.attributes.color); G.deleteAttribute('color'); } else G.setAttribute('uvLuz', G.attributes.uv1);
+    const G = o.geometry, mov = o.name.startsWith('moveis'); if (mov) { G.setAttribute('luz', G.attributes.color); G.deleteAttribute('color'); } else { G.setAttribute('uvLuz', G.attributes.uv1); if (gasta) { G.setAttribute('gasto', G.attributes.color); G.deleteAttribute('color'); } }
     const [n, c, r] = d.mat[o.name] || [], m = mov ? mMov : new T.MeshStandardMaterial({ map: T2[n][0], normalMap: T2[n][1], color: new T.Color(...c), roughness: r });
-    if (o.name === 'tapete') { m.polygonOffset = true; m.polygonOffsetFactor = -1; } if (!mov) { assado(m, u, false); feitos.push(m); }
+    if (o.name === 'tapete') { m.polygonOffset = true; m.polygonOffsetFactor = -1; } if (!mov) { assado(m, u, false, v_(o.name)); feitos.push(m); }
     const q = new T.Mesh(G, m); q.name = o.name; q.matrixAutoUpdate = false; g.add(q);
   }
   // só entra na lista de desenho o que dá para ver do trecho onde a câmera está (calculado antes, com raios)
@@ -59,7 +62,7 @@ export async function criarPronto(renderer, C) {
   })();
   // céu do fim da tarde
   const cg = new T.SphereGeometry(C.raioCeu || 100, 24, 16), cp = cg.attributes.position, cc = new Float32Array(cp.count * 3), a = new T.Color(...(C.ceu?.[0] || [1, .86, .70])), b = new T.Color(...(C.ceu?.[1] || [.42, .56, .80])), sol = new T.Vector3(...C.sol).normalize(), v = new T.Vector3();
-  for (let i = 0; i < cp.count; i++) { v.fromBufferAttribute(cp, i).normalize(); const k = a.clone().lerp(b, T.MathUtils.smoothstep(v.y, 0, C.ceu ? .5 : .55)), h = Math.pow(Math.max(0, v.dot(sol)), 24) * 3; cc.set([(k.r + h) * CEU, (k.g + h * .8) * CEU, (k.b + h * .5) * CEU], i * 3); }
+  for (let i = 0; i < cp.count; i++) { v.fromBufferAttribute(cp, i).normalize(); const k = a.clone().lerp(b, T.MathUtils.smoothstep(v.y, 0, C.ceu ? .5 : .55)), h = Math.pow(Math.max(0, v.dot(sol)), 24) * 3; cc.set([(k.r + h) * CEU, (k.g + h * .8) * CEU, (k.b + h * .5) * CEU], i * 3); if (gasta && v.y < -.05) cc.set([.05, .045, .04], i * 3); }
   cg.setAttribute('color', new T.BufferAttribute(cc, 3)); const mCeu = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, depthWrite: false, fog: false }), ceu = new T.Mesh(cg, mCeu); ceu.renderOrder = -1; g.add(ceu);
   // morros ao fundo: duas faixas pintadas no Blender (norte 130 graus, sul 230), de -8 a 32 graus de altura
   const mHor = [], longe = []; if (C.horizonte) for (const [q, meio, larg] of [['n', 0, 130], ['s', 180, 230]]) {
@@ -76,8 +79,8 @@ export async function criarPronto(renderer, C) {
   const vidro = new T.MeshStandardMaterial({ color: 0x9fb0b0, roughness: .06, transparent: true, opacity: .13, side: T.DoubleSide, depthWrite: false }); for (const q of vg) g.add(new T.Mesh(q, vidro));
   // reflexo borrado do interior
   const c = new T.Scene(); c.add(g); const pm = new T.PMREMGenerator(renderer), env = pm.fromScene(c, .03, .1, 120, { position: new T.Vector3(...C.reflexo) }).texture; pm.dispose(); c.remove(g);
-  const brilho = { taco: .9, tabua: .8, ladrilho: .9, xadrez: .9, azulejo: .7, granito: 1, armario: .6, madeira: .5, cimento: .35, aco: .4 }; for (const q of g.children) if (feitos.includes(q.material)) { q.material.envMap = env; q.material.envMapIntensity = q.material === mMov ? .7 : brilho[q.name] || .15; } vidro.envMap = env; vidro.envMapIntensity = 1.2;
-  const niveis = d.piso || [], ter = d.terreno && terreno(d.terreno), chao = ter ? ter.chao : d.piso && ((x, z, y) => { for (const [x0, x1, z0, z1, a, b, e] of niveis) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return e === 'x' ? a + (b - a) * (x - x0) / (x1 - x0) : e === 'z' ? a + (b - a) * (z - z0) / (z1 - z0) : a; return y; }), P3 = a => a.map(([x, z]) => new T.Vector3(x, 0, z));
+  const brilho = { taco: .9, tabua: .8, ladrilho: .9, xadrez: .9, azulejo: .7, granito: 1, armario: .6, madeira: .5, cimento: .35, aco: .4 }; for (const q of g.children) if (feitos.includes(q.material)) { if (gasta && v_(q.name) < 2 && !brilho[q.name] && !/ferrugem|zinco|caixilho|metal/.test(q.name)) continue; q.material.envMap = env; q.material.envMapIntensity = q.material === mMov ? .7 : brilho[q.name] || .15; } vidro.envMap = env; vidro.envMapIntensity = 1.2;
+  const niveis = d.piso || [], chao = ter ? ter.chao : d.piso && ((x, z, y) => { for (const [x0, x1, z0, z1, a, b, e] of niveis) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return e === 'x' ? a + (b - a) * (x - x0) / (x1 - x0) : e === 'z' ? a + (b - a) * (z - z0) / (z1 - z0) : a; return y; }), P3 = a => a.map(([x, z]) => new T.Vector3(x, 0, z));
   const s = d.sonda, bytes = t => Uint8Array.from(atob(t), k => k.charCodeAt(0)), t3 = k => { const t = new T.Data3DTexture(s.m ? abre(s, bytes, k) : bytes(s[k]), ...s.n); t.format = T.RGBAFormat; t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; }, sA = t3('a'), sB = t3('b');
   return {
     nome: C.nome, g, env, fundo: new T.Color(0x9aa4b0), caixas: d.caixas.map(q => ({ min: q.slice(0, 3), max: q.slice(3, 6), mat: q[6] })), limites: C.limites, ronda: C.ronda || P3(d.ronda), ...(chao ? { chao } : {}), ...(ter ? { dentro: ter.dentro, paredes: d.paredes, cel: .25 } : {}), bases: d.bases ? P3(d.bases) : C.bases || null, rotas: d.rotas ? Object.fromEntries(Object.entries(d.rotas).map(([k, v]) => [k, P3(v)])) : C.rotas || null, inicio: C.inicio, arranque: C.arranque || null, pitch: C.pitch, tick() { }, segue(p) { for (const o of longe) o.position.copy(p); if (ter) ceu.position.copy(p); lista?.(p); }, lugar: C.lugar, piso: C.piso,
