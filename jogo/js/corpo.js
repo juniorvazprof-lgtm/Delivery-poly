@@ -1,7 +1,7 @@
 // Ossos do soldado: braços e pernas por geometria (ik) e queda por física (Corpo).
 // No modelo, todo osso em repouso tem rotação zero; a posição do filho dá a direção do membro.
 import * as T from 'three';
-import { caixas } from './mundo.js';
+import { caixas, mapa } from './mundo.js';
 
 const Q = () => new T.Quaternion(), P = o => o.getWorldPosition(new T.Vector3());
 // gira o osso para apontar para dir, partindo da rotação de quem o segura
@@ -45,10 +45,11 @@ export class Corpo {
     this.mostrar();
   }
   bater(q, a, r) {
-    if (q.y < r) { q.y = r; a.x += (q.x - a.x) * .12; a.z += (q.z - a.z) * .12; }
+    const g = mapa.chao(q.x, q.z, this.g.position.y); if (q.y < g + r) { q.y = g + r; a.x += (q.x - a.x) * .12; a.z += (q.z - a.z) * .12; }
     for (const c of caixas) {
+      if (c.mat === 'chao') continue;
       const e = [q.x - c.min[0] + r, c.max[0] + r - q.x, q.y - c.min[1] + r, c.max[1] + r - q.y, q.z - c.min[2] + r, c.max[2] + r - q.z]; let i = 0; for (let k = 0; k < 6; k++) { if (e[k] <= 0) { i = -1; break; } if (e[k] < e[i]) i = k; }
-      if (i < 0 || (i === 2 && c.min[1] < .1)) continue; const x = 'xyz'[i >> 1]; q[x] += i % 2 ? e[i] : -e[i];
+      if (i < 0 || (i === 2 && c.min[1] < g + .1)) continue; const x = 'xyz'[i >> 1]; q[x] += i % 2 ? e[i] : -e[i];
     }
   }
   mostrar() {

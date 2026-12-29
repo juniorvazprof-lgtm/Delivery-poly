@@ -36,7 +36,7 @@ export class Inimigo {
   equipar() {
     const G = this.grupo; if (G.enviado || !G.gente.length || !G.arsenal.length) return;
     // cada um tem um corpo; repete só quando faltam modelos
-    const uso = q => G.a.filter(e => e !== this && !e.morto && e.origem === q.gltf).length, q = G.gente.find(q => q.nome === G.escolha) || [...G.gente].sort((a, b) => uso(a) - uso(b) || Math.random() - .5)[0]; this.trocar(q.gltf, true);
+    const uso = q => G.a.filter(e => e !== this && !e.morto && e.origem === q.gltf).length, pode = G.farda ? G.gente.filter(G.farda) : G.gente, q = G.gente.find(q => q.nome === G.escolha) || [...(pode.length ? pode : G.gente)].sort((a, b) => uso(a) - uso(b) || Math.random() - .5)[0]; this.trocar(q.gltf, true);
     this.arma?.g.removeFromParent(); this.arma = this.armar(sorteia(G.arsenal)); const a = this.arma; a.g.position.set(0, 0, 0); this.g.add(a.g); this.pente = a.def.pente;
     this.maos.forEach((m, i) => { const k = i ? a.esq : a.dir, p = k.p.clone(); if (i) p.z = Math.max(p.z, -.17); m.geometry = maoFixa(m.userData.L, i ? 'apoio' : 'gatilho').g; m.position.copy(p); m.quaternion.copy(k.q); a.g.add(m); });
   }
@@ -61,7 +61,7 @@ export class Inimigo {
     o.Hips.position.y -= .07 * this.pe + .02 * m + .34 * B + (luta && v > .25 ? .05 : 0); o.Hips.quaternion.premultiply(qy(qd));
     const tz = clamp(this.tomba || 0, -1, 1) * .1;
     o.Spine.quaternion.premultiply(qy(tw * .5 - qd * .5)).multiply(qx(.1 * m + this.susto * .3 + (corre ? .16 : 0) + .1 * B)); o.Chest.quaternion.premultiply(qy(tw * .5 - qd * .5 + this.susto * .3 * (this.ladoDor || 0))).multiply(qx(.06 * m)).multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -tz)); o.Head.quaternion.premultiply(qy(-tw + (this.olha || 0))).premultiply(qx(-.1 * m + .1 - .1 * B));
-    this.g.updateMatrixWorld(true); const ch = this.g.worldToLocal(o.Head.getWorldPosition(V())), d = alvo ? this.pos.distanceTo(alvo) : 9, pit = alvo ? Math.atan2(alvo.y - ch.y - .05, d) : 0, L = a.def.len, curta = L < .3;
+    this.g.updateMatrixWorld(true); const ch = this.g.worldToLocal(o.Head.getWorldPosition(V())), d = alvo ? Math.hypot(alvo.x - this.pos.x, alvo.z - this.pos.z) : 9, pit = alvo ? Math.atan2(alvo.y - this.pos.y - ch.y - .05, d) : 0, L = a.def.len, curta = L < .3;
     const pz = curta ? lerp(.3, .47, m) : .03 + L * .5 + lerp(-.04, 0, m) - Math.max(0, L - .85) * .3, rq = this.recarrega > 0 ? Math.sin(Math.min(1, this.recarrega / 2.2) * Math.PI) : 0;
     a.g.position.set(ch.x * m + lerp(-.05, -.045, m), lerp(ch.y - .44, ch.y + .045 - a.mira, m), ch.z + pz - this.rec * .035);
     a.g.rotation.order = 'YXZ'; a.g.rotation.set(lerp(-.62, pit, m) + this.rec * .05 - this.susto * .4 + rq * .3, Math.PI + lerp(.5, 0, m), rq * .5); this.g.updateMatrixWorld(true); this.segurar();
@@ -80,9 +80,9 @@ export class Inimigo {
     if (n !== 'parado' && n !== 'correr' && n !== 'andar') { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } this.atual = a;
   }
   nascer(jogador) {
-    const olho = V(jogador.x, 1.6, jogador.z), nota = p => p.distanceTo(jogador) + (visivel(olho, V(p.x, 1.5, p.z)) ? 0 : 9) - (this.grupo.a.some(e => e !== this && !e.morto && e.pos.distanceTo(p) < 2) ? 12 : 0) + Math.random() * 4;
-    this.posto = this.grupo.unico && this.grupo.postos?.[this.n] || null; this.pos.copy(this.posto || [...mapa.ronda].sort((a, b) => nota(b) - nota(a))[0]); this.equipar();
-    Object.assign(this, { vida: 100, morto: 0, solta: null, corpo: null, queda: null, mira: 0, pe: 0, baixo: 0, rec: 0, susto: 0, estado: 'ronda', rota: [], reacao: 0, tiro: 0, dor: 0, t: 0, pausa: 1, giro: Math.random() * 6, memoria: 99, mov: 0, recarrega: 0, rajada: 3, quadril: 0, papel: this.posto ? 'fixa' : PAPEIS[this.n % 3], recua: 0, poca: 0, gota: 0, aponta: false, abaixa: false }); this.vel.set(0, 0, 0); this.antes = this.pos.clone(); this.g.rotation.set(0, 0, 0);
+    const olho = V(jogador.x, jogador.y + 1.6, jogador.z), nota = p => p.distanceTo(jogador) + (visivel(olho, V(p.x, p.y + 1.5, p.z)) ? 0 : 9) - (this.grupo.a.some(e => e !== this && !e.morto && e.pos.distanceTo(p) < 2) ? 12 : 0) + Math.random() * 4;
+    this.posto = this.grupo.unico && this.grupo.postos?.[this.n] || null; const B = this.grupo.base; if (B) { const k = this.n; this.pos.set(B.p.x + [-1.7, 1.7, -3.3, 3.3, 0, -5][k % 6] * (B.vira || 1), B.p.y, B.p.z + (k === 4 ? 1.6 : k > 1 ? .7 : 0) * B.lado); colidir(this.pos, .3); } else this.pos.copy(this.posto || [...mapa.ronda].sort((a, b) => nota(b) - nota(a))[0]); this.equipar();
+    Object.assign(this, { vida: 100, morto: 0, solta: null, corpo: null, queda: null, mira: 0, pe: 0, baixo: 0, rec: 0, susto: 0, estado: 'ronda', rota: [], reacao: 0, tiro: 0, dor: 0, t: 0, pausa: 1, giro: Math.random() * 6, memoria: 99, mov: 0, recarrega: 0, rajada: 3, quadril: 0, papel: this.posto ? 'fixa' : PAPEIS[this.n % 3], alvo: null, troca: 0, trecho: 0, andou: 0, recua: 0, poca: 0, gota: 0, aponta: false, abaixa: false }); this.vel.set(0, 0, 0); this.antes = this.pos.clone(); this.g.rotation.set(0, 0, 0); if (B) { this.giro = B.giro; this.g.position.copy(this.pos); this.g.rotation.y = B.giro; this.caminhoDe = this.grupo.rotaDe(this.n); }
     this.modelo && this.tocar('parado', 0);
   }
   avisar(p, atraso) { if (this.morto) return; if (this.estado === 'ronda') { this.estado = 'busca'; this.rota = []; this.t = atraso; this.memoria = 5; } }
@@ -90,7 +90,7 @@ export class Inimigo {
   acerto(o, d, max) {
     if (this.morto || !this.modelo) return null; if (Math.abs(V(this.pos.x - o.x, 0, this.pos.z - o.z).cross(V(d.x, 0, d.z)).y) > 1.2) return null; let r = null; const B = this.ossos;
     const poe = (t, zona, c) => { if (t !== null && t < max && (!r || t < r.t)) { const l = this.g.worldToLocal(o.clone().addScaledVector(d, t)); r = { t, zona, cabeca: zona === 'cabeca', lado: Math.sign(l.x) || 1, quem: this }; } };
-    if (!B) { for (const [y, q, z] of [[1.62, .17, 'cabeca'], [1.2, .3, 'peito'], [.85, .27, 'barriga'], [.4, .24, 'perna']]) { const p = V(this.pos.x, y, this.pos.z); poe(capsula(o, d, p, p.clone().add(V(0, .01, 0)), q), z); } return r; }
+    if (!B) { for (const [y, q, z] of [[1.62, .17, 'cabeca'], [1.2, .3, 'peito'], [.85, .27, 'barriga'], [.4, .24, 'perna']]) { const p = V(this.pos.x, this.pos.y + y, this.pos.z); poe(capsula(o, d, p, p.clone().add(V(0, .01, 0)), q), z); } return r; }
     const P = n => B[n].getWorldPosition(V()), h = P('Head'), hq = B.Head.getWorldQuaternion(new T.Quaternion()); poe(capsula(o, d, h.clone().add(V(0, .06, .02).applyQuaternion(hq)), h.clone().add(V(0, .14, .02).applyQuaternion(hq)), .125), 'cabeca');
     const q = P('Hips'), c = P('Chest'), n = P('Neck'); poe(capsula(o, d, q, c, .165), 'barriga'); poe(capsula(o, d, c, c.clone().lerp(n, .55), .185), 'peito'); poe(capsula(o, d, n, h.clone().add(V(0, .02, 0)), .075), 'cabeca'); for (const [z, a, b, k] of PARTES) poe(capsula(o, d, P(a), P(b), k), z); return r;
   }
@@ -107,14 +107,14 @@ export class Inimigo {
     if (!this.modelo) return;
     if (this.queda || this.corpo) {
       this.morto += dt; if (this.queda) { const c = this.queda.passo(dt); if (c) { this.corpo = c; this.queda = null; this.ev.caiu?.(this.pos); } } else this.corpo.passo(dt);
-      const s = this.solta, a = this.arma.g; if (s && a.position.y > .035) { s.v.y -= 9.8 * dt; a.position.addScaledVector(s.v, dt); a.rotation.z = Math.min(1.5, a.rotation.z + s.w * dt); a.rotation.x *= Math.exp(-dt * 5); if (a.position.y <= .035) { a.position.y = .035; a.rotation.x = 0; a.rotation.z = 1.5; } }
+      const s = this.solta, a = this.arma.g, g = mapa.chao(a.position.x, a.position.z, this.pos.y) + .035; if (s && a.position.y > g) { s.v.y -= 9.8 * dt; a.position.addScaledVector(s.v, dt); a.rotation.z = Math.min(1.5, a.rotation.z + s.w * dt); a.rotation.x *= Math.exp(-dt * 5); if (a.position.y <= g) { a.position.y = g; a.rotation.x = 0; a.rotation.z = 1.5; } }
       if (this.poca > 0 && this.corpo?.t > .9) { this.poca -= dt; const c = this.corpo.p[1]; if (Math.random() < dt * 9) this.ev.sangue(c.x + entre(-.08, .08), c.z + entre(-.08, .08), .1 + (1.6 - this.poca) * .13); }
       if (this.morto > 11 && !this.grupo.unico) { this.cena.attach(this.arma.g); this.arma.g.rotation.set(0, 0, 0); this.nascer(jogador.pos); } return;
     }
     if (this.morto) { this.morto += dt; this.mix.update(dt); if (!this.acoes.morte) this.g.rotation.x = -Math.min(1.5, this.morto * 4); if (this.morto > 7 && !this.grupo.unico) this.nascer(jogador.pos); return; }
     this.mix.update(dt); if (this.ossos) this.ossos.Hips.position.x = this.ossos.Hips.position.z = 0;
-    const antes = this.pos.clone(); this.aponta = false; this.pensar(dt, jogador); this.vel.lerp(this.pos.clone().sub(antes).divideScalar(dt).setY(0), 1 - Math.exp(-dt * 12)); this.animar(); this.pisar(dt);
-    this.g.position.copy(this.pos); this.g.rotation.y = this.giro; this.postura(dt, this.aponta ? jogador.olho : null);
+    const antes = this.pos.clone(); this.aponta = false; if (this.grupo.rivais) jogador = this.escolherAlvo(dt, jogador); if (!this.grupo.espera) this.pensar(dt, jogador); this.vel.lerp(this.pos.clone().sub(antes).divideScalar(dt).setY(0), 1 - Math.exp(-dt * 12)); this.animar(); this.pisar(dt);
+    this.g.position.copy(this.pos); this.g.rotation.y = this.giro; if (this.g.visible || this.aponta || this.pos.distanceToSquared(mapa.camera || this.pos) < 64) this.postura(dt, this.aponta ? jogador.olho : null);
     if (this.vida < 100 && (this.gota += antes.distanceTo(this.pos)) > .55) { this.gota = 0; this.ev.sangue(this.pos.x + entre(-.1, .1), this.pos.z + entre(-.1, .1), entre(.02, .05)); }
   }
   // escolhe o passo pela velocidade real; de lado ou de costas, o quadril gira e o tronco continua mirando
@@ -134,34 +134,36 @@ export class Inimigo {
   // segue a rota; olha para onde vai, ou para 'foco' se houver
   seguir(dt, v, foco) {
     const p = this.rota[0]; if (!p) return false; const d = p.clone().sub(this.pos).setY(0); if (d.length() < .3) { this.rota.shift(); return this.rota.length > 0; }
+    // empacou numa quina: vai para o ponto de ronda mais perto com passagem livre e refaz a rota de lá
+    const m = this.marca ??= { p: this.pos.clone(), t: 0 }; if ((m.t += dt) > .7) { if (m.p.distanceTo(this.pos) < .08) { const pe = V(this.pos.x, this.pos.y + .5, this.pos.z), s = mapa.ronda.filter(q => q.distanceTo(this.pos) > .6 && visivel(pe, V(q.x, q.y + .5, q.z))).sort((a, b) => a.distanceTo(this.pos) - b.distanceTo(this.pos))[0]; if (s) { this.rota = [s.clone()]; this.t = 1; } } m.t = 0; m.p.copy(this.pos); }
     this.ir(dt, d, v); const f = foco ? foco.clone().sub(this.pos) : d; this.virar(dt, Math.atan2(f.x, f.z), 8); return true;
   }
   disparar(dt, alvo, jogador, certeza) {
-    const N = this.grupo.nivel, D = this.arma?.def, lon = V(this.pos.x, 1.5, this.pos.z), dist = lon.distanceTo(alvo), dir = alvo.clone().sub(lon).normalize();
-    if ((this.reacao -= dt) > 0 || (this.tiro -= dt) > 0) return; if (this.grupo.a.some(e => e !== this && !e.morto && capsula(lon, dir, V(e.pos.x, .3, e.pos.z), V(e.pos.x, 1.7, e.pos.z), .38) !== null && e.pos.distanceTo(this.pos) < dist)) { this.tiro = .2; this.mov = 0; return; }
+    const N = this.grupo.nivel, D = this.arma?.def, lon = V(this.pos.x, this.pos.y + 1.5, this.pos.z), dist = lon.distanceTo(alvo), dir = alvo.clone().sub(lon).normalize();
+    if ((this.reacao -= dt) > 0 || (this.tiro -= dt) > 0) return; if ((this.grupo.amigo && !this.grupo.amigo.morto ? [...this.grupo.a, this.grupo.amigo] : this.grupo.a).some(e => e !== this && !e.morto && capsula(lon, dir, V(e.pos.x, e.pos.y + .3, e.pos.z), V(e.pos.x, e.pos.y + 1.7, e.pos.z), .38) !== null && e.pos.distanceTo(this.pos) < dist)) { this.tiro = .2; this.mov = 0; return; }
     this.tiro = D ? Math.max(.075, D.cad) : .12; this.acoes.atirar?.reset().play(); this.rec = 1; this.nesta = (this.nesta || 0) + 1; if (--this.rajada <= 0) { this.nesta = 0; this.rajada = dist < 7 ? 4 + (Math.random() * 5 | 0) : 2 + (Math.random() * 4 | 0); this.tiro = entre(.28, .75) * N.pausa; }
     if (this.ossos && --this.pente <= 0) { this.recarrega = 2.2; this.ev.recarregou?.(this.pos); }
     const chance = certeza ? clamp((.165 - dist * .0045 - (jogador.vel > 1 ? .04 : 0) - (jogador.agachado ? .022 : 0) - Math.abs(jogador.inclina) * .034 - this.vel.length() * .016 - Math.min(.045, this.nesta * .008)) * N.mira, .018, .2) : 0;
-    const boca = V(this.pos.x, 1.35, this.pos.z).addScaledVector(dir, .75); if (this.ossos) this.arma.g.localToWorld(boca.copy(this.arma.boca)); const ok = Math.random() < chance;
-    const fim = alvo.clone(); if (!ok) fim.add(V(entre(-.8, .8), entre(-.3, .7), entre(-.8, .8))).addScaledVector(dir, 8); const d = fim.clone().sub(boca).normalize(), h = raio(boca, d, 60); this.ev.atirou(boca, d, ok ? null : h, ok, ok ? (D?.dano || 35) * N.dano * ZONAS[sortearZona(visivel(lon, V(alvo.x, .75, alvo.z)))] : 0, D?.voz);
+    const boca = V(this.pos.x, this.pos.y + 1.35, this.pos.z).addScaledVector(dir, .75); if (this.ossos) { this.arma.g.updateWorldMatrix(true, false); this.arma.g.localToWorld(boca.copy(this.arma.boca)); } const ok = Math.random() < chance;
+    const fim = alvo.clone(); if (!ok) fim.add(V(entre(-.8, .8), entre(-.3, .7), entre(-.8, .8))).addScaledVector(dir, 8); const d = fim.clone().sub(boca).normalize(), h = raio(boca, d, 60), zona = ok ? sortearZona(visivel(lon, V(alvo.x, jogador.pos.y + .75, alvo.z))) : null; this.ev.atirou(boca, d, ok ? null : h, ok, ok ? (D?.dano || 35) * N.dano * ZONAS[zona] : 0, D?.voz, jogador.quem, zona, this);
   }
   pensar(dt, jogador) {
     if ((this.dor -= dt) > 0) return; const G = this.grupo, N = G.nivel; this.t -= dt; this.abaixa = false; if (this.recarrega > 0 && (this.recarrega -= dt) <= 0) this.pente = this.arma.def.pente;
-    const olho = V(this.pos.x, 1.55 - .34 * this.baixo, this.pos.z), alvo = jogador.olho, dist = olho.distanceTo(alvo), dir = alvo.clone().sub(olho).setY(0).normalize(), frente = V(Math.sin(this.giro), 0, Math.cos(this.giro));
+    const olho = this.olho, alvo = jogador.olho, dist = olho.distanceTo(alvo), dir = alvo.clone().sub(olho).setY(0).normalize(), frente = V(Math.sin(this.giro), 0, Math.cos(this.giro));
     const ve = !jogador.morto && !this.grupo.calma && dist < 36 && (this.estado !== 'ronda' || frente.dot(dir) > .15 || dist < 3) && visivel(olho, alvo);
     if (jogador.morto && this.estado !== 'ronda') { this.estado = 'ronda'; this.rota = []; this.pausa = entre(1, 3); }
     for (const e of G.a) if (e !== this && !e.morto) { const s = this.pos.clone().sub(e.pos).setY(0), l = s.length(); if (l < .8 && l > .01) { this.pos.addScaledVector(s.divideScalar(l), (.8 - l) * Math.min(1, dt * 6)); colidir(this.pos, .3); } }
     if (ve) { if (this.estado !== 'ataque') { this.estado = 'ataque'; this.reacao = entre(.28, .5) * N.reacao * (this.memoria < 3 ? .5 : 1); this.rajada = 4; this.nesta = 0; this.mov = 0; } this.memoria = 0; G.contato(jogador.pos, this); } else this.memoria += dt;
     // ferido: volta para trás de alguma coisa antes de continuar
     if (this.recua > 0) {
-      this.recua -= dt; if (!this.rota.length && ve) { const seguro = mapa.ronda.filter(p => !visivel(alvo, V(p.x, 1.4, p.z))).sort((a, b) => a.distanceTo(this.pos) - b.distanceTo(this.pos))[0]; if (seguro) this.rota = caminho(this.pos, seguro); }
+      this.recua -= dt; if (!this.rota.length && ve) { const seguro = mapa.ronda.filter(p => !visivel(alvo, V(p.x, p.y + 1.4, p.z))).sort((a, b) => a.distanceTo(this.pos) - b.distanceTo(this.pos))[0]; if (seguro) this.rota = caminho(this.pos, seguro); }
       if (this.rota.length) { if (ve) { this.aponta = this.virar(dt, Math.atan2(dir.x, dir.z), 9) < .3; if (this.aponta && this.recarrega <= 0) this.disparar(dt, alvo, jogador, true); this.seguirDe(dt, 2.3); } else this.seguir(dt, 3.4); return; } this.recua = -1;
     }
     if (ve) {
-      this.rota = []; const erro = this.virar(dt, Math.atan2(dir.x, dir.z), 9); this.aponta = true;
+      this.rota = []; this.olha = 0; const erro = this.virar(dt, Math.atan2(dir.x, dir.z), 9); this.aponta = true;
       // continua se mexendo enquanto atira: passos de lado, pressão ou posição baixa
       if ((this.mov -= dt) <= 0) { this.mov = entre(.6, 1.5); const L = V(dir.z, 0, -dir.x).multiplyScalar(Math.random() < .5 ? 1 : -1), perto = this.papel === 'avanca' ? 4 : this.papel === 'flanco' ? 6 : 10; this.para = this.papel === 'fixa' ? Math.random() < .6 : Math.random() < .18; this.passoD = L.multiplyScalar(this.papel === 'flanco' ? 1 : .7).addScaledVector(dir, dist > perto ? (this.papel === 'avanca' ? 1.1 : .6) : dist < 2.5 ? -1 : 0).normalize(); this.vAnda = this.papel === 'avanca' && dist > 9 ? 2.4 : entre(1.4, 2); }
-      if (this.recarrega > 0 && !this.para) { this.passoD.addScaledVector(dir, -dt).normalize(); } if (!this.para && raio(V(this.pos.x, .9, this.pos.z), this.passoD, .7)) { this.passoD.negate(); this.mov = Math.min(this.mov, .5); if (raio(V(this.pos.x, .9, this.pos.z), this.passoD, .7)) this.para = true; }
+      if (this.recarrega > 0 && !this.para) { this.passoD.addScaledVector(dir, -dt).normalize(); } if (!this.para && raio(V(this.pos.x, this.pos.y + .9, this.pos.z), this.passoD, .7)) { this.passoD.negate(); this.mov = Math.min(this.mov, .5); if (raio(V(this.pos.x, this.pos.y + .9, this.pos.z), this.passoD, .7)) this.para = true; }
       if (!this.para) this.ir(dt, this.passoD, this.vAnda); else this.abaixa = dist > 6 || this.recarrega > 0; if (this.recarrega <= 0 && erro < .16) this.disparar(dt, alvo, jogador, true); return;
     }
     if (this.estado === 'ataque') { this.estado = 'busca'; this.rota = []; this.t = this.papel === 'fixa' ? entre(1.4, 2.6) : .15; }
@@ -171,14 +173,39 @@ export class Inimigo {
       if (this.posto && this.memoria > 2.6) { if (this.pos.distanceTo(this.posto) > 1.2) { if (!this.rota.length) this.rota = caminho(this.pos, this.posto); this.seguir(dt, 2.4); } else { this.rota = []; this.abaixa = true; this.virar(dt, Math.atan2(vis.x - this.pos.x, vis.z - this.pos.z) + Math.sin(performance.now() / 1300 + this.n) * .5, 4); if (this.memoria > 22) { this.estado = 'ronda'; this.pausa = 1; } } return; }
       if (this.recarrega > 0 && !this.rota.length) { this.abaixa = true; return; }
       // quem segura a posição continua atirando onde viu o jogador pela última vez
-      if (this.papel === 'fixa' && this.memoria < 2.6) { const p = V(vis.x, 1.35, vis.z), d = p.clone().sub(olho), h = raio(olho, d.clone().normalize(), 3); this.abaixa = true; if (this.virar(dt, Math.atan2(d.x, d.z), 7) < .2 && !h) { this.aponta = true; this.disparar(dt, p, jogador, false); } return; }
+      if (this.papel === 'fixa' && this.memoria < 2.6) { const p = V(vis.x, vis.y + 1.35, vis.z), d = p.clone().sub(olho), h = raio(olho, d.clone().normalize(), 3); this.abaixa = true; if (this.virar(dt, Math.atan2(d.x, d.z), 7) < .2 && !h) { this.aponta = true; this.disparar(dt, p, jogador, false); } return; }
       if (this.t < 0 && !this.rota.length) { this.rota = caminho(this.pos, this.destino(vis)); this.t = 1.2; }
       const longe = this.pos.distanceTo(vis), v = longe > 6 ? 3.7 : longe > 3.5 ? 2.5 : 1.7;
-      if (!this.seguir(dt, v, longe < 5 ? V(vis.x, 0, vis.z) : null) && this.t < 0) { if (this.memoria > 14) { this.estado = 'ronda'; this.pausa = 1; } else { this.olha = Math.sin(performance.now() / 380 + this.n) * .5; this.rota = caminho(this.pos, [...mapa.ronda].sort((a, b) => a.distanceTo(vis) - b.distanceTo(vis))[(this.n + (this.memoria | 0)) % 4]); this.t = .7; } } else if (this.rota.length) this.olha = 0;
+      if (!this.seguir(dt, v, longe < 5 ? V(vis.x, 0, vis.z) : null) && this.t < 0) { if (this.memoria > (G.rivais ? 7 : 14)) { this.estado = 'ronda'; this.pausa = 1; } else { this.olha = Math.sin(performance.now() / 380 + this.n) * .5; this.rota = caminho(this.pos, [...mapa.ronda].sort((a, b) => a.distanceTo(vis) - b.distanceTo(vis))[(this.n + (this.memoria | 0)) % 4]); this.t = .7; } } else if (this.rota.length) this.olha = 0;
       return;
     }
+    if (this.caminhoDe || this.grupo.segue === this) return this.avancar(dt);
     if (!this.rota.length) { this.giro += Math.sin(performance.now() / 900 + this.n * 2) * dt * .8; if ((this.pausa -= dt) < 0) { this.rota = caminho(this.pos, sorteia(this.posto ? mapa.ronda.filter(p => p.distanceTo(this.posto) < 3.6) : mapa.ronda)); this.pausa = entre(.6, 2); } return; }
     this.seguir(dt, 1.35);
+  }
+  get olho() { return V(this.pos.x, this.pos.y + 1.55 - .34 * this.baixo, this.pos.z); }
+  // o que os outros soldados precisam saber para mirar neste
+  get comoAlvo() { const e = this; return this._alvo ??= { quem: e, get pos() { return e.pos; }, get olho() { return e.olho; }, get vel() { return e.vel.length(); }, get morto() { return e.morto; }, get agachado() { return e.abaixa; }, inclina: 0 }; }
+  // dois times: o rival visível mais perto; sem ninguém à vista, fica no último
+  escolherAlvo(dt, jogador) {
+    if (this.alvo && !this.alvo.morto && (this.troca -= dt) > 0) return this.alvo; this.troca = entre(.2, .32); let m = null, md = 1e9; const o = this.olho;
+    for (const r of this.grupo.rivais()) { if (r.morto) continue; const d = o.distanceTo(r.olho) - (r === this.alvo ? 1.5 : 0); if (d < md && d < 40 && visivel(o, r.olho)) { md = d; m = r; } }
+    return this.alvo = m || (this.alvo && !this.alvo.morto ? this.alvo : this.grupo.rivais().find(r => !r.morto)) || jogador;
+  }
+  // sem contato: um acompanha o jogador, os outros sobem pela rota que receberam
+  avancar(dt) {
+    const G = this.grupo, a = G.amigo; this.olha = Math.sin(performance.now() / 700 + this.n * 2) * .35;
+    if (G.segue === this && a && !a.morto) {
+      const d = this.pos.distanceTo(a.pos); this.t -= dt; if (d > 3.2 && this.t < 0) { this.rota = caminho(this.pos, a.pos); this.rota.splice(-3); this.t = .5; }
+      if (d < 2.2) this.rota = []; if (!this.seguir(dt, d > 7 ? 3.9 : clamp(a.vel + .3, 1.6, 3.4))) this.virar(dt, a.yaw + Math.PI + Math.sin(performance.now() / 1700 + this.n) * .8, 3); return;
+    }
+    const R = this.caminhoDe; if (!R) { this.caminhoDe = G.rotaDe(this.n); return; }
+    if (!this.rota.length) {
+      if ((this.pausa -= dt) > 0) { this.abaixa = this.pausa > .8; this.virar(dt, this.giro + Math.sin(performance.now() / 600 + this.n) * .3, 2); return; }
+      if (this.trecho >= R.length) { this.caminhoDe = null; this.rota = caminho(this.pos, sorteia(mapa.ronda)); this.caminhoDe = [sorteia(mapa.ronda)]; this.trecho = 0; return; }
+      if (this.pos.distanceTo(R[this.trecho]) < 1.2) { this.trecho++; this.pausa = Math.random() < .35 ? entre(.5, 1.8) : 0; return; } this.rota = caminho(this.pos, R[this.trecho]); if (!this.rota.length) this.trecho++;
+    }
+    this.andou += dt * 3.6; this.seguir(dt, this.andou < (G.base?.corre || 26) ? 3.6 : 2.5);
   }
   seguirDe(dt, v) { const p = this.rota[0]; if (!p) return; const d = p.clone().sub(this.pos).setY(0); if (d.length() < .3) { this.rota.shift(); return; } this.ir(dt, d, v); }
   // flanqueador contorna: ponto perto do jogador, visto por outro ângulo
@@ -187,16 +214,18 @@ export class Inimigo {
   }
 }
 
+// Dois times: 'rivais' devolve os alvos, 'base' é onde nasce, 'amigo' é o jogador (só no time dele) e 'segue' quem o acompanha.
 export class Esquadra {
-  constructor(cena, eventos) { this.cena = cena; this.ev = eventos; this.a = []; this.gente = []; this.arsenal = []; this.escolha = -1; this.nivel = NIVEIS.soldado; this.visto = null; }
+  constructor(cena, eventos) { this.cena = cena; this.ev = eventos; this.a = []; this.gente = []; this.arsenal = []; this.escolha = -1; this.nivel = NIVEIS.soldado; this.visto = null; this.rivais = this.base = this.amigo = this.segue = null; this.espera = false; this.sorte = 0; }
+  rotaDe(n) { const r = Object.values(mapa.rotas || {}); if (!r.length) return null; const a = r[(n + this.sorte) % r.length]; return this.base?.lado > 0 ? a : [...a].reverse(); }
   get primeiro() { return this.a[0]; }
   quantos(n, jogador) { while (this.a.length > n) { const e = this.a.pop(); e.g.removeFromParent(); e.arma?.g.removeFromParent(); } while (this.a.length < n) { const e = new Inimigo(this.cena, this.ev, this, this.a.length); this.a.push(e); if (this.enviado) e.trocar(this.enviado); e.nascer(jogador); } }
   enviar(gltf) { this.enviado = gltf; this.a.forEach(e => e.trocar(gltf)); }
   nascer(p) { this.visto = null; this.a.forEach(e => e.nascer(p)); }
-  ouvir(p, raioS = 34) { this.calma = false; let ouviu = false; for (const e of this.a) if (!e.morto && e.pos.distanceTo(p) < raioS) { ouviu = true; e.avisar(p, entre(.05, .4)); } if (ouviu) this.visto = p.clone(); }
+  ouvir(p, raioS = 34) { this.calma = false; let ouviu = false; for (const e of this.a) if (!e.morto && e.pos.distanceTo(p) < (this.rivais ? Math.min(20, raioS) : raioS)) { ouviu = true; e.avisar(p, entre(.05, .4)); } if (ouviu) this.visto = p.clone(); }
   // quem viu avisa os outros
-  contato(p, quem) { this.visto = p.clone(); for (const e of this.a) if (e !== quem) e.avisar(p, entre(.2, .7) * this.nivel.reacao); }
+  contato(p, quem) { this.visto = p.clone(); for (const e of this.a) if (e !== quem && !(this.rivais && e.pos.distanceTo(p) > 18)) e.avisar(p, entre(.2, .7) * this.nivel.reacao); }
   acerto(o, d, max) { let r = null; for (const e of this.a) { const q = e.acerto(o, d, r ? r.t : max); if (q) r = q; } return r; }
   // na missão ninguém nota o jogador enquanto ele não sai do portão nem atira
-  tick(dt, j) { if (this.calma && j.pos.distanceTo(mapa.inicio) > 1.8) this.calma = false; if (j.vel > 2.6 && !j.morto) this.ouvir(j.pos, 8); for (const e of this.a) e.tick(dt, j); }
+  tick(dt, j) { if (this.calma && j.pos.distanceTo(mapa.inicio) > 1.8) this.calma = false; if (j.vel > 2.6 && !j.morto && !this.amigo) this.ouvir(j.pos, 8); for (const e of this.a) e.tick(dt, j); }
 }

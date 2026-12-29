@@ -10,6 +10,8 @@ Depois abra http://localhost:8000.
 |---|---|
 | `js/bodycam.js` | lente, exposição, ruído e cor. `estilos` guarda os dois ajustes: `jogo` e `real` |
 | `js/vila.js` | mapa grande (60 x 46 m): ronda, piso e eco de cada lugar |
+| `js/favela.js` | favela no morro (40 x 51 m, três alturas): ligação do mapa, ecos e pisos; a altura do chão vem em `piso`, no JSON |
+| `js/times.js` | dois times: rodadas, placar, bases e câmera do colega para quem morreu |
 | `js/casa.js` | carregador dos mapas prontos e o mapa do resgate: materiais com luz assada, pontos dos reféns, ronda e saída |
 | `js/refem.js` | reféns (preso, solto, seguindo) e regras da missão |
 | `js/mundo.js` | troca de mapa, luz de quem se mexe, galpão com luz calculada no carregamento, colisão por material e caminho do inimigo |
@@ -28,7 +30,7 @@ Modelos em `modelos/` (fontes em `modelos/LICENCAS.txt`):
 - Calibre 12: "Remington 870 (PBR|GR)", tris.blend, CC BY 4.0, feita por `ferramentas/calibre12.py`. Crédito obrigatório, no menu.
 - Demais armas: Mega Weapon Pack, 3DAssets.dev, CC0, com retopologia e texturas assadas.
 - Mãos: WebXR Input Profiles, MIT; mantenha o aviso em `modelos/LICENCAS.txt`.
-- Casa e vila: móveis e texturas da Poly Haven, CC0; reféns do MakeHuman, CC0.
+- Casa, vila e favela: móveis e texturas da Poly Haven, CC0; reféns do MakeHuman, CC0.
 
 Galpão e mangas são gerados por código. As gravações de som são CC0 (fontes em `modelos/LICENCAS.txt`).
 
@@ -37,5 +39,6 @@ Galpão e mangas são gerados por código. As gravações de som são CC0 (fonte
 `ferramentas/casa/` gera o mapa da casa. `planta.py` tem as paredes, portas e janelas e `moveis.py` os móveis; `roda.sh` assa a luz com `monta.py` e `assa.py`, `exporta.py` limpa o ruído (OIDN) e grava `modelos/casa/`, e `nav.py` confere se há caminho até cada refém. Mudou um móvel ou uma parede: refaça os três. `gente.py`, `gente2.py` e `gente3.py` geram os reféns.
 
 `ferramentas/vila/` faz o mesmo para a vila, com `planta.py`, `moveis.py` e `ronda.py`.
+`ferramentas/favela/` faz a favela: `planta.py` tem o terreno em níveis, os becos, as rotas e as bases; `texturas.py` desenha tijolo, placas e murais; `horizonte.py` gera o Cristo e os morros do fundo; `nav.py` confere se tudo é alcançável.
 
 Dano: segue o Bodycam 0.9.4 (números de callouts.io/bodycam/weapons, lidos dos arquivos do jogo). Vida 100, sem colete; cabeça e pescoço x10, peito x4, barriga x2,5, braços e pernas x1 (`ZONAS` em `js/inimigo.js`). O dano base de cada arma está em `js/arma.js`. A chance de acerto dos inimigos, em `disparar`, é ajuste nosso.

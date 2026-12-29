@@ -36,9 +36,14 @@ export async function criarPronto(renderer, C) {
     const q = new T.Mesh(G, m); q.name = o.name; q.matrixAutoUpdate = false; g.add(q);
   }
   // céu do fim da tarde
-  const cg = new T.SphereGeometry(100, 24, 16), cp = cg.attributes.position, cc = new Float32Array(cp.count * 3), a = new T.Color(1, .86, .70), b = new T.Color(.42, .56, .80), sol = new T.Vector3(...C.sol).normalize(), v = new T.Vector3();
-  for (let i = 0; i < cp.count; i++) { v.fromBufferAttribute(cp, i).normalize(); const k = a.clone().lerp(b, T.MathUtils.smoothstep(v.y, 0, .55)), h = Math.pow(Math.max(0, v.dot(sol)), 24) * 3; cc.set([(k.r + h) * CEU, (k.g + h * .8) * CEU, (k.b + h * .5) * CEU], i * 3); }
+  const cg = new T.SphereGeometry(C.raioCeu || 100, 24, 16), cp = cg.attributes.position, cc = new Float32Array(cp.count * 3), a = new T.Color(...(C.ceu?.[0] || [1, .86, .70])), b = new T.Color(...(C.ceu?.[1] || [.42, .56, .80])), sol = new T.Vector3(...C.sol).normalize(), v = new T.Vector3();
+  for (let i = 0; i < cp.count; i++) { v.fromBufferAttribute(cp, i).normalize(); const k = a.clone().lerp(b, T.MathUtils.smoothstep(v.y, 0, C.ceu ? .5 : .55)), h = Math.pow(Math.max(0, v.dot(sol)), 24) * 3; cc.set([(k.r + h) * CEU, (k.g + h * .8) * CEU, (k.b + h * .5) * CEU], i * 3); }
   cg.setAttribute('color', new T.BufferAttribute(cc, 3)); const mCeu = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, depthWrite: false, fog: false }), ceu = new T.Mesh(cg, mCeu); ceu.renderOrder = -1; g.add(ceu);
+  // morros ao fundo: duas faixas pintadas no Blender (norte 130 graus, sul 230), de -8 a 32 graus de altura
+  const mHor = [], longe = []; if (C.horizonte) for (const [q, meio, larg] of [['n', 0, 130], ['s', 180, 230]]) {
+    const t = await tex(`${B}horizonte-${q}`, true, false), nx = 32, ny = 6, G = new T.PlaneGeometry(1, 1, nx, ny), P = G.attributes.position, R = 150; for (let i = 0; i < P.count; i++) { const l = (meio + P.getX(i) * larg) * Math.PI / 180, h = (12 + P.getY(i) * 40) * Math.PI / 180; P.setXYZ(i, Math.sin(l) * Math.cos(h) * R, Math.sin(h) * R, -Math.cos(l) * Math.cos(h) * R); }
+    const m = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide, color: new T.Color(CEU * .55, CEU * .55, CEU * .55) }), o = new T.Mesh(G, m); G.attributes.uv.array.forEach((v, i, a) => { if (i % 2) a[i] = 1 - v; }); o.renderOrder = -1; o.frustumCulled = false; mHor.push(m); longe.push(o); g.add(o);
+  }
   // lâmpadas acesas e vidros
   const mL = new T.MeshBasicMaterial({ color: new T.Color(9, 6.2, 3.4) }); for (const [x, y, z, r] of C.lampadas) { const o = new T.Mesh(new T.SphereGeometry(r, 14, 10), mL); o.position.set(x, y, z); g.add(o); }
   const mC = new T.MeshBasicMaterial({ color: new T.Color(6, 6.4, 7) }); for (const [x, z, w, p] of d.clara || []) { const o = new T.Mesh(new T.PlaneGeometry(w, p).rotateX(Math.PI / 2), mC); o.position.set(x, 4.385, z); g.add(o); }
@@ -50,11 +55,12 @@ export async function criarPronto(renderer, C) {
   // reflexo borrado do interior
   const c = new T.Scene(); c.add(g); const pm = new T.PMREMGenerator(renderer), env = pm.fromScene(c, .03, .1, 120, { position: new T.Vector3(...C.reflexo) }).texture; pm.dispose(); c.remove(g);
   const brilho = { taco: .9, tabua: .8, ladrilho: .9, xadrez: .9, azulejo: .7, granito: 1, armario: .6, madeira: .5, cimento: .35, aco: .4 }; for (const q of g.children) if (feitos.includes(q.material)) { q.material.envMap = env; q.material.envMapIntensity = q.material === mMov ? .7 : brilho[q.name] || .15; } vidro.envMap = env; vidro.envMapIntensity = 1.2;
+  const niveis = d.piso || [], chao = d.piso && ((x, z, y) => { for (const [x0, x1, z0, z1, a, b, e] of niveis) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return e === 'x' ? a + (b - a) * (x - x0) / (x1 - x0) : e === 'z' ? a + (b - a) * (z - z0) / (z1 - z0) : a; return y; }), P3 = a => a.map(([x, z]) => new T.Vector3(x, 0, z));
   const s = d.sonda, bytes = t => Uint8Array.from(atob(t), k => k.charCodeAt(0)), t3 = k => { const t = new T.Data3DTexture(bytes(s[k]), ...s.n); t.format = T.RGBAFormat; t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; }, sA = t3('a'), sB = t3('b');
   return {
-    nome: C.nome, g, env, fundo: new T.Color(0x9aa4b0), caixas: d.caixas.map(q => ({ min: q.slice(0, 3), max: q.slice(3, 6), mat: q[6] })), limites: C.limites, ronda: C.ronda, inicio: C.inicio, pitch: C.pitch, tick() { }, lugar: C.lugar, piso: C.piso,
-    entrar() { sonda.uSondaA.value = sA; sonda.uSondaB.value = sB; sonda.uSMin.value.set(C.limites.x0, 0, C.limites.z0); sonda.uSTam.value.set(C.limites.x1 - C.limites.x0, 2.15, C.limites.z1 - C.limites.z0); sonda.uSTeto.value = d.teto; },
-    clima(v) { const k = v ? .62 : 1; u.uForca.value = sonda.uSonda.value = k; mCeu.color.setScalar(k); mC.color.setRGB(6 * k, 6.4 * k, 7 * k); mL.color.setRGB(9 * k, 6.2 * k, 3.4 * k); return 0; }
+    nome: C.nome, g, env, fundo: new T.Color(0x9aa4b0), caixas: d.caixas.map(q => ({ min: q.slice(0, 3), max: q.slice(3, 6), mat: q[6] })), limites: C.limites, ronda: C.ronda || P3(d.ronda), ...(chao ? { chao } : {}), bases: d.bases ? P3(d.bases) : C.bases || null, rotas: d.rotas ? Object.fromEntries(Object.entries(d.rotas).map(([k, v]) => [k, P3(v)])) : C.rotas || null, inicio: C.inicio, arranque: C.arranque || null, pitch: C.pitch, tick() { }, segue(p) { for (const o of longe) o.position.copy(p); }, lugar: C.lugar, piso: C.piso,
+    entrar() { sonda.uSondaA.value = sA; sonda.uSondaB.value = sB; if (s.min) { sonda.uSMin.value.set(...s.min); sonda.uSTam.value.set(...s.tam); } else { sonda.uSMin.value.set(C.limites.x0, 0, C.limites.z0); sonda.uSTam.value.set(C.limites.x1 - C.limites.x0, 2.15, C.limites.z1 - C.limites.z0); } sonda.uSTeto.value = d.teto; },
+    clima(v) { const k = v ? .62 : 1; u.uForca.value = sonda.uSonda.value = k; mCeu.color.setScalar(k); mHor.forEach(m => m.color.setScalar(CEU * .55 * k)); mC.color.setRGB(6 * k, 6.4 * k, 7 * k); mL.color.setRGB(9 * k, 6.2 * k, 3.4 * k); return 0; }
   };
 }
 

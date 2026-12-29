@@ -4,8 +4,9 @@ import * as T from 'three';
 
 export const caixas = [];            // {min:[x,y,z],max:[x,y,z],mat}
 export const limites = { x0: -15, x1: 15, z0: -21, z1: 13 };
-export const mapa = { nome: '', ronda: [], inicio: new T.Vector3() };   // o que está em uso; usarMapa troca tudo de uma vez
-export function usarMapa(cena, m) { if (mapa.g) cena.remove(mapa.g); caixas.length = 0; caixas.push(...m.caixas); Object.assign(limites, m.limites); livre = null; Object.assign(mapa, m); cena.add(m.g); cena.background = m.fundo; sonda.uSonda.value = 0; m.entrar?.(); }
+const plano = () => 0;   // chao(x, z, y): altura do piso; fora de qualquer piso devolve y
+export const mapa = { nome: '', ronda: [], inicio: new T.Vector3(), chao: plano };   // o que está em uso; usarMapa troca tudo de uma vez
+export function usarMapa(cena, m) { if (mapa.g) cena.remove(mapa.g); caixas.length = 0; caixas.push(...m.caixas); Object.assign(limites, m.limites); livre = null; Object.assign(mapa, { chao: plano, bases: null, rotas: null }, m); for (const p of [...mapa.ronda, mapa.inicio, ...(mapa.bases || []), ...Object.values(mapa.rotas || {}).flat()]) p.y = mapa.chao(p.x, p.z, 0); cena.add(m.g); cena.background = m.fundo; sonda.uSonda.value = 0; m.entrar?.(); }
 
 // Luz de quem se mexe (armas, mãos, soldados, reféns) nos mapas com luz pronta: lida numa grade 3D pela posição.
 export const CEU = 2.6;
@@ -221,27 +222,29 @@ export function visivel(a, b) { const d = b.clone().sub(a), l = d.length(); retu
 
 // empurra um círculo (jogador ou inimigo) para fora das caixas
 export function colidir(p, r) {
+  const y = p.y = mapa.chao(p.x, p.z, p.y);
   for (let k = 0; k < 3; k++) for (const c of caixas) {
-    if (c.max[1] < .3 || c.min[1] > 1.7) continue;
+    if (c.mat === 'chao' || c.max[1] < y + .3 || c.min[1] > y + 1.7) continue;
     const x = T.MathUtils.clamp(p.x, c.min[0], c.max[0]), z = T.MathUtils.clamp(p.z, c.min[2], c.max[2]), dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
     if (d >= r) continue;
     if (d > 1e-5) { p.x = x + dx / d * r; p.z = z + dz / d * r; }
     else { const s = [[p.x - c.min[0], -1, 0], [c.max[0] - p.x, 1, 0], [p.z - c.min[2], 0, -1], [c.max[2] - p.z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; p.x += s[1] * (s[0] + r); p.z += s[2] * (s[0] + r); }
   }
+  p.y = mapa.chao(p.x, p.z, y);
 }
 
 // caminho em grade (busca em largura) para o inimigo contornar paredes
-const CEL = .5; let livre = null, W, H;
+const CEL = .5; let livre = null, alto, W, H;
 function grade() {
-  W = Math.ceil((limites.x1 - limites.x0) / CEL); H = Math.ceil((limites.z1 - limites.z0) / CEL); livre = new Uint8Array(W * H).fill(1);
+  W = Math.ceil((limites.x1 - limites.x0) / CEL); H = Math.ceil((limites.z1 - limites.z0) / CEL); livre = new Uint8Array(W * H).fill(1); alto = new Float32Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const x = limites.x0 + (i + .5) * CEL, z = limites.z0 + (j + .5) * CEL;
-    if (caixas.some(c => c.max[1] > .3 && c.min[1] < 1.7 && x > c.min[0] - .42 && x < c.max[0] + .42 && z > c.min[2] - .42 && z < c.max[2] + .42)) livre[j * W + i] = 0;
+    const x = limites.x0 + (i + .5) * CEL, z = limites.z0 + (j + .5) * CEL, y = alto[j * W + i] = mapa.chao(x, z, -99);
+    if (y < -50 || caixas.some(c => c.mat !== 'chao' && c.max[1] > y + .3 && c.min[1] < y + 1.7 && x > c.min[0] - .42 && x < c.max[0] + .42 && z > c.min[2] - .42 && z < c.max[2] + .42)) livre[j * W + i] = 0;
   }
 }
 function celula(p) {
   const I = Math.floor((p.x - limites.x0) / CEL), J = Math.floor((p.z - limites.z0) / CEL); let m = -1, md = 1e9;
-  for (let j = J - 3; j <= J + 3; j++) for (let i = I - 3; i <= I + 3; i++) if (i >= 0 && j >= 0 && i < W && j < H && livre[j * W + i]) { const d = (i - I) ** 2 + (j - J) ** 2; if (d < md) { md = d; m = j * W + i; } }
+  for (let j = J - 3; j <= J + 3; j++) for (let i = I - 3; i <= I + 3; i++) if (i >= 0 && j >= 0 && i < W && j < H && livre[j * W + i]) { const d = (i - I) ** 2 + (j - J) ** 2 + Math.abs(alto[j * W + i] - p.y) * 20; if (d < md) { md = d; m = j * W + i; } }
   return m;
 }
 export function caminho(de, ate) {
@@ -251,12 +254,12 @@ export function caminho(de, ate) {
   for (let q = 0; q < fila.length && ant[f] < 0; q++) {
     const c = fila[q], i = c % W, j = c / W | 0;
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      const x = i + a, y = j + b, n = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || !livre[n] || ant[n] >= 0) continue;
+      const x = i + a, y = j + b, n = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || !livre[n] || ant[n] >= 0 || Math.abs(alto[n] - alto[c]) > .5) continue;
       if (a && b && !(livre[j * W + x] && livre[y * W + i])) continue;
       ant[n] = c; fila.push(n);
     }
   }
   if (ant[f] < 0) return [];
-  const r = []; for (let c = f; c !== s;) { c = ant[c]; r.push(new T.Vector3(limites.x0 + (c % W + .5) * CEL, 0, limites.z0 + ((c / W | 0) + .5) * CEL)); }
+  const r = []; for (let c = f; c !== s;) { c = ant[c]; r.push(new T.Vector3(limites.x0 + (c % W + .5) * CEL, alto[c], limites.z0 + ((c / W | 0) + .5) * CEL)); }
   return r;
 }

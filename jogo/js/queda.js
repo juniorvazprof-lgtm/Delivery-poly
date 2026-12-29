@@ -1,7 +1,7 @@
 // Mortes: uma animação curta conforme onde a bala pegou, que entrega corpo e velocidade para a física.
 // Quadro: [tempo, quadril [lado, altura, frente] em metros, ossos em graus [x frente, y giro, z lado], passo de cada pé [lado, frente], giro do corpo]
 import * as T from 'three';
-import { colidir } from './mundo.js';
+import { colidir, mapa } from './mundo.js';
 import { Corpo, ik } from './corpo.js';
 
 const RAD = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -69,7 +69,7 @@ export class Queda {
     const alvo = this.base.clone().addScaledVector(l, q[0] * s).addScaledVector(f, q[2]), livre = alvo.clone(); colidir(livre, .24); const parede = livre.distanceTo(alvo) > .04;
     i.pos.lerp(livre, mola); i.g.position.copy(i.pos); this.h.y += (this.h0.y + q[1] - this.h.y) * mola; o.Hips.position.copy(this.h); o.Hips.quaternion.slerp(new T.Quaternion(), mola); i.g.updateMatrixWorld(true);
     // pés no chão, com os passos do tropeço
-    ['L', 'R'].forEach((c, z) => { const m = s > 0 ? c : c === 'L' ? 'R' : 'L', a = A[3]?.[m] || [0, 0], b = B[3]?.[m] || [0, 0], alvo = this.pe0[z].clone().addScaledVector(l, mix(a[0], b[0]) * s).addScaledVector(f, mix(a[1], b[1])); if (a[1] !== b[1]) alvo.y += Math.sin(k * Math.PI) * .07; this.pe[z].lerp(alvo, Math.min(1, mola * 1.5));
+    ['L', 'R'].forEach((c, z) => { const m = s > 0 ? c : c === 'L' ? 'R' : 'L', a = A[3]?.[m] || [0, 0], b = B[3]?.[m] || [0, 0], alvo = this.pe0[z].clone().addScaledVector(l, mix(a[0], b[0]) * s).addScaledVector(f, mix(a[1], b[1])); alvo.y += mapa.chao(alvo.x, alvo.z, this.base.y) - mapa.chao(this.pe0[z].x, this.pe0[z].z, this.base.y); if (a[1] !== b[1]) alvo.y += Math.sin(k * Math.PI) * .07; this.pe[z].lerp(alvo, Math.min(1, mola * 1.5));
       ik(o['UpperLeg_' + c], o['LowerLeg_' + c], o['Foot_' + c], this.pe[z], f.clone().addScaledVector(l, c === 'L' ? .3 : -.3)); const p = o['Foot_' + c], desce = T.MathUtils.clamp(-q[1] * 1.6, 0, .9); p.quaternion.slerp(p.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(new T.Quaternion().setFromAxisAngle(l, desce).multiply(this.pq[z])), mola); });
     i.g.updateMatrixWorld(true);
     if (!this.largou && t > d.solta) { this.largou = true; i.largar(this.dir); }
