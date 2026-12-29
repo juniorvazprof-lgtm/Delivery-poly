@@ -55,9 +55,33 @@ for passo in(0,1):
         else:corpo(s0,s1,h0,h1,0)
 TIRA.append(LineString([(12,7),(16,7),(21,9)]).buffer(.9,cap_style='flat',join_style='mitre'))                     # boca do atalho sem entalhe
 CHAO=unary_union(TIRA+[q for q,_ in QUAD]).buffer(.004,join_style='mitre').buffer(-.004,join_style='mitre').simplify(.012)
+def limpa_quinas(g):                                                            # corta a ponta das quinas agudas (faces de 0,55 m) e apaga dentes de menos de 25 cm: ali o corpo enganchava
+    ang=lambda a,b,c:np.degrees(np.arccos(np.clip((a-b)@(c-b)/(np.linalg.norm(a-b)*np.linalg.norm(c-b)),-1,1)))
+    def anel(r,furo):
+        p=[np.array(q) for q in r.coords[:-1]]
+        while 1:                                                                # dentes: tira o vertice que deixa mais chao
+            k=next((i for i in range(len(p)) if np.linalg.norm(p[i]-p[(i+1)%len(p)])<.25),None)
+            if k is None:break
+            o=[[q for j,q in enumerate(p) if j!=m] for m in(k,(k+1)%len(p))];p=(min if furo else max)(o,key=lambda q:Polygon(q).area)
+        s=[]
+        for i,q in enumerate(p):
+            a,c=p[i-1],p[(i+1)%len(p)];t=ang(a,q,c)
+            meio=(a-q)/np.linalg.norm(a-q)+(c-q)/np.linalg.norm(c-q);solido=not g.buffer(-.003).contains(Point(q+meio/np.linalg.norm(meio)*.05))
+            if t<66 and solido:l=.275/np.sin(np.radians(t/2));s+=[q+(v-q)/np.linalg.norm(v-q)*min(l,np.linalg.norm(v-q)*.6) for v in(a,c)]
+            else:s.append(q)
+        return s
+    return Polygon(anel(g.exterior,0),[anel(r,1) for r in g.interiors]).buffer(0)
+CHAO=limpa_quinas(CHAO)
 PECAS=[(c[0],)+c[1:] for c in CORPO];resto=CHAO.difference(unary_union([c[0].buffer(1e-4) for c in CORPO]))
+cheio=resto;resto=resto.buffer(-.07,join_style='mitre').buffer(.07,join_style='mitre').intersection(cheio)   # tirinhas junto da parede nao podem colar duas pecas de alturas diferentes: cada uma se junta a peca vizinha
 PLANO=[(g,nivel(*np.array(g.representative_point().coords[0]))) for g in getattr(resto,'geoms',[resto]) if g.area>.01]
 PLANO=[(g,next((h for q,h in QUAD if q.intersection(g).area>.3*g.area or q.intersection(g).area>.5*q.area),nivel(g.centroid.x,g.centroid.y))) for g,_ in PLANO]
+sobra=cheio.difference(resto.buffer(1e-4))
+for L in(CORPO,PLANO):
+    for k,c in enumerate(L):
+        t_=sobra.intersection(c[0].buffer(.16))
+        if t_.area>1e-5:
+            u=unary_union([c[0],t_]).buffer(.002,join_style='mitre').buffer(-.002,join_style='mitre');u=max(getattr(u,'geoms',[u]),key=lambda q:q.area);L[k]=(u,)+tuple(c[1:]);sobra=sobra.difference(u)
 def altura(x,z,perto=False):
     P=Point(x,z)
     for g,h in PLANO:
