@@ -18,7 +18,7 @@ def soma(*a,**k):
 # serra da Tijuca por tras, baixa e comprida
 for lon,d,h,rx,ry in((-38,34,7.2,9,5),(-20,40,8.6,10,6),(14,42,7.6,11,6),(36,36,6.4,8,5),(58,40,5.4,10,6),(-62,38,6.,9,5),(82,44,4.2,9,6),(-84,40,4.6,8,5)):sobe(lon,d,h,rx,ry,p=1.7)
 # Corcovado: ombro comprido a oeste, face de pedra caindo reta a leste
-cl,cd=-2.0,16.6;sobe(cl-9,cd+1.5,6.4,4.6,3.2,p=1.8);sobe(cl-4,cd+.4,7.9,3.,2.4,p=1.8);sobe(cl,cd,9.05,2.2,2.1,p=1.75);sobe(cl+2.2,cd+.3,6.6,2.4,2.2,p=1.9);sobe(cl+6,cd+2,5.4,3.,2.6,p=2.2)
+cl,cd=2.6,15.4;sobe(cl-9,cd+1.5,6.4,4.6,3.2,p=1.8);sobe(cl-4,cd+.4,7.9,3.,2.4,p=1.8);sobe(cl,cd,9.05,2.2,2.1,p=1.75);sobe(cl+2.2,cd+.3,6.6,2.4,2.2,p=1.9);sobe(cl+6,cd+2,5.4,3.,2.6,p=2.2)
 sobe(-112,30,6.6,3.1,2.6,p=2.3);sobe(-105,31,4.9,2.8,2.3,p=2.3);sobe(-124,34,5.,5,3,p=2.)                      # Dois Irmaos
 sobe(-150,42,7.4,5.6,4.,p=3.);sobe(-141,40,4.4,5,3,p=1.9)                                                                                 # Pedra da Gavea, topo chato
 sobe(152,30,5.8,2.5,2.1,p=2.5);sobe(144,28.8,3.5,2.6,1.8,p=2.2);sobe(133,33,2.6,3,2,p=2.2)                        # Pao de Acucar e Urca

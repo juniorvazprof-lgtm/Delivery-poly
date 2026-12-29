@@ -19,4 +19,4 @@ for p in pl.RONDA+pl.BASES+[p for r in pl.ROTAS.values() for p in r]:
     d=np.hypot(*(J-np.array(q(p))).T).min()/2
     if d>.5:print('fora',p,round(d,1))
 for j in range(H):print(''.join('+' if any(q(p)==(j,i) for p in pl.RONDA) else '.' if V[j,i] else 'o' if L[j,i] else '#' for i in range(W)))
-print('base a base',D.get(q(pl.BASES[1])),'largo de baixo',D.get(q((-3,5))))
+print('base a base',D.get(q(pl.BASES[1])),'largo de baixo',D.get(q((-6.2,3))))

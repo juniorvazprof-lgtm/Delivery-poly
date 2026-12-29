@@ -247,14 +247,28 @@ function celula(p) {
   for (let j = J - 3; j <= J + 3; j++) for (let i = I - 3; i <= I + 3; i++) if (i >= 0 && j >= 0 && i < W && j < H && livre[j * W + i]) { const d = (i - I) ** 2 + (j - J) ** 2 + Math.abs(alto[j * W + i] - p.y) * 20; if (d < md) { md = d; m = j * W + i; } }
   return m;
 }
-export function caminho(de, ate) {
+// lugar perto de 'p' escondido de 'olho', com um vizinho de onde dá para ver o alvo: é ali que o soldado se protege e de onde espia
+export function abrigo(p, olho, ocupados = [], max = 90) {
+  if (!livre) grade(); const s = celula(p); if (s < 0) return null; const V = (c, h) => new T.Vector3(limites.x0 + (c % W + .5) * CEL, alto[c] + h, limites.z0 + ((c / W | 0) + .5) * CEL), ve = new Map(), alvo = (c, h) => { const k = c * 2 + (h > 1.2); if (!ve.has(k)) ve.set(k, visivel(olho, V(c, h))); return ve.get(k); };
+  const dist = new Map([[s, 0]]), fila = [s];
+  for (let q = 0; q < fila.length && q < max; q++) {
+    const c = fila[q], i = c % W, j = c / W | 0, viz = []; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b, n = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || !livre[n] || Math.abs(alto[n] - alto[c]) > .5) continue; viz.push(n); if (!dist.has(n)) { dist.set(n, dist.get(c) + 1); fila.push(n); } }
+    const e = V(c, 0), d = Math.hypot(e.x - olho.x, e.z - olho.z); if (d < 4 || ocupados.some(o => o.distanceToSquared(e) < 1.4)) continue;
+    if (!alvo(c, 1.5)) { const n = viz.find(n => alvo(n, 1.5)); if (n !== undefined) return { esconde: e, espia: V(n, 0), baixo: false }; }
+    else if (!alvo(c, 1)) return { esconde: e, espia: e.clone(), baixo: true };       // mureta ou caixote: abaixa e levanta no mesmo lugar
+  }
+  return null;
+}
+// 'evita' = { p, r }: trata aquele trecho como fechado, para dar a volta por outro caminho
+export function caminho(de, ate, evita) {
   if (!livre) grade();
   const s = celula(ate), f = celula(de); if (s < 0 || f < 0) return [];
   const ant = new Int32Array(W * H).fill(-1), fila = [s]; ant[s] = s;   // de trás para frente
+  const fora = evita ? n => { const x = limites.x0 + (n % W + .5) * CEL - evita.p.x, z = limites.z0 + ((n / W | 0) + .5) * CEL - evita.p.z; return n !== f && x * x + z * z < evita.r * evita.r; } : null;
   for (let q = 0; q < fila.length && ant[f] < 0; q++) {
     const c = fila[q], i = c % W, j = c / W | 0;
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      const x = i + a, y = j + b, n = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || !livre[n] || ant[n] >= 0 || Math.abs(alto[n] - alto[c]) > .5) continue;
+      const x = i + a, y = j + b, n = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || !livre[n] || ant[n] >= 0 || Math.abs(alto[n] - alto[c]) > .5 || fora?.(n)) continue;
       if (a && b && !(livre[j * W + x] && livre[y * W + i])) continue;
       ant[n] = c; fila.push(n);
     }

@@ -40,7 +40,7 @@ export class Bracos {
   constructor(pai) {
     this.b = [1, -1].map(L => { const o = { L, mao: new Mao(L), ante: manga(.0345, .051, false), braco: manga(.051, .068, true), cot: sombra(new T.Mesh(new T.SphereGeometry(.050, 20, 14), tecido)) }; pai.add(o.mao.g, o.ante, o.braco, o.cot); return o; });
   }
-  vestir(luva) { this.b.forEach(o => o.mao.vestir(luva)); tecido.color.set(luva ? 0x4c5058 : 0xd8d6d0); }
+  vestir(luva, cor) { this.b.forEach(o => o.mao.vestir(luva)); tecido.color.set(cor || (luva ? 0x4c5058 : 0xd8d6d0)); }
   // dt: tempo para os dedos chegarem à pose; sem dt, chegam na hora
   dedos(i, pose, gatilho = 0, dt = 0) { this.b[i].mao.posar(pose, dt ? 1 - Math.exp(-dt * 16) : 1, gatilho); }
   // alvo de cada mão: {p, q} no espaço do suporte
@@ -63,7 +63,10 @@ function pontoVermelho() {
   const ponto = new T.Mesh(new T.CircleGeometry(.0009, 10), new T.MeshBasicMaterial({ color: new T.Color(9, .5, .3) })); ponto.position.set(0, .026, .001); v.add(ponto); return v;
 }
 // desgaste: sujeira e brilho irregular no metal, calculados na posição da peça
+// uma vez só por material, e antes da luz do lugar: refazer depois apagava a luz e misturava programas gráficos
+const gastos = new WeakSet();
 function gastar(m) {
+  if (gastos.has(m)) return; gastos.add(m);
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -73,6 +76,7 @@ float nq(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float su=nq(vP*30.)*.6+nq(vP*110.)*.4,ri=smoothstep(.8,.9,nq(vec3(vP.xy*260.,vP.z*40.)));roughnessFactor=clamp(roughnessFactor+(su-.45)*.5-ri*.12,.12,1.);diffuseColor.rgb*=.72+su*.5;diffuseColor.rgb+=ri*.02;`);
   };
 }
+gastar(metal);
 function acabar(g) {
   sombra(g); g.traverse(q => {
     if (!q.isMesh || !q.material.isMeshStandardMaterial) return; let m = q.material; if (m.userData.ok) return;
