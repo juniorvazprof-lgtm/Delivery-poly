@@ -6,20 +6,20 @@ export const caixas = [];            // {min:[x,y,z],max:[x,y,z],mat}
 export const limites = { x0: -15, x1: 15, z0: -21, z1: 13 };
 const plano = () => 0;   // chao(x, z, y): altura do piso; fora de qualquer piso devolve y
 export const mapa = { nome: '', ronda: [], inicio: new T.Vector3(), chao: plano };   // o que está em uso; usarMapa troca tudo de uma vez
-export function usarMapa(cena, m) { if (mapa.g) cena.remove(mapa.g); caixas.length = 0; caixas.push(...m.caixas); Object.assign(limites, m.limites); livre = null; Object.assign(mapa, { chao: plano, bases: null, rotas: null }, m); for (const p of [...mapa.ronda, mapa.inicio, ...(mapa.bases || []), ...Object.values(mapa.rotas || {}).flat()]) p.y = mapa.chao(p.x, p.z, 0); cena.add(m.g); cena.background = m.fundo; sonda.uSonda.value = 0; m.entrar?.(); }
+export function usarMapa(cena, m) { if (mapa.g) cena.remove(mapa.g); caixas.length = 0; caixas.push(...m.caixas); Object.assign(limites, m.limites); livre = null; Object.assign(mapa, { chao: plano, bases: null, rotas: null, paredes: null, dentro: null, cel: .5 }, m); malhaParedes(); for (const p of [...mapa.ronda, mapa.inicio, ...(mapa.bases || []), ...Object.values(mapa.rotas || {}).flat()]) p.y = mapa.chao(p.x, p.z, 0); cena.add(m.g); cena.background = m.fundo; sonda.uSonda.value = 0; m.entrar?.(); }
 
 // Luz de quem se mexe (armas, mãos, soldados, reféns) nos mapas com luz pronta: lida numa grade 3D pela posição.
 export const CEU = 2.6;
 const vazia = () => { const t = new T.Data3DTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, 1); t.needsUpdate = true; return t; };
-export const sonda = { uSondaA: { value: vazia() }, uSondaB: { value: vazia() }, uSMin: { value: new T.Vector3() }, uSTam: { value: new T.Vector3(1, 1, 1) }, uSTeto: { value: 8 }, uSonda: { value: 0 } };
+export const sonda = { uSondaA: { value: vazia() }, uSondaB: { value: vazia() }, uSMin: { value: new T.Vector3() }, uSTam: { value: new T.Vector3(1, 1, 1) }, uSTeto: { value: 8 }, uSonda: { value: 0 }, uSRel: { value: 0 } };
 const comSonda = new WeakSet();
 export function luzDoLugar(m) {
   if (!m?.isMeshStandardMaterial || comSonda.has(m)) return m; comSonda.add(m); const antes = m.onBeforeCompile;
   m.onBeforeCompile = function (s, r) {
     antes.call(this, s, r); Object.assign(s.uniforms, sonda);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOnde;').replace('#include <project_vertex>', '#include <project_vertex>\nvOnde=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOnde;uniform highp sampler3D uSondaA,uSondaB;uniform vec3 uSMin,uSTam;uniform float uSTeto,uSonda;').replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-if(uSonda>0.){vec3 pS=((vOnde-uSMin)/uSTam).xzy,sa=texture(uSondaA,pS).rgb,sb=texture(uSondaB,pS).rgb*2.-1.;sa=sa*sa*uSTeto*uSonda;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOnde;uniform highp sampler3D uSondaA,uSondaB;uniform vec3 uSMin,uSTam;uniform float uSTeto,uSonda,uSRel;').replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+if(uSonda>0.){vec3 pS=((vOnde-uSMin)/uSTam).xzy;if(uSRel>0.)pS.z=(vOnde.y-texture(uSondaA,vec3(pS.xy,.01)).a*uSRel-uSMin.y)/uSTam.y;vec3 sa=texture(uSondaA,pS).rgb,sb=texture(uSondaB,pS).rgb*2.-1.;sa=sa*sa*uSTeto*uSonda;
 vec3 nS=inverseTransformDirection(normal,viewMatrix);irradiance+=sa*3.14159*max(.12,1.+dot(sb,nS));iblIrradiance=vec3(0.);radiance*=min(1.6,dot(sa,vec3(.5)));}`);
   };
   m.customProgramCacheKey = () => 'sonda' + antes.toString(); return m;
@@ -204,6 +204,40 @@ function assar(objs) {
 }
 
 // raio contra as caixas; devolve {t, n, mat} ou null
+// Paredes em qualquer ângulo: [x0, z0, x1, z1, base, topo, material], com o lado livre em n = (-tz, tx). Uma malha de 2 m diz quais testar.
+const PM = 2; let pw = [], pc = new Map(); const chaveP = (i, j) => i * 4096 + j;
+function malhaParedes() {
+  pw = []; pc = new Map(); for (const [x0, z0, x1, z1, y0, y1, mat] of mapa.paredes || []) {
+    const l = Math.hypot(x1 - x0, z1 - z0); if (l < .01) continue; const w = { x: x0, z: z0, tx: (x1 - x0) / l, tz: (z1 - z0) / l, l, y0, y1, mat }; pw.push(w);
+    const v = new Set(); for (let s = 0; s <= l + .5; s += .5) { const q = Math.min(s, l), a = Math.floor((x0 + w.tx * q) / PM) + 2048, b = Math.floor((z0 + w.tz * q) / PM) + 2048; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) v.add(chaveP(a + i, b + j)); }
+    for (const k of v) pc.has(k) ? pc.get(k).push(w) : pc.set(k, [w]);
+  }
+}
+function raioParede(O, D, max) {
+  const h = Math.hypot(D[0], D[2]); if (h < 1e-6) return null; let melhor = null, tm = max, visto = -1;
+  for (let t = 0; t <= tm + PM; t += PM * .9 / h) {                       // cada célula guarda também as paredes das vizinhas
+    const k = chaveP(Math.floor((O[0] + D[0] * t) / PM) + 2048, Math.floor((O[2] + D[2] * t) / PM) + 2048); if (k === visto) continue; visto = k;
+    for (const w of pc.get(k) || []) {
+      const den = -D[0] * w.tz + D[2] * w.tx; if (Math.abs(den) < 1e-7) continue; const px = w.x - O[0], pz = w.z - O[2], q = (-px * w.tz + pz * w.tx) / den; if (q < 0 || q >= tm) continue;
+      const s = (O[0] + D[0] * q - w.x) * w.tx + (O[2] + D[2] * q - w.z) * w.tz, y = O[1] + D[1] * q; if (s < -.005 || s > w.l + .005 || y < w.y0 || y > w.y1) continue;
+      tm = q; const f = den > 0 ? -1 : 1; melhor = { t: q, n: new T.Vector3(-w.tz * f, 0, w.tx * f), mat: w.mat };
+    }
+  }
+  return melhor;
+}
+// chão em desnível: anda pelo raio e refina onde ele passa para baixo do piso
+function raioChao(O, D, max) {
+  const f = t => { const x = O[0] + D[0] * t, z = O[2] + D[2] * t; return mapa.dentro(x, z) ? O[1] + D[1] * t - mapa.chao(x, z, -99) : 1; };
+  const passo = Math.abs(D[1]) > .5 ? .15 : .3; let a = 0; if (max > 60) max = 60;
+  for (let t = passo; ; t += passo) { const b = Math.min(t, max); if (f(b) < 0) { let u = a, v = b; for (let i = 0; i < 7; i++) { const m = (u + v) / 2; f(m) < 0 ? v = m : u = m; } const x = O[0] + D[0] * u, z = O[2] + D[2] * u, e = .2, h = mapa.chao(x, z, 0); return { t: u, n: new T.Vector3(h - mapa.chao(x + e, z, h), e, h - mapa.chao(x, z + e, h)).normalize(), mat: 'chao' }; } a = b; if (b >= max) return null; }
+}
+function empurraParedes(p, r, y) {
+  for (const w of pc.get(chaveP(Math.floor(p.x / PM) + 2048, Math.floor(p.z / PM) + 2048)) || []) {
+    if (w.y0 > y + 1.7) continue; const dx = p.x - w.x, dz = p.z - w.z, s = dx * w.tx + dz * w.tz;
+    if (s >= 0 && s <= w.l) { const d = -dx * w.tz + dz * w.tx; if (d < r && d > -.6) { p.x -= w.tz * (r - d); p.z += w.tx * (r - d); } }
+    else { const q = s < 0 ? 0 : w.l, ex = dx - w.tx * q, ez = dz - w.tz * q, d = Math.hypot(ex, ez); if (d < r && d > 1e-5) { p.x += ex / d * (r - d); p.z += ez / d * (r - d); } }
+  }
+}
 export function raio(o, d, max = 100) {
   let melhor = null, tm = max; const O = [o.x, o.y, o.z], D = [d.x, d.y, d.z];
   for (const c of caixas) {
@@ -216,6 +250,7 @@ export function raio(o, d, max = 100) {
     }
     if (a <= b && eixo >= 0 && a < tm) { tm = a; const n = new T.Vector3(); n.setComponent(eixo, -Math.sign(D[eixo])); melhor = { t: a, n, mat: c.mat }; }
   }
+  if (mapa.paredes) { const m = raioParede(O, D, tm); if (m) { tm = m.t; melhor = m; } const c = raioChao(O, D, tm); if (c) melhor = c; }
   return melhor;
 }
 export function visivel(a, b) { const d = b.clone().sub(a), l = d.length(); return !raio(a, d.divideScalar(l), l); }
@@ -223,36 +258,38 @@ export function visivel(a, b) { const d = b.clone().sub(a), l = d.length(); retu
 // empurra um círculo (jogador ou inimigo) para fora das caixas
 export function colidir(p, r) {
   const y = p.y = mapa.chao(p.x, p.z, p.y);
-  for (let k = 0; k < 3; k++) for (const c of caixas) {
+  for (let k = 0; k < 3; k++) { if (mapa.paredes) empurraParedes(p, r, y); for (const c of caixas) {
     if (c.mat === 'chao' || c.max[1] < y + .3 || c.min[1] > y + 1.7) continue;
     const x = T.MathUtils.clamp(p.x, c.min[0], c.max[0]), z = T.MathUtils.clamp(p.z, c.min[2], c.max[2]), dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
     if (d >= r) continue;
     if (d > 1e-5) { p.x = x + dx / d * r; p.z = z + dz / d * r; }
     else { const s = [[p.x - c.min[0], -1, 0], [c.max[0] - p.x, 1, 0], [p.z - c.min[2], 0, -1], [c.max[2] - p.z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; p.x += s[1] * (s[0] + r); p.z += s[2] * (s[0] + r); }
-  }
+  } }
   p.y = mapa.chao(p.x, p.z, y);
 }
 
 // caminho em grade (busca em largura) para o inimigo contornar paredes
-const CEL = .5; let livre = null, alto, W, H;
+let CEL = .5, livre = null, alto, W, H;
 function grade() {
-  W = Math.ceil((limites.x1 - limites.x0) / CEL); H = Math.ceil((limites.z1 - limites.z0) / CEL); livre = new Uint8Array(W * H).fill(1); alto = new Float32Array(W * H);
+  CEL = mapa.cel;
+  W = Math.ceil((limites.x1 - limites.x0) / CEL); H = Math.ceil((limites.z1 - limites.z0) / CEL); const FOL = mapa.paredes ? .33 : .42; livre = new Uint8Array(W * H).fill(1); alto = new Float32Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const x = limites.x0 + (i + .5) * CEL, z = limites.z0 + (j + .5) * CEL, y = alto[j * W + i] = mapa.chao(x, z, -99);
-    if (y < -50 || caixas.some(c => c.mat !== 'chao' && c.max[1] > y + .3 && c.min[1] < y + 1.7 && x > c.min[0] - .42 && x < c.max[0] + .42 && z > c.min[2] - .42 && z < c.max[2] + .42)) livre[j * W + i] = 0;
+    if (y < -50 || (mapa.dentro && (!mapa.dentro(x, z) || pertoParede(x, z, .31, y))) || caixas.some(c => c.mat !== 'chao' && c.max[1] > y + .3 && c.min[1] < y + 1.7 && x > c.min[0] - FOL && x < c.max[0] + FOL && z > c.min[2] - FOL && z < c.max[2] + FOL)) livre[j * W + i] = 0;
   }
 }
+function pertoParede(x, z, r, y) { for (const w of pc.get(chaveP(Math.floor(x / PM) + 2048, Math.floor(z / PM) + 2048)) || []) { if (w.y0 > y + 1.7) continue; const dx = x - w.x, dz = z - w.z, s = Math.max(0, Math.min(w.l, dx * w.tx + dz * w.tz)); if (Math.hypot(dx - w.tx * s, dz - w.tz * s) < r) return true; } return false; }
 function celula(p) {
-  const I = Math.floor((p.x - limites.x0) / CEL), J = Math.floor((p.z - limites.z0) / CEL); let m = -1, md = 1e9;
-  for (let j = J - 3; j <= J + 3; j++) for (let i = I - 3; i <= I + 3; i++) if (i >= 0 && j >= 0 && i < W && j < H && livre[j * W + i]) { const d = (i - I) ** 2 + (j - J) ** 2 + Math.abs(alto[j * W + i] - p.y) * 20; if (d < md) { md = d; m = j * W + i; } }
+  const I = Math.floor((p.x - limites.x0) / CEL), J = Math.floor((p.z - limites.z0) / CEL); const v = Math.round(1.5 / CEL); let m = -1, md = 1e9;
+  for (let j = J - v; j <= J + v; j++) for (let i = I - v; i <= I + v; i++) if (i >= 0 && j >= 0 && i < W && j < H && livre[j * W + i]) { const d = (i - I) ** 2 + (j - J) ** 2 + Math.abs(alto[j * W + i] - p.y) * 20; if (d < md) { md = d; m = j * W + i; } }
   return m;
 }
 // lugar perto de 'p' escondido de 'olho', com um vizinho de onde dá para ver o alvo: é ali que o soldado se protege e de onde espia
-export function abrigo(p, olho, ocupados = [], max = 90) {
-  if (!livre) grade(); const s = celula(p); if (s < 0) return null; const V = (c, h) => new T.Vector3(limites.x0 + (c % W + .5) * CEL, alto[c] + h, limites.z0 + ((c / W | 0) + .5) * CEL), ve = new Map(), alvo = (c, h) => { const k = c * 2 + (h > 1.2); if (!ve.has(k)) ve.set(k, visivel(olho, V(c, h))); return ve.get(k); };
+export function abrigo(p, olho, ocupados = [], max = 0) {
+  if (!livre) grade(); const pulo = Math.round(.5 / CEL); max ||= 90 * pulo * pulo; const s = celula(p); if (s < 0) return null; const V = (c, h) => new T.Vector3(limites.x0 + (c % W + .5) * CEL, alto[c] + h, limites.z0 + ((c / W | 0) + .5) * CEL), ve = new Map(), alvo = (c, h) => { const k = c * 2 + (h > 1.2); if (!ve.has(k)) ve.set(k, visivel(olho, V(c, h))); return ve.get(k); };
   const dist = new Map([[s, 0]]), fila = [s];
   for (let q = 0; q < fila.length && q < max; q++) {
-    const c = fila[q], i = c % W, j = c / W | 0, viz = []; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b, n = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || !livre[n] || Math.abs(alto[n] - alto[c]) > .5) continue; viz.push(n); if (!dist.has(n)) { dist.set(n, dist.get(c) + 1); fila.push(n); } }
+    const c = fila[q], i = c % W, j = c / W | 0, viz = []; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b, n = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || !livre[n] || Math.abs(alto[n] - alto[c]) > .5) continue; if (pulo === 1) viz.push(n); else { const m = (j + b * pulo) * W + i + a * pulo; if (livre[m] && livre[n + (m - n >> 1)]) viz.push(m); } if (!dist.has(n)) { dist.set(n, dist.get(c) + 1); fila.push(n); } }
     const e = V(c, 0), d = Math.hypot(e.x - olho.x, e.z - olho.z); if (d < 4 || ocupados.some(o => o.distanceToSquared(e) < 1.4)) continue;
     if (!alvo(c, 1.5)) { const n = viz.find(n => alvo(n, 1.5)); if (n !== undefined) return { esconde: e, espia: V(n, 0), baixo: false }; }
     else if (!alvo(c, 1)) return { esconde: e, espia: e.clone(), baixo: true };       // mureta ou caixote: abaixa e levanta no mesmo lugar
@@ -275,5 +312,6 @@ export function caminho(de, ate, evita) {
   }
   if (ant[f] < 0) return [];
   const r = []; for (let c = f; c !== s;) { c = ant[c]; r.push(new T.Vector3(limites.x0 + (c % W + .5) * CEL, alto[c], limites.z0 + ((c / W | 0) + .5) * CEL)); }
+  if (CEL < .5) for (let v = 0; v < 2; v++) for (let i = 1; i < r.length - 1; i++) { r[i].x = (r[i - 1].x + r[i].x + r[i + 1].x) / 3; r[i].z = (r[i - 1].z + r[i].z + r[i + 1].z) / 3; }   // amacia o ziguezague da malha fina
   return r;
 }

@@ -11,8 +11,7 @@ elif parte=='mob':
     c=mob.data.color_attributes.new('luz','FLOAT_COLOR','CORNER');mob.data.color_attributes.active_color=c;bpy.ops.object.select_all(action='DESELECT');mob.select_set(True);bpy.context.view_layer.objects.active=mob
     bpy.ops.object.bake(type='DIFFUSE',pass_filter=PF,target='VERTEX_COLORS');a=np.empty(len(c.data)*4,np.float32);c.data.foreach_get('color',a);np.save('out/mob.npy',a.reshape(-1,4)[:,:3])
 else:
-    gx,gy,gz=np.arange(-20.25,20.5,.5),.35+.75*np.arange(9),np.arange(-21.25,31,.5);TP=np.stack(np.meshgrid(gy,gz,gx,indexing='ij'),-1)[...,[2,0,1]].reshape(-1,3)
-    H0=np.array([[pl.chao(x,z) if pl.chao(x,z) is not None else 99. for x in gx] for z in gz]);h=np.broadcast_to(H0,(len(gy),)+H0.shape).ravel();usa=(TP[:,1]>h+.05)&(TP[:,1]<h+2.4);P=TP[usa];log('sondas',len(P),'de',len(TP));r=.012
+    ex=np.arange(-49.75,50,.5);ry=np.array([.25,.95,1.65,2.35]);GD=np.array(pl.GD);H0=GH[1::2,1::2];ok=GD[1::2,1::2]<=.05;nz=nx=200;gy=ry;gz=gx=ex;TP=np.stack([np.broadcast_to(ex[None,None],(4,nz,nx)),H0[None]+ry[:,None,None],np.broadcast_to(ex[None,:,None],(4,nz,nx))],-1).reshape(-1,3);usa=np.broadcast_to(ok[None],(4,nz,nx)).ravel();P=TP[usa];log('sondas',len(P),'de',len(TP));r=.012
     DI=[(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)];q=[]
     for d in DI:
         d=np.array(d,float);s=np.array([d[1],d[2],d[0]]);t=np.cross(d,s);q.append(np.stack([d*r-s*r-t*r,d*r+s*r-t*r,d*r+s*r+t*r,d*r-s*r+t*r]))

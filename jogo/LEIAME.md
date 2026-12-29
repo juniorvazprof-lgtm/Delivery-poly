@@ -10,7 +10,7 @@ Depois abra http://localhost:8000.
 |---|---|
 | `js/bodycam.js` | lente, exposição, ruído e cor. `estilos` guarda os dois ajustes: `jogo` e `real` |
 | `js/vila.js` | mapa grande (60 x 46 m): ronda, piso e eco de cada lugar |
-| `js/favela.js` | favela no morro (40 x 51 m, três alturas): ligação do mapa, ecos e pisos; a altura do chão vem em `piso`, no JSON |
+| `js/favela.js` | favela Alto do Sol (100 x 100 m, 12 m de desnível): ligação do mapa, ecos e pisos; paredes em ângulo, alturas do chão e o que se vê de cada trecho vêm no JSON |
 | `js/times.js` | dois times: rodadas, abates e mortes, cores, bases e câmera do colega para quem morreu |
 | `js/caderno.js` | caderno aberto com o placar, só nos segundos iniciais; as folhas são desenhadas nítidas por cima da lente |
 | `js/casa.js` | carregador dos mapas prontos e o mapa do resgate: materiais com luz assada, pontos dos reféns, ronda e saída |
@@ -40,6 +40,6 @@ Galpão e mangas são gerados por código. As gravações de som são CC0 (fonte
 `ferramentas/casa/` gera o mapa da casa. `planta.py` tem as paredes, portas e janelas e `moveis.py` os móveis; `roda.sh` assa a luz com `monta.py` e `assa.py`, `exporta.py` limpa o ruído (OIDN) e grava `modelos/casa/`, e `nav.py` confere se há caminho até cada refém. Mudou um móvel ou uma parede: refaça os três. `gente.py`, `gente2.py` e `gente3.py` geram os reféns.
 
 `ferramentas/vila/` faz o mesmo para a vila, com `planta.py`, `moveis.py` e `ronda.py`.
-`ferramentas/favela/` faz a favela: `planta.py` tem o terreno em níveis, os becos, as rotas e as bases; `texturas.py` desenha tijolo, placas e murais; `horizonte.py` gera o Cristo e os morros do fundo; `nav.py` confere se tudo é alcançável, `visao.py` mede as linhas de tiro e `ajuste.py` encosta ou tira os móveis que fecham a passagem (rode `monta.py`, depois `ajuste.py`, e então `roda.sh`).
+`ferramentas/favela/` faz a favela: `traco.py` lê o traço das vias, os lances e as áreas direto do SVG da planta em PDF (`pdftocairo -svg` da página 1, em `../ref/p.svg`), dá altura a tudo e confere se há passagem; `planta.py` e `recheio.py` levantam as casas, fachadas, objetos, rotas e bases; `texturas.py` e `atlas2.py` desenham tijolo, placas e murais; `horizonte.py` gera o Cristo e os morros. Ordem: `planta.py`, `roda.sh 80 48 64` (luz, no Blender) e `exporta.py`, que também calcula o que dá para ver de cada trecho de 2,5 m.
 
 Dano: segue o Bodycam 0.9.4 (números de callouts.io/bodycam/weapons, lidos dos arquivos do jogo). Vida 100, sem colete; cabeça e pescoço x10, peito x4, barriga x2,5, braços e pernas x1 (`ZONAS` em `js/inimigo.js`). O dano base de cada arma está em `js/arma.js`. A chance de acerto dos inimigos, em `disparar`, é ajuste nosso.
