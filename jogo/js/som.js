@@ -107,7 +107,19 @@ export const pancada = () => { if (!toca('pente_entra', { vol: .8, sala: .3 })) 
 // ---------- corpo ----------
 // fôlego contínuo: sobe com o esforço e o susto
 export const respirar = f => { if (!ac || !bafo) return; const t = ac.currentTime; bafo.g.gain.setTargetAtTime(Math.max(0, f - .15) * .6, t, .5); bafo.s.playbackRate.setTargetAtTime(.86 + f * .3, t, .8); };
-export const passo = (v, piso = 'cimento') => { if (!toca('passo_' + piso, { vol: .5 * v, sala: .35, corte: 5200 })) { pulso(420, 90, .1, .28 * v); pulso(2600, 1500, .04, .05 * v, 0, 'bandpass'); } if (v > .3) toca('tecido', { vol: .22 * v, sala: .1 }); };
+// o corpo chega ao microfone sem passar pelo ar: pancada surda, sem eco
+function encosta(f, dur, vol) { const t = ac.currentTime, s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = ruido; l.type = 'lowpass'; l.frequency.value = f; l.Q.value = 2.5; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(l).connect(g).connect(saida); s.start(t, U()); s.stop(t + dur + .02); s.onended = () => g.disconnect(); }
+// a câmera raspa na roupa e bate no colete
+export const roca = f => { if (!ac) return; toca('tecido', { vol: .3 * f, tom: .72, corte: 2600, sala: 0 }); encosta(260, .09, .5 * f); };
+// vento no microfone: sopra do lado para onde a câmera gira. Some sozinho se ninguém chamar de novo (jogo pausado)
+let sopro = null, soproT = 0, soproOn = false;
+export function vento(giro, vel) {
+  if (!ac) return; const t = ac.currentTime; if (t - soproT < .03) return; soproT = t;
+  const f = Math.min(1, Math.max(0, Math.abs(giro) - 1.6) / 6), r = Math.min(1, Math.max(0, vel - 2.4) / 1.6) * .16; if (f + r < .01) { if (!soproOn) return; soproOn = false; } else soproOn = true;
+  if (!sopro) sopro = [-1, 1].map(lado => { const s = ac.createBufferSource(), a = ac.createBiquadFilter(), b = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner(); s.buffer = ruido; s.loop = true; a.type = 'lowpass'; a.frequency.value = 420; a.Q.value = 1.4; b.type = 'highpass'; b.frequency.value = 70; g.gain.value = 0; p.pan.value = lado * .8; s.connect(a).connect(b).connect(g).connect(p).connect(saida); s.start(t, U()); return { g: g.gain, f: a.frequency, lado }; });
+  for (const c of sopro) { const perto = giro * c.lado < 0 ? 1 : .22, v = (f * perto + r) * (.55 + U() * .75) * .75; c.g.cancelScheduledValues(t); c.g.setTargetAtTime(v, t, .035); c.g.setTargetAtTime(0, t + .12, .09); c.f.setTargetAtTime(320 + 900 * f * perto, t, .05); }
+}
+export const passo = (v, piso = 'cimento') => { if (ac && v > .3) encosta(150, .1, .34 * Math.min(1.2, v)); if (!toca('passo_' + piso, { vol: .5 * v, sala: .35, corte: 5200 })) { pulso(420, 90, .1, .28 * v); pulso(2600, 1500, .04, .05 * v, 0, 'bandpass'); } if (v > .3) toca('tecido', { vol: .22 * v, sala: .1 }); };
 // passo de outra pessoa, posicionado em volta do jogador
 export function passoDe(x, y, z, forca, piso, tapado) {
   const p = [x, y, z], d = Math.hypot(x, y, z), vol = (.35 + forca * .95) * 1.05 / (1 + d * .16 + d * d * .022) * (tapado ? .5 : 1); if (vol < (tapado ? .07 : .035)) return;

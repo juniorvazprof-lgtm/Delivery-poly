@@ -8,6 +8,7 @@ import { Missao } from './refem.js';
 import { Partida, LADOS, outro } from './times.js';
 import { Caderno } from './caderno.js';
 import { Sinal } from './sinal.js';
+import { Tropeco } from './tropeco.js';
 import { carregar, lerArquivo } from './modelos.js';
 import { ARMAS, montar, deArquivo, Bracos, poseRecarga, materiais, prepararManga } from './arma.js';
 import { Esquadra, NIVEIS, ZONAS } from './inimigo.js';
@@ -32,7 +33,7 @@ function tamanho() {
 addEventListener('resize', tamanho); tamanho();
 
 // ---------- estado ----------
-const j = { pos: new T.Vector3(-7.75, 0, 9), olho: new T.Vector3(), yaw: 0, pitch: -.07, cy: 0, cp: -.07, vel: 0, v: new T.Vector3(), alt: 1.6, vida: 100, inclina: 0, estresse: 0, folego: 0, morto: 0, agachado: false, passo: 0, mira: 0, dano: 0, sinal: 0, ultimo: 9 };
+const j = { emp: new Tropeco(), pos: new T.Vector3(-7.75, 0, 9), olho: new T.Vector3(), yaw: 0, pitch: -.07, cy: 0, cp: -.07, vel: 0, v: new T.Vector3(), alt: 1.6, vida: 100, inclina: 0, estresse: 0, folego: 0, morto: 0, agachado: false, passo: 0, mira: 0, dano: 0, sinal: 0, ultimo: 9 };
 let jogando = false, bodycam = true, arma = null, armas = [], idx = 0, baixas = 0, cadencia = 0, recarga = 0, coice = 0, sway = new T.Vector2(), falha = false, checa = 0, rSeg = 0, balas = [], caidos = [], tempo = 0, mostrar = false, inimigos, mundo, missao = null, partida, base = 0, caderno, desdeInicio = 0, soltando = false, tranco = 0, trancoV = 0, parede = 0;
 const teclas = {}, gatilho = { on: false, novo: false }; let mirando = false;
 const joy = { x: 0, y: 0 };
@@ -117,7 +118,7 @@ const eventos = {
       if (acertou && !quem.morto) { const a = quem.olho; a.y -= zona === 'cabeca' ? 0 : zona === 'perna' ? 1 : .4; fumaca(a, d.clone().negate(), 0x5a1612, 2, .8); som.impacto(ouvido(a), 'corpo'); if (quem.ferir(dano / (ZONAS[zona] || 1), autor.pos, d, { zona, cabeca: zona === 'cabeca', lado: Math.random() < .5 ? 1 : -1 })) partida.registrar(autor, quem); } else if (h) marcar(o.clone().addScaledVector(d, h.t), h); return;
     }
     som.tiroLonge(ouvido(o), voz, !visivel(o, j.olho), autor); flash.position.copy(o); flash.intensity = 60; fogo.visible = true; fogo.position.copy(o); fogo.scale.setScalar(.25); j.estresse = Math.min(1, j.estresse + .16);
-    missao?.barulho(o); if (acertou && !missao?.fim) { j.estresse = 1; j.vida -= dano; j.dano = 1; j.rastro = 9; j.sinal = 1; j.ultimo = 0; trancoV += 1.4; j.pitch += (Math.random() - .3) * .05; j.yaw += (Math.random() - .5) * .07; som.batida(); som.zumbido(3); if (j.vida <= 0) { j.morto = .001; gatilho.on = false; quedas++; if (partida?.ativa) partida.registrar(autor, 'eu'); } }
+    missao?.barulho(o); if (acertou && !missao?.fim) { j.estresse = 1; j.vida -= dano; j.dano = 1; j.rastro = 9; j.sinal = 1; j.ultimo = 0; trancoV += 1.4; j.emp.levou(d, dano, zona, Math.random() < .5 ? 1 : -1, j.v); som.roca(1); j.pitch += (Math.random() - .3) * .05; j.yaw += (Math.random() - .5) * .07; som.batida(); som.zumbido(3); if (j.vida <= 0) { j.morto = .001; gatilho.on = false; quedas++; if (partida?.ativa) partida.registrar(autor, 'eu'); } }
     else { som.zunido(); if (h) marcar(o.clone().addScaledVector(d, h.t), h); }
   }
 };
@@ -137,7 +138,7 @@ function camColega(e, dt) {
   const h = e.g.worldToLocal(vC.setFromMatrixPosition(o.Head.matrixWorld)); h.x += .05; h.y += .1; h.z -= .1; e.g.localToWorld(h); if (!novo) h.y = lerp(gc.p.y, h.y, k(22)); gc.p.copy(h); camera.position.copy(h);
   const f = cfg.tremor * .5; camera.rotation.set(gc.alto - .16 - (eC.x - gc.x) * f - e.rec * .012, giroCam + (y - gc.y) * f, -(eC.z - gc.z) * f + ruido(tempo * .7, 3) * .01); gc.q.copy(camera.quaternion);
 }
-function renascer() { sinal.religar(); semCabeca(null); limpar(); Object.assign(j, { yaw: 0, pitch: mapa.pitch, cy: 0, cp: mapa.pitch, vida: 100, morto: 0, dano: 0, perda: 0, rastro: 0, sinal: 0, estresse: 0, inclina: 0 }); j.pos.copy(partida?.ativa ? partida.aliados.base.p : mapa.inicio); if (partida?.ativa) j.yaw = partida.aliados.base.giro - Math.PI; base = j.pos.y; j.v.set(0, 0, 0); desdeInicio = 0; caderno.on = false; armas.forEach(a => { if (a) a.mun = a.def.pente; }); if (missao) missao.comecar(inimigos, j.pos); else if (partida?.ativa) partida.rodada(); else inimigos.nascer(j.pos); usar(idx); }
+function renascer() { sinal.religar(); semCabeca(null); limpar(); Object.assign(j, { yaw: 0, pitch: mapa.pitch, cy: 0, cp: mapa.pitch, vida: 100, morto: 0, dano: 0, perda: 0, rastro: 0, sinal: 0, estresse: 0, inclina: 0 }); j.emp.zera(); j.pos.copy(partida?.ativa ? partida.aliados.base.p : mapa.inicio); if (partida?.ativa) j.yaw = partida.aliados.base.giro - Math.PI; base = j.pos.y; j.v.set(0, 0, 0); desdeInicio = 0; caderno.on = false; armas.forEach(a => { if (a) a.mun = a.def.pente; }); if (missao) missao.comecar(inimigos, j.pos); else if (partida?.ativa) partida.rodada(); else inimigos.nascer(j.pos); usar(idx); }
 
 // ---------- laço ----------
 const ruido = (t, s) => Math.sin(t * 1.7 + s) * .5 + Math.sin(t * 3.1 + s * 2.3) * .3 + Math.sin(t * 5.3 + s * 4.1) * .2;
@@ -182,6 +183,8 @@ function passoFixo(dt) {
   const acelera = teclas.ShiftLeft || teclas.ShiftRight || Math.hypot(joy.x, joy.y) > .97; if (vivo) ajudar(dt);
   const V = j.agachado ? 1.05 : mirando ? (acelera ? 2.3 : 1.75) : corre ? 3.9 : 1.9, s = Math.sin(j.yaw), c = Math.cos(j.yaw), k = 1 - Math.exp(-dt * (corre ? 5 : 6.5));
   j.v.x = lerp(j.v.x, (-s * f + c * l) / m * V * preso, k); j.v.z = lerp(j.v.z, (-c * f - s * l) / m * V * preso, k);
+  // tiro que não mata tira o equilíbrio: o corpo é levado e as pernas compensam
+  const E = j.emp, tonto = vivo ? E.passo(dt) : 0; if (E.on && vivo) { const q = 1 - Math.exp(-dt * 9 * tonto); j.v.x = lerp(j.v.x, E.v.x, q); j.v.z = lerp(j.v.z, E.v.z, q); }
   const ant = j.pos.clone(); j.pos.addScaledVector(j.v, dt); colidir(j.pos, .3, ant); j.vel = Math.hypot(ant.x - j.pos.x, ant.z - j.pos.z) / dt; base = lerp(base, j.pos.y, 1 - Math.exp(-dt * 14));
   const fase = j.passo; j.passo += j.vel * dt * (corre ? 2 : 2.6);
   if (Math.floor(fase / Math.PI) !== Math.floor(j.passo / Math.PI) && j.vel > .4) { som.passo(j.agachado ? .18 : corre ? 1.2 : .45, mapa.piso(j.pos.x, j.pos.z)); trancoV -= (corre ? .5 : .1) * tr; }
@@ -204,6 +207,7 @@ function passoFixo(dt) {
   camera.position.set(j.pos.x + cl * late, base + j.alt - Math.abs(Math.sin(P)) * .03 * an - Math.abs(desl) * .16 + tranco * .1 + Math.sin(tempo * (1.5 + est)) * .004 * (1 + est), j.pos.z - sl * late);
   const nt = (1 + est * 1.6) * tr;
   camera.rotation.set(j.cp + tranco * .16 * tr + Math.sin(P * 2) * .006 * an + ruido(tempo, 1) * .008 * nt, j.cy + Math.sin(P) * .011 * an + ruido(tempo, 5) * .009 * nt, -desl * (.58 + cfg.clima * .25) - vl * .02 * tr + Math.sin(P) * .013 * an + ruido(tempo * .7, 3) * .012 * nt + tranco * .08 * tr);
+  if (tonto > .01) { const ex = E.inc.x * cl - E.inc.z * sl, ez = E.inc.x * sl + E.inc.z * cl, n = Math.min(1, tr); camera.position.x += E.inc.x * .3; camera.position.z += E.inc.z * .3; camera.position.y -= E.dobra * .16; camera.rotation.z -= ex * .75 * n; camera.rotation.x += ez * .55 * n; sway.x += E.torce * dt * 1.1; sway.y -= tonto * dt * .9; }
   if (!vivo) { j.morto += dt; const q = Math.min(1, j.morto * 1.8), e = q * q; camera.position.y = lerp(camera.position.y, base + .16, e); camera.rotation.z += e * 1.35; camera.rotation.x = lerp(camera.rotation.x, .1, e); j.sinal = 0; }
   j.olho.copy(camera.position); mapa.camera = giroCam !== null ? gc.p : j.olho;
 
@@ -264,7 +268,10 @@ function passoFixo(dt) {
     if (j.vida < 100 && j.rastro > 0) { j.rastro -= dt; if ((j.gota = (j.gota || 0) + j.vel * dt) > .5) { j.gota = 0; sangue(j.pos.x + (Math.random() - .5) * .2, j.pos.z + (Math.random() - .5) * .2, .02 + Math.random() * .03); } } }
   j.perda = lerp(j.perda || 0, 1 - Math.max(0, j.vida) / 100, 1 - Math.exp(-dt * 6));
   som.lugar(mapa.lugar(j.pos.x, j.pos.z));
+  // microfone preso ao corpo: sopra no giro e raspa quando ele arranca ou para de girar
+  const gira = Math.atan2(Math.sin(camera.rotation.y - giroMic), Math.cos(camera.rotation.y - giroMic)) / dt; giroMic = camera.rotation.y; if (Math.abs(gira) < 30 && !sinal.cortando && !sinal.perdido) { som.vento(gira, giroCam !== null ? partida.vista.vel.length() : vivo ? j.vel : 0); const a = Math.abs(gira - giraMic); giraMic = lerp(giraMic, gira, 1 - Math.exp(-dt * 10)); if ((espera -= dt) < 0 && a > 3.4) { som.roca(Math.min(1, a / 11)); espera = .34; } }
 }
+let giroMic = 0, giraMic = 0, espera = 0;
 
 // soldado inteiro atrás de parede não é desenhado: confere alguns pontos do corpo umas 8 vezes por segundo e segura a resposta por um instante
 const ponta = new T.Vector3();
@@ -299,7 +306,7 @@ function desenhar(dt) {
   const gx = (camera.rotation.y - ay) * .22, gy = -(camera.rotation.x - ap) * .3; ay = camera.rotation.y; ap = camera.rotation.x;
   // nos mapas sem sombra em tempo real, quem está fora do quadro nem é desenhado
   if (mapa.nome !== 'galpao') { camera.updateMatrixWorld(); vista.setFromProjectionMatrix(mv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const e of [...inimigos.a, ...partida.aliados.a]) { bola.center.copy(e.pos); bola.center.y += .9; e.g.visible = vista.intersectsSphere(bola) && descoberto(e, dt) || (e === partida.vista && giroCam !== null); } } else for (const e of inimigos.a) e.g.visible = true;
-  mundo.segue?.(camera.position); const longe = giroCam !== null; lente.render(cena, camera, dt, { ligada: bodycam, giroX: gx, giroY: gy, dano: longe || j.morto ? 0 : j.dano * .6, perda: longe || j.morto ? 0 : j.perda, sinal: j.sinal, limpo: j.morto ? 1 : caderno.k, chiado: sinal.chiado, preto: sinal.preto, sobre: caderno.porCima() }); document.body.classList.toggle('lendo', caderno.on);
+  mundo.segue?.(camera.position); const longe = giroCam !== null; lente.render(cena, camera, dt, { ligada: bodycam, giroX: gx, giroY: gy, dano: longe || j.morto ? 0 : j.dano * .6, perda: longe || j.morto ? 0 : j.perda, sinal: j.sinal, limpo: j.morto ? 1 : caderno.k, chiado: sinal.chiado, preto: sinal.preto, tranco: longe ? 0 : tranco, sobre: caderno.porCima() }); document.body.classList.toggle('lendo', caderno.on);
 }
 
 // ---------- entrada ----------

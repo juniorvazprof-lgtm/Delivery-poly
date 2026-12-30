@@ -43,7 +43,8 @@ export class Passo {
     this.lista.forEach((o, i) => o.quaternion.fromArray(Q, i * 4).normalize()); this.apoio[0] = cl / tot; this.apoio[1] = cr / tot; this.o.Hips.position.set(h[0] / tot, h[1] / tot, h[2] / tot); this.o.Hips.quaternion.premultiply(q0.setFromAxisAngle(EY, this.quadril));
   }
   // g: grupo do corpo; baixo: quanto o quadril desce; longe: sem procurar o chão de cada pé
-  pisar(dt, g, pos, giro, baixo, abre, longe) {
+  // inc: inclinação de quem tropeça, no lado do corpo; o quadril sai de cima dos pés e as pernas alcançam
+  pisar(dt, g, pos, giro, baixo, abre, longe, inc) {
     const o = this.o, k = f => 1 - Math.exp(-dt * f), H = o.Hips; g.updateMatrixWorld(true); const joelho = [], pq = [], parado = this.anda < .35;
     this.pes.forEach((e, i) => {
       const f = o['Foot_' + LADOS[i]], s = i ? -1 : 1; A.setFromMatrixPosition(f.matrixWorld); q0.setFromRotationMatrix(f.matrixWorld); pq.push(q0.clone()); C.setFromMatrixPosition(o['LowerLeg_' + LADOS[i]].matrixWorld); D.setFromMatrixPosition(o['UpperLeg_' + LADOS[i]].matrixWorld); joelho.push(C.clone().sub(D.add(A).multiplyScalar(.5)).add(B.set(Math.sin(giro), 0, Math.cos(giro)).multiplyScalar(.07)));
@@ -65,6 +66,7 @@ export class Passo {
     // o quadril acompanha o pé mais baixo, para nenhuma perna ficar curta
     const [a, b] = this.pes, alvo = longe ? 0 : clamp(Math.min(a.g, b.g) - pos.y, -.34, .12); this.queda += (alvo - this.queda) * k(11); H.position.y += this.queda - baixo;
     if (!longe) { H.quaternion.premultiply(q1.setFromAxisAngle(EX, clamp(this.acel.z * .02, -.12, .14))).premultiply(q1.setFromAxisAngle(EZ, clamp(-this.acel.x * .016, -.1, .1))); }
+    if (inc) { const l = inc.length(); H.position.x += inc.x * .62; H.position.z += inc.z * .62; if (l > .001) H.quaternion.premultiply(q1.setFromAxisAngle(B.set(inc.z / l, 0, -inc.x / l), l * .9)); }
     if (longe && baixo < .03) { this.novo = false; return; } H.updateMatrixWorld(true);
     this.pes.forEach((e, i) => {
       const s = LADOS[i], f = o['Foot_' + s]; A.copy(e.p); A.y += TORNOZELO; if (this.apoio[i] < .5 || e.t >= 0) A.y = Math.max(A.y, e.g + TORNOZELO); ik(o['UpperLeg_' + s], o['LowerLeg_' + s], f, A, joelho[i]);

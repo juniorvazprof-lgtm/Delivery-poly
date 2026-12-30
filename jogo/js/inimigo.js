@@ -1,4 +1,5 @@
 // Esquadra inimiga: cada soldado tem um papel (segurar, flanquear, avançar) e todos dividem o que sabem.
+import { Tropeco } from './tropeco.js';
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { caminho, abrigo, colidir, visivel, raio, mapa } from './mundo.js';
@@ -30,7 +31,7 @@ function capsula(o, d, a, b, r) {
 
 export class Inimigo {
   constructor(cena, eventos, grupo, n) {
-    this.cena = cena; this.ev = eventos; this.grupo = grupo; this.n = n; this.pos = V(); this.g = new T.Group(); cena.add(this.g); this.armas = []; this.mira = this.pe = this.rec = this.baixo = 0; this.vel = V(); this.pisada = 0; this.desdePisada = 1;
+    this.cena = cena; this.ev = eventos; this.grupo = grupo; this.n = n; this.pos = V(); this.g = new T.Group(); cena.add(this.g); this.armas = []; this.mira = this.pe = this.rec = this.baixo = 0; this.vel = V(); this.pisada = 0; this.desdePisada = 1; this.trop = new Tropeco(); this.tonto = 0;
     this.maos = [1, -1].map(L => { const m = sombra(new T.Mesh(maoFixa(L, L > 0 ? 'gatilho' : 'apoio').g, maoFixa(L, 'solta').mat)); m.userData.L = L; return m; });
   }
   armar(k) { const [d, cena] = k; let a = this.armas.find(a => a.def === d); if (!a) { a = montar(d, cena.clone(true)); this.armas.push(a); } return a; }
@@ -58,12 +59,13 @@ export class Inimigo {
   // depois da animação: pernas seguem o passo, tronco segue a mira, arma no ombro, mãos presas à arma
   postura(dt, alvo) {
     const o = this.ossos, a = this.arma; if (!o || !a) return; const P = this.passo, longe = this.pos.distanceToSquared(mapa.camera || this.pos) > 484, v = this.vel.length(), corre = v > 2.7, luta = this.estado !== 'ronda', solto = this.solto, cint = this.aponta && this.cintura;
-    const quer = this.recarrega > 0 ? .35 : cint ? .12 : this.aponta ? 1 : corre ? 0 : solto ? (luta ? .45 : 0) : luta ? .8 : .1; this.leva = lerp(this.leva || 0, v > (this.leva > .5 ? 1.9 : 2.25) && !this.aponta && this.recarrega <= 0 ? 1 : 0, 1 - Math.exp(-dt * 7)); this.ci = lerp(this.ci || 0, cint ? 1 : 0, 1 - Math.exp(-dt * 10));
+    const E = this.trop, ds = this.tonto, gs = Math.sin(this.giro), gc = Math.cos(this.giro), inc = ds > .01 ? V(E.inc.x * gc - E.inc.z * gs, 0, E.inc.x * gs + E.inc.z * gc) : null;
+    const quer = ds > .3 ? .3 : this.recarrega > 0 ? .35 : cint ? .12 : this.aponta ? 1 : corre ? 0 : solto ? (luta ? .45 : 0) : luta ? .8 : .1; this.leva = lerp(this.leva || 0, v > (this.leva > .5 ? 1.9 : 2.25) && !this.aponta && this.recarrega <= 0 ? 1 : 0, 1 - Math.exp(-dt * 7)); this.ci = lerp(this.ci || 0, cint ? 1 : 0, 1 - Math.exp(-dt * 10));
     this.mira += (quer - this.mira) * (1 - Math.exp(-dt * 9)); this.rec *= Math.exp(-dt * 14); this.susto = (this.susto || 0) * Math.exp(-dt * 7);
     P.pose(); const m = this.mira, tw = -(solto ? .2 + .34 * m : .3 + .32 * m) * (1 - .8 * this.leva), qd = P.quadril, B = this.baixo, q3 = o.Chest.quaternion.y * 1.6;
-    P.pisar(dt, this.g, this.pos, this.giro, .015 * m + .34 * B + (solto ? 0 : .025 * P.luta), B, longe);
+    P.pisar(dt, this.g, this.pos, this.giro, .015 * m + .34 * B + (solto ? 0 : .025 * P.luta) + .2 * E.dobra, B, longe, inc);
     const tz = clamp(this.tomba || 0, -1, 1) * .1;
-    o.Spine.quaternion.premultiply(qy(tw * .5 - qd * .5)).multiply(qx(.03 * m + this.susto * .3 + .1 * B)); o.Chest.quaternion.premultiply(qy(tw * .5 - qd * .5 + this.susto * .3 * (this.ladoDor || 0))).multiply(qx(.02 * m)).multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -tz)); const cab = this.espiar(dt, corre); o.Chest.quaternion.premultiply(qy(cab * .35)); o.Head.updateWorldMatrix(true, false);
+    o.Spine.quaternion.premultiply(qy(tw * .5 - qd * .5)).multiply(qx(.03 * m + this.susto * .3 + .1 * B + (inc ? clamp(-inc.z * .7, -.12, .22) : 0) + E.dobra * .12)); o.Chest.quaternion.premultiply(qy(tw * .5 - qd * .5 + this.susto * .3 * (this.ladoDor || 0) + E.torce * .5)).multiply(qx(.02 * m)).multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -tz)); const cab = this.espiar(dt, corre); o.Chest.quaternion.premultiply(qy(cab * .35)); o.Head.updateWorldMatrix(true, false);
     // a cabeça fica de pé olhando para onde interessa, com um resto do balanço do corpo
     { const cx = alvo ? clamp(-Math.atan2(alvo.y - this.pos.y - 1.5, Math.hypot(alvo.x - this.pos.x, alvo.z - this.pos.z)), -.5, .5) : 0, w = o.Head.getWorldQuaternion(new T.Quaternion()), pai = o.Neck.getWorldQuaternion(new T.Quaternion()).invert(); w.slerp(qy(this.giro + (this.olha || 0) + cab).multiply(qx(cx + .06 + .06 * m)), .72); o.Head.quaternion.copy(pai.multiply(w)); }
     this.g.updateMatrixWorld(true); const ch = this.g.worldToLocal(o.Head.getWorldPosition(V())), d = alvo ? Math.hypot(alvo.x - this.pos.x, alvo.z - this.pos.z) : 9, pit = alvo ? Math.atan2(alvo.y - this.pos.y - ch.y - .05 + .4 * this.ci, d) : 0, c1 = this.ci, L = a.def.len, curta = L < .3;
@@ -75,6 +77,7 @@ export class Inimigo {
       const w = this.leva * this.leva * (3 - 2 * this.leva), f = P.fase * Math.PI * 4, c = o.Chest, q = new T.Quaternion().setFromRotationMatrix(this.g.matrixWorld).invert().multiply(new T.Quaternion().setFromRotationMatrix(c.matrixWorld)), p = this.g.worldToLocal(c.localToWorld(V(solto ? .01 : -.005, (solto ? -.15 : -.1) + Math.sin(f) * .012, .25 + Math.min(.05, L * .04))));
       q.slerp(qy(0), .35).multiply(new T.Quaternion().setFromEuler(new T.Euler((solto ? -.62 : -.42) + Math.sin(f + .8) * .035, Math.PI + (curta ? .75 : 1.02), 0, 'YXZ'))); a.g.position.lerp(p, w); a.g.quaternion.slerp(q, w);
     }
+    if (ds > .01 || Math.abs(E.torce) > .02) { a.g.position.y -= .07 * ds; a.g.rotateX(-.35 * ds); a.g.rotateZ(E.torce * .45); }   // desequilibrado, o cano cai e a arma vira na mão
     this.g.updateMatrixWorld(true); this.segurar();
   }
   // braços alcançam as mãos, que estão presas à arma
@@ -92,7 +95,7 @@ export class Inimigo {
   nascer(jogador) {
     const olho = V(jogador.x, jogador.y + 1.6, jogador.z), nota = p => p.distanceTo(jogador) + (visivel(olho, V(p.x, p.y + 1.5, p.z)) ? 0 : 9) - (this.grupo.a.some(e => e !== this && !e.morto && e.pos.distanceTo(p) < 2) ? 12 : 0) + Math.random() * 4;
     this.posto = this.grupo.unico && this.grupo.postos?.[this.n] || null; const B = this.grupo.base; if (B) { const k = this.n; this.pos.set(B.p.x + [-1.7, 1.7, -3.3, 3.3, 0, -5][k % 6] * (B.vira || 1), B.p.y, B.p.z + (k === 4 ? 1.6 : k > 1 ? .7 : 0) * B.lado); colidir(this.pos, .3); } else this.pos.copy(this.posto || [...mapa.ronda].sort((a, b) => nota(b) - nota(a))[0]); this.equipar();
-    Object.assign(this, { vida: 100, morto: 0, solta: null, corpo: null, queda: null, mira: 0, pe: 0, baixo: 0, rec: 0, susto: 0, estado: 'ronda', rota: [], reacao: 0, tiro: 0, dor: 0, t: 0, pausa: 1, giro: Math.random() * 6, memoria: 99, mov: 0, recarrega: 0, rajada: 3, quadril: 0, papel: this.posto ? 'fixa' : PAPEIS[this.n % 3], alvo: null, troca: 0, trecho: 0, andou: 0, recua: 0, cob: null, semCob: 0, poca: 0, gota: 0, aponta: false, abaixa: false }); this.vel.set(0, 0, 0); this.antes = this.pos.clone(); this.g.rotation.set(0, 0, 0); if (B) { this.giro = B.giro; this.g.position.copy(this.pos); this.g.rotation.y = B.giro; this.caminhoDe = this.grupo.rotaDe(this.n); }
+    Object.assign(this, { vida: 100, morto: 0, solta: null, corpo: null, queda: null, mira: 0, pe: 0, baixo: 0, rec: 0, susto: 0, estado: 'ronda', rota: [], reacao: 0, tiro: 0, dor: 0, t: 0, pausa: 1, giro: Math.random() * 6, memoria: 99, mov: 0, recarrega: 0, rajada: 3, quadril: 0, papel: this.posto ? 'fixa' : PAPEIS[this.n % 3], alvo: null, troca: 0, trecho: 0, andou: 0, recua: 0, cob: null, semCob: 0, poca: 0, gota: 0, aponta: false, abaixa: false, tonto: 0 }); this.trop.zera(); this.vel.set(0, 0, 0); this.antes = this.pos.clone(); this.g.rotation.set(0, 0, 0); if (B) { this.giro = B.giro; this.g.position.copy(this.pos); this.g.rotation.y = B.giro; this.caminhoDe = this.grupo.rotaDe(this.n); }
     this.modelo && !this.passo && this.tocar('parado', 0); this.cintura = this.solto && Math.random() < .4; this.ci = this.cab = 0;
   }
   avisar(p, atraso) { if (this.morto) return; if (this.estado === 'ronda') { this.estado = 'busca'; this.rota = []; this.t = atraso; this.memoria = 5; } }
@@ -110,7 +113,7 @@ export class Inimigo {
       this.morto = .001; this.poca = 1.6; if (!this.ossos) { this.acoes.morte && this.tocar('morte', .08); return true; }
       const costas = dir.x * Math.sin(this.giro) + dir.z * Math.cos(this.giro) > .35, vel = this.vel.length(), tipo = this.forcaQueda || escolher({ cabeca: hit.cabeca, zona: hit.zona, costas, vel, dano: d }); this.queda = new Queda(this, tipo, dir, hit.lado || 1, 1 + Math.min(1.2, d / 110)); return true;
     }
-    if (this.ossos) { this.susto = 1; this.ladoDor = hit.lado || 0; this.reacao = Math.max(this.reacao, .16); this.rajada = Math.min(this.rajada, 1); } else if (this.dor <= 0) { this.dor = .35; this.atual = null; this.mix.stopAllAction(); this.tocar('dor', 0); }
+    if (this.ossos) { this.trop.levou(dir, dano, hit.zona, hit.lado || (Math.random() < .5 ? 1 : -1), this.vel); this.susto = 1; this.ladoDor = hit.lado || 0; this.reacao = Math.max(this.reacao, .16); this.rajada = Math.min(this.rajada, 1); } else if (this.dor <= 0) { this.dor = .35; this.atual = null; this.mix.stopAllAction(); this.tocar('dor', 0); }
     this.semCob = 0; if (this.vida < 45 && !this.cob && !this.recua && Math.random() < .5) { this.recua = 2.6; this.rota = []; } return false;
   }
   tick(dt, jogador) {
@@ -123,7 +126,9 @@ export class Inimigo {
     }
     if (this.morto) { this.morto += dt; this.mix.update(dt); if (!this.acoes.morte) this.g.rotation.x = -Math.min(1.5, this.morto * 4); if (this.morto > 7 && !this.grupo.unico) this.nascer(jogador.pos); return; }
     if (!this.passo) this.mix.update(dt);
-    const antes = this.pos.clone(); this.aponta = false; this.andei = false; if (this.grupo.rivais) jogador = this.escolherAlvo(dt); if (!jogador) this.descansar(dt); else if (!this.grupo.espera) this.pensar(dt, jogador); this.vel.lerp(this.pos.clone().sub(antes).divideScalar(dt).setY(0), 1 - Math.exp(-dt * 12)); if (!this.andei && this.rumo && !this.parou) { this.rumo.multiplyScalar(Math.exp(-dt * 13)); if (this.rumo.lengthSq() < .04) this.parou = true; else { this.pos.addScaledVector(this.rumo, dt); colidir(this.pos, .3); } } this.animar(dt); this.pisar(dt); this.baixo += ((this.abaixa && this.vel.length() < .25 ? (this.cob?.baixo ? 1.45 : 1) : this.cob?.baixo && this.vel.length() < 3 ? .5 : 0) - this.baixo) * (1 - Math.exp(-dt * 6));
+    const antes = this.pos.clone(); this.aponta = false; this.andei = false; this.tonto = this.trop.passo(dt);
+    if (this.trop.on) { this.andei = true; this.rumo?.copy(this.trop.v); this.pos.addScaledVector(this.trop.v, dt); colidir(this.pos, .3, antes); this.trop.bateu(this.pos.clone().sub(antes), dt); }
+    if (this.grupo.rivais) jogador = this.escolherAlvo(dt); if (!jogador) this.descansar(dt); else if (!this.grupo.espera && !this.trop.on) this.pensar(dt, jogador); this.vel.lerp(this.pos.clone().sub(antes).divideScalar(dt).setY(0), 1 - Math.exp(-dt * 12)); if (!this.andei && this.rumo && !this.parou) { this.rumo.multiplyScalar(Math.exp(-dt * 13)); if (this.rumo.lengthSq() < .04) this.parou = true; else { this.pos.addScaledVector(this.rumo, dt); colidir(this.pos, .3); } } this.animar(dt); this.pisar(dt); this.baixo += ((this.abaixa && this.vel.length() < .25 ? (this.cob?.baixo ? 1.45 : 1) : this.cob?.baixo && this.vel.length() < 3 ? .5 : 0) - this.baixo) * (1 - Math.exp(-dt * 6));
     this.g.position.copy(this.pos); this.g.rotation.y = this.giro; if (this.g.visible || this.aponta || this.pos.distanceToSquared(mapa.camera || this.pos) < 64) this.postura(dt, this.aponta ? jogador.olho : null); else if (this.passo) this.passo.novo = true;
     if (this.vida < 100 && (this.gota += antes.distanceTo(this.pos)) > .55) { this.gota = 0; this.ev.sangue(this.pos.x + entre(-.1, .1), this.pos.z + entre(-.1, .1), entre(.02, .05)); }
   }
