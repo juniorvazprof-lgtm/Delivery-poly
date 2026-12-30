@@ -2,6 +2,9 @@ O QUE MUDOU NESTE PROJETO
 - modelos/armas: as 12 armas passaram por retopologia e tiveram desgaste, relevo e cor assados em textura.
 - modelos/gente: oito personagens (quatro policiais, quatro bandidos) feitos de avatares Microsoft Rocketbox (MIT, abaixo). As animações Idle, Walk e Run vêm de
   "Infantry Soldier" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. O crédito continua obrigatório.
+- modelos/passos.json: ciclos de movimento do 100STYLE Dataset, de Ian Mason (https://www.ianxmason.com/100style/, https://zenodo.org/records/8127870),
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), pela conversão huggingface.co/datasets/seu-zuxing/100STYLE-SOMA (CC BY 4.0).
+  Mudanças: recortados em ciclos, adaptados ao esqueleto dos personagens e, na corrida, misturados com a de "Infantry Soldier". Crédito obrigatório.
 - modelos/armas/calibre12-pump.glb: "Remington 870 (PBR|GR)", de tris.blend (https://sketchfab.com/tris09), CC BY 4.0
   (https://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/remington-870-pbrgr-26e37df4c38c4e8a9da8adeb4b66bff6
   Alterações: escala, peças reunidas (corpo, bomba, cartucho) e texturas reduzidas. O crédito é obrigatório.

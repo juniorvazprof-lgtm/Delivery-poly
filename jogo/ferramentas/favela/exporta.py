@@ -117,7 +117,7 @@ beco=(1-(larg-.7)/1.6).clip(0,1);r1,r2=ru_(60),ru_(24)
 suj=(np.exp(-dp/.20)*(.55+.9*r1)+.45*np.exp(-dp/.7)*r2+.25*beco).clip(0,1);limo=((np.exp(-dp/.16)*1.2+.25*beco)*((r2-.38)*3.2).clip(0,1)*(.35+.65*beco)).clip(0,1)
 poca=(((ru_(34)-.60)*14).clip(0,1)*(1-(decl-.02)/.05).clip(0,1)*(dp>.12)*(.35+.65*beco));poca=gf(poca.clip(0,1),1.2)
 Image.fromarray((np.dstack([suj,limo,poca])*255).astype(np.uint8)).save(OUT+'sujeira.webp',quality=70,method=6)
-json.dump({'desgaste':1,'bases':D['bases'],'ronda':D['ronda'],'rotas':D['rotas'],'caixas':D['caixas'],'paredes':D['paredes'],'luzes':D['luzes'],'mat':{k:[v[0],[round(x,3) for x in v[1]],v[2]] for k,v in D['mat'].items()},'teto':TETO,'sonda':sonda,'terreno':piso,'blocos':BLO,'vis':{'lado':RV,'n':40,'min':-50,'t':list(vis),'b':b64(np.packbits(bits,axis=1))}},open(OUT+'favela.json','w'),separators=(',',':'),default=float)
+json.dump({'desgaste':1,'bases':D['bases'],'ronda':D['ronda'],'rotas':D['rotas'],'caixas':D['caixas'],'paredes':D['paredes'],'luzes':D['luzes'],'mat':{k:[v[0],[round(x,3) for x in v[1]],v[2]] for k,v in D['mat'].items()},'teto':TETO,'sonda':sonda,'terreno':piso,'lances':__import__('lances').L,'blocos':BLO,'vis':{'lado':RV,'n':40,'min':-50,'t':list(vis),'b':b64(np.packbits(bits,axis=1))}},open(OUT+'favela.json','w'),separators=(',',':'),default=float)
 import shutil;[shutil.copy(f'../favela/out/horizonte-{q}.webp',OUT) for q in 'ns']
 tot=0
 for r,_,fs in os.walk(OUT):

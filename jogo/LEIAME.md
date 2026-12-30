@@ -21,6 +21,7 @@ Depois abra http://localhost:8000.
 | `js/mao.js` | mãos com 25 ossos e as poses dos dedos |
 | `js/inimigo.js` | esquadra: papéis (avança, flanqueia, segura), níveis de dificuldade, postura e zonas de acerto |
 | `js/queda.js` | sete mortes animadas, escolhidas pelo lugar do tiro |
+| `js/passo.js` | movimento dos personagens: mistura ciclos de captura por direção e velocidade e prende os pés no chão e nos degraus; os ciclos (`modelos/passos.json`) saem de `ferramentas/ciclos.py` |
 | `js/corpo.js` | braços e pernas por geometria e a física que assume no fim da queda |
 | `js/som.js` | toca as gravações, o eco de cada cômodo e os sons em volta do jogador; sem o banco, usa sons sintetizados |
 | `js/sons.js`, `sons/banco.mp3` | gravações reais em um arquivo só e onde cada uma começa (gerados por `ferramentas/sons/sons.py`) |

@@ -9,10 +9,11 @@ function apontar(osso, filho, qPai, dir, peso = 1) {
   const r = filho.userData.p0.clone().normalize().applyQuaternion(qPai), q = Q().setFromUnitVectors(r, dir).multiply(qPai), local = qPai.clone().invert().multiply(q);
   peso >= 1 ? osso.quaternion.copy(local) : osso.quaternion.slerp(local, peso); return qPai.clone().multiply(osso.quaternion);
 }
+const rot = o => Q().setFromRotationMatrix(o.matrixWorld);
 export function ik(a, b, c, alvo, dobra, peso = 1) {
-  const o = P(a), l1 = b.userData.p0.length(), l2 = c.userData.p0.length(), d = alvo.clone().sub(o), D = Math.min(d.length(), (l1 + l2) * .998), dir = d.normalize();
+  a.parent.updateWorldMatrix(true, false); a.updateMatrix(); const o = a.position.clone().applyMatrix4(a.parent.matrixWorld), l1 = b.userData.p0.length(), l2 = c.userData.p0.length(), d = alvo.clone().sub(o), D = Math.min(d.length(), (l1 + l2) * .998), dir = d.normalize();
   const x = (l1 * l1 + D * D - l2 * l2) / (2 * D), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), n = dobra.clone().addScaledVector(dir, -dobra.dot(dir)).normalize(), meio = dir.clone().multiplyScalar(x).addScaledVector(n, h);
-  const fim = dir.clone().multiplyScalar(D).sub(meio).normalize(), q = apontar(a, b, a.parent.getWorldQuaternion(Q()), meio.normalize(), peso); apontar(b, c, q, fim, peso); a.updateMatrixWorld(true);
+  const fim = dir.clone().multiplyScalar(D).sub(meio).normalize(), q = apontar(a, b, rot(a.parent), meio.normalize(), peso); apontar(b, c, q, fim, peso); a.updateMatrixWorld(true);
 }
 
 const NOMES = ['Hips', 'Neck', 'Head', 'UpperArm_L', 'LowerArm_L', 'Hand_L', 'UpperArm_R', 'LowerArm_R', 'Hand_R', 'UpperLeg_L', 'LowerLeg_L', 'Foot_L', 'UpperLeg_R', 'LowerLeg_R', 'Foot_R'];

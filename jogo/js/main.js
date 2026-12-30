@@ -11,6 +11,7 @@ import { carregar, lerArquivo } from './modelos.js';
 import { ARMAS, montar, deArquivo, Bracos, poseRecarga, materiais, prepararManga } from './arma.js';
 import { Esquadra, NIVEIS, ZONAS } from './inimigo.js';
 import { prepararMaos } from './mao.js';
+import { preparar as prepararPassos } from './passo.js';
 import dobras from './dobras.js';
 import * as som from './som.js';
 
@@ -373,11 +374,14 @@ try {
   await abrirMapa(['galpao', 'casa', 'vila'].includes(lembrar('mapa')) ? lembrar('mapa') : 'favela');
   const vis = o => o.traverse(q => { if (q.isMesh && q.material.isMeshStandardMaterial) { refletir(q.material); q.material.envMapIntensity ??= .6; } }); materiais.forEach(refletir);
   const img = u => new T.TextureLoader().loadAsync(`modelos/base/${u}.webp`), pegarArma = async i => { const d = ARMAS[i], { scene } = await carregar(`modelos/armas/${d.arq}.glb`), dele = scene.clone(true); armas[i] = montar(d, scene); vis(armas[i].g); if (['rifle-assalto-padrao', 'carabina-pistao', 'smg-coronha-dobravel', 'rifle-bullpup', 'smg-carregador-tambor'].includes(d.arq)) inimigos.arsenal.push([d, dele]); };
+  // jeito de andar: em ronda e em combate; 'solto' é o bandido, com arma baixa e tiro da cintura
+  const tatico = { ronda: 'swat', luta: 'swat' }, pesado = { ronda: 'peso', luta: 'swat' }, ginga = { ronda: 'ginga', luta: 'bravo', solto: true }, ombro = { ronda: 'ombro', luta: 'bravo', solto: true };
   const TROPA = [
-    ['Operador', 'operador', 'policia'], ['Sem camisa', 'gorila', 'bandido', 0xd9a37c], ['Choque', 'choque', 'policia'], ['Capuz', 'capuz', 'bandido', 0x8a6350],
-    ['Boina', 'boina', 'policia'], ['Boné', 'bone', 'bandido', 0xf0c4a0], ['Batedor', 'batedor', 'policia'], ['Regata', 'regata', 'bandido', 0x8a6350]
+    ['Operador', 'operador', 'policia', tatico], ['Sem camisa', 'gorila', 'bandido', ginga, 0xd9a37c], ['Choque', 'choque', 'policia', pesado], ['Capuz', 'capuz', 'bandido', ombro, 0x8a6350],
+    ['Boina', 'boina', 'policia', pesado], ['Boné', 'bone', 'bandido', ombro, 0xf0c4a0], ['Batedor', 'batedor', 'policia', tatico], ['Regata', 'regata', 'bandido', ginga, 0x8a6350]
   ];
-  const pegarGente = async ([nome, arq, lado, pele]) => { const g = await carregar(`modelos/gente/${arq}.glb`); vis(g.scene); g.scene.traverse(o => { if (o.isMesh) o.material.map.anisotropy = 4; }); inimigos.gente.push({ nome, gltf: g, lado, pele }); $('iniSel').append(new Option(nome, nome)); };
+  const pegarGente = async ([nome, arq, lado, jeito, pele]) => { const g = await carregar(`modelos/gente/${arq}.glb`); vis(g.scene); g.scene.traverse(o => { if (o.isMesh) o.material.map.anisotropy = 4; }); inimigos.gente.push({ nome, gltf: g, lado, jeito, pele }); $('iniSel').append(new Option(nome, nome)); };
+  prepararPassos(await fetch('modelos/passos.json').then(r => r.json()));
   const [mao, cor, relevo] = await Promise.all([carregar('modelos/base/mao.glb'), img('manga-c'), img('manga-n'), pegarArma(0), pegarArma(1), pegarArma(2), ...TROPA.slice(0, 4).map(pegarGente)]);
   for (const m of peleMao = prepararMaos(mao)) { refletir(m); m.envMapIntensity = .8; } prepararManga(dobras, cor, relevo); bracos = new Bracos(suporte); caderno = new Caderno(suporte, refletir);
   listar(); usar(0); vestir(); pronta = true; comecarMapa(); passoFixo(.001);

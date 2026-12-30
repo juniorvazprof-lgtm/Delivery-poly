@@ -6,7 +6,7 @@ export const caixas = [];            // {min:[x,y,z],max:[x,y,z],mat}
 export const limites = { x0: -15, x1: 15, z0: -21, z1: 13 };
 const plano = () => 0;   // chao(x, z, y): altura do piso; fora de qualquer piso devolve y
 export const mapa = { nome: '', ronda: [], inicio: new T.Vector3(), chao: plano };   // o que está em uso; usarMapa troca tudo de uma vez
-export function usarMapa(cena, m) { if (mapa.g) cena.remove(mapa.g); caixas.length = 0; caixas.push(...m.caixas); Object.assign(limites, m.limites); livre = null; Object.assign(mapa, { chao: plano, bases: null, rotas: null, paredes: null, dentro: null, cel: .5 }, m); malhaParedes(); for (const p of [...mapa.ronda, mapa.inicio, ...(mapa.bases || []), ...Object.values(mapa.rotas || {}).flat()]) p.y = mapa.chao(p.x, p.z, 0); cena.add(m.g); cena.background = m.fundo; sonda.uSonda.value = 0; m.entrar?.(); }
+export function usarMapa(cena, m) { if (mapa.g) cena.remove(mapa.g); caixas.length = 0; caixas.push(...m.caixas); Object.assign(limites, m.limites); livre = null; Object.assign(mapa, { chao: plano, bases: null, rotas: null, paredes: null, dentro: null, degrau: null, cel: .5 }, m); malhaParedes(); for (const p of [...mapa.ronda, mapa.inicio, ...(mapa.bases || []), ...Object.values(mapa.rotas || {}).flat()]) p.y = mapa.chao(p.x, p.z, 0); cena.add(m.g); cena.background = m.fundo; sonda.uSonda.value = 0; m.entrar?.(); }
 
 // Luz de quem se mexe (armas, mãos, soldados, reféns) nos mapas com luz pronta: lida numa grade 3D pela posição.
 export const CEU = 2.6;
