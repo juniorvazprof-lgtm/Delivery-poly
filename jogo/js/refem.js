@@ -65,14 +65,13 @@ export class Refem {
 export class Missao {
   constructor(cena, gltfs) {
     this.a = gltfs.map((g, i) => new Refem(g, i)); this.g = new T.Group(); this.a.forEach(r => this.g.add(r.g)); this.cena = cena; this.fim = null; this.t = 0;
-    this.marca = new T.Mesh(new T.RingGeometry(1.25, 1.4, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x59d27a, transparent: true, opacity: .7, depthWrite: false })); this.marca.position.set(SAIDA.x, .02, SAIDA.z); this.g.add(this.marca);
   }
   // dois pontos em cômodos diferentes; evita repetir o sorteio anterior
   sortear() {
     for (let i = 0; ; i++) { const a = PONTOS[Math.random() * PONTOS.length | 0], b = PONTOS[Math.random() * PONTOS.length | 0], chave = [PONTOS.indexOf(a), PONTOS.indexOf(b)].sort().join(); if (a[3] === b[3] || Math.hypot(a[0] - b[0], a[1] - b[1]) < 4 || (chave === this.ultimo && i < 20)) continue; this.ultimo = chave; return [a, b]; }
   }
   comecar(inimigos, jogador) {
-    this.fim = null; this.t = 0; this.marca.visible = false; const p = this.sortear(); this.a.forEach((r, i) => r.nascer(p[i])); inimigos.unico = inimigos.calma = true;
+    this.fim = null; this.t = 0; const p = this.sortear(); this.a.forEach((r, i) => r.nascer(p[i])); inimigos.unico = inimigos.calma = true;
     // um vigia perto de cada refém e um ou dois rondando
     const livres = [...mapa.ronda], vigia = p.map(q => { const c = V(q[0], 0, q[1]), dentro = livres.filter(r => Math.abs(r.x) < 7 && r.z < 4 && r.z > -7).sort((a, b) => a.distanceTo(c) - b.distanceTo(c)).find(r => r.distanceTo(c) > .7 && visivel(V(r.x, 1.2, r.z), V(c.x, 1.2, c.z))) || livres[0]; livres.splice(livres.indexOf(dentro), 1); return dentro; });
     inimigos.postos = vigia; inimigos.a.length && inimigos.quantos(0); inimigos.quantos(3 + (Math.random() < .5 ? 1 : 0), jogador);
@@ -84,7 +83,7 @@ export class Missao {
   acerto(o, d, max) { let r = null; for (const e of this.a) { const q = e.acerto(o, d, r ? r.t : max); if (q) r = q; } return r; }
   barulho(p) { for (const r of this.a) if (r.vivo && r.pos.distanceTo(p) < 12) r.medo = 1; }
   tick(dt, j) {
-    this.t += dt; for (const r of this.a) r.tick(dt, j, this.a); this.marca.visible = this.a.some(r => r.estado === 'livre'); this.marca.material.opacity = .5 + Math.sin(this.t * 3) * .2;
+    this.t += dt; for (const r of this.a) r.tick(dt, j, this.a);
     if (this.fim) return; if (this.a.some(r => !r.vivo)) this.fim = 'refem'; else if (this.salvos === this.a.length) this.fim = 'vitoria';
   }
 }

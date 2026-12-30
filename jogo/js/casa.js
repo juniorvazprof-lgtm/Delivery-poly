@@ -39,6 +39,14 @@ function abre(s, bytes, k) {
   for (let i = 0; i < nx * nz; i++) { const tem = m(i); for (let y = 0; y < ny; y++) { const o = (y * nx * nz + i) * 4; if (tem) { r[o] = v[q++]; r[o + 1] = v[q++]; r[o + 2] = v[q++]; } r[o + 3] = h[i]; } } return r;
 }
 
+// Reconhece-se o portão da rua pela tinta, não por marca no chão: separa os triângulos dele e troca a cor. A luz pronta continua a mesma.
+function pintar(g, q, { caixa: [x0, x1, z0], cor }, tinta, feitos) {
+  const A = q.geometry.attributes.position, I = q.geometry.index.array, dele = [], resto = [];
+  for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]], x = t.reduce((s, k) => s + A.getX(k), 0) / 3, z = t.reduce((s, k) => s + A.getZ(k), 0) / 3; (x > x0 && x < x1 && z > z0 ? dele : resto).push(...t); }
+  const G = new T.BufferGeometry(); for (const k in q.geometry.attributes) G.setAttribute(k, q.geometry.attributes[k]); G.setIndex(dele); q.geometry.setIndex(resto);
+  const m = tinta(cor), p = new T.Mesh(G, m); p.name = 'portao'; p.matrixAutoUpdate = false; feitos.push(m); g.add(p);
+}
+
 // C: o que muda de um mapa para outro (pasta, sol, lâmpadas, limites, pontos de ronda, piso e eco)
 export async function criarPronto(renderer, C) {
   const B = `modelos/${C.nome}/`, L = new T.TextureLoader(), g = new T.Group(); let gl, d;
@@ -53,6 +61,7 @@ export async function criarPronto(renderer, C) {
     const [n, c, r] = d.mat[o.name] || [], m = mov ? mMov : new T.MeshStandardMaterial({ map: T2[n][0], normalMap: T2[n][1], color: new T.Color(...c), roughness: r });
     if (o.name === 'tapete') { m.polygonOffset = true; m.polygonOffsetFactor = -1; } if (!mov) { assado(m, u, false, v_(o.name)); feitos.push(m); }
     const q = new T.Mesh(G, m); q.name = o.name; q.matrixAutoUpdate = false; g.add(q);
+    if (C.portao && o.name === 'metal') pintar(g, q, C.portao, k => { const t = m.clone(); t.color.set(...k); return assado(t, u, false, v_(o.name)); }, feitos);
   }
   // só entra na lista de desenho o que dá para ver do trecho onde a câmera está (calculado antes, com raios)
   const lista = d.vis && (() => {
@@ -92,7 +101,7 @@ export async function criarPronto(renderer, C) {
 }
 
 export const criarCasa = renderer => criarPronto(renderer, {
-  nome: 'casa', sol: [-.62, .60, .95], reflexo: [-1.4, 1.5, 1.6], limites: { x0: -12, x1: 12, z0: -11, z1: 12 }, ronda: RONDA, inicio: INICIO, pitch: -.04,
+  nome: 'casa', portao: { caixa: [-2.6, .1, 11.9], cor: [.07, .30, .62] }, sol: [-.62, .60, .95], reflexo: [-1.4, 1.5, 1.6], limites: { x0: -12, x1: 12, z0: -11, z1: 12 }, ronda: RONDA, inicio: INICIO, pitch: -.04,
   lampadas: [[.9, 2.64, -1.8, .07], [-4.9, 2.64, -4.9, .07], [-.75, 2.64, -4, .07], [5.5, 2.64, -4.8, .07], [3.3, 2.64, -5, .06], [3.1, 2.112, .725, .192]],
     lugar(x, z) { return Math.abs(x) > 7 || z < -7 || z > 4 ? 'fora' : z < -2.6 ? (x > 4 ? 'deposito' : x > -2 && x < .5 ? 'banheiro' : 'quarto') : z < -1 ? 'corredor' : x > .5 ? 'cozinha' : 'sala'; },
     piso(x, z) { if (Math.abs(x) < 7 && z > -7 && z < 4) return z < -2.6 ? (x > 4 ? 'cimento' : x > -2 && x < .5 ? 'azulejo' : 'madeira') : z > -1 && x > .5 ? 'azulejo' : 'madeira'; return (x > 7 && x < 8.6 && z > -7) || (z > 4 && (z < 6.6 || (x > -2.1 && x < -.4)) && x > -3.6) || (z > 4 && x > 3.8 && x < 8.6) ? 'cimento' : 'grama'; }

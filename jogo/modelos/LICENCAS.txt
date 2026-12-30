@@ -165,3 +165,7 @@ MAPA FAVELA (modelos/favela e modelos/casa/t) — Poly Haven, CC0 1.0
   Modelos: Barrel_01 CashRegister_01 GothicBed_01 barrel_03 boombox cardboard_box_01 cement_bag concrete_road_barrier_02 covered_car dining_chair_02 dining_table dirty_football electric_stove exterior_aircon_unit hand_truck hanging_industrial_lamp ladder_sectioned_01 metal_stool_02 metal_trash_can old_tyre painted_wooden_bench painted_wooden_cabinet painted_wooden_table planter_box_01 plastic_crate_02 plastic_jerrycan plastic_monobloc_chair_01 potted_plant_04 propane_tank shrub_03 sofa_02 steel_frame_shelves_01 street_lamp_02 television_02 trashbag utility_box_01 wooden_crate_01 wooden_crate_02
   Texturas novas: concrete_wall_008 corrugated_iron_02 red_laterite_soil_stones
   Feitos para este jogo: tijolo furado (tijolo_baiano), placas e murais (placas) e o horizonte com o Corcovado e os morros do Rio.
+
+BIBLIOTECA E FONTES (pasta bib)
+  Three.js 0.186.1, Copyright 2010-2026 Three.js Authors, MIT (bib/three/LICENSE); arquivos principais compactados. meshoptimizer (addons/libs), de Arseny Kapoulkine, MIT.
+  Fontes Barlow, Barlow Condensed (The Barlow Project Authors) e Caveat (The Caveat Project Authors), SIL Open Font License 1.1 (bib/fontes/OFL.txt).

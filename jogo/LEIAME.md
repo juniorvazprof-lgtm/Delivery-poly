@@ -2,7 +2,7 @@
 
 Inspirado no jogo Bodycam: a base que vale para tudo o que for feito aqui está em `../CLAUDE.md`.
 
-FPS no navegador em Three.js, sem etapa de build. Precisa de internet (a biblioteca vem de CDN) e de um servidor local:
+FPS no navegador em Three.js, sem etapa de build. Não precisa de internet (a biblioteca Three.js e as fontes estão em `bib/`), só de um servidor local:
 
     cd jogo && python3 -m http.server 8000
 
@@ -15,6 +15,7 @@ Depois abra http://localhost:8000.
 | `js/favela.js` | favela Alto do Sol, planta V5 (bases a 67 m uma da outra, 12 m de desnível): ligação do mapa, ecos e pisos; paredes em ângulo, alturas do chão e o que se vê de cada trecho vêm no JSON |
 | `js/desgaste.js` | desgaste no material da favela: limo, umidade, tinta descascada até o tijolo, sujeira, poças e detritos; também faz a luz pronta respeitar o relevo das texturas |
 | `js/times.js` | dois times: polícia (base de baixo) e bandidos (base de cima), com o jogador em qualquer um; rodadas, abates e mortes, e câmera do colega para quem morreu |
+| `js/medidor.js` | registro de desempenho por minuto, ligado no menu e guardado só no aparelho |
 | `js/sinal.js` | a câmera de quem morre: chiado, corte e passagem para a câmera de um colega vivo |
 | `js/caderno.js` | caderno aberto com o placar, só nos segundos iniciais; as folhas são desenhadas nítidas por cima da lente |
 | `js/casa.js` | carregador dos mapas prontos e o mapa do resgate: materiais com luz assada, pontos dos reféns, ronda e saída |
@@ -51,3 +52,7 @@ Galpão e mangas são gerados por código. As gravações de som são CC0 (fonte
 `ferramentas/favela/` faz a favela: `traco.py` lê o traço das vias, os lances e as áreas direto do SVG da planta em PDF (`pdftocairo -svg` da página 1, em `../ref/p5.svg`), dá altura a tudo e confere se há passagem; `planta.py` e `recheio.py` levantam as casas, fachadas, objetos, rotas e bases; `texturas.py` e `atlas2.py` desenham placas e murais; `desgaste.py` faz o tijolo velho, o cimento de beco e as camadas de sujeira; `horizonte.py` gera o Cristo e os morros. Ordem: `planta.py`, `roda.sh 80 48 64` (luz, no Blender) e `exporta.py`, que também calcula o que dá para ver de cada trecho de 2,5 m.
 
 Dano: segue o Bodycam 0.9.4 (números de callouts.io/bodycam/weapons, lidos dos arquivos do jogo). Vida 100, sem colete; cabeça e pescoço x10, peito x4, barriga x2,5, braços e pernas x1 (`ZONAS` em `js/inimigo.js`). O dano base de cada arma está em `js/arma.js`. A chance de acerto dos inimigos, em `disparar`, é ajuste nosso.
+
+Munição: a arma não mostra quantas balas restam. Vazia, ela para (`trava: true` em `ARMAS`: o ferrolho fica aberto e o gatilho morto; sem isso, um clique seco) e só recarrega quando a pessoa manda. Um toque guarda o carregador usado; dois toques, ou arma vazia, é a recarga rápida, que larga o carregador no chão e faz barulho. A bala da câmara continua nela. A reserva só acaba nas rodadas e no resgate.
+
+Bots: cada um guarda o que sabe do alvo em `sabe` (`{ p, fonte, t }`). Só a própria visão dá o lugar certo; tiro, corrida, carregador caindo, dor e aviso de colega dão uma área, maior com a distância e com parede no meio. A dificuldade muda reação, pontaria, pausa, aviso e memória, nunca o dano.

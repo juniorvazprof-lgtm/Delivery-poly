@@ -290,6 +290,8 @@ function celula(p) {
   for (let j = J - v; j <= J + v; j++) for (let i = I - v; i <= I + v; i++) if (i >= 0 && j >= 0 && i < W && j < H && livre[j * W + i]) { const d = (i - I) ** 2 + (j - J) ** 2 + Math.abs(alto[j * W + i] - p.y) * 20; if (d < md) { md = d; m = j * W + i; } }
   return m;
 }
+// (x, z) é piso onde cabe alguém, perto da altura y? devolve o ponto no chão
+export function pisavel(x, y, z) { if (!livre) grade(); const i = Math.floor((x - limites.x0) / CEL), k = Math.floor((z - limites.z0) / CEL), n = k * W + i; return i >= 0 && k >= 0 && i < W && k < H && livre[n] && Math.abs(alto[n] - y) < 2.5 ? new T.Vector3(x, alto[n], z) : null; }
 // lugar perto de 'p' escondido de 'olho', com um vizinho de onde dá para ver o alvo: é ali que o soldado se protege e de onde espia
 export function abrigo(p, olho, ocupados = [], max = 0) {
   if (!livre) grade(); const pulo = Math.round(.5 / CEL); max ||= 90 * pulo * pulo; const s = celula(p); if (s < 0) return null; const V = (c, h) => new T.Vector3(limites.x0 + (c % W + .5) * CEL, alto[c] + h, limites.z0 + ((c / W | 0) + .5) * CEL), ve = new Map(), alvo = (c, h) => { const k = c * 2 + (h > 1.2); if (!ve.has(k)) ve.set(k, visivel(olho, V(c, h))); return ve.get(k); };

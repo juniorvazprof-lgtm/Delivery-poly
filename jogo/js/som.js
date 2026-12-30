@@ -99,7 +99,7 @@ let ultZ = 0; export const zunido = () => { if (!ac || ac.currentTime - ultZ < .
 export const capsula = (p, tipo, piso) => { const v = longe(p, .3); if (piso === 'grama') return; toca('capsula_' + (tipo === '12' ? '9' : tipo), { p, vol: v * (piso === 'madeira' ? .7 : .9), corte: piso === 'madeira' ? 4200 : 0, tom: (piso === 'madeira' ? .9 : 1) * (tipo === '12' ? .55 : 1), sala: .5 }); };
 
 // ---------- arma na mão ----------
-const MANEJO = { clique: ['clique', .5], vazio: ['clique', .8], tira: ['pente_sai', .75], poe: ['pente_entra', .8], puxa: ['ferrolho', .65], cartucho: ['pente_entra', .6, 1.25], pega: ['tecido', .4], bombaTras: ['bomba_tras', .62], bombaFrente: ['bomba_frente', .74] };
+const MANEJO = { clique: ['clique', .5], vazio: ['clique', .8], morto: ['clique', .2, .8], travou: ['ferrolho', .4, 1.35], solta: ['ferrolho', .6, 1.2], tira: ['pente_sai', .75], poe: ['pente_entra', .8], puxa: ['ferrolho', .65], cartucho: ['pente_entra', .6, 1.25], pega: ['tecido', .4], bombaTras: ['bomba_tras', .62], bombaFrente: ['bomba_frente', .74] };
 export const manejo = (q, p, tapado) => { const [n, v, tom = 1] = MANEJO[q]; if (toca(n, p ? { p, vol: v * longe(p, .22) * 1.4, tom, corte: tapado ? 900 : ar(p) } : { vol: v, tom, sala: .3 })) return; pulso(3200, 1800, .035, .5 * v, 0, 'bandpass'); };
 export const clique = () => manejo('clique');
 export const pancada = () => { if (!toca('pente_entra', { vol: .8, sala: .3 })) pulso(1300, 250, .06, .9, -.1); };
