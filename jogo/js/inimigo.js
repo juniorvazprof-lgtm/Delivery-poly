@@ -58,9 +58,9 @@ export class Inimigo {
   // depois da animação: pernas seguem o passo, tronco segue a mira, arma no ombro, mãos presas à arma
   postura(dt, alvo) {
     const o = this.ossos, a = this.arma; if (!o || !a) return; const P = this.passo, longe = this.pos.distanceToSquared(mapa.camera || this.pos) > 484, v = this.vel.length(), corre = v > 2.7, luta = this.estado !== 'ronda', solto = this.solto, cint = this.aponta && this.cintura;
-    const quer = this.recarrega > 0 ? .35 : cint ? .12 : this.aponta ? 1 : solto ? (corre ? .12 : luta ? .45 : 0) : corre ? .5 : luta ? .8 : .1; this.ci = lerp(this.ci || 0, cint ? 1 : 0, 1 - Math.exp(-dt * 10));
+    const quer = this.recarrega > 0 ? .35 : cint ? .12 : this.aponta ? 1 : corre ? 0 : solto ? (luta ? .45 : 0) : luta ? .8 : .1; this.leva = lerp(this.leva || 0, v > (this.leva > .5 ? 1.9 : 2.25) && !this.aponta && this.recarrega <= 0 ? 1 : 0, 1 - Math.exp(-dt * 7)); this.ci = lerp(this.ci || 0, cint ? 1 : 0, 1 - Math.exp(-dt * 10));
     this.mira += (quer - this.mira) * (1 - Math.exp(-dt * 9)); this.rec *= Math.exp(-dt * 14); this.susto = (this.susto || 0) * Math.exp(-dt * 7);
-    P.pose(); const m = this.mira, tw = -(solto ? .2 + .34 * m : .3 + .32 * m), qd = P.quadril, B = this.baixo, q3 = o.Chest.quaternion.y * 1.6;
+    P.pose(); const m = this.mira, tw = -(solto ? .2 + .34 * m : .3 + .32 * m) * (1 - .8 * this.leva), qd = P.quadril, B = this.baixo, q3 = o.Chest.quaternion.y * 1.6;
     P.pisar(dt, this.g, this.pos, this.giro, .015 * m + .34 * B + (solto ? 0 : .025 * P.luta), B, longe);
     const tz = clamp(this.tomba || 0, -1, 1) * .1;
     o.Spine.quaternion.premultiply(qy(tw * .5 - qd * .5)).multiply(qx(.03 * m + this.susto * .3 + .1 * B)); o.Chest.quaternion.premultiply(qy(tw * .5 - qd * .5 + this.susto * .3 * (this.ladoDor || 0))).multiply(qx(.02 * m)).multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -tz)); const cab = this.espiar(dt, corre); o.Chest.quaternion.premultiply(qy(cab * .35)); o.Head.updateWorldMatrix(true, false);
@@ -69,7 +69,13 @@ export class Inimigo {
     this.g.updateMatrixWorld(true); const ch = this.g.worldToLocal(o.Head.getWorldPosition(V())), d = alvo ? Math.hypot(alvo.x - this.pos.x, alvo.z - this.pos.z) : 9, pit = alvo ? Math.atan2(alvo.y - this.pos.y - ch.y - .05 + .4 * this.ci, d) : 0, c1 = this.ci, L = a.def.len, curta = L < .3;
     const om = this.g.worldToLocal(o.UpperArm_L.getWorldPosition(V())).add(this.g.worldToLocal(o.UpperArm_R.getWorldPosition(V()))).z / 2, pz = -clamp((ch.z - om - .06) * .8, 0, .2) + (curta ? lerp(.3, .47, m) : .03 + L * .5 + lerp(-.04, 0, m) - Math.max(0, L - .85) * .3), rq = this.recarrega > 0 ? Math.sin(Math.min(1, this.recarrega / 2.2) * Math.PI) : 0;
     a.g.position.set(ch.x * m + lerp(-.05, -.045, m), lerp(ch.y - (solto ? .47 : .42) + .06 * c1, ch.y + .045 - a.mira, m), ch.z + pz + (solto ? -.04 : 0) * (1 - m) - this.rec * .035);
-    a.g.rotation.order = 'YXZ'; a.g.rotation.set(lerp(lerp(solto ? -.78 : -.5, pit, c1), pit, m) + this.rec * .05 - this.susto * .4 + rq * .3, Math.PI + lerp(lerp(solto ? .62 : .42, 0, c1), 0, m) + q3 * (1 - m) * (1 - c1), rq * .5 + (solto ? .16 * c1 : 0)); this.g.updateMatrixWorld(true); this.segurar();
+    a.g.rotation.order = 'YXZ'; a.g.rotation.set(lerp(lerp(solto ? -.78 : -.5, pit, c1), pit, m) + this.rec * .05 - this.susto * .4 + rq * .3, Math.PI + lerp(lerp(solto ? .62 : .42, 0, c1), 0, m) + q3 * (1 - m) * (1 - c1), rq * .5 + (solto ? .16 * c1 : 0));
+    // correndo, a arma vai cruzada e colada no peito, e anda junto com ele
+    if (this.leva > .01) {
+      const w = this.leva * this.leva * (3 - 2 * this.leva), f = P.fase * Math.PI * 4, c = o.Chest, q = new T.Quaternion().setFromRotationMatrix(this.g.matrixWorld).invert().multiply(new T.Quaternion().setFromRotationMatrix(c.matrixWorld)), p = this.g.worldToLocal(c.localToWorld(V(solto ? .01 : -.005, (solto ? -.15 : -.1) + Math.sin(f) * .012, .25 + Math.min(.05, L * .04))));
+      q.slerp(qy(0), .35).multiply(new T.Quaternion().setFromEuler(new T.Euler((solto ? -.62 : -.42) + Math.sin(f + .8) * .035, Math.PI + (curta ? .75 : 1.02), 0, 'YXZ'))); a.g.position.lerp(p, w); a.g.quaternion.slerp(q, w);
+    }
+    this.g.updateMatrixWorld(true); this.segurar();
   }
   // braços alcançam as mãos, que estão presas à arma
   segurar() { const o = this.ossos; this.arma.g.updateWorldMatrix(true, true); this.maos.forEach((h, i) => { const s = i ? 'L' : 'R'; ik(o['UpperArm_' + s], o['LowerArm_' + s], o['Hand_' + s], h.localToWorld(maoFixa(h.userData.L, 'solta').pulso.clone()), V(i ? .5 : -.7, -1, -.1).transformDirection(this.g.matrixWorld)); }); }
@@ -235,8 +241,8 @@ export class Inimigo {
   proteger(dt, jogador, ve, dist) {
     const C = this.cob, N = this.grupo.nivel, alvo = jogador.olho; if (ve) C.visto.copy(jogador.pos); C.t -= dt; C.vida -= dt;
     if ((ve && dist < 3.6) || C.vida < 0 || (C.fase === 'vai' && C.t < 0) || this.memoria > 8) { this.cob = null; this.rota = []; this.semCob = entre(1, 2); return false; }
-    const m = V(C.visto.x, C.visto.y + 1.4, C.visto.z), erro = this.virar(dt, Math.atan2(m.x - this.pos.x, m.z - this.pos.z), 9), atira = () => { this.aponta = erro < .5; if (erro < .16 && this.recarrega <= 0) { if (ve) this.disparar(dt, alvo, jogador, true); else if (this.memoria < 2.2) this.disparar(dt, m, jogador, false); } }; this.olha = 0;
-    if (C.fase === 'vai') { if (ve) atira(); if (this.rota.length) this.seguirDe(dt, 3.5); else if (this.passar(dt, C.esconde, 2.6)) { C.fase = 'dentro'; C.t = entre(.35, 1.2) * N.pausa; } return true; }
+    const m = V(C.visto.x, C.visto.y + 1.4, C.visto.z), q = C.fase === 'vai' && this.rota.length ? this.mira_(.7) || C.esconde : null, foge = q && Math.abs(volta(Math.atan2(q.x - this.pos.x, q.z - this.pos.z) - Math.atan2(m.x - this.pos.x, m.z - this.pos.z))) > .9 && this.pos.distanceTo(C.esconde) > 1.4, erro = foge ? 9 : this.virar(dt, Math.atan2(m.x - this.pos.x, m.z - this.pos.z), 9), atira = () => { this.aponta = erro < .5; if (erro < .16 && this.recarrega <= 0) { if (ve) this.disparar(dt, alvo, jogador, true); else if (this.memoria < 2.2) this.disparar(dt, m, jogador, false); } }; this.olha = 0;
+    if (C.fase === 'vai') { if (this.rota.length) { if (foge) this.seguir(dt, 3.6); else { if (ve) atira(); this.seguirDe(dt, 2.6); } } else if (this.passar(dt, C.esconde, 2.6)) { C.fase = 'dentro'; C.t = entre(.35, 1.2) * N.pausa; } return true; }
     if (C.fase === 'dentro') {
       this.abaixa = C.baixo || this.recarrega > 0; if (this.ossos && this.recarrega <= 0 && this.pente < this.arma.def.pente * .4) { this.recarrega = 2.2; this.ev.recarregou?.(this.pos); }
       if (ve && !(C.baixo && this.baixo < .8)) { C.exposto = (C.exposto || 0) + dt; atira(); if (C.exposto > .7) { this.cob = null; this.semCob = 0; } } else if (C.t < 0 && this.recarrega <= 0) { C.fase = 'sai'; C.t = entre(.9, 2); } return true;

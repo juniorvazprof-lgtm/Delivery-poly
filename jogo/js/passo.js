@@ -56,7 +56,7 @@ export class Passo {
       // parado: o pé só sai do lugar com um passinho, um de cada vez
       else if (parado) { if (!e.preso) { if (this.apoio[i] > .5 || alto < .03) e.preso = true; } if (e.preso && outro.t < 0 && (dist > .13 || Math.abs(dg) > .5) && erro >= (outro.erro || 0) * .8) { e.t = 0; e.de.copy(e.p); } if (!e.preso) { e.p.x = A.x; e.p.z = A.z; } }
       else {
-        const toca = this.apoio[i] > .5; if (e.preso && (!toca || dist > .36)) { e.preso = false; e.o.set(e.p.x - A.x, 0, e.p.z - A.z); } else if (!e.preso && toca && e.o.lengthSq() < .02) e.preso = true;
+        const toca = this.apoio[i] > .5; if (e.preso && (!toca || dist > lerp(.36, .24, this.corre))) { e.preso = false; e.o.set(e.p.x - A.x, 0, e.p.z - A.z); } else if (!e.preso && toca && e.o.lengthSq() < .02) e.preso = true;
         if (!e.preso) { e.o.multiplyScalar(1 - k(13)); e.p.x = A.x + e.o.x; e.p.z = A.z + e.o.z; e.giro += dg * k(16); } sobe = e.preso ? 0 : alto;
       }
       // o pé no ar já olha a altura do próximo degrau

@@ -23,7 +23,7 @@ const lente = /* glsl */`
 varying vec2 v;
 uniform sampler2D cena, expo;
 uniform vec2 res, giro;
-uniform float t, ang, olho, ruido, auto_, cor, dano, perda, sinal, borda, frio, limpo, sujeira;
+uniform float t, ang, olho, ruido, auto_, cor, dano, perda, sinal, borda, frio, limpo, sujeira, chiado, preto;
 ${abrir}
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float nq(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -47,6 +47,7 @@ void main(){
   // ao levar dano a imagem quebra em blocos e as linhas escorregam
   if(sinal>.45){vec2 b=vec2(64.,64.*res.y/res.x); uv=(floor(uv*b)+.5)/b;}
   float faixa=floor(uv.y*28.); uv.x+=(h(vec2(faixa,floor(t*24.)))-.5)*.09*sinal*step(.6,h(vec2(faixa*3.,floor(t*18.))));
+  if(chiado>0.)uv.x+=(h(vec2(floor(uv.y*60.),floor(t*30.)))-.5)*.3*chiado*chiado+(h(vec2(floor(uv.y*7.),floor(t*13.)))-.5)*.12*chiado;
   // o sensor lê a imagem linha por linha: girar rápido entorta as verticais
   uv.x+=giro.x*(uv.y-.5)*1.6*min(olho,1.);
   vec3 c=vec3(0.);
@@ -92,6 +93,13 @@ void main(){
   c=mix(c,vec3(y*.7,y*.08,y*.06),dano*smoothstep(.3,1.8,r)*.8);
   // vida perdida tira a cor da imagem
   c=mix(c,vec3(dot(c,L))*(1.-.22*perda*smoothstep(.5,1.9,r)),min(1.,perda*1.15));
+  // sinal perdido: chiado de linha em linha até cobrir tudo, e o corte
+  if(chiado>0.){
+    vec2 q=floor(v*vec2(560.,560.*res.y/res.x)); float s=h(q+vec2(fract(t*1.37)*913.,h(vec2(q.y,floor(t*30.)))*71.)),b=.7+.3*smoothstep(.0,.3,abs(fract(v.y*1.2+t*.8)-.5)),
+      l=step(1.-chiado,h(vec2(floor(v.y*46.),floor(t*22.)))*.7+.3*h(vec2(floor(v.y*9.),floor(t*11.))));
+    c=mix(c,vec3(s*s*.9+.04)*vec3(.96,1.,1.04)*b,clamp(chiado*chiado*chiado+l*chiado*.9,0.,1.));
+  }
+  c*=1.-preto;
   // aro preto da lente
   vec2 k=abs(v*2.-1.); float aro=pow(k.x,2.6)+pow(k.y/1.2,2.6);
   c*=1.-borda*smoothstep(vec3(1.03,1.01,.995),vec3(1.2,1.18,1.165),vec3(aro));     // borda levemente avermelhada
@@ -104,7 +112,7 @@ export class Bodycam {
     this.rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
     this.e = [0, 1].map(() => new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType }));   // rgb: cor média, a: brilho médio
     const U = v => ({ value: v });
-    this.u = { cena: U(this.rt.texture), expo: U(null), res: U(new T.Vector2(1, 1)), giro: U(new T.Vector2()), t: U(0), ang: U(1), olho: U(1), ruido: U(1), auto_: U(1), cor: U(1), dano: U(0), perda: U(0), sinal: U(0), borda: U(1), frio: U(1), limpo: U(0), sujeira: U(1) };
+    this.u = { cena: U(this.rt.texture), expo: U(null), res: U(new T.Vector2(1, 1)), giro: U(new T.Vector2()), t: U(0), ang: U(1), olho: U(1), ruido: U(1), auto_: U(1), cor: U(1), dano: U(0), perda: U(0), sinal: U(0), borda: U(1), frio: U(1), limpo: U(0), sujeira: U(1), chiado: U(0), preto: U(0) };
     this.final = new T.ShaderMaterial({ vertexShader: vert, fragmentShader: lente, uniforms: this.u, depthTest: false });
     this.media = new T.ShaderMaterial({
       vertexShader: vert, depthTest: false, uniforms: { cena: this.u.cena, ant: U(null), sobe: U(1), desce: U(1), lod: U(8) },
@@ -119,13 +127,13 @@ export class Bodycam {
     this.rt.setSize(Math.round(w * escala), Math.round(h * escala));
     this.media.uniforms.lod.value = Math.max(0, Math.log2(Math.max(w, h) * escala) - 2);
   }
-  render(cena, camera, dt, { ligada, giroX, giroY, dano, perda = 0, sinal, limpo = 0, sobre = null }) {
+  render(cena, camera, dt, { ligada, giroX, giroY, dano, perda = 0, sinal, limpo = 0, chiado = 0, preto = 0, sobre = null }) {
     const u = this.u, on = ligada ? 1 : 0, r = this.r;
     r.getDrawingBufferSize(u.res.value);
     u.t.value = (u.t.value + dt) % 100;
     u.ang.value = Math.atan(Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * Math.hypot(1, camera.aspect));
     u.olho.value = cfg.olho * on; u.ruido.value = cfg.ruido * on; u.auto_.value = cfg.exposicao * on; u.cor.value = cfg.cor * on; u.borda.value = Math.min(1, cfg.borda) * on;
-    u.frio.value = cfg.clima * on; u.limpo.value = limpo; u.sujeira.value = cfg.sujeira * on; u.dano.value = dano; u.perda.value = perda; u.sinal.value = sinal * on;
+    u.frio.value = cfg.clima * on; u.limpo.value = limpo; u.chiado.value = chiado; u.preto.value = preto; u.sujeira.value = cfg.sujeira * on; u.dano.value = dano; u.perda.value = perda; u.sinal.value = sinal * on;
     u.giro.value.set(T.MathUtils.clamp(giroX, -.05, .05), T.MathUtils.clamp(giroY, -.05, .05)).multiplyScalar(on * (.8 + cfg.olho * .9));
     r.toneMappingExposure = 2; r.setRenderTarget(this.rt); r.render(cena, camera); r.toneMappingExposure = 1;
     // a câmera demora a se adaptar: escurece rápido, clareia devagar

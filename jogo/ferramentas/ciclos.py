@@ -1,8 +1,8 @@
-# Recorta ciclos de passo da captura 100STYLE (Ian Mason, CC BY 4.0; versao SOMA) e passa para o esqueleto dos personagens.
-# uso: python ciclos.py <pasta com os .npz> <capuz.glb> <saida.json>
+# Recorta ciclos de passo das capturas 100STYLE (Ian Mason, CC BY 4.0) e CMU (mocap.cs.cmu.edu), nas versoes SOMA, e passa para o esqueleto dos personagens.
+# uso: python ciclos.py <pasta 100STYLE> <pasta CMU> <capuz.glb> <saida.json>
 import numpy as np,sys,json,struct,base64
 from scipy.spatial.transform import Rotation as R,Slerp
-PASTA,GLB,OUT=sys.argv[1:4]
+PASTA,CMU,GLB,OUT=sys.argv[1:5]
 MEUS=['Hips','Spine','Chest','Neck','Head','UpperLeg_L','LowerLeg_L','Foot_L','UpperLeg_R','LowerLeg_R','Foot_R'];PAI=[-1,0,1,2,3,0,5,6,0,8,9]
 DE=['Hips','Spine2','Chest','Neck1','Head','LeftLeg','LeftShin','LeftFoot','RightLeg','RightShin','RightFoot'];N=32
 b=open(GLB,'rb').read();n=struct.unpack('<I',b[12:16])[0];G=json.loads(b[20:20+n]);BIN=b[28+n:]
@@ -18,18 +18,27 @@ def fk(q,h):                                                                    
     return g,p
 def rot(a,b_):                                                                  # menor giro que leva a em b
     a,b_=a/np.linalg.norm(a),b_/np.linalg.norm(b_);v=np.cross(a,b_);s=np.linalg.norm(v);return np.eye(3) if s<1e-8 else R.from_rotvec(v/s*np.arctan2(s,a@b_)).as_matrix()
-CACHE={}
+CACHE={};CAL={}
+def ergue(W,nome):                                                              # a conversao traz a coluna e a cabeca caidas para a frente; acerta pela media de alguem andando ereto
+    quem='CMU' if nome[0].isdigit() else '100'
+    if quem not in CAL:
+        CAL[quem]=None;ref=ler(REF[quem])[0];CACHE.pop(REF[quem]);am=frente(ref);r=np.einsum('nij,nbjk->nbik',Ry(-am),ref);CAL[quem]=[np.degrees(np.arctan2(r[:,i,2,1].mean(),r[:,i,1,1].mean())) for i in range(5)];print('queda da coluna',quem,np.round(CAL[quem],1))
+    if CAL[quem] is None:return W
+    W=W.copy()
+    for i,alvo in((1,3),(2,4),(3,8),(4,2)):W[:,i]=W[:,i]@R.from_euler('x',(alvo-CAL[quem][i])*(.25 if quem=='CMU' and i<4 else 1),degrees=True).as_matrix()   # quem corre pende pouco
+    return W
+REF={'100':'Neutral_FW','CMU':'07_01'}
 def ler(nome):
     if nome in CACHE:return CACHE[nome]
-    d=np.load(f'{PASTA}/{nome}.npz',allow_pickle=False);P=d['poses'];n,j,_=P.shape;L=R.from_rotvec(P.reshape(-1,3)).as_matrix().reshape(n,j,3,3);pa=d['joint_parents'];rest=d['rest_joints'];g=np.zeros_like(L);p=np.zeros((n,j,3));nm=[str(x) for x in d['joint_names']]
+    d=np.load(f'{CMU}/{nome}.npz' if nome[0].isdigit() else f'{PASTA}/{nome}.npz',allow_pickle=False);passo_=max(1,round(float(d['fps'] if 'fps' in d.files else 60)/30));P=d['poses'][::passo_];n,j,_=P.shape;L=R.from_rotvec(P.reshape(-1,3)).as_matrix().reshape(n,j,3,3);B_=d if 'joint_parents' in d.files else np.load(f"{PASTA}/{REF['100']}.npz",allow_pickle=False);assert (B_['joint_names']==d['joint_names']).all();pa=B_['joint_parents'];rest=B_['rest_joints'];g=np.zeros_like(L);p=np.zeros((n,j,3));nm=[str(x) for x in d['joint_names']]
     for i in range(j):
-        if pa[i]<0:g[:,i]=L[:,i];p[:,i]=d['transl']
+        if pa[i]<0:g[:,i]=L[:,i];p[:,i]=d['transl'][::passo_]
         else:g[:,i]=g[:,pa[i]]@L[:,i];p[:,i]=p[:,pa[i]]+g[:,pa[i]]@(rest[i]-rest[pa[i]])
     I=[nm.index(x) for x in DE];k=np.linalg.norm(REST[6])+np.linalg.norm(REST[7]);k/=np.linalg.norm(rest[I[6]]-rest[I[5]])+np.linalg.norm(rest[I[7]]-rest[I[6]])
     # giro global de cada osso; coxa e canela compensam a direcao de repouso diferente
     W=np.stack([g[:,i] for i in I],1);A=[np.eye(3)]*11
     for a,f in((5,6),(6,7),(8,9),(9,10)):A[a]=rot(REST[f],rest[I[f]]-rest[I[a]])
-    W=np.einsum('nbij,bjk->nbik',W,np.array(A));CACHE[nome]=r=(W,p[:,I]*k,p[:,[nm.index('LeftToeBase'),nm.index('RightToeBase')]]*k,k);return r
+    W=np.einsum('nbij,bjk->nbik',W,np.array(A));W=ergue(W,nome);CACHE[nome]=r=(W,p[:,I]*k,p[:,[nm.index('LeftToeBase'),nm.index('RightToeBase')]]*k,k);return r
 liso=lambda x,w:np.apply_along_axis(lambda c:np.convolve(np.pad(c,w//2,'edge'),np.ones(w)/w,'valid'),0,x)
 def frente(W):f=W[:,0,:,2]+W[:,2,:,2];f=liso(f,31);return np.arctan2(f[:,0],f[:,2])
 def apoio(p,dedo,fps=30):                                                       # pe parado no chao
@@ -71,27 +80,17 @@ def parado(nome):
             e=np.linalg.norm(p[j]-p[i],axis=1).mean()*10+np.linalg.norm(f[j]-f[i],axis=1).mean()
             if best is None or e<best[0]:best=(e,i,j)
     e,i,j=best;am=np.angle(np.exp(1j*a[i:j]).mean());g=Ry(-am);s=slice(i,j+1);q=locais(np.einsum('ij,nbjk->nbik',g,W[s]));h=(p[s,0]-[p[s,0,0].mean(),0,p[s,0,2].mean()])@g.T;q,h=fecha(q,h);c=np.ones((len(q),2));L=len(q);q=np.concatenate([q,q[:1]]);h=np.concatenate([h,h[:1]]);c=np.ones((L+1,2));Q,H,C=reamostra(q,h,c,np.arange(L+1),np.arange(48)/48*L);print(f'{nome:20s} parado erro {e:.2f} dur {L/30:.1f}s');return Q,H,C,L/30,0
-def antiga(nome,vel):                                                           # corrida que ja estava no jogo, com a fase acertada pelo pe esquerdo
-    A=next(a for a in G['animations'] if a['name']==nome);T=np.arange(N)/N;dur=max(G['accessors'][s['input']]['max'][0] for s in A['samplers']);Q=np.zeros((N,11,4));Q[...,3]=1;H=np.zeros((N,3))
-    for c in A['channels']:
-        m=G['nodes'][c['target']['node']]['name']
-        if m not in MEUS:continue
-        s=A['samplers'][c['sampler']];t,v=acc(s['input'])[:,0],acc(s['output'])
-        if c['target']['path']=='rotation':Q[:,MEUS.index(m)]=Slerp(t,R.from_quat(v))(np.clip(T*dur,t[0],t[-1])).as_quat()
-        else:H=np.stack([np.interp(T*dur,t,v[:,i]) for i in range(3)],1)
-    H[:,[0,2]]=0;g,p=fk(Q,H);pe=p[:,[7,10]];vz=(np.roll(pe[...,2],-1,0)-np.roll(pe[...,2],1,0))/(2*dur/N);y=pe[...,1];c=(vz<-vel*.55)&(y<y.min()+.12);td=next(i for i in range(N) if c[i,0] and not c[i-1,0]);print(nome,'dur',dur,'toque',td/N,'direito',[i/N for i in range(N) if c[i,1] and not c[i-1,1]],'apoio',c.mean(0))
-    return np.roll(Q,-td,0),np.roll(H,-td,0),np.roll(c,-td,0).astype(float),dur,vel
-def mistura(a,b_,pernas,tronco):                                                # 0 = a, 1 = b
-    Q=np.zeros_like(a[0])
-    for i in range(11):w=pernas if i==0 or i>4 else tronco;u=b_[0][:,i]*np.sign((a[0][:,i]*b_[0][:,i]).sum(-1,keepdims=True));Q[:,i]=a[0][:,i]*(1-w)+u*w
-    Q/=np.linalg.norm(Q,axis=-1,keepdims=True);w=pernas;return Q,a[1]*(1-w)+b_[1]*w,a[2]*(1-w)+b_[2]*w,a[3]*(1-w)+b_[3]*w,a[4]*(1-w)+b_[4]*w
-CORRE=antiga('Run',3.0);S={}
-#        jeito      parado            andar frente      andar costas e lados  correr frente            peso da perna/tronco  correr costas e lados
-JEITOS={'swat':('Swat','Swat',1.05,'Swat',('Swat',1.6),.25,.7,'Swat'),
-        'peso':('Heavyset','Heavyset',1.0,'Heavyset',('Heavyset',1.6),.25,.7,'Swat'),
-        'ginga':('Strutting','Strutting',.8,'Neutral',('WildArms',1.9),.35,.85,'Rushed'),
-        'ombro':('SwingShoulders','SwingShoulders',.95,'Neutral',('SwingShoulders',1.8),.35,.85,'Rushed'),
-        'bravo':('Angry','Angry',1.5,'Angry',('Angry',2.7),.5,.85,'Angry')}
+def firme(x,k):                                                                 # com as duas maos na arma o ombro gira menos: aproxima coluna e peito da media do ciclo
+    Q=x[0].copy()
+    for i in(1,2):m=R.from_quat(Q[:,i]).mean();d=(m.inv()*R.from_quat(Q[:,i])).as_rotvec();Q[:,i]=(m*R.from_rotvec(d*(1-k))).as_quat()
+    return (Q,)+tuple(x[1:])
+S={}
+#        jeito      parado     andar frente     costas e lados  correr frente      correr costas e lados
+JEITOS={'swat':('Swat','Swat',1.05,'Swat',('35_24',3.3),'Swat'),
+        'peso':('Heavyset','Heavyset',1.0,'Heavyset',('35_20',3.3),'Swat'),
+        'ginga':('Strutting','Strutting',.8,'Neutral',('104_37',3.4),'Rushed'),
+        'ombro':('SwingShoulders','SwingShoulders',.95,'Neutral',('128_02',3.7),'Rushed'),
+        'bravo':('Angry','Angry',1.5,'Angry',('09_09',3.3),'Angry')}
 feito={}
 def c_(*a):
     if a not in feito:feito[a]=ciclo(*a)
@@ -100,8 +99,8 @@ cl={};ids={}
 def poe(k,x):
     if k not in ids:ids[k]=len(ids);cl[k]=codifica(x[0].copy(),x[1],x[2],x[3],x[4])
     return ids[k]
-for k,(pa,an,va,la,(co,vc),w1,w2,lr) in JEITOS.items():
+for k,(pa,an,va,la,(co,vc),lr) in JEITOS.items():
     S[k]={'p':poe(pa+'_ID',parado(pa+'_ID')),'a':[poe(an+'_FW',c_(an+'_FW',0,va))]+[poe(f'{la}_{m}_{g}',c_(f'{la}_{m}',g,v)) for m,g,v in(('SW',90,.85),('BW',180,.75),('SW',-90,.85))],
-          'c':[poe(co+'_FR',mistura(CORRE,c_(co+'_FR',0,vc),w1,w2))]+[poe(f'{lr}_{m}_{g}',c_(f'{lr}_{m}',g,v)) for m,g,v in(('SR',90,1.6),('BR',180,1.6),('SR',-90,1.6))]}
-json.dump({'fonte':'100STYLE, Ian Mason, CC BY 4.0 (ciclos recortados e adaptados); base da corrida: Infantry Soldier, vinish.dev, CC BY 4.0','ossos':MEUS,'jeitos':S,'ciclos':list(cl.values())},open(OUT,'w'),separators=(',',':'))
+          'c':[poe(co,firme(c_(co,0,vc),.5))]+[poe(f'{lr}_{m}_{g}',c_(f'{lr}_{m}',g,v)) for m,g,v in(('SR',90,1.6),('BR',180,1.6),('SR',-90,1.6))]}
+json.dump({'fonte':'100STYLE, Ian Mason, CC BY 4.0; corrida: mocap.cs.cmu.edu, criado com apoio da NSF EIA-0196217. Ciclos recortados e adaptados','ossos':MEUS,'jeitos':S,'ciclos':list(cl.values())},open(OUT,'w'),separators=(',',':'))
 import os;print(len(cl),'ciclos',os.path.getsize(OUT)//1024,'KB')

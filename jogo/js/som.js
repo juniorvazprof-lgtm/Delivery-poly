@@ -114,6 +114,13 @@ export function passoDe(x, y, z, forca, piso, tapado) {
   if (!toca('passo_' + piso, { p, vol, corte: tapado ? 850 : ar(p), sala: .6 })) pulso(420, 90, .1, vol * .5, x / Math.max(1, d)); else if (forca > .5) toca('tecido', { p, vol: vol * .22, corte: tapado ? 700 : ar(p), sala: .2 });
 }
 export const queda = p => { toca('queda', { p, vol: .5 * longe(p, .14), corte: ar(p), sala: .5 }); };
+// câmera perdendo o sinal: o chiado cresce, engole o som do lugar e é cortado seco; o lugar volta com a câmera seguinte
+export function chiado(sobe, cheio) {
+  if (!ac) return; const t = ac.currentTime, fim = t + sobe + cheio, s = ac.createBufferSource(), f = ac.createBiquadFilter(), p = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = ruido; s.loop = true; f.type = 'highpass'; f.frequency.value = 480; p.type = 'peaking'; p.frequency.value = 3100; p.Q.value = .8; p.gain.value = 7;
+  g.gain.setValueAtTime(.0001, t); for (let q = 0; q < 1; q += .12) g.gain.setValueAtTime(.2 * q * q + (U() < .4 ? .1 : 0) * U(), t + sobe * q); g.gain.setValueAtTime(.2, t + sobe); for (let q = sobe + .05; q < sobe + cheio; q += .05) g.gain.setValueAtTime(.17 + U() * .06, t + q); g.gain.setValueAtTime(0, fim);
+  s.connect(f).connect(p).connect(g).connect(mistura); s.start(t, U()); s.stop(fim + .02);
+  for (const [n, v] of [[mundo, 1], [saida, .8]]) { n.gain.cancelScheduledValues(t); n.gain.setValueAtTime(v, t); n.gain.linearRampToValueAtTime(v * .12, t + sobe); n.gain.setValueAtTime(0, fim); n.gain.setValueAtTime(0, fim + .15); n.gain.linearRampToValueAtTime(v, fim + .4); }
+}
 export const batida = () => { grave(95, .22, 1); toca('queda', { vol: .6, corte: 900, sala: .1 }); pulso(700, 120, .15, .6); };
 const ALVO = { concreto: [['bate_concreto', 1.1], ['lasca', .5]], chapa: [['bate_madeira', .5], ['lasca', .75]], madeira: [['bate_madeira', 1]], metal: [['capsula_762', 1.1, .62], ['bate_concreto', .5, 1.4]] };
 export const impacto = (p, mat) => {

@@ -7,6 +7,7 @@ import { criarFavela } from './favela.js';
 import { Missao } from './refem.js';
 import { Partida, LADOS, outro } from './times.js';
 import { Caderno } from './caderno.js';
+import { Sinal } from './sinal.js';
 import { carregar, lerArquivo } from './modelos.js';
 import { ARMAS, montar, deArquivo, Bracos, poseRecarga, materiais, prepararManga } from './arma.js';
 import { Esquadra, NIVEIS, ZONAS } from './inimigo.js';
@@ -121,7 +122,22 @@ const eventos = {
   }
 };
 function limpar() { for (const m of [...furos.a, ...manchas.a, ...po.a, ...capsulas.a]) m.visible = false; caidos.forEach(o => cena.remove(o)); caidos = []; balas = []; }
-function renascer() { limpar(); Object.assign(j, { yaw: 0, pitch: mapa.pitch, cy: 0, cp: mapa.pitch, vida: 100, morto: 0, dano: 0, perda: 0, rastro: 0, sinal: 0, estresse: 0, inclina: 0 }); j.pos.copy(partida?.ativa ? partida.aliados.base.p : mapa.inicio); if (partida?.ativa) j.yaw = partida.aliados.base.giro - Math.PI; base = j.pos.y; j.v.set(0, 0, 0); desdeInicio = 0; caderno.on = false; armas.forEach(a => { if (a) a.mun = a.def.pente; }); if (missao) missao.comecar(inimigos, j.pos); else if (partida?.ativa) partida.rodada(); else inimigos.nascer(j.pos); usar(idx); }
+// câmera do jogador e, depois da morte dele, a dos colegas
+const sinal = new Sinal({ chiado: som.chiado }, () => { if (!partida?.ativa) return false; giroCam = null; return !!partida.proximo(); });
+let gc = { p: new T.Vector3(), q: new T.Quaternion() }, cabeca = null;
+const semCabeca = e => { const o = e?.ossos?.Head; if (o === cabeca) return; cabeca?.scale.setScalar(1); cabeca = o || null; cabeca?.scale.setScalar(.01); };
+// presa ao corpo do colega: sente cada passo, vê as mãos e a arma dele e cai junto se ele morrer
+const eC = new T.Euler(0, 0, 0, 'YXZ'), qC = new T.Quaternion(), mC = new T.Matrix4(), vC = new T.Vector3(), MEIA = new T.Quaternion(0, 1, 0, 0);
+function camColega(e, dt) {
+  const o = e.ossos, k = f => 1 - Math.exp(-dt * f); if (!o) return; semCabeca(e); const novo = giroCam === null; e.g.updateMatrixWorld(true); qC.setFromRotationMatrix(mC.extractRotation(o.Chest.matrixWorld));
+  if (e.morto) { vC.setFromMatrixPosition(o.Head.matrixWorld); vC.y = Math.max(vC.y, mapa.chao(vC.x, vC.z, e.pos.y) + .1); if (giroCam === null) { gc.p.copy(vC); gc.q.copy(qC).multiply(MEIA); giroCam = 0; } camera.position.copy(gc.p.lerp(vC, k(18))); camera.quaternion.copy(gc.q.slerp(qC.multiply(MEIA), k(9))); return; }
+  eC.setFromQuaternion(qC); const a = e.giro + Math.PI, dif = (x, y) => Math.atan2(Math.sin(x - y), Math.cos(x - y)); if (novo) { giroCam = a; Object.assign(gc, { y: dif(eC.y, e.giro), x: eC.x, z: eC.z, alto: 0 }); }
+  const y = dif(eC.y, e.giro); gc.y += (y - gc.y) * k(1.6); gc.x += (eC.x - gc.x) * k(1.6); gc.z += (eC.z - gc.z) * k(1.6); giroCam += dif(a, giroCam) * k(10);
+  const v = e.aponta && e.alvo?.olho, pit = v ? clamp(Math.atan2(v.y - e.pos.y - 1.55, Math.hypot(v.x - e.pos.x, v.z - e.pos.z)), -.6, .6) : 0; gc.alto += (pit - gc.alto) * k(7);
+  const h = e.g.worldToLocal(vC.setFromMatrixPosition(o.Head.matrixWorld)); h.x += .05; h.y += .1; h.z -= .1; e.g.localToWorld(h); if (!novo) h.y = lerp(gc.p.y, h.y, k(22)); gc.p.copy(h); camera.position.copy(h);
+  const f = cfg.tremor * .5; camera.rotation.set(gc.alto - .16 - (eC.x - gc.x) * f - e.rec * .012, giroCam + (y - gc.y) * f, -(eC.z - gc.z) * f + ruido(tempo * .7, 3) * .01); gc.q.copy(camera.quaternion);
+}
+function renascer() { sinal.religar(); semCabeca(null); limpar(); Object.assign(j, { yaw: 0, pitch: mapa.pitch, cy: 0, cp: mapa.pitch, vida: 100, morto: 0, dano: 0, perda: 0, rastro: 0, sinal: 0, estresse: 0, inclina: 0 }); j.pos.copy(partida?.ativa ? partida.aliados.base.p : mapa.inicio); if (partida?.ativa) j.yaw = partida.aliados.base.giro - Math.PI; base = j.pos.y; j.v.set(0, 0, 0); desdeInicio = 0; caderno.on = false; armas.forEach(a => { if (a) a.mun = a.def.pente; }); if (missao) missao.comecar(inimigos, j.pos); else if (partida?.ativa) partida.rodada(); else inimigos.nascer(j.pos); usar(idx); }
 
 // ---------- laço ----------
 const ruido = (t, s) => Math.sin(t * 1.7 + s) * .5 + Math.sin(t * 3.1 + s * 2.3) * .3 + Math.sin(t * 5.3 + s * 4.1) * .2;
@@ -189,9 +205,7 @@ function passoFixo(dt) {
   const nt = (1 + est * 1.6) * tr;
   camera.rotation.set(j.cp + tranco * .16 * tr + Math.sin(P * 2) * .006 * an + ruido(tempo, 1) * .008 * nt, j.cy + Math.sin(P) * .011 * an + ruido(tempo, 5) * .009 * nt, -desl * (.58 + cfg.clima * .25) - vl * .02 * tr + Math.sin(P) * .013 * an + ruido(tempo * .7, 3) * .012 * nt + tranco * .08 * tr);
   if (!vivo) { j.morto += dt; const q = Math.min(1, j.morto * 1.8), e = q * q; camera.position.y = lerp(camera.position.y, base + .16, e); camera.rotation.z += e * 1.35; camera.rotation.x = lerp(camera.rotation.x, .1, e); j.sinal = 0; }
-  j.olho.copy(camera.position); mapa.camera = j.olho;
-  // morto numa partida: assiste pela câmera presa ao peito de um colega vivo
-  const colega = !vivo && partida?.ativa ? partida.vista : null; if (colega) { const e = colega, a = e.giro + Math.PI, w = Math.min(1.4, e.vel.length() / 2.2) * tr; e.passoCam = (e.passoCam || 0) + e.vel.length() * dt * 2.4; giroCam = giroCam === null ? a : giroCam + Math.atan2(Math.sin(a - giroCam), Math.cos(a - giroCam)) * (1 - Math.exp(-dt * 7)); camera.position.set(e.pos.x - Math.sin(giroCam) * .2, e.pos.y + 1.5 - .34 * e.baixo - Math.abs(Math.sin(e.passoCam)) * .03 * w, e.pos.z - Math.cos(giroCam) * .2); camera.rotation.set(-.04 + ruido(tempo, 1) * .01 * tr, giroCam + Math.sin(e.passoCam) * .012 * w, Math.sin(e.passoCam) * .014 * w); j.sinal *= Math.exp(-dt * 9); } else giroCam = null;
+  j.olho.copy(camera.position); mapa.camera = giroCam !== null ? gc.p : j.olho;
 
   // arma: peso, balanço do andar e do estresse mexem no cano de verdade
   const frente = new T.Vector3(-Math.sin(j.yaw) * Math.cos(j.pitch), Math.sin(j.pitch), -Math.cos(j.yaw) * Math.cos(j.pitch)), perto = raio(camera.position, frente, 1.4);
@@ -240,7 +254,11 @@ function passoFixo(dt) {
   flash.intensity *= Math.exp(-dt * 75); if (flash.intensity < 12) fogo.visible = false;
   for (const p of po.a) if (p.visible) { const u = p.userData; u.t += dt; const q = u.t / u.d; if (q >= 1) { p.visible = false; continue; } u.v.multiplyScalar(Math.exp(-dt * 4)); p.position.addScaledVector(u.v, dt); p.scale.setScalar(u.r + (u.f ? 0 : q * .28)); p.material.opacity = (1 - q) * (u.f ? 1 : .5); }
   for (const o of capsulas.a) if (o.visible && o.position.y > (o.userData.c = mapa.chao(o.position.x, o.position.z, j.pos.y) + .012)) { o.userData.v.y -= 9.8 * dt; o.position.addScaledVector(o.userData.v, dt); o.rotation.x += dt * 14; if (o.position.y <= o.userData.c) { o.position.y = o.userData.c; o.rotation.x = Math.PI / 2; som.capsula(ouvido(o.position), o.userData.tipo, mapa.piso(o.position.x, o.position.z)); } }
-  inimigos.tick(dt, j); if (missao) cuidar(dt, vivo); if (partida?.ativa && partida.tick(dt) === 'nova') return renascer(); sombras();
+  inimigos.tick(dt, j); if (missao) cuidar(dt, vivo); if (partida?.ativa && partida.tick(dt) === 'nova') return renascer();
+  // a morte derruba a câmera; logo depois o sinal chia, corta e passa para um colega vivo
+  const dono = vivo ? null : partida?.ativa ? partida.vista : null, caiu = vivo ? 0 : dono ? dono.morto : j.morto; if (caiu > (dono ? 1.1 : 1.25)) sinal.cortar(); sinal.passo(dt, caiu > .35 && caiu < 1.2 ? .09 : 0);
+  if (partida?.ativa && !vivo && partida.vista && !sinal.perdido) camColega(partida.vista, dt); else { giroCam = null; if (vivo) semCabeca(null); }
+  sombras();
   j.dano *= Math.exp(-dt * 2.2); if (vivo) { j.sinal *= Math.exp(-dt * 7); if ((j.ultimo += dt) > 7) j.vida = Math.min(100, j.vida + dt * 4);
     // ferido, o jogador deixa rastro de sangue até a vida começar a voltar
     if (j.vida < 100 && j.rastro > 0) { j.rastro -= dt; if ((j.gota = (j.gota || 0) + j.vel * dt) > .5) { j.gota = 0; sangue(j.pos.x + (Math.random() - .5) * .2, j.pos.z + (Math.random() - .5) * .2, .02 + Math.random() * .03); } } }
@@ -271,13 +289,17 @@ function quadro(t) {
       else if (m > .0365 && qualidade > QMIN) { ritmo.antes = m; ritmo.q = qualidade; qualidade = Math.max(QMIN, qualidade * .82); tamanho(); }
     }
     $('cam').hidden = !bodycam || cfg.borda < .5; $('ammo').hidden = $('info').hidden = !mostrar; $('clock').textContent = agoraTxt(); $('n').textContent = recarga > 0 ? 'Recarregando' : `${arma.mun} / ${arma.def.pente}`; $('gun').textContent = arma.def.nome; $('tNota').hidden = !podeCaderno(); $('num').textContent = partida?.vista && j.morto ? `0${partida.aliados.a.indexOf(partida.vista) + 2}` : '01'; $('info').textContent = `Vida ${Math.max(0, Math.ceil(j.vida))}  ·  Abates ${baixas}`;
-    if (j.morto > 4.5 && !partida?.ativa) renascer();
+    $('cam').style.opacity = sinal.preto || sinal.chiado > .7 ? 0 : 1;
+    if (j.morto > 3.2 && !partida?.ativa) renascer();
   }
+  desenhar(dt);
+}
+function desenhar(dt) {
   camera.fov = naLuneta ? 16 : bodycam ? (camera.aspect < 1 ? 98 : 80) - j.mira * 12 : 68 - j.mira * 18; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   const gx = (camera.rotation.y - ay) * .22, gy = -(camera.rotation.x - ap) * .3; ay = camera.rotation.y; ap = camera.rotation.x;
   // nos mapas sem sombra em tempo real, quem está fora do quadro nem é desenhado
-  if (mapa.nome !== 'galpao') { camera.updateMatrixWorld(); vista.setFromProjectionMatrix(mv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const e of [...inimigos.a, ...partida.aliados.a]) { bola.center.copy(e.pos); bola.center.y += .9; e.g.visible = vista.intersectsSphere(bola) && !(e === partida.vista && giroCam !== null) && descoberto(e, dt); } } else for (const e of inimigos.a) e.g.visible = true;
-  mundo.segue?.(camera.position); const longe = giroCam !== null; lente.render(cena, camera, dt, { ligada: bodycam, giroX: gx, giroY: gy, dano: longe || j.morto ? 0 : j.dano * .6, perda: longe || j.morto ? 0 : j.perda, sinal: j.sinal, limpo: j.morto ? 1 : caderno.k, sobre: caderno.porCima() }); document.body.classList.toggle('lendo', caderno.on);
+  if (mapa.nome !== 'galpao') { camera.updateMatrixWorld(); vista.setFromProjectionMatrix(mv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const e of [...inimigos.a, ...partida.aliados.a]) { bola.center.copy(e.pos); bola.center.y += .9; e.g.visible = vista.intersectsSphere(bola) && descoberto(e, dt) || (e === partida.vista && giroCam !== null); } } else for (const e of inimigos.a) e.g.visible = true;
+  mundo.segue?.(camera.position); const longe = giroCam !== null; lente.render(cena, camera, dt, { ligada: bodycam, giroX: gx, giroY: gy, dano: longe || j.morto ? 0 : j.dano * .6, perda: longe || j.morto ? 0 : j.perda, sinal: j.sinal, limpo: j.morto ? 1 : caderno.k, chiado: sinal.chiado, preto: sinal.preto, sobre: caderno.porCima() }); document.body.classList.toggle('lendo', caderno.on);
 }
 
 // ---------- entrada ----------
@@ -289,7 +311,7 @@ $('play').onclick = comecar;
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && jogando) pausar(); });
 addEventListener('blur', () => { gatilho.on = false; for (const k in teclas) teclas[k] = false; });
 addEventListener('mousemove', e => { if (jogando && !toque) olhar(e.movementX, e.movementY, .0021); });
-const puxar = on => { if (on && partida?.ativa && j.morto) { if (partida.vista) { partida.proximo(); giroCam = null; } return; } if (on && (j.morto > 1.2 || (missao?.fim && fimT > 1.5))) return renascer(); if (on && caderno.on) return abrirCaderno(false); gatilho.on = on; if (on) gatilho.novo = true; };   // um toque rápido também dispara
+const puxar = on => { if (on && partida?.ativa && j.morto) { if (partida.vista) sinal.cortar('rapido'); return; } if (on && (j.morto > 1.2 || (missao?.fim && fimT > 1.5))) return renascer(); if (on && caderno.on) return abrirCaderno(false); gatilho.on = on; if (on) gatilho.novo = true; };   // um toque rápido também dispara
 $('c').addEventListener('mousedown', e => { if (!jogando || toque) return; if (!document.pointerLockElement) trava(); e.button === 0 ? puxar(true) : e.button === 2 && (mirando = true); });
 addEventListener('mouseup', e => { if (toque) return; e.button === 0 ? puxar(false) : e.button === 2 && (mirando = false); });
 function trocarArma(n) { for (let k = 1; k <= armas.length; k++) { const i = (idx + n * k + armas.length * k) % armas.length; if (armas[i]) return usar(i); } }
@@ -390,4 +412,4 @@ try {
   $('play').textContent = 'Jogar'; $('play').disabled = false; requestAnimationFrame(quadro);
 } catch (x) { console.error(x); $('play').textContent = 'Falha ao carregar'; $('note').textContent = x.message; }
 // acesso para depuração e testes
-window.jogo = { T, j, armas, som, lente, cfg, camera, usar, puxar, recarregar, passoFixo, renascer, mapa, caminho, visivel, get missao() { return missao; }, get partida() { return partida; }, get caderno() { return caderno; }, abrirCaderno, raio, get soltando() { return soltando; }, set soltando(v) { soltando = v; }, teclas, joy, get arma() { return arma; }, get inimigo() { return inimigos.a[0]; }, get inimigos() { return inimigos; }, cena, renderer, get bracos() { return bracos; }, suporte, vestir, get balas() { return balas; }, set lean(v) { lean = v; }, estilos, eventos, get checa() { return checa; }, get recarga() { return recarga; }, set falha(v) { falha = v; }, get baixas() { return baixas; }, set mirando(v) { mirando = v; }, set bodycam(v) { bodycam = v; }, set jogando(v) { jogando = v; } };
+window.jogo = { T, j, sinal, desenhar, armas, som, lente, cfg, camera, usar, puxar, recarregar, passoFixo, renascer, mapa, caminho, visivel, get missao() { return missao; }, get partida() { return partida; }, get caderno() { return caderno; }, abrirCaderno, raio, get soltando() { return soltando; }, set soltando(v) { soltando = v; }, teclas, joy, get arma() { return arma; }, get inimigo() { return inimigos.a[0]; }, get inimigos() { return inimigos; }, cena, renderer, get bracos() { return bracos; }, suporte, vestir, get balas() { return balas; }, set lean(v) { lean = v; }, estilos, eventos, get checa() { return checa; }, get recarga() { return recarga; }, set falha(v) { falha = v; }, get baixas() { return baixas; }, set mirando(v) { mirando = v; }, set bodycam(v) { bodycam = v; }, set jogando(v) { jogando = v; } };

@@ -4,7 +4,9 @@ O QUE MUDOU NESTE PROJETO
   "Infantry Soldier" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. O crédito continua obrigatório.
 - modelos/passos.json: ciclos de movimento do 100STYLE Dataset, de Ian Mason (https://www.ianxmason.com/100style/, https://zenodo.org/records/8127870),
   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), pela conversão huggingface.co/datasets/seu-zuxing/100STYLE-SOMA (CC BY 4.0).
-  Mudanças: recortados em ciclos, adaptados ao esqueleto dos personagens e, na corrida, misturados com a de "Infantry Soldier". Crédito obrigatório.
+  Mudanças: recortados em ciclos e adaptados ao esqueleto dos personagens. Crédito obrigatório.
+  As corridas para a frente vêm do CMU Graphics Lab Motion Capture Database, pela conversão huggingface.co/datasets/kakakim/CMU-Mocap-SOMA; uso livre, inclusive comercial, com crédito (não revender os dados):
+  "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - modelos/armas/calibre12-pump.glb: "Remington 870 (PBR|GR)", de tris.blend (https://sketchfab.com/tris09), CC BY 4.0
   (https://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/remington-870-pbrgr-26e37df4c38c4e8a9da8adeb4b66bff6
   Alterações: escala, peças reunidas (corpo, bomba, cartucho) e texturas reduzidas. O crédito é obrigatório.
