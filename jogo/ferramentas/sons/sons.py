@@ -67,6 +67,26 @@ def doze(a,n2):
     x=hp(sf.read('tw/Mossberg__N_26P.wav',dtype='float32')[0],35);w=abs(x[int((a-.05)*SR):int((a+.1)*SR)]);a=a-.05+np.argmax(w>w.max()*.15)/SR;x=pega(x,a,1.8,.002,1.0);y=hp(le(n2),30);k=np.argmax(abs(y)>abs(y).max()*.15);y=y[max(0,k-90):][:len(x)];y=np.pad(y,(0,len(x)-len(y)));y[-9000:]*=np.linspace(1,0,9000)
     g=sosfiltfilt(butter(2,170,'low',fs=SR,output='sos'),x+y*.5).astype(np.float32);z=x/abs(x).max()+.55*y/abs(y).max()+.9*g/abs(x).max();return np.tanh(z/abs(z).max()*2.3)*.98
 if 'tiro_escopeta' in B:B['tiro_escopeta']=[doze(.78,'2853'),doze(4.57,'2854'),doze(7.95,'2853')]
+# granadas: estouro gravado somado ao corpo grave da 12 e a cascalho caindo; o estalo da flash é seco; a fumaça é um vazamento de gás em pedaços que se emendam
+def soma(dur,*p):
+    z=np.zeros(int(dur*SR),np.float32)
+    for y,v,t in p:
+        y=y/(abs(y).max()+1e-9)*v;i=int(t*SR);n=min(len(y),len(z)-i);z[i:i+n]+=y[:n]
+    m=int(dur*.4*SR);z[-m:]*=np.cos(np.linspace(0,np.pi/2,m))**2;return z
+def desde(n,dur,c=30,ini=0):x=hp(le(n),c);x=x[int(ini*SR):];return pega(x,refina(x,np.argmax(abs(x))/SR-.03 if np.argmax(abs(x))>.03*SR else 0),dur,.002,dur*.3)
+def grave_(y,f):return sosfiltfilt(butter(2,f,'low',fs=SR,output='sos'),y).astype(np.float32)
+def pedras(sem,n):
+    r=np.random.default_rng(sem);x=hp(le('2205'),400);y=hp(le('2206'),400);z=np.zeros(int(1.6*SR),np.float32)
+    for _ in range(n):
+        q=(x,y)[r.integers(2)];a=r.integers(0,max(1,len(q)-int(.12*SR)));k=q[a:a+int(.12*SR)]*np.linspace(1,0,min(int(.12*SR),len(q)-a));i=int(r.uniform(.25,1.4)*SR);k=k[:len(z)-i];z[i:i+len(k)]+=k*r.uniform(.1,.6)
+    return z
+def boom(sem,a,b):
+    z=soma(2.4,(desde('1023',2.4),1,0),(desde(a,.6),.8,0),(grave_(desde(b,.6),140),1.1,.004),(pedras(sem,26),.16,.1));z=z/abs(z).max()*3.2;return np.tanh(z)*.98
+B['explosao']=[boom(1,'2854','2853'),boom(2,'2853','2854')]
+B['estouro']=[np.tanh(3*soma(1.1,(desde(n,.8,60),1,0),(desde(m,.28,200),.7,0)))*.98 for n,m in (('1137','1998'),('1140','1997'))]
+g=hp(le('1486'),300);B['gas']=[(lambda y:y*np.minimum(1,np.minimum(np.arange(len(y)),np.arange(len(y))[::-1])/(.45*SR))*.3/(env(y,30).max()+1e-9))(g[int(a*SR):int((a+1.6)*SR)].copy()) for a in (3,9)]
+x=hp(le('0667'),120);y=hp(le('0248'),150);B['lata']=[nivel(pega(q,refina(q,a),.34,fim=.24)) for q,a in ((x,.08),(x,3.48),(x,3.78),(y,0))]
+x=hp(limpa(le('0445')),500);B['pino']=[nivel(pega(x,a,.2,.0,.12)) for a in (2.72,3.6)]
 sai=[np.zeros(int(.6*SR),np.float32)];sai[0][int(.25*SR):int(.25*SR)+48]=.95;pos=.6;m={}
 for k,v in B.items():
     m[k]=[]

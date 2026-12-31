@@ -255,6 +255,15 @@ export function raio(o, d, max = 100) {
   return melhor;
 }
 export function visivel(a, b) { const d = b.clone().sub(a), l = d.length(); return !raio(a, d.divideScalar(l), l); }
+// bolas de fumaça no ar { p, r, a }: a bala passa, o olhar não. Soma quanto de cada uma a linha atravessa
+export const nuvens = [];
+export function enfumacado(a, b) {
+  if (!nuvens.length) return false; const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz) || 1; let s = 0;
+  for (const n of nuvens) { const x = n.p.x - a.x, y = n.p.y - a.y, z = n.p.z - a.z, t = (x * dx + y * dy + z * dz) / l, r = n.r * .85, h = r * r - (x * x + y * y + z * z - t * t); if (h <= 0) continue; const m = Math.sqrt(h), c = Math.min(l, t + m) - Math.max(0, t - m); if (c > 0 && (s += c / (2 * r) * n.a) > 1.5) return true; }
+  return false;
+}
+// ver alguém: sem parede e sem fumaça no caminho
+export const enxerga = (a, b) => !enfumacado(a, b) && visivel(a, b);
 
 // empurra um círculo (jogador ou inimigo) para fora das caixas
 // 'ant' = onde ele estava: se o empurrão levar mais longe do que o passo dado (fresta entre um caixote e a parede), ele só para, em vez de pular

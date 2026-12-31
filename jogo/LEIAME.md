@@ -25,6 +25,7 @@ Depois abra http://localhost:8000.
 | `js/arma.js` | tabela das 12 armas (medidas em metros), braços, mangas, peças móveis e etapas da recarga |
 | `js/mao.js` | mãos com 25 ossos e as poses dos dedos |
 | `js/inimigo.js` | esquadra: papéis (avança, flanqueia, segura), níveis de dificuldade, postura e zonas de acerto |
+| `js/granada.js` | flash, fumaça e normal: modelos, mão, voo e quique, efeitos e a nuvem que tapa a visão. Uma de cada por rodada; tempos e raios no começo do arquivo |
 | `js/queda.js` | sete mortes animadas, escolhidas pelo lugar do tiro |
 | `js/passo.js` | movimento dos personagens: mistura ciclos de captura por direção e velocidade e prende os pés no chão e nos degraus; os ciclos (`modelos/passos.json`) saem de `ferramentas/ciclos.py` |
 | `js/tropeco.js` | quem leva tiro e não morre perde o equilíbrio (pêndulo sobre os pés); vale para bots e jogador |
@@ -55,5 +56,9 @@ Galpão e mangas são gerados por código. As gravações de som são CC0 (fonte
 Dano: segue o Bodycam 0.9.4 (números de callouts.io/bodycam/weapons, lidos dos arquivos do jogo). Vida 100, sem colete; cabeça e pescoço x10, peito x4, barriga x2,5, braços e pernas x1 (`ZONAS` em `js/inimigo.js`). O dano base de cada arma está em `js/arma.js`. A chance de acerto dos inimigos, em `disparar`, é ajuste nosso.
 
 Munição: a arma não mostra quantas balas restam. Vazia, ela para (`trava: true` em `ARMAS`: o ferrolho fica aberto e o gatilho morto; sem isso, um clique seco) e só recarrega quando a pessoa manda. Um toque guarda o carregador usado; dois toques, ou arma vazia, é a recarga rápida, que larga o carregador no chão e faz barulho. A bala da câmara continua nela. A reserva só acaba nas rodadas e no resgate.
+
+Granadas: toque troca o tipo, segurar tira o pino, soltar arremessa (G no computador). Quem está segurando não corre, não recarrega e não atira. `enxerga` (em `js/mundo.js`) é a visão de parede mais fumaça e vale para bots e auxílio de mira. A explosão e a flash passam por `exposto`, que mede quanto do corpo está à vista. Fogo amigo só existe nas granadas.
+
+Tensão: correr não cansa. Tiro por perto treme pouco e passa em 3 s (`tenso`, em `js/main.js`); respiração forte só de quem está ferido.
 
 Bots: cada um guarda o que sabe do alvo em `sabe` (`{ p, fonte, t }`). Só a própria visão dá o lugar certo; tiro, corrida, carregador caindo, dor e aviso de colega dão uma área, maior com a distância e com parede no meio. A dificuldade muda reação, pontaria, pausa, aviso e memória, nunca o dano.

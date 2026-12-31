@@ -139,3 +139,16 @@ export const impacto = (p, mat) => {
   const v = longe(p, .1); if (mat === 'corpo') { toca('queda', { p, vol: .9 * v, tom: 1.7, corte: 1500, corta: .06, sala: .2 }); return; }
   let ok = false; for (const [n, k, tom = 1] of ALVO[mat] || ALVO.concreto) ok = toca(n, { p, vol: k * v, tom, corte: ar(p), sala: .6 }) || ok; if (!ok) pulso(3000, 500, .1, .75 * v, p[0] / Math.hypot(...p));
 };
+
+// ---------- granadas ----------
+// estouro forte perto: o ouvido fecha e o zumbido demora a sair
+export function ensurdecer(f) { if (!ac || f <= .05) return; const t = ac.currentTime, q = abafa.frequency; q.cancelScheduledValues(t); q.setValueAtTime(5000 - 4550 * Math.min(1, f), t); q.setTargetAtTime(16000, t + .5 + f * 1.6, .5 + f); zum.gain.cancelScheduledValues(t); zum.gain.setValueAtTime(.034 * Math.min(1, f), t); zum.gain.setTargetAtTime(0, t + .6 + f * 1.4, .5 + f); }
+const boom = (n, forte) => (p, tapado, d) => {
+  const perto = d < 12 && !tapado, v = longe(p, tapado ? .055 : .035), a = aberto(); if (!toca(n, perto ? { via: arma, vol: 1.7 * v * forte, sala: a ? 1.2 : 1.7 } : { p, vol: 1.5 * v * forte, corte: tapado ? Math.max(700, 2600 - d * 40) : ar(p), corteEco: tapado && a ? 3000 : 0, sala: a ? 1.3 : .7, atraso: d / 343 })) { pulso(5000, 120, .5, 1.6 * v * forte); }
+  if (forte > .95) grave(62, .5, Math.min(1, 1.5 * v)); ensurdecer((n === 'estouro' ? 1.25 : 1.1) * (1 - d / (n === 'estouro' ? 15 : 13)) * (tapado ? .3 : 1));
+};
+export const explosao = boom('explosao', 1), estouro = boom('estouro', .9);
+export const gas = (p, tapado, f = 1) => { toca('gas', { p, vol: .55 * f * longe(p, .22), corte: tapado ? 1500 : Math.min(9000, ar(p)), sala: .3 }); };
+export const lata = (p, f, tapado) => { toca('lata', { p, vol: 1.7 * f * longe(p, .13), corte: tapado ? 1300 : ar(p), sala: .6 }); };
+export const pino = () => { toca('pino', { vol: .45, sala: .2 }); toca('clique', { vol: .5, tom: 1.3, atraso: .05, sala: .2 }); };
+export const alavanca = () => { toca('capsula_762', { vol: .42, tom: .8, corta: .12, sala: .4 }); };

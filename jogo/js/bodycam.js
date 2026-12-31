@@ -23,7 +23,7 @@ const lente = /* glsl */`
 varying vec2 v;
 uniform sampler2D cena, expo;
 uniform vec2 res, giro, solto;
-uniform float t, ang, olho, ruido, auto_, cor, dano, perda, sinal, borda, frio, limpo, sujeira, chiado, preto;
+uniform float t, ang, olho, ruido, auto_, cor, dano, perda, sinal, borda, frio, limpo, sujeira, chiado, preto, cega, nevoa;
 ${abrir}
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float nq(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -79,11 +79,15 @@ void main(){
   }
   vec4 ex=texture2D(expo,vec2(.5)); float media=ex.a;   // r, b: cor da luz; z: brilho de agora; a: brilho a que a câmera já se acostumou
   vec3 luzm=media*vec3(ex.r,(1.-.2126*ex.r-.0722*ex.g)/.7152,ex.g);
+  // dentro da fumaça só sobra um cinza que se mexe devagar
+  if(nevoa>0.)c=mix(c,vec3(media)*(.86+.3*nq(v*vec2(3.,2.)+vec2(t*.22,t*.13))),nevoa*.88);
   // balanço de branco automático: corrige só parte da cor da luz, e com atraso
   vec3 wb=clamp(vec3(media)/max(luzm,1e-3),.7,1.5); c*=mix(vec3(1.),wb,.38*min(auto_*1.6,1.));
   // mudou de luz de repente: estoura no claro e cega no escuro até o sensor alcançar. Parado, não muda nada; o escuro tem limite para dar para jogar
   float salto=log(max(ex.z,.01)/max(media,.01)); salto=sign(salto)*max(abs(salto)-.22,0.);
   float expos=pow(clamp(.25/max(media,.02),.3,6.),min(auto_,1.))*exp(clamp(salto*2.4*min(auto_,1.),-.5,1.35)); c*=expos;
+  // granada de luz: o sensor satura inteiro e volta do escuro para o claro, com as partes claras por último
+  if(cega>0.){vec3 bor=ab(textureLod(cena,u,3.5).rgb)*expos;c=mix(c,bor,min(1.,cega*1.6))*(1.+cega*cega*14.)+cega*cega*cega*9.;}
   c*=1.-.42*olho*smoothstep(.55,2.,r);
   c=aces(c*1.05);
   y=dot(c,L);
@@ -116,7 +120,7 @@ export class Bodycam {
     this.rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
     this.e = [0, 1].map(() => new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType }));   // rgb: cor média, a: brilho médio
     const U = v => ({ value: v });
-    this.u = { cena: U(this.rt.texture), expo: U(null), res: U(new T.Vector2(1, 1)), giro: U(new T.Vector2()), solto: U(new T.Vector2()), t: U(0), ang: U(1), olho: U(1), ruido: U(1), auto_: U(1), cor: U(1), dano: U(0), perda: U(0), sinal: U(0), borda: U(1), frio: U(1), limpo: U(0), sujeira: U(1), chiado: U(0), preto: U(0) };
+    this.u = { cena: U(this.rt.texture), expo: U(null), res: U(new T.Vector2(1, 1)), giro: U(new T.Vector2()), solto: U(new T.Vector2()), t: U(0), ang: U(1), olho: U(1), ruido: U(1), auto_: U(1), cor: U(1), dano: U(0), perda: U(0), sinal: U(0), borda: U(1), frio: U(1), limpo: U(0), sujeira: U(1), chiado: U(0), preto: U(0), cega: U(0), nevoa: U(0) };
     this.final = new T.ShaderMaterial({ vertexShader: vert, fragmentShader: lente, uniforms: this.u, depthTest: false });
     this.media = new T.ShaderMaterial({
       vertexShader: vert, depthTest: false, uniforms: { cena: this.u.cena, ant: U(null), sobe: U(1), desce: U(1), agora: U(1), lod: U(8) },
@@ -131,13 +135,13 @@ export class Bodycam {
     this.rt.setSize(Math.round(w * escala), Math.round(h * escala));
     this.media.uniforms.lod.value = Math.max(0, Math.log2(Math.max(w, h) * escala) - 2);
   }
-  render(cena, camera, dt, { ligada, giroX, giroY, dano, perda = 0, sinal, limpo = 0, chiado = 0, preto = 0, tranco = 0, sobre = null }) {
+  render(cena, camera, dt, { ligada, giroX, giroY, dano, perda = 0, sinal, limpo = 0, chiado = 0, preto = 0, cega = 0, nevoa = 0, tranco = 0, sobre = null }) {
     const u = this.u, on = ligada ? 1 : 0, r = this.r;
     r.getDrawingBufferSize(u.res.value);
     u.t.value = (u.t.value + dt) % 100;
     u.ang.value = Math.atan(Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * Math.hypot(1, camera.aspect));
     u.olho.value = cfg.olho * on; u.ruido.value = cfg.ruido * on; u.auto_.value = cfg.exposicao * on; u.cor.value = cfg.cor * on; u.borda.value = Math.min(1, cfg.borda) * on;
-    u.frio.value = cfg.clima * on; u.limpo.value = limpo; u.chiado.value = chiado; u.preto.value = preto; u.sujeira.value = cfg.sujeira * on; u.dano.value = dano; u.perda.value = perda; u.sinal.value = sinal * on;
+    u.frio.value = cfg.clima * on; u.limpo.value = limpo; u.chiado.value = chiado; u.preto.value = preto; u.cega.value = cega; u.nevoa.value = nevoa; u.sujeira.value = cfg.sujeira * on; u.dano.value = dano; u.perda.value = perda; u.sinal.value = sinal * on;
     u.giro.value.set(T.MathUtils.clamp(giroX, -.05, .05), T.MathUtils.clamp(giroY, -.05, .05)).multiplyScalar(on * (.8 + cfg.olho * .9));
     // o aro é uma peça encaixada na frente da lente: fica para trás no giro, pula na pancada e volta tremendo
     const m = this.mola, h = Math.min(dt, .04), n = u.solto.value; for (const [i, alvo] of [[0, -giroX * .55], [1, -giroY * .55 + tranco * .11]]) for (let q = 0; q < 2; q++) { m[i] += ((T.MathUtils.clamp(alvo, -.018, .018) - m[i + 2]) * 900 - m[i] * 17) * h / 2; m[i + 2] = T.MathUtils.clamp(m[i + 2] + m[i] * h / 2, -.022, .022); } n.set(m[2], m[3]).multiplyScalar(on * Math.min(1, cfg.tremor));
