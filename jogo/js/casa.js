@@ -1,6 +1,6 @@
 // Mapas com geometria e luz prontas do Blender: carregador comum e a "casa do resgate". Nada de sombra calculada no celular.
 import * as T from 'three';
-import { carregar } from './modelos.js';
+import { carregar, textura, dados } from './modelos.js';
 import { sonda, CEU } from './mundo.js';
 import { sombra, tipo, alturas } from './desgaste.js';
 
@@ -49,9 +49,11 @@ function pintar(g, q, { caixa: [x0, x1, z0], cor }, tinta, feitos) {
 
 // C: o que muda de um mapa para outro (pasta, sol, lâmpadas, limites, pontos de ronda, piso e eco)
 export async function criarPronto(renderer, C) {
-  const B = `modelos/${C.nome}/`, L = new T.TextureLoader(), g = new T.Group(); let gl, d;
-  const tex = async (f, cor, rep = true) => { const t = await L.loadAsync(`${f}.webp`); t.flipY = false; if (cor) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
-  [gl, d] = await Promise.all([carregar(`${B}${C.nome}.glb`), fetch(`${B}${C.nome}.json`).then(r => r.json())]);
+  const B = `modelos/${C.nome}/`, g = new T.Group(); let gl, d;
+  const tex = async (f, cor, rep = true) => { const t = await (cedo[f] || textura(`${f}.webp`)); t.flipY = false; if (cor) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
+  // as imagens de nome conhecido descem junto com o modelo, em vez de esperar por ele
+  const cedo = {}; for (const f of ['luz', 'moveis-c', 'moveis-n', ...(C.horizonte ? ['desgaste', 'sujeira', 'detrito', 'horizonte-n', 'horizonte-s'] : [])]) (cedo[B + f] = textura(`${B}${f}.webp`)).catch(() => { });
+  [gl, d] = await Promise.all([carregar(`${B}${C.nome}.glb`), dados(`${B}${C.nome}.json`)]);
   const usa = new Set(gl.scene.children.map(o => o.name)), nomes = [...new Set(Object.entries(d.mat).filter(([k]) => usa.has(k)).map(([, m]) => m[0]))], T2 = {}, [lm, mc, mn] = await Promise.all([tex(B + 'luz', false, false), tex(B + 'moveis-c', true, false), tex(B + 'moveis-n', false, false), ...nomes.map(async n => { T2[n] = await Promise.all([tex(`modelos/casa/t/${n}-c`, true), tex(`modelos/casa/t/${n}-n`)]); })]);
   lm.generateMipmaps = false; lm.minFilter = T.LinearFilter;
   const ter = d.terreno && terreno(d.terreno), gasta = d.desgaste ? await Promise.all([tex(B + 'desgaste', false), tex(B + 'sujeira', false, false), tex(B + 'detrito', true)]) : null; gasta?.forEach(t => { t.anisotropy = t === gasta[2] ? 2 : 1; });

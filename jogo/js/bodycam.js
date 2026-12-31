@@ -44,9 +44,8 @@ vec2 dist(vec2 uv,float k){
 }
 void main(){
   vec2 uv=v; float r=length((v-.5)*vec2(res.x/res.y,1.))*2.;
-  // ao levar dano a imagem quebra em blocos e as linhas escorregam
-  if(sinal>.45){vec2 b=vec2(64.,64.*res.y/res.x); uv=(floor(uv*b)+.5)/b;}
-  float faixa=floor(uv.y*28.); uv.x+=(h(vec2(faixa,floor(t*24.)))-.5)*.09*sinal*step(.6,h(vec2(faixa*3.,floor(t*18.))));
+  // ao levar dano as linhas escorregam por um instante
+  float faixa=floor(uv.y*28.); uv.x+=(h(vec2(faixa,floor(t*24.)))-.5)*.06*sinal*step(.6,h(vec2(faixa*3.,floor(t*18.))));
   if(chiado>0.)uv.x+=(h(vec2(floor(uv.y*60.),floor(t*30.)))-.5)*.3*chiado*chiado+(h(vec2(floor(uv.y*7.),floor(t*13.)))-.5)*.12*chiado;
   // o sensor lê a imagem linha por linha: girar rápido entorta as verticais
   uv.x+=giro.x*(uv.y-.5)*1.6*min(olho,1.);

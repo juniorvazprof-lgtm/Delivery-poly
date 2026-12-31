@@ -34,7 +34,7 @@ button,select,.file{font:600 16px Barlow,sans-serif;color:var(--ink);background:
 button:hover,.file:hover{background:#343a2b}
 button:focus-visible,select:focus-visible,input:focus-visible,.file:focus-within{outline:2px solid #fff;outline-offset:2px}
 #play{background:var(--ink);color:#12140f;font-size:19px;padding:12px 34px;justify-self:start}
-#play:disabled{opacity:.6;cursor:wait}
+#play:disabled{opacity:.75;cursor:wait;background:linear-gradient(90deg,var(--ink) var(--p,0%),#8f9184 var(--p,0%))}.partir{display:flex;gap:10px;flex-wrap:wrap}#play{min-width:210px;font-variant-numeric:tabular-nums}
 .file{display:flex;align-items:center;justify-content:center}.file input{position:absolute;opacity:0;width:1px;height:1px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.row>*{flex:1}
 label.s{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:10px;min-height:34px;font-size:15px}
@@ -44,13 +44,18 @@ textarea{width:100%;margin-top:8px;background:#0c0e0a;color:var(--ink);border:1p
 #note{min-height:1.4em;font-size:15px}
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
 .touch.jogando #touch{display:block}.touch .kbd,body:not(.touch) .so-toque{display:none}
-#tNota{position:fixed;left:26%;bottom:max(16px,env(safe-area-inset-bottom));margin-left:-34px;width:68px;height:68px;border-radius:50%;padding:0;background:rgba(236,232,214,.88);color:#14160f;touch-action:none;display:none}.jogando #tNota:not([hidden]){display:grid;place-items:center}
-#touch button{display:grid;place-items:center;position:absolute;pointer-events:auto;border-radius:50%;width:64px;height:64px;min-height:0;padding:0;font-size:13px;background:rgba(20,22,16,.55);touch-action:none;user-select:none;-webkit-user-select:none}
-#tFire{right:26px;bottom:104px;width:84px!important;height:84px!important}#tAim{right:124px;bottom:90px}#tRel{right:120px;bottom:170px}#tGun{right:30px;bottom:202px}#tMenu{left:18px;top:18px}#tBaixa{right:124px;bottom:14px}#tLuz{right:100px;bottom:244px;width:52px!important;height:52px!important}#touch button.liga{background:rgba(236,232,214,.8);color:#14160f}#tSolta{right:206px;bottom:42px;width:76px!important;height:76px!important;background:rgba(236,232,214,.85)!important;color:#14160f}#tL{left:18px;bottom:24px}#tR{left:92px;bottom:24px}
+#tNota{position:fixed;left:26%;bottom:max(16px,env(safe-area-inset-bottom));margin-left:-34px;width:calc(68*var(--k));height:calc(68*var(--k));min-height:0;border-radius:50%;padding:0;background:rgba(236,232,214,.88);color:#14160f;touch-action:none;display:none}.jogando #tNota:not([hidden]){display:grid;place-items:center}
+/* os botões encolhem junto com a altura da tela: dentro de um aplicativo sobram só uns 300 pontos */
+#touch,#tNota{--k:clamp(.66px,100vh/390,1px)}@supports(height:100dvh){#touch,#tNota{--k:clamp(.66px,100dvh/390,1px)}}
+#touch button{--d:max(44px,64*var(--k));display:grid;place-items:center;position:absolute;pointer-events:auto;border-radius:50%;width:var(--d);height:var(--d);min-height:0;padding:0;font-size:13px;background:rgba(20,22,16,.26);border:1px solid rgba(236,232,214,.26);touch-action:none;user-select:none;-webkit-user-select:none;outline-offset:-2px}
+#touch svg,#tNota svg{filter:drop-shadow(0 0 2px rgba(0,0,0,.75))}
+#touch button:active{background:rgba(236,232,214,.34)}
+#tFire{right:calc(20*var(--k));bottom:calc(92*var(--k));--d:calc(84*var(--k))!important}#tAim{right:calc(112*var(--k));bottom:calc(84*var(--k))}#tRel{right:calc(98*var(--k));bottom:calc(160*var(--k))}#tGun{right:calc(24*var(--k));bottom:calc(186*var(--k))}#tBaixa{right:calc(96*var(--k));bottom:calc(10*var(--k))}#tMenu{left:calc(18*var(--k));top:calc(16*var(--k))}#tLuz{left:calc(94*var(--k));top:calc(16*var(--k))}#touch button.liga{background:rgba(236,232,214,.7);color:#14160f}#tSolta{right:calc(190*var(--k));bottom:calc(30*var(--k));--d:calc(76*var(--k))!important;background:rgba(236,232,214,.8)!important;color:#14160f}#tL{left:calc(18*var(--k));bottom:calc(22*var(--k))}#tR{left:calc(92*var(--k));bottom:calc(22*var(--k))}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{display:none!important}a{color:var(--ink)}label.s select{width:100%}
 .luneta::before{content:'';position:absolute;inset:0;background:linear-gradient(#000,#000) 50% 50%/1.5px 78vmin no-repeat,linear-gradient(#000,#000) 50% 50%/78vmin 1.5px no-repeat,radial-gradient(circle,transparent 38vmin,rgba(0,0,0,.6) 39.2vmin,#000 40vmin)}
 .jogo #cam{font:italic 600 14px/1.5 ui-monospace,Menlo,Consolas,monospace;top:26px;right:9%;transform:rotate(4deg) skewY(2deg)}.jogo #cam b{color:var(--ink)}
 .lendo #cam,.lendo #touch{visibility:hidden}.lendo #tNota{left:max(52px,env(safe-area-inset-left))}
+*{-webkit-tap-highlight-color:transparent}
 </style>
 <script type="importmap">{"imports":{"three":"./bib/three/three.module.js","three/addons/":"./bib/three/addons/"}}</script>
 </head>
@@ -75,7 +80,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{dis
   <label class="mapa" id="linhaA">Bots no seu time<select id="aliados"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
   <label class="mapa" id="linhaQ"><span id="rotQ">Quantos inimigos</span><select id="quantos"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
   </div>
-  <button id="play" disabled>Carregando…</button>
+  <div class="partir"><button id="play" disabled>Carregando…</button><button id="cheia" hidden>Tela cheia</button></div>
   <div class="cols">
     <section class="kbd"><h2>Controles</h2><dl>
       <dt>WASD</dt><dd>andar</dd><dt>Shift</dt><dd>correr</dd><dt>Q e E</dt><dd>inclinar na quina</dd><dt>C</dt><dd>agachar</dd>

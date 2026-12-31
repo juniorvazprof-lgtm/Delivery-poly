@@ -16,6 +16,7 @@ Depois abra http://localhost:8000.
 | `js/desgaste.js` | desgaste no material da favela: limo, umidade, tinta descascada até o tijolo, sujeira, poças e detritos; também faz a luz pronta respeitar o relevo das texturas |
 | `js/times.js` | dois times: polícia (base de baixo) e bandidos (base de cima), com o jogador em qualquer um; rodadas, abates e mortes, e câmera do colega para quem morreu |
 | `js/medidor.js` | registro de desempenho por minuto, ligado no menu e guardado só no aparelho |
+| `js/carga.js` | Porcentagem do carregamento. Os totais em KB de cada mapa são medidos: refazer a conta se os arquivos mudarem de tamanho |
 | `js/sinal.js` | a câmera de quem morre: chiado, corte e passagem para a câmera de um colega vivo |
 | `js/caderno.js` | caderno aberto com o placar, só nos segundos iniciais; as folhas são desenhadas nítidas por cima da lente |
 | `js/casa.js` | carregador dos mapas prontos e o mapa do resgate: materiais com luz assada, pontos dos reféns, ronda e saída |
