@@ -14,7 +14,7 @@ export class Partida {
     this.rivais = rivais; this.j = j; this.ativa = false; this.conta = new Map(); const A = this.aliados = new Esquadra(cena, eventos); A.gente = rivais.gente; A.arsenal = rivais.arsenal; A.unico = true;
   }
   ligar(n, lado = 'policia') {
-    const { rivais: R, aliados: A, j } = this, B = [{ p: mapa.bases[0], lado: 1, giro: Math.PI, corre: mapa.arranque?.[0] }, { p: mapa.bases[1], lado: -1, giro: 0, vira: -1, corre: mapa.arranque?.[1] }]; this.ativa = true; this.lado = lado; R.unico = true; A.farda = q => q.lado === lado;
+    const { rivais: R, aliados: A, j } = this, B = mapa.formacao || [{ p: mapa.bases[0], lado: 1, giro: Math.PI, corre: mapa.arranque?.[0] }, { p: mapa.bases[1], lado: -1, giro: 0, vira: -1, corre: mapa.arranque?.[1] }]; this.ativa = true; this.lado = lado; R.unico = true; A.farda = q => q.lado === lado;
     A.base = B[LADOS[lado].base]; R.base = B[1 - LADOS[lado].base]; A.amigo = j; A.rivais = () => R.a.map(e => e.comoAlvo); R.rivais = () => [j, ...A.a.map(e => e.comoAlvo)];
     A.quantos(0); A.quantos(n, j.pos); this.zerar();
   }

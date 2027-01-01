@@ -11,6 +11,7 @@ O QUE MUDOU NESTE PROJETO
   (https://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/remington-870-pbrgr-26e37df4c38c4e8a9da8adeb4b66bff6
   Alterações: escala, peças reunidas (corpo, bomba, cartucho) e texturas reduzidas. O crédito é obrigatório.
 - modelos/vila: mapa próprio; móveis e texturas da Poly Haven, CC0 (lista no fim).
+- modelos/armazem: mapa próprio; objetos e texturas da Poly Haven, CC0; contêineres, galpão, letreiros, céu e porto próprios (lista no fim).
 - modelos/favela: mapa próprio; móveis e texturas da Poly Haven, CC0; placas, tijolo e horizonte próprios (lista no fim).
 - modelos/base/mao.glb: mão "generic-hand" do WebXR Input Profiles, com luva e pele refeitas. Licença MIT, abaixo.
 Os arquivos originais dos soldados listados adiante não são mais usados nem distribuídos aqui.
@@ -166,6 +167,11 @@ MAPA FAVELA (modelos/favela e modelos/casa/t) — Poly Haven, CC0 1.0
   Modelos: Barrel_01 CashRegister_01 GothicBed_01 barrel_03 boombox cardboard_box_01 cement_bag concrete_road_barrier_02 covered_car dining_chair_02 dining_table dirty_football electric_stove exterior_aircon_unit hand_truck hanging_industrial_lamp ladder_sectioned_01 metal_stool_02 metal_trash_can old_tyre painted_wooden_bench painted_wooden_cabinet painted_wooden_table planter_box_01 plastic_crate_02 plastic_jerrycan plastic_monobloc_chair_01 potted_plant_04 propane_tank shrub_03 sofa_02 steel_frame_shelves_01 street_lamp_02 television_02 trashbag utility_box_01 wooden_crate_01 wooden_crate_02
   Texturas novas: concrete_wall_008 corrugated_iron_02 red_laterite_soil_stones
   Feitos para este jogo: tijolo furado (tijolo_baiano), placas e murais (placas) e o horizonte com o Corcovado e os morros do Rio.
+
+MAPA ARMAZÉM 07 (modelos/armazem e modelos/casa/t) — Poly Haven, CC0 1.0
+  Modelos: barrel_03 cardboard_box_01 cement_bag hand_truck hanging_industrial_lamp ladder_sectioned_01 metal_tool_chest old_tyre portable_generator power_box_01 propane_tank tool_cart utility_box_01 wooden_crate_02
+  Base das texturas: asphalt_02 concrete_floor_worn_001 concrete_pavement concrete_wall_008 old_wooden_floor_02 painted_metal_shutter worn_corrugated_iron
+  Feitos para este jogo: contêineres (os códigos são inventados), chapas, pisos, letreiros, estrutura do galpão, céu e porto.
 
 BIBLIOTECA E FONTES (pasta bib)
   Three.js 0.186.1, Copyright 2010-2026 Three.js Authors, MIT (bib/three/LICENSE); arquivos principais compactados. meshoptimizer (addons/libs), de Arseny Kapoulkine, MIT.

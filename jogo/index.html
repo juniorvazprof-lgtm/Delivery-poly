@@ -22,26 +22,61 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #ammo strong{font:600 34px/1 "Barlow Condensed",sans-serif;display:block}
 #info{position:absolute;left:26px;bottom:22px;font-size:15px}
 #solta{--p:0;position:absolute;left:50%;top:58%;width:54px;height:54px;margin:-27px;border-radius:50%;background:conic-gradient(#fff calc(var(--p)*360deg),rgba(255,255,255,.22) 0);-webkit-mask:radial-gradient(circle,transparent 20px,#000 21px);mask:radial-gradient(circle,transparent 20px,#000 21px)}
-.mapa{display:flex;align-items:center;gap:12px;font-weight:600}.mapa select{min-width:210px;margin-left:auto}.opcoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:10px 32px;max-width:860px}.mapa select{max-width:62%}
-#menu{position:fixed;inset:0;overflow:auto;background:rgba(12,14,10,.8);display:grid;place-items:center;padding:20px}
-#menu[hidden]{display:none}
-.box{width:min(880px,100%);display:grid;gap:22px}
-h1{font:600 clamp(36px,7vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0}
-h2{font:600 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
-p{margin:6px 0 0;color:var(--dim);max-width:62ch}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:26px}
-button,select,.file{font:600 16px Barlow,sans-serif;color:var(--ink);background:#262a20;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 14px;cursor:pointer}
-button:hover,.file:hover{background:#343a2b}
+/* ---------- menu ---------- */
+#menu{--m:clamp(14px,4.5vw,64px);--a:clamp(6px,2.6vh,22px);position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:linear-gradient(90deg,rgba(6,7,5,.94),rgba(6,7,5,.72) 42%,rgba(6,7,5,.25) 78%,rgba(6,7,5,.45));padding:max(var(--a),env(safe-area-inset-top)) max(var(--m),env(safe-area-inset-right)) max(var(--a),env(safe-area-inset-bottom)) max(var(--m),env(safe-area-inset-left));user-select:none;-webkit-user-select:none}
+#menu:is([data-tela=jogar],[data-tela=config],[data-tela=controles],[data-tela=creditos]){background:rgba(8,9,7,.9)}
+#fundo{position:fixed;inset:0;z-index:-1;background:#000 center/cover;transition:opacity .6s;filter:blur(3px) brightness(.8)}#fundo.some{opacity:0}
+.topo{display:flex;align-items:center;gap:14px;min-height:44px}.topo h1,.topo h2{margin-right:auto}
+h1{font:600 clamp(28px,12vh,76px)/.92 "Barlow Condensed",sans-serif;margin:0;text-transform:uppercase}
+h2{font:600 clamp(22px,7.4vh,38px)/1 "Barlow Condensed",sans-serif;margin:0;text-transform:uppercase}
+h3{font:600 15px/1.2 Barlow,sans-serif;margin:16px 0 4px;color:var(--dim)}h3:first-child{margin-top:0}
+p{margin:6px 0 0;color:var(--dim);max-width:66ch}
+button,select,.file{font:600 16px/1.15 Barlow,sans-serif;color:var(--ink);background:rgba(238,240,234,.08);border:0;border-radius:3px;min-height:40px;padding:7px 14px;cursor:pointer}
+button:hover,.file:hover{background:rgba(238,240,234,.18)}
 button:focus-visible,select:focus-visible,input:focus-visible,.file:focus-within{outline:2px solid #fff;outline-offset:2px}
-#play{background:var(--ink);color:#12140f;font-size:19px;padding:12px 34px;justify-self:start}
-#play:disabled{opacity:.75;cursor:wait;background:linear-gradient(90deg,var(--ink) var(--p,0%),#8f9184 var(--p,0%))}.partir{display:flex;gap:10px;flex-wrap:wrap}#play{min-width:210px;font-variant-numeric:tabular-nums}
+.tela{min-height:0;display:none}[data-tela=inicio] .t-inicio,[data-tela=pausa] .t-pausa{display:flex;flex-direction:column;justify-content:flex-end}[data-tela=jogar] .t-jogar{display:grid}[data-tela=config] .t-config{display:grid}[data-tela=controles] .t-controles,[data-tela=creditos] .t-creditos{display:block;overflow:auto;overscroll-behavior:contain}
+.lista{display:grid;justify-items:start;gap:clamp(0px,.8vh,6px)}
+.lista button{font:600 clamp(21px,8.6vh,42px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;text-align:left;background:none;padding:.16em .7em .2em .5em;margin-left:-.5em;min-width:min(330px,70vw);min-height:min(44px,15vh);color:rgba(238,240,234,.78);border-radius:2px}
+.lista button:first-child,.lista button:hover,.lista button:focus-visible{background:var(--ink);color:#0d0f0a;outline:0}.lista:hover button:first-child:not(:hover):not(:focus-visible){background:none;color:rgba(238,240,234,.78)}.lista .sai:not(:hover):not(:focus-visible){color:var(--dim)}
+#estado{height:3px;margin-top:var(--a);max-width:330px;background:rgba(238,240,234,.16)}#estado i{display:block;height:100%;width:var(--p,0%);background:var(--rec);transition:width .2s}#estado.pronto{visibility:hidden}
+.cab{display:flex;align-items:baseline;gap:18px}.onde{color:var(--dim);font-weight:500;margin:0}
+#voltar{padding:7px 16px 7px 12px}#voltar::before{content:'';display:inline-block;width:8px;height:8px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg);margin-right:9px}
+[data-tela=inicio] .topo,[data-tela=pausa] .topo{position:absolute;right:max(var(--m),env(safe-area-inset-right));top:max(var(--a),env(safe-area-inset-top))}[data-tela=inicio] .tela,[data-tela=pausa] .tela{grid-row:1/3}
+[data-tela=inicio] #voltar,[data-tela=pausa] #voltar,[data-tela=inicio] #titulo,[data-tela=pausa] #titulo{display:none}
+/* escolher a partida */
+.t-jogar{grid-template-rows:auto auto minmax(0,1fr);gap:clamp(6px,2.4vh,18px);padding:clamp(4px,2vh,16px) 4px 2px;margin:0 -4px;overflow:hidden auto}
+#mapas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(132px,1fr);gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:-3px 0;padding:3px}#mapas::-webkit-scrollbar{display:none}
+#mapas button{position:relative;height:clamp(74px,29vh,240px);padding:0;overflow:hidden;background:#1a1c16 center/cover;scroll-snap-align:start;text-align:left}
+#mapas button span{position:absolute;inset:auto 0 0;padding:22px 9px 7px;background:linear-gradient(transparent,rgba(0,0,0,.86));font:600 clamp(16px,5.4vh,24px)/1 "Barlow Condensed",sans-serif}
+#mapas button{filter:brightness(.62) saturate(.8)}#mapas button:hover{filter:brightness(.85)}#mapas button[aria-checked=true]{filter:none;box-shadow:0 0 0 3px var(--ink)}#mapas button[aria-checked=true] span{background:var(--ink);color:#0d0f0a;padding-top:7px}#mapas button:disabled{cursor:wait}
+#sobre{margin:0;font-size:15px;line-height:1.35;max-width:86ch}
+.opcoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(3px,1.6vh,12px) 32px;align-content:end;align-self:end}.opcoes .s{grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}.opcoes .esc button{padding:4px 2px;white-space:nowrap}
+#play{font:600 clamp(24px,8.6vh,38px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;background:var(--ink);color:#0d0f0a;justify-self:end;width:100%;max-width:340px;min-height:36px;padding:.3em 1em .36em;grid-column:2;font-variant-numeric:tabular-nums}#play:hover{background:#fff}
+#play:disabled{cursor:wait;background:linear-gradient(90deg,var(--ink) var(--p,0%),#85887b var(--p,0%));font-size:clamp(18px,6vh,26px)}
+@media (max-width:720px){.esc button{font-size:14px;padding:4px 2px}.opcoes{column-gap:20px}.opcoes .s,.opcoes .esc button{font-size:14px}}
+@media (max-height:340px){.opcoes .s{min-height:35px}.opcoes .esc button{min-height:33px}#mapas button{height:min(74px,23vh)}#sobre{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+/* uma linha de opção: nome à esquerda, escolha à direita */
+.s{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:12px;min-height:40px;font-size:16px;font-weight:500}
+.s>select.oculto{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.esc{display:flex;gap:2px;justify-self:stretch}.esc button{flex:1 1 auto;padding:6px 6px;min-height:36px;border-radius:2px;color:rgba(238,240,234,.75);font-size:15px}.esc button[aria-checked=true]{background:var(--ink);color:#0d0f0a}
+.esc output{flex:5;display:grid;place-items:center;text-align:center;background:rgba(238,240,234,.08);font-size:15px;padding:4px;line-height:1.1}.esc .anda{flex:0 0 44px;font-size:20px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:none;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--ink) var(--v,50%),rgba(238,240,234,.2) var(--v,50%))}input[type=range]::-moz-range-track{height:4px;background:linear-gradient(90deg,var(--ink) var(--v,50%),rgba(238,240,234,.2) var(--v,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:24px;margin-top:-10px;background:var(--ink);border-radius:2px}input[type=range]::-moz-range-thumb{width:14px;height:24px;background:var(--ink);border:0;border-radius:2px}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;justify-self:end;width:52px;height:26px;margin:0;border-radius:3px;background:rgba(238,240,234,.16);cursor:pointer;position:relative}input[type=checkbox]::after{content:'';position:absolute;inset:3px auto 3px 3px;width:22px;border-radius:2px;background:var(--dim)}input[type=checkbox]:checked{background:var(--ink)}input[type=checkbox]:checked::after{left:27px;background:#0d0f0a}
+/* configurações */
+.t-config{grid-template-columns:clamp(130px,22vw,240px) minmax(0,1fr);gap:clamp(16px,4vw,56px);padding-top:clamp(4px,2vh,18px)}
+#abas{display:grid;align-content:start;gap:2px;overflow:auto}#abas button{font:600 clamp(18px,6.4vh,27px)/1 "Barlow Condensed",sans-serif;text-align:left;background:none;color:rgba(238,240,234,.72);padding:.34em .6em .4em}#abas button:hover{background:rgba(238,240,234,.12)}#abas button[aria-selected=true]{background:var(--ink);color:#0d0f0a}
+.painel{overflow:auto;overscroll-behavior:contain;padding:3px 6px 20px 3px;max-width:680px}.painel[hidden]{display:none}.painel .s+.s{border-top:1px solid rgba(238,240,234,.1)}
+.painel p{font-size:15px;margin:10px 0}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.row>*{flex:1}
 .file{display:flex;align-items:center;justify-content:center}.file input{position:absolute;opacity:0;width:1px;height:1px}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.row>*{flex:1}
-label.s{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:10px;min-height:34px;font-size:15px}
-input[type=range]{width:100%;accent-color:var(--rec)}
-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:15px}dt{font-weight:600}dd{margin:0;color:var(--dim)}
-textarea{width:100%;margin-top:8px;background:#0c0e0a;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.t-controles,.t-creditos{padding-top:12px;max-width:820px}.t-creditos p{font-size:15px}
+dl{display:grid;grid-template-columns:minmax(110px,auto) 1fr;margin:0}dt,dd{margin:0;padding:7px 18px 7px 0;border-top:1px solid rgba(238,240,234,.1)}dt{font-weight:600}dd{color:var(--dim)}
+textarea{width:100%;margin-top:8px;background:#0c0e0a;color:var(--ink);border:0;border-radius:3px;padding:8px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 #note{min-height:1.4em;font-size:15px}
+@media (max-height:285px){#sobre{display:none}}
+@media (orientation:portrait){#menu:not([data-tela=inicio]) #cheia{display:none}.t-config{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}#abas{display:flex;overflow-x:auto}#abas button{flex:none;font-size:20px}.opcoes{grid-template-columns:1fr}#play{grid-column:1;max-width:none}#menu{background:linear-gradient(0deg,rgba(6,7,5,.95),rgba(6,7,5,.5))}.lista button{font-size:34px;min-height:52px}h1{font-size:54px}#play{font-size:30px}.t-jogar{align-content:start}#mapas button{height:120px}}
+@media (min-width:1000px) and (min-height:520px){.t-jogar,.t-config{max-width:1280px;width:100%}#mapas button{height:min(38vh,330px)}}
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
 .touch.jogando #touch{display:block}.touch .kbd,body:not(.touch) .so-toque{display:none}
 #tNota{position:fixed;left:26%;bottom:max(16px,env(safe-area-inset-bottom));margin-left:-34px;width:calc(68*var(--k));height:calc(68*var(--k));min-height:0;border-radius:50%;padding:0;background:rgba(236,232,214,.88);color:#14160f;touch-action:none;display:none}.jogando #tNota:not([hidden]){display:grid;place-items:center}
@@ -51,7 +86,7 @@ textarea{width:100%;margin-top:8px;background:#0c0e0a;color:var(--ink);border:1p
 #touch svg,#tNota svg{filter:drop-shadow(0 0 2px rgba(0,0,0,.75))}
 #touch button:active{background:rgba(236,232,214,.34)}
 #tFire{right:calc(20*var(--k));bottom:calc(92*var(--k));--d:calc(84*var(--k))!important}#tAim{right:calc(112*var(--k));bottom:calc(84*var(--k))}#tRel{right:calc(98*var(--k));bottom:calc(160*var(--k))}#tGun{right:calc(24*var(--k));bottom:calc(186*var(--k))}#tBaixa{right:calc(96*var(--k));bottom:calc(10*var(--k))}#tGran{right:calc(172*var(--k));bottom:calc(154*var(--k))}#tMenu{left:calc(18*var(--k));top:calc(16*var(--k))}#tLuz{left:calc(94*var(--k));top:calc(16*var(--k))}#touch button.liga{background:rgba(236,232,214,.7);color:#14160f}#tSolta{right:calc(190*var(--k));bottom:calc(30*var(--k));--d:calc(76*var(--k))!important;background:rgba(236,232,214,.8)!important;color:#14160f}#tL{left:calc(18*var(--k));bottom:calc(22*var(--k))}#tR{left:calc(92*var(--k));bottom:calc(22*var(--k))}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{display:none!important}a{color:var(--ink)}label.s select{width:100%}
+[hidden]{display:none!important}a{color:var(--ink)}
 .luneta::before{content:'';position:absolute;inset:0;background:linear-gradient(#000,#000) 50% 50%/1.5px 78vmin no-repeat,linear-gradient(#000,#000) 50% 50%/78vmin 1.5px no-repeat,radial-gradient(circle,transparent 38vmin,rgba(0,0,0,.6) 39.2vmin,#000 40vmin)}
 .jogo #cam{font:italic 600 14px/1.5 ui-monospace,Menlo,Consolas,monospace;top:26px;right:9%;transform:rotate(4deg) skewY(2deg)}.jogo #cam b{color:var(--ink)}
 .lendo #cam,.lendo #touch{visibility:hidden}.lendo #tNota{left:max(52px,env(safe-area-inset-left))}
@@ -71,34 +106,46 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--rec)}[hidden]{dis
   <button id="tMenu" aria-label="Menu"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button id="tL" aria-label="Inclinar para a esquerda"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 20c0-6-2-10-7-12"/><path d="M11 5 6.500 8l3 4.500"/></svg></button><button id="tR" aria-label="Inclinar para a direita"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 20c0-6 2-10 7-12"/><path d="m13 5 4.500 3-3 4.500"/></svg></button><button id="tFire" aria-label="Atirar"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21V9.500C9 6 10.500 4 12 3c1.500 1 3 3 3 6.500V21zM9 17h6"/></svg></button><button id="tAim" aria-label="Mirar"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button><button id="tRel" aria-label="Recarregar"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6"/><path d="M20 5v6h-6"/></svg></button><button id="tGran" aria-label="Granada: toque para ver ou trocar, segure e solte para jogar"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="15" r="6"/><path d="M9 9V6h4v3M13 6h3l2.500 5"/><circle cx="6" cy="5" r="2"/></svg></button><button id="tGun" aria-label="Trocar de arma"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h15l3-1v4h-7l-1 3H9l-1.500 5H4l1.500-7H3z"/></svg></button><button id="tBaixa" aria-label="Agachar ou levantar"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="6" r="2.5"/><path d="M13 10l-4 3 5 2-2 5M9 13l-4 1v6"/></svg></button><button id="tLuz" aria-label="Lanterna"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h9l3-2.500v9L12 14H3z"/><path d="M18.500 12H22M18 8l2.500-1.500M18 16l2.500 1.500"/></svg></button><button id="tSolta" aria-label="Soltar refém" hidden><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.500-2"/></svg></button>
 </div>
 <button id="tNota" aria-label="Abrir o caderno de abates" hidden><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.500"/><path d="M9 2v4M12 2v4M15 2v4M8.500 11h7M8.500 15h7"/></svg></button>
-<div id="menu"><div class="box">
-  <div><h1>Protótipo bodycam</h1>
-  <p id="sobre"></p></div>
-  <div class="opcoes"><label class="mapa">Mapa<select id="mapa"><option value="favela">Favela no morro</option><option value="vila">Vila (mapa grande)</option><option value="casa">Resgate na casa</option><option value="galpao">Galpão de treino</option></select></label>
-  <label class="mapa" id="linhaM">Modo<select id="modo"><option value="times">Dois times, por rodadas</option><option value="solo">Sozinho contra todos</option></select></label>
-  <label class="mapa" id="linhaL">Seu lado<select id="lado"><option value="policia">Polícia</option><option value="bandido">Bandidos</option></select></label>
-  <label class="mapa" id="linhaA">Bots no seu time<select id="aliados"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
-  <label class="mapa" id="linhaQ"><span id="rotQ">Quantos inimigos</span><select id="quantos"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
-  </div>
-  <div class="partir"><button id="play" disabled>Carregando…</button><button id="cheia" hidden>Tela cheia</button></div>
-  <div class="cols">
-    <section class="kbd"><h2>Controles</h2><dl>
-      <dt>WASD</dt><dd>andar</dd><dt>Shift</dt><dd>correr</dd><dt>Q e E</dt><dd>inclinar na quina</dd><dt>C</dt><dd>agachar</dd>
-      <dt>Mouse</dt><dd>apontar e atirar</dd><dt>Botão direito</dt><dd>mirar</dd><dt>R</dt><dd>recarregar e guardar o carregador; dois toques, recarga rápida, que joga ele fora</dd>
-      <dt>1 a 9 ou roda</dt><dd>trocar de arma</dd><dt>G</dt><dd>granada: toque para ver qual é, outro toque troca; segure e solte para jogar</dd><dt>Tab</dt><dd>olhar o caderno de abates, no começo da rodada</dd><dt>Espaço</dt><dd>segure para soltar um refém</dd><dt>F</dt><dd>lanterna</dd><dt>V</dt><dd>ligar e desligar a bodycam</dd><dt>Esc</dt><dd>este menu</dd></dl></section>
-    <section><h2>Câmera</h2><select id="estilo" aria-label="Estilo da câmera" style="width:100%"><option value="jogo">Estilo do jogo Bodycam</option><option value="real">Filmagem real de treino</option><option value="" hidden>Ajuste próprio</option></select><div id="sliders"></div><label class="s">Mostrar munição e vida<input id="mostrar" type="checkbox"></label>
-      <h2 style="margin-top:18px">Mira e botões</h2><label class="s">Auxílio de mira<select id="ajuda"><option value="nao">Desligado</option><option value="leve">Leve</option><option value="media">Médio</option></select></label><label class="s so-toque">Botões de inclinar<input id="inclinar" type="checkbox" checked></label><p class="so-toque" style="font-size:14px">Recarregar: um toque guarda o carregador; dois toques é mais rápido, mas joga ele fora. Conte os tiros: quando a arma parar, troque.</p><p class="so-toque" style="font-size:14px">Granada: toque para ver qual é, outro toque troca. Segure, arraste para apontar e solte para jogar. A normal explode 4 segundos depois de tirar o pino, mesmo na sua mão.</p></section>
-    <section><h2>Desempenho</h2><label class="s">Registrar enquanto jogo<input id="medir" type="checkbox"></label><div id="medida" hidden><textarea id="mTexto" readonly rows="9" aria-label="Registro de desempenho"></textarea><div class="row"><button id="mCopia">Copiar registro</button><button id="mApaga">Apagar</button></div></div></section>
-    <section><h2>Testar modelos</h2>
-      <label class="s" style="grid-template-columns:auto 1fr">Arma<select id="gunSel"></select></label><label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Inimigo<select id="iniSel"><option value="*">Variado</option><option value="" hidden>Enviado por você</option></select></label>
-      <label class="s" style="margin-top:8px;grid-template-columns:auto 1fr">Dificuldade<select id="nivel"><option value="recruta">Recruta</option><option value="soldado" selected>Soldado</option><option value="veterano">Veterano</option></select></label>
-      <div class="row"><label class="file">Arma .glb<input id="fGun" type="file" accept=".glb"></label><label class="file">Inimigo .glb<input id="fEnemy" type="file" accept=".glb"></label></div>
+<div id="menu" data-tela="inicio"><div id="fundo"></div>
+  <div class="topo"><button id="voltar">Voltar</button><h2 id="titulo"></h2><button id="cheia" hidden>Tela cheia</button></div>
+  <nav class="tela t-inicio" aria-label="Menu principal"><h1>Protótipo<br>bodycam</h1><div class="lista" style="margin-top:var(--a)"><button data-ir="jogar">Jogar</button><button data-ir="config">Configurações</button><button data-ir="controles">Controles</button><button data-ir="creditos">Créditos</button></div><div id="estado" role="progressbar" aria-label="Carregando"><i></i></div></nav>
+  <nav class="tela t-pausa" aria-label="Pausa"><div class="cab"><h1>Pausa</h1><p class="onde" id="onde"></p></div><div class="lista" style="margin-top:var(--a)"><button id="volta">Continuar</button><button data-ir="config">Configurações</button><button data-ir="controles">Controles</button><button id="denovo">Recomeçar</button><button id="sair" class="sai">Sair da partida</button></div></nav>
+  <section class="tela t-jogar"><div id="mapas" role="radiogroup" aria-label="Mapa"></div><select id="mapa" class="oculto" hidden><option value="favela">Favela no morro</option><option value="armazem">Armazém 07</option><option value="vila">Vila</option><option value="casa">Resgate na casa</option><option value="galpao">Galpão de treino</option></select>
+    <p id="sobre"></p>
+    <div class="opcoes">
+      <div class="s" id="linhaM"><span>Modo</span><select id="modo"><option value="times">Dois times</option><option value="solo">Sozinho</option></select></div>
+      <div class="s" id="linhaL"><span>Seu lado</span><select id="lado"><option value="policia">Polícia</option><option value="bandido">Bandidos</option></select></div>
+      <div class="s" id="linhaA"><span>Bots aliados</span><select id="aliados"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+      <div class="s" id="linhaQ"><span id="rotQ">Inimigos</span><select id="quantos"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+      <div class="s"><span>Dificuldade</span><select id="nivel"><option value="recruta">Recruta</option><option value="soldado" selected>Soldado</option><option value="veterano">Veterano</option></select></div>
+      <button id="play" disabled>Carregando</button></div></section>
+  <section class="tela t-config"><div id="abas" role="tablist"><button role="tab" data-aba="jogo">Jogo e som</button><button role="tab" data-aba="camera">Câmera</button><button role="tab" data-aba="desempenho">Desempenho</button><button role="tab" data-aba="modelos">Modelos</button></div>
+    <div style="display:grid;min-height:0">
+    <div class="painel" id="p-jogo" role="tabpanel">
+      <label class="s">Volume<input id="volume" type="range" min="0" max="1" step="0.05"></label>
+      <label class="s">Sensibilidade<input id="sens" type="range" min="0.3" max="2.5" step="0.05"></label>
+      <div class="s"><span>Auxílio de mira</span><select id="ajuda"><option value="nao">Desligado</option><option value="leve">Leve</option><option value="media">Médio</option></select></div>
+      <label class="s so-toque">Botões de inclinar<input id="inclinar" type="checkbox" checked></label>
+      <label class="s">Mostrar munição e vida<input id="mostrar" type="checkbox"></label></div>
+    <div class="painel" id="p-camera" role="tabpanel" hidden>
+      <div class="s"><span>Estilo</span><select id="estilo"><option value="jogo">Jogo Bodycam</option><option value="real">Filmagem real</option><option value="" hidden>Ajuste próprio</option></select></div><div id="sliders"></div></div>
+    <div class="painel" id="p-desempenho" role="tabpanel" hidden>
+      <label class="s">Registrar enquanto jogo<input id="medir" type="checkbox"></label><p>Jogue alguns minutos com isto ligado e volte aqui para copiar o registro.</p><div id="medida" hidden><textarea id="mTexto" readonly rows="7" aria-label="Registro de desempenho"></textarea><div class="row"><button id="mCopia">Copiar registro</button><button id="mApaga">Apagar</button></div></div></div>
+    <div class="painel" id="p-modelos" role="tabpanel" hidden>
+      <div class="s"><span>Arma</span><select id="gunSel"></select></div><div class="s"><span>Inimigo</span><select id="iniSel"><option value="*">Variado</option><option value="" hidden>Enviado por você</option></select></div>
+      <p>Você também pode testar um modelo seu, em arquivo .glb.</p>
+      <div class="row"><label class="file">Abrir arma<input id="fGun" type="file" accept=".glb"></label><label class="file">Abrir inimigo<input id="fEnemy" type="file" accept=".glb"></label></div>
       <div id="fit" hidden><div class="row"><button data-r="x">Girar X</button><button data-r="y">Girar Y</button><button data-r="z">Girar Z</button></div>
-      <label class="s">Comprimento<input id="len" type="range" min="0.15" max="1.4" step="0.01" value="0.8"></label></div>
-      <p id="note" role="status"></p></section>
-  </div>
-  <p style="font-size:14px">Personagens: Microsoft Rocketbox, © 2020 Microsoft, <a href="modelos/LICENCAS.txt">MIT</a>, com fardas, roupas e equipamento refeitos; animações de “Infantry Soldier”, de <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, e movimentos do <a href="https://www.ianxmason.com/100style/">100STYLE</a>, de Ian Mason, CC BY 4.0, recortados e adaptados; corridas obtidas de <a href="https://mocap.cs.cmu.edu">mocap.cs.cmu.edu</a>, base criada com apoio da NSF EIA-0196217. Calibre 12: <a href="https://sketchfab.com/3d-models/remington-870-pbrgr-26e37df4c38c4e8a9da8adeb4b66bff6">“Remington 870 (PBR|GR)”, de tris.blend</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adaptada. Casa, vila e favela: móveis e texturas da <a href="https://polyhaven.com/">Poly Haven</a> e pessoas do MakeHuman, ambos CC0. Mãos: WebXR Input Profiles, © 2019 Amazon, <a href="modelos/LICENCAS.txt">MIT</a>, com textura refeita. Armas: Mega Weapon Pack, <a href="https://3dassets.dev/packs/mega-weapon-pack">3DAssets.dev</a>, CC0.</p>
-</div></div>
+      <label class="s">Comprimento<input id="len" type="range" min="0.15" max="1.4" step="0.01" value="0.8"></label></div></div>
+    </div></section>
+  <section class="tela t-controles"><dl class="kbd">
+      <dt>WASD</dt><dd>andar; com Shift, correr</dd><dt>Mouse</dt><dd>apontar e atirar; botão direito, mirar</dd><dt>Q e E</dt><dd>inclinar na quina</dd><dt>C</dt><dd>agachar</dd>
+      <dt>R</dt><dd>recarregar e guardar o carregador; dois toques, recarga rápida, que joga ele fora</dd><dt>1 a 9 ou roda</dt><dd>trocar de arma</dd>
+      <dt>G</dt><dd>segure para tirar o pino, aponte para onde ela deve cair e solte; toques curtos mostram e trocam a granada</dd><dt>F</dt><dd>lanterna</dd><dt>Tab</dt><dd>caderno de abates, no começo da rodada</dd><dt>Espaço</dt><dd>segure para soltar um refém</dd><dt>V</dt><dd>ligar e desligar a bodycam</dd><dt>Esc</dt><dd>pausa</dd></dl>
+    <dl class="so-toque"><dt>Andar</dt><dd>arraste na metade esquerda da tela; até o fim, corre</dd><dt>Olhar</dt><dd>arraste na metade direita</dd><dt>Recarregar</dt><dd>um toque guarda o carregador; dois toques é mais rápido, mas joga ele fora. Conte os tiros: quando a arma parar, troque.</dd><dt>Granada</dt><dd>segure para tirar o pino, arraste para apontar onde ela deve cair e solte. Toques curtos mostram e trocam. A normal explode 4 segundos depois do pino, mesmo na sua mão.</dd><dt>Caderno</dt><dd>botão claro, só no começo da rodada</dd></dl></section>
+  <section class="tela t-creditos"><p>Personagens: Microsoft Rocketbox, © 2020 Microsoft, <a href="modelos/LICENCAS.txt">MIT</a>, com fardas, roupas e equipamento refeitos; animações de “Infantry Soldier”, de <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, e movimentos do <a href="https://www.ianxmason.com/100style/">100STYLE</a>, de Ian Mason, CC BY 4.0, recortados e adaptados; corridas obtidas de <a href="https://mocap.cs.cmu.edu">mocap.cs.cmu.edu</a>, base criada com apoio da NSF EIA-0196217. Calibre 12: <a href="https://sketchfab.com/3d-models/remington-870-pbrgr-26e37df4c38c4e8a9da8adeb4b66bff6">“Remington 870 (PBR|GR)”, de tris.blend</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adaptada. Casa, vila, favela e armazém: móveis e texturas da <a href="https://polyhaven.com/">Poly Haven</a> e pessoas do MakeHuman, ambos CC0. Mãos: WebXR Input Profiles, © 2019 Amazon, <a href="modelos/LICENCAS.txt">MIT</a>, com textura refeita. Armas: Mega Weapon Pack, <a href="https://3dassets.dev/packs/mega-weapon-pack">3DAssets.dev</a>, CC0.</p></section>
+  <p id="note" role="status" style="position:absolute;right:var(--m);top:60px;max-width:46ch;text-align:right;pointer-events:none"></p>
+</div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

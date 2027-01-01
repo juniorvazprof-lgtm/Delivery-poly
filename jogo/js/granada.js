@@ -3,9 +3,10 @@ import * as T from 'three';
 import { mapa, raio, visivel, nuvens, sonda } from './mundo.js';
 import { ZONAS } from './inimigo.js';
 
-const V = (x, y, z) => new T.Vector3(x, y, z), { clamp, lerp } = T.MathUtils, U = Math.random, entre = (a, b) => a + U() * (b - a), R = .035;
+const V = (x, y, z) => new T.Vector3(x, y, z), { clamp, lerp } = T.MathUtils, suave = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, U = Math.random, entre = (a, b) => a + U() * (b - a), R = .035;
 // espoleta em segundos. A da normal corre desde que o pino sai: segurar demais explode na mão
 export const TIPOS = { flash: { t: 1.9 }, fumaca: { t: 1.4 }, normal: { t: 4, cozinha: true } }, ORDEM = ['flash', 'fumaca', 'normal'];
+const LONGE = 23;   // até onde o braço joga, em metros
 const MATA = 4, FERE = 9, CEGA = 15, DURA = 20;
 
 // ---------- modelos ----------
@@ -79,7 +80,7 @@ class Nuvem {
 // E: o que o jogo empresta (ver main.js): j, som, ouvido, orelha, clarao, estilhaco, queima, tremer, gente(), ferir(), partida, missao, inimigos
 export class Granadas {
   constructor(cena, suporte, E, preparar) {
-    this.E = E; this.cena = cena; this.nuvem = new Nuvem(cena); this.mod = modelos(preparar); this.naMao = new T.Group(); for (const k of ORDEM) this.naMao.add(this.mod[k]); this.naMao.visible = false; this.voa = []; this.q = new T.Quaternion(); this.p = V(0, 0, 0); this.encher(true);
+    this.E = E; this.cena = cena; this.nuvem = new Nuvem(cena); this.mod = modelos(preparar); this.naMao = new T.Group(); for (const k of ORDEM) this.naMao.add(this.mod[k]); this.naMao.visible = false; this.voa = []; this.q = new T.Quaternion(); this.p = V(0, 0, 0); this.tronco = 0; this.troncoV = 0; this.encher(true);
   }
   // um modelo de cada tipo fica na mão; no ar vão cópias
   encher() { this.tem = { flash: 1, fumaca: 1, normal: 1 }; this.tipo = 'flash'; for (const b of this.voa) this.cena.remove(b.g); this.voa = []; this.nuvem.zera(); this.recolhe(); this.k = 0; this.volta_ = 0; }
@@ -92,7 +93,7 @@ export class Granadas {
     if (this.armada) return; if (!this.total) { this.E.som.manejo('pega'); return; } this.aperta = true; this.ta = 0; this.nova = this.fase === 'nada'; this.fase = 'mostra'; this.vista = 1.5; if (!this.tem[this.tipo]) this.proxima(); if (this.nova) this.E.som.manejo('pega');
   }
   soltar() {
-    if (!this.aperta) return; this.aperta = false; if (this.fase === 'pino') this.quer = true; else if (this.fase === 'mostra') { if (this.ta >= .24) this.quer = !this.E.preso(); else if (!this.nova) this.proxima(); }
+    if (!this.aperta) return; this.aperta = false; if (this.fase === 'pino') this.quer = true; else if (this.fase === 'mostra') { if (this.ta >= .17) this.quer = !this.E.preso(); else if (!this.nova) this.proxima(); }
   }
   proxima() { const i = ORDEM.indexOf(this.tipo); for (let k = 1; k <= 3; k++) { const t = ORDEM[(i + k) % 3]; if (this.tem[t]) { if (t !== this.tipo) { this.tipo = t; this.k = Math.min(this.k, .45); this.E.som.manejo('pega'); } return; } } }
   // a mão que tomou um tiro fatal larga o que segurava
@@ -107,25 +108,37 @@ export class Granadas {
   mao(dt) {
     const E = this.E, j = E.j; if (j.morto) { if (this.ocupada) this.recolhe(); } else if (E.trava() && !this.armada) this.recolhe();
     if (E.semFim() && !this.total && this.voa.every(b => b.foi) && (this.volta_ += dt) > 6) { this.tem = { flash: 1, fumaca: 1, normal: 1 }; this.volta_ = 0; }
-    const M = this.mod[this.tipo].pecas; let alvo = 0, tira = 0, arma = 0, joga = 0;
+    const M = this.mod[this.tipo].pecas; let alvo = 0, tira = 0, arma = 0, joga = 0, segue = 0;
     if (this.fase === 'mostra') {
-      alvo = 1; if (this.aperta || this.quer) { this.ta += dt; if (this.ta > .24 && this.k > .85 && !E.preso()) { this.fase = 'pino'; this.tp = 0; this.sons = 0; } } else if ((this.vista -= dt) < 0) this.fase = 'nada';
+      alvo = 1; if (this.aperta || this.quer) { this.ta += dt; if (this.ta > .17 && this.k > .6 && !E.preso()) { this.fase = 'pino'; this.tp = 0; this.sons = 0; } } else if ((this.vista -= dt) < 0) this.fase = 'nada';
     }
     if (this.fase === 'pino') {
-      alvo = 1; this.tp += dt; tira = Math.sin(clamp(this.tp / .42, 0, 1) * Math.PI); arma = clamp((this.tp - .34) / .22, 0, 1); if (this.tp > .2 && !this.sons) { this.sons = 1; E.som.pino(); }
-      if (this.tp > .45 && TIPOS[this.tipo].cozinha && this.pavio === null) { this.pavio = TIPOS[this.tipo].t; E.som.alavanca(); } if (this.pavio !== null && (this.pavio -= dt) <= 0) { const b = this.largar(V(0, 0, 0), this.p.clone()); b.t = 0; this.recolhe(); this.k = 0; return 0; }
-      if (this.quer && this.tp > .56) { this.fase = 'lanca'; this.tl = 0; this.foi = false; E.som.manejo('pega'); }
+      alvo = 1; this.tp += dt; tira = Math.sin(clamp(this.tp / .3, 0, 1) * Math.PI); arma = suave((this.tp - .22) / .2); if (this.tp > .13 && !this.sons) { this.sons = 1; E.som.pino(); }
+      if (this.tp > .36 && TIPOS[this.tipo].cozinha && this.pavio === null) { this.pavio = TIPOS[this.tipo].t; E.som.alavanca(); } if (this.pavio !== null && (this.pavio -= dt) <= 0) { const b = this.largar(V(0, 0, 0), this.p.clone()); b.t = 0; this.recolhe(); this.k = 0; return 0; }
+      if (this.quer && this.tp > .42) { this.fase = 'lanca'; this.tl = 0; this.foi = false; E.som.manejo('pega'); }
     }
     if (this.fase === 'lanca') {
-      alvo = this.foi && this.tl > .3 ? 0 : 1; this.tl += dt; joga = clamp(this.tl / .15, 0, 1); arma = 1 - joga; if (this.pavio !== null) this.pavio -= dt;
-      if (!this.foi && this.tl > .11) { this.foi = true; const baixo = clamp((-j.pitch - .38) / .3, 0, 1), f = lerp(14.5, 6, baixo), a = j.pitch + lerp(.2, .22, baixo), y = j.yaw; const v = V(-Math.sin(y) * Math.cos(a), Math.sin(a), -Math.cos(y) * Math.cos(a)).multiplyScalar(f); v.x += j.v.x * .8; v.z += j.v.z * .8; this.largar(v, this.p.clone()); }
-      if (this.tl > .42) this.recolhe();
+      alvo = this.foi && this.tl > .27 ? 0 : 1; this.tl += dt; joga = clamp(this.tl / .12, 0, 1) ** 1.6; segue = suave((this.tl - .12) / .2); arma = 1 - joga; if (this.pavio !== null) this.pavio -= dt;
+      if (!this.foi && this.tl > .1) { this.foi = true; E.tremer(.5); this.largar(this.impulso(), this.p.clone()); }
+      if (this.tl > .5) this.recolhe();
     }
     this.k += (alvo - this.k) * (1 - Math.exp(-dt * (alvo ? 13 : 10))); const k = this.k, b = 1 - k;
     this.naMao.visible = k > .02 && !(this.fase === 'lanca' && this.foi) && !(this.fase === 'nada' && !this.tem[this.tipo]) && !(this.fase === 'nada' && this.jogou); this.jogou = this.fase === 'lanca' ? this.foi : this.fase === 'nada' ? this.jogou : false;
     for (const q of ORDEM) this.mod[q].visible = q === this.tipo; M.pino.visible = !(this.fase === 'pino' && this.tp > .26) && this.fase !== 'lanca'; M.alca.visible = this.pavio === null;
-    const m = (1 - arma) * (1 - joga) * (1 - tira); this.p.set(-.115 - m * .05 + tira * .045 - arma * .085 - joga * .01 - b * .1, -.105 + m * .05 - tira * .03 + arma * .075 + joga * .03 - b * .36, -.36 + tira * .02 + arma * .07 - joga * .2 + b * .06);
-    this.q.setFromEuler(new T.Euler(.15 + m * .4 + tira * .15 + arma * .55 - joga * .35, .35 - tira * .25, -.32 + m * .2 - tira * .25 + arma * .2 + b * .6, 'YXZ')); return k;
+    // pose da mão: mostra, tira o pino junto do peito, arma ao lado da cabeça, solta à frente e termina embaixo, cruzando o corpo
+    const m = (1 - arma) * (1 - joga) * (1 - tira), mistura = (a, b, c, d, e) => a * m + b * tira * (1 - arma) * (1 - joga) + c * arma * (1 - joga) + (joga > 0 ? d * joga * (1 - segue) + e * joga * segue : 0);
+    this.p.set(mistura(-.165, -.085, -.30, -.07, .10) - b * .1, mistura(-.055, -.105, .05, .09, -.30) - b * .36, mistura(-.36, -.33, -.20, -.52, -.40) + b * .06);
+    this.q.setFromEuler(new T.Euler(mistura(.55, .3, 1.25, -.45, -1.2), mistura(.35, .1, .5, .15, -.35), mistura(-.12, -.57, .15, -.2, -.5) + b * .6, 'YXZ'));
+    // o tronco gira para trás ao armar e vem com o braço: mexe a câmera e a arma (main.js)
+    const quer = k * (arma - joga * (1 - segue) * 1.5); this.troncoV += ((quer - this.tronco) * 190 - this.troncoV * 21) * dt; this.tronco += this.troncoV * dt; return k;
+  }
+  // A granada cai onde a pessoa está olhando: acha o ponto no fim da visão e calcula o arco, curto e baixo de perto, alto de longe.
+  // Olhando para o alto ou para além do alcance, vale a força toda do braço, sempre por cima.
+  impulso() {
+    const j = this.E.j, o = j.olho, d = V(-Math.sin(j.yaw) * Math.cos(j.pitch), Math.sin(j.pitch), -Math.cos(j.yaw) * Math.cos(j.pitch)), de = this.E.suporte.localToWorld(this.p.clone()), plano = Math.cos(j.pitch), h = raio(o, d, LONGE + 3); let t = h ? h.t - .12 : 1e9, piso = h?.mat === 'chao';
+    for (let s = .6; s < Math.min(t, LONGE + 3); s += .25) { const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s, c = mapa.chao(x, z, y); if (c > -50 && y < c && y > c - 1) { t = s; piso = true; break; } }
+    if (t * plano < LONGE) { const rola = piso ? Math.min(2.2, .25 + t * plano * .13) : 0, q = o.clone().addScaledVector(d, Math.max(.3, t - rola / Math.max(.3, plano))); if (piso) q.y = o.y + d.y * t; const x = q.x - de.x, z = q.z - de.z, l = Math.hypot(x, z), T_ = clamp(.2 + l / 14.5, .3, 1.55), e = 1 + (U() - .5) * .03; return V(x / T_ * e, (q.y - de.y + R) / T_ + 4.9 * T_, z / T_ * e); }
+    const a = Math.min(1.25, j.pitch + .42), f = 16.2; return V(d.x / plano * Math.cos(a) * f + j.v.x * .4, Math.sin(a) * f, d.z / plano * Math.cos(a) * f + j.v.z * .4);
   }
   // ---------- no ar e no chão ----------
   // piso debaixo da granada. Passou por cima de um muro ou caiu numa laje, onde não há piso medido: vale a altura do topo da parede que ela cruzou
@@ -142,13 +155,13 @@ export class Granadas {
     const c = this.piso(b, de) + R, solto = b.laje === undefined; if (b.p.y < c + .002) {
       if (c - b.p.y > .4 && !b.preso) { b.p.copy(de); b.v.x *= -.3; b.v.z *= -.3; b.preso = true; } else {
         b.p.y = c; b.preso = false; const e = .07, n = !solto ? V(0, 1, 0) : V(mapa.chao(b.p.x - e, b.p.z, c) - mapa.chao(b.p.x + e, b.p.z, c), 2 * e, mapa.chao(b.p.x, b.p.z - e, c) - mapa.chao(b.p.x, b.p.z + e, c)); if (Math.abs(n.x) > .1 || Math.abs(n.z) > .1) n.set(0, 1, 0); n.normalize(); this.bate(b, n, 'chao');
-        const at = mapa.piso(b.p.x, b.p.z) === 'grama' ? 6 : 1.9; b.v.x *= Math.exp(-dt * at); b.v.z *= Math.exp(-dt * at); if (b.v.lengthSq() < .05 && n.y > .985) { b.parada = true; b.v.set(0, 0, 0); b.w.set(0, 0, 0); b.g.rotation.set(b.tipo === 'normal' ? .5 : Math.PI / 2, b.g.rotation.y, 0); b.p.y = c - (b.tipo === 'normal' ? .002 : .012); }
+        const at = mapa.piso(b.p.x, b.p.z) === 'grama' ? 7 : 3.4; b.v.x *= Math.exp(-dt * at); b.v.z *= Math.exp(-dt * at); if (b.v.lengthSq() < .05 && n.y > .985) { b.parada = true; b.v.set(0, 0, 0); b.w.set(0, 0, 0); b.g.rotation.set(b.tipo === 'normal' ? .5 : Math.PI / 2, b.g.rotation.y, 0); b.p.y = c - (b.tipo === 'normal' ? .002 : .012); }
       }
     }
     b.g.rotation.x += b.w.x * dt; b.g.rotation.y += b.w.y * dt; b.g.rotation.z += b.w.z * dt; b.g.position.copy(b.p);
   }
   bate(b, n, mat) {
-    const vn = b.v.dot(n); if (vn >= 0) return; const mole = mat === 'chao' ? mapa.piso(b.p.x, b.p.z) === 'grama' : ['papelao', 'espuma'].includes(mat), k = -vn; b.v.addScaledVector(n, k * (1 + (k < .7 ? 0 : mole ? .14 : .36))); const t = b.v.clone().addScaledVector(n, -b.v.dot(n)); if (k > .7) { b.v.addScaledVector(t, -.24); b.w.multiplyScalar(.55).add(V(t.z * 6, 0, -t.x * 6)); }
+    const vn = b.v.dot(n); if (vn >= 0) return; const mole = mat === 'chao' ? mapa.piso(b.p.x, b.p.z) === 'grama' : ['papelao', 'espuma'].includes(mat), k = -vn; b.v.addScaledVector(n, k * (1 + (k < .7 ? 0 : mole ? .1 : .27))); const t = b.v.clone().addScaledVector(n, -b.v.dot(n)); if (k > .7) { b.v.addScaledVector(t, -.48); b.w.multiplyScalar(.55).add(V(t.z * 6, 0, -t.x * 6)); }
     if (k > .9 && (b.som ?? 9) > .05) { b.som = 0; const E = this.E, o = E.orelha(); E.som.lata(E.ouvido(b.p), Math.min(1, k / 5) * (mole ? .3 : 1), !visivel(o, b.p)); }
     if (mat === 'chao' && !b.quica++) this.avisar(b);
   }

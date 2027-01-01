@@ -3,6 +3,7 @@ import * as T from 'three';
 import { carregar, textura, dados } from './modelos.js';
 import { sonda, CEU } from './mundo.js';
 import { sombra, tipo, alturas } from './desgaste.js';
+import { molhar, panorama, agua, telhas } from './porto.js';
 
 const V = (x, z) => new T.Vector3(x, 0, z);
 // onde um refém pode estar: [x, z, giro, cômodo]
@@ -12,15 +13,15 @@ export const INICIO = V(-1.25, 10.6), SAIDA = V(-1.25, 10.2);
 
 const nota = /* glsl */`vec3 lz=LUZ;lz=lz*lz*uTeto*3.14159*uForca;iblIrradiance=vec3(0.);irradiance=lz;radiance*=min(1.,dot(lz,vec3(.16)));`;
 // centroid: na borda de um triângulo minúsculo a luz seria extrapolada para fora dele e viraria um ponto branco
-function assado(m, u, moveis, velho = -1) {
+function assado(m, u, moveis, velho = -1, molhado = null) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', moveis ? '#include <common>\nattribute vec3 luz;centroid varying vec3 vLz;' : '#include <common>\nattribute vec2 uvLuz;centroid varying vec2 vLm;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${moveis ? 'vLz=luz;' : 'vLm=uvLuz;'}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uLm;uniform float uTeto,uForca;centroid varying ${moveis ? 'vec3 vLz' : 'vec2 vLm'};`).replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + nota.replace('LUZ', moveis ? 'clamp(vLz,0.,1.)' : 'texture2D(uLm,vLm).rgb'));
     // no atlas dos móveis o canal azul guarda a aspereza
     if (moveis) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.;mapN.z=sqrt(max(0.,1.-dot(mapN.xy,mapN.xy)));normal=normalize(tbn*mapN);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*max(.25,texture2D(normalMap,vNormalMapUv).z);');
-    if (velho >= 0) sombra(s, u, velho);
-  }; m.customProgramCacheKey = () => 'casa' + moveis + velho; return m;
+    if (velho >= 0) sombra(s, u, velho); if (molhado) molhar(s, molhado);
+  }; m.customProgramCacheKey = () => 'casa' + moveis + velho + (molhado ? molhado.caixa ? 'd' : 'f' : ''); return m;
 }
 
 // alturas do piso numa grade de 25 cm, com a máscara do que é piso de verdade
@@ -52,16 +53,16 @@ export async function criarPronto(renderer, C) {
   const B = `modelos/${C.nome}/`, g = new T.Group(); let gl, d;
   const tex = async (f, cor, rep = true) => { const t = await (cedo[f] || textura(`${f}.webp`)); t.flipY = false; if (cor) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
   // as imagens de nome conhecido descem junto com o modelo, em vez de esperar por ele
-  const cedo = {}; for (const f of ['luz', 'moveis-c', 'moveis-n', ...(C.horizonte ? ['desgaste', 'sujeira', 'detrito', 'horizonte-n', 'horizonte-s'] : [])]) (cedo[B + f] = textura(`${B}${f}.webp`)).catch(() => { });
+  const cedo = {}; for (const f of ['luz', 'moveis-c', 'moveis-n', ...(C.horizonte ? ['desgaste', 'sujeira', 'detrito', 'horizonte-n', 'horizonte-s'] : []), ...(C.panorama ? ['panorama'] : [])]) (cedo[B + f] = textura(`${B}${f}.webp`)).catch(() => { });
   [gl, d] = await Promise.all([carregar(`${B}${C.nome}.glb`), dados(`${B}${C.nome}.json`)]);
-  const usa = new Set(gl.scene.children.map(o => o.name)), nomes = [...new Set(Object.entries(d.mat).filter(([k]) => usa.has(k)).map(([, m]) => m[0]))], T2 = {}, [lm, mc, mn] = await Promise.all([tex(B + 'luz', false, false), tex(B + 'moveis-c', true, false), tex(B + 'moveis-n', false, false), ...nomes.map(async n => { T2[n] = await Promise.all([tex(`modelos/casa/t/${n}-c`, true), tex(`modelos/casa/t/${n}-n`)]); })]);
+  const usa = new Set(gl.scene.children.map(o => o.name)), nomes = [...new Map(Object.entries(d.mat).filter(([k]) => usa.has(k)).map(([, m]) => [m[0], m[3] || m[0]]))], T2 = {}, relevo = {}, [lm, mc, mn] = await Promise.all([tex(B + 'luz', false, false), tex(B + 'moveis-c', true, false), tex(B + 'moveis-n', false, false), ...nomes.map(async ([n, k]) => { T2[n] = await Promise.all([tex(`modelos/casa/t/${n}-c`, true), relevo[k] ??= tex(`modelos/casa/t/${k}-n`)]); })]);
   lm.generateMipmaps = false; lm.minFilter = T.LinearFilter;
   const ter = d.terreno && terreno(d.terreno), gasta = d.desgaste ? await Promise.all([tex(B + 'desgaste', false), tex(B + 'sujeira', false, false), tex(B + 'detrito', true)]) : null; gasta?.forEach(t => { t.anisotropy = t === gasta[2] ? 2 : 1; });
   const u = { uLm: { value: lm }, uTeto: { value: d.teto }, uForca: { value: 1 }, ...(gasta ? { uGa: { value: gasta[0] }, uSu: { value: gasta[1] }, uDe: { value: gasta[2] }, uTj: { value: (() => { const t = T2.tijolo_velho[0].clone(); t.anisotropy = 1; return t; })() }, uAl: { value: alturas(d.terreno, ter.chao, d.terreno.min, d.terreno.passo) }, uSolD: { value: new T.Vector3(...C.sol).normalize() } } : {}) }, v_ = n => gasta ? tipo(n) : -1, feitos = [], mMov = assado(new T.MeshStandardMaterial({ map: mc, normalMap: mn, roughness: 1, alphaTest: .4, side: T.FrontSide }), u, true, v_('moveis')); feitos.push(mMov);
   for (const o of [...gl.scene.children]) {
     const G = o.geometry, mov = o.name.startsWith('moveis'); if (mov) { G.setAttribute('luz', G.attributes.color); G.deleteAttribute('color'); } else { G.setAttribute('uvLuz', G.attributes.uv1); if (gasta) { G.setAttribute('gasto', G.attributes.color); G.deleteAttribute('color'); } }
     const [n, c, r] = d.mat[o.name] || [], m = mov ? mMov : new T.MeshStandardMaterial({ map: T2[n][0], normalMap: T2[n][1], color: new T.Color(...c), roughness: r });
-    if (o.name === 'tapete') { m.polygonOffset = true; m.polygonOffsetFactor = -1; } if (!mov) { assado(m, u, false, v_(o.name)); feitos.push(m); }
+    if (o.name === 'tapete') { m.polygonOffset = true; m.polygonOffsetFactor = -1; } if (!mov) { assado(m, u, false, v_(o.name), C.molhado?.[o.name]); feitos.push(m); }
     const q = new T.Mesh(G, m); q.name = o.name; q.matrixAutoUpdate = false; g.add(q);
     if (C.portao && o.name === 'metal') pintar(g, q, C.portao, k => { const t = m.clone(); t.color.set(...k); return assado(t, u, false, v_(o.name)); }, feitos);
   }
@@ -76,7 +77,9 @@ export async function criarPronto(renderer, C) {
   // céu do fim da tarde
   const cg = new T.SphereGeometry(C.raioCeu || 100, 24, 16), cp = cg.attributes.position, cc = new Float32Array(cp.count * 3), a = new T.Color(...(C.ceu?.[0] || [1, .86, .70])), b = new T.Color(...(C.ceu?.[1] || [.42, .56, .80])), sol = new T.Vector3(...C.sol).normalize(), v = new T.Vector3();
   for (let i = 0; i < cp.count; i++) { v.fromBufferAttribute(cp, i).normalize(); const k = a.clone().lerp(b, T.MathUtils.smoothstep(v.y, 0, C.ceu ? .5 : .55)), h = Math.pow(Math.max(0, v.dot(sol)), 24) * 3; cc.set([(k.r + h) * CEU, (k.g + h * .8) * CEU, (k.b + h * .5) * CEU], i * 3); if (gasta && v.y < -.05) cc.set([.05, .045, .04], i * 3); }
-  cg.setAttribute('color', new T.BufferAttribute(cc, 3)); const mCeu = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, depthWrite: false, fog: false }), ceu = new T.Mesh(cg, mCeu); ceu.renderOrder = -1; g.add(ceu);
+  cg.setAttribute('color', new T.BufferAttribute(cc, 3)); const mCeu = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, depthWrite: false, fog: false }), ceu = new T.Mesh(cg, mCeu); ceu.renderOrder = -1; if (!C.panorama) g.add(ceu);
+  // ou o céu pintado, com o que há em volta do mapa
+  const volta = C.panorama ? await tex(B + 'panorama', true, false) : null, pan = volta && panorama(volta, C.raioCeu || 100), mar = volta && C.agua ? agua(volta, C.agua) : null; if (pan) { volta.wrapS = T.RepeatWrapping; volta.generateMipmaps = false; volta.minFilter = T.LinearFilter; g.add(pan); if (mar) g.add(mar); }
   // morros ao fundo: duas faixas pintadas no Blender (norte 130 graus, sul 230), de -8 a 32 graus de altura
   const mHor = [], longe = []; if (C.horizonte) for (const [q, meio, larg] of [['n', 0, 130], ['s', 180, 230]]) {
     const t = await tex(`${B}horizonte-${q}`, true, false), nx = 32, ny = 6, G = new T.PlaneGeometry(1, 1, nx, ny), P = G.attributes.position, R = 150; for (let i = 0; i < P.count; i++) { const l = (meio + P.getX(i) * larg) * Math.PI / 180, h = (12 + P.getY(i) * 40) * Math.PI / 180; P.setXYZ(i, Math.sin(l) * Math.cos(h) * R, Math.sin(h) * R, -Math.cos(l) * Math.cos(h) * R); }
@@ -84,21 +87,21 @@ export async function criarPronto(renderer, C) {
   }
   // lâmpadas acesas e vidros
   const mL = new T.MeshBasicMaterial({ color: new T.Color(9, 6.2, 3.4) }); for (const [x, y, z, r] of C.lampadas || d.luzes.map(([x, y, z]) => [x, y - .05, z, .055])) { const o = new T.Mesh(new T.SphereGeometry(r, 14, 10), mL); o.position.set(x, y, z); g.add(o); }
-  const mC = new T.MeshBasicMaterial({ color: new T.Color(6, 6.4, 7) }); for (const [x, z, w, p] of d.clara || []) { const o = new T.Mesh(new T.PlaneGeometry(w, p).rotateX(Math.PI / 2), mC); o.position.set(x, 4.385, z); g.add(o); }
+  const mC = new T.MeshBasicMaterial({ color: new T.Color(6, 6.4, 7) }); const translucida = C.telhas && telhas(d.clara, C.telhas, await tex('modelos/casa/t/translucida-c', true)); if (translucida) g.add(translucida); for (const [x, z, w, p] of C.telhas ? [] : d.clara || []) { const o = new T.Mesh(new T.PlaneGeometry(w, p).rotateX(Math.PI / 2), mC); o.position.set(x, 4.385, z); g.add(o); }
   const vg = []; for (const [e, f, s0, s1, y0, y1] of d.vidro || []) { const q = new T.PlaneGeometry(s1 - s0, y1 - y0); if (e === 'z') q.rotateY(Math.PI / 2); q.translate(e === 'x' ? (s0 + s1) / 2 : f, (y0 + y1) / 2, e === 'x' ? f : (s0 + s1) / 2); vg.push(q); }
   // miolo escuro nas paredes: tapa as frestas de um pixel entre as faces
   const miolo = d.caixas.filter(q => (q[3] - q[0] < .17 || q[5] - q[2] < .17) && q[4] - q[1] > .3 && /chapa|concreto/.test(q[6])), im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: 0x0b0a09 }), miolo.length), o3 = new T.Object3D();
   miolo.forEach((q, i) => { o3.position.set((q[0] + q[3]) / 2, (q[1] + q[4]) / 2, (q[2] + q[5]) / 2); o3.scale.set(q[3] - q[0] - .03, q[4] - q[1] - (q[1] ? .03 : 0), q[5] - q[2] - .03); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); }); g.add(im);
   const vidro = new T.MeshStandardMaterial({ color: 0x9fb0b0, roughness: .06, transparent: true, opacity: .13, side: T.DoubleSide, depthWrite: false }); for (const q of vg) g.add(new T.Mesh(q, vidro));
   // reflexo borrado do interior
-  const c = new T.Scene(); c.add(g); const pm = new T.PMREMGenerator(renderer), env = pm.fromScene(c, .03, .1, 120, { position: new T.Vector3(...C.reflexo) }).texture; pm.dispose(); c.remove(g);
-  const brilho = { taco: .9, tabua: .8, ladrilho: .9, xadrez: .9, azulejo: .7, granito: 1, armario: .6, madeira: .5, cimento: .35, aco: .4 }; for (const q of g.children) if (feitos.includes(q.material)) { if (gasta && v_(q.name) < 2 && !brilho[q.name] && !/ferrugem|zinco|caixilho|metal/.test(q.name)) continue; q.material.envMap = env; q.material.envMapIntensity = q.material === mMov ? .7 : brilho[q.name] || .15; } vidro.envMap = env; vidro.envMapIntensity = 1.2;
+  const c = new T.Scene(), some = C.molhado ? g.children.filter(q => /^(cont_|moveis|letreiro|tabuas|ripa)/.test(q.name)) : []; for (const q of some) q.visible = false; c.add(g); const pm = new T.PMREMGenerator(renderer), env = pm.fromScene(c, .03, .1, 120, { position: new T.Vector3(...C.reflexo) }).texture, envFora = C.reflexoFora && pm.fromScene(c, 0, .1, 120, { position: new T.Vector3(...C.reflexoFora) }).texture; pm.dispose(); c.remove(g); for (const q of some) q.visible = true;
+  const brilho = { taco: .9, tabua: .8, ladrilho: .9, xadrez: .9, azulejo: .7, granito: 1, armario: .6, madeira: .5, cimento: .35, aco: .4, letreiro: .2, cont_verm: .3, cont_azul: .3, cont_verde: .3, cont_laranja: .3, cont_petro: .3, amarelo: .4 }; for (const q of g.children) if (feitos.includes(q.material)) { if (gasta && v_(q.name) < 2 && !brilho[q.name] && !/ferrugem|zinco|caixilho|metal/.test(q.name)) continue; q.material.envMap = env; q.material.envMapIntensity = q.material === mMov ? .7 : brilho[q.name] || .15; const w = C.molhado?.[q.name]; if (w) { q.material.envMap = w.caixa ? env : envFora; q.material.envMapIntensity = 1; } } vidro.envMap = env; vidro.envMapIntensity = 1.2;
   const niveis = d.piso || [], chao = ter ? ter.chao : d.piso && ((x, z, y) => { for (const [x0, x1, z0, z1, a, b, e] of niveis) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return e === 'x' ? a + (b - a) * (x - x0) / (x1 - x0) : e === 'z' ? a + (b - a) * (z - z0) / (z1 - z0) : a; return y; }), P3 = a => a.map(([x, z]) => new T.Vector3(x, 0, z));
   const s = d.sonda, bytes = t => Uint8Array.from(atob(t), k => k.charCodeAt(0)), t3 = k => { const t = new T.Data3DTexture(s.m ? abre(s, bytes, k) : bytes(s[k]), ...s.n); t.format = T.RGBAFormat; t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; }, sA = t3('a'), sB = t3('b');
   return {
-    nome: C.nome, g, env, fundo: new T.Color(0x9aa4b0), caixas: d.caixas.map(q => ({ min: q.slice(0, 3), max: q.slice(3, 6), mat: q[6] })), limites: C.limites, ronda: C.ronda || P3(d.ronda), ...(chao ? { chao } : {}), ...(d.lances ? { degrau: escadas(d.lances) } : {}), ...(ter ? { dentro: ter.dentro, paredes: d.paredes, cel: .25 } : {}), bases: d.bases ? P3(d.bases) : C.bases || null, rotas: d.rotas ? Object.fromEntries(Object.entries(d.rotas).map(([k, v]) => [k, P3(v)])) : C.rotas || null, inicio: C.inicio, arranque: C.arranque || null, pitch: C.pitch, tick() { }, segue(p) { for (const o of longe) o.position.copy(p); if (ter) ceu.position.copy(p); lista?.(p); }, lugar: C.lugar, piso: C.piso,
+    nome: C.nome, g, env, fundo: new T.Color(0x9aa4b0), caixas: d.caixas.map(q => ({ min: q.slice(0, 3), max: q.slice(3, 6), mat: q[6] })), limites: C.limites, ronda: C.ronda || P3(d.ronda), ...(chao ? { chao } : {}), ...(d.lances ? { degrau: escadas(d.lances) } : {}), ...(ter ? { dentro: ter.dentro, paredes: d.paredes, cel: .25 } : {}), bases: d.bases ? P3(d.bases) : C.bases || null, rotas: d.rotas ? Object.fromEntries(Object.entries(d.rotas).map(([k, v]) => [k, P3(v)])) : C.rotas || null, inicio: C.inicio, arranque: C.arranque || null, pitch: C.pitch, tick(t) { if (mar) mar.material.uniforms.t.value = t; }, segue(p) { for (const o of longe) o.position.copy(p); if (ter) ceu.position.copy(p); lista?.(p); }, lugar: C.lugar, piso: C.piso, formacao: C.formacao || null,
     entrar() { sonda.uSondaA.value = sA; sonda.uSondaB.value = sB; if (s.min) { sonda.uSMin.value.set(...s.min); sonda.uSTam.value.set(...s.tam); } else { sonda.uSMin.value.set(C.limites.x0, 0, C.limites.z0); sonda.uSTam.value.set(C.limites.x1 - C.limites.x0, 2.15, C.limites.z1 - C.limites.z0); } sonda.uSTeto.value = d.teto; sonda.uSRel.value = s.rel || 0; },
-    clima(v) { const k = v ? .62 : 1; u.uForca.value = sonda.uSonda.value = k; mCeu.color.setScalar(k); mHor.forEach(m => m.color.setScalar(CEU * .55 * k)); mC.color.setRGB(6 * k, 6.4 * k, 7 * k); mL.color.setRGB(9 * k, 6.2 * k, 3.4 * k); return 0; }
+    clima(v) { const k = v ? .62 : 1; u.uForca.value = sonda.uSonda.value = k; mCeu.color.setScalar(k); pan?.material.color.setScalar(CEU * k); if (mar) mar.material.uniforms.k.value = CEU * k; translucida?.material.color.setRGB(5.2 * k, 4.6 * k, 3.6 * k); mHor.forEach(m => m.color.setScalar(CEU * .55 * k)); mC.color.setRGB(6 * k, 6.4 * k, 7 * k); mL.color.setRGB(9 * k, 6.2 * k, 3.4 * k); return 0; }
   };
 }
 

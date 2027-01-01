@@ -3,6 +3,8 @@
 import { RECORTES } from './sons.js';
 let ac, saida, arma, mistura, mundo, abafa, eco, ruido, zum, banco = null, zero = 0, vozes = 0, bafo, lugarAtual, ambAtual; const ult = {};
 export let pronto = Promise.resolve();
+let geral = null, vol_ = 1;
+export const volume = v => { vol_ = v * v; if (geral) geral.gain.setTargetAtTime(vol_, ac.currentTime, .05); };
 const U = Math.random, var_ = k => 1 + (U() - .5) * 2 * k;
 
 export function iniciar() {
@@ -12,12 +14,12 @@ export function iniciar() {
   // microfone: estoura no tiro, perde agudo e o ganho automático fecha e volta aos poucos
   const sat = ac.createWaveShaper(), c = new Float32Array(1025); for (let i = 0; i < 1025; i++) c[i] = Math.tanh((i / 512 - 1) * 2.4) * .8; sat.curve = c; sat.oversample = '2x';
   const grave = ac.createBiquadFilter(); grave.type = 'highpass'; grave.frequency.value = 45; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 14500; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -8; comp.knee.value = 8; comp.ratio.value = 3; comp.attack.value = .012; comp.release.value = .3;
-  mistura = ganho(1); saida = ganho(.8); saida.connect(sat).connect(mistura); mistura.connect(grave).connect(lp).connect(comp).connect(ganho(.72)).connect(ac.destination);
+  mistura = ganho(1); saida = ganho(.8); saida.connect(sat).connect(mistura); mistura.connect(grave).connect(lp).connect(comp).connect(ganho(.72)).connect(geral = ganho(vol_)); geral.connect(ac.destination);
   // o seu tiro tem caminho próprio: a curva é suave e vai até o dobro do volume, então o estouro arredonda sem rachar nem engolir o médio
   const doce = ac.createWaveShaper(), cd = new Float32Array(1025); for (let i = 0; i < 1025; i++) cd[i] = Math.tanh((i / 512 - 1) * 2.2) * 1.42; doce.curve = cd; doce.oversample = '2x'; arma = ganho(.5); arma.connect(doce).connect(mistura);
   mundo = ganho(1); abafa = ac.createBiquadFilter(); abafa.type = 'lowpass'; abafa.frequency.value = 16000; // o som dos outros não passa pelo estouro do microfone: com muita gente atirando ele virava uma massa. Um limitador próprio segura os picos.
   const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .12; mundo.connect(abafa).connect(lim).connect(ganho(.95)).connect(mistura); eco = ganho(1);
-  zum = ganho(0); const o = ac.createOscillator(); o.frequency.value = 5400; o.connect(zum).connect(ac.destination); o.start();
+  zum = ganho(0); const o = ac.createOscillator(); o.frequency.value = 5400; o.connect(zum).connect(geral); o.start();
   pronto = fetch('sons/banco.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => {
     // um estalo no começo do arquivo mostra quanto o mp3 atrasou neste aparelho
     const q = b.getChannelData(0), fim = Math.min(q.length, b.sampleRate * .6 | 0); let i = 0; while (i < fim && Math.abs(q[i]) < .3) i++; zero = i < fim ? i / b.sampleRate - .25 : 0; banco = b;

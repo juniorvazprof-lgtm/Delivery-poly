@@ -3,6 +3,8 @@ import { Bodycam, cfg, nomes, estilos } from './bodycam.js';
 import { criarMundo, usarMapa, luzDoLugar, mapa, raio, colidir, visivel, enxerga, caminho } from './mundo.js';
 import { criarCasa } from './casa.js';
 import { criarVila } from './vila.js';
+import { criarArmazem } from './armazem.js';
+import * as telas from './menu.js';
 import { criarFavela } from './favela.js';
 import { Missao } from './refem.js';
 import { Partida, LADOS, outro } from './times.js';
@@ -248,6 +250,7 @@ function passoFixo(dt) {
   const nt = (1 + est * 1.6) * tr;
   camera.rotation.set(j.cp + tranco * .16 * tr + Math.sin(P * 2) * .006 * an + ruido(tempo, 1) * .008 * nt, j.cy + Math.sin(P) * .011 * an + ruido(tempo, 5) * .009 * nt, -desl * (.58 + cfg.clima * .25) - vl * .02 * tr + Math.sin(P) * .013 * an + ruido(tempo * .7, 3) * .012 * nt + tranco * .08 * tr);
   if (tonto > .01) { const ex = E.inc.x * cl - E.inc.z * sl, ez = E.inc.x * sl + E.inc.z * cl, n = Math.min(1, tr); camera.position.x += E.inc.x * .3; camera.position.z += E.inc.z * .3; camera.position.y -= E.dobra * .16; camera.rotation.z -= ex * .75 * n; camera.rotation.x += ez * .55 * n; sway.x += E.torce * dt * 1.1; sway.y -= tonto * dt * .9; }
+  const gt = vivo ? granadas.tronco : 0; if (Math.abs(gt) > .002) { camera.rotation.y += gt * .075; camera.rotation.z += gt * .06; camera.rotation.x += gt * .035; camera.position.y += Math.min(0, gt) * .03; }
   if (!vivo) { j.morto += dt; const q = Math.min(1, j.morto * 1.8), e = q * q; camera.position.y = lerp(camera.position.y, base + .16, e); camera.rotation.z += e * 1.35; camera.rotation.x = lerp(camera.rotation.x, .1, e); j.sinal = 0; }
   j.olho.copy(camera.position); mapa.camera = giroCam !== null ? gc.p : j.olho;
 
@@ -267,8 +270,8 @@ function passoFixo(dt) {
   // não disparou: inclina a arma e olha a janela do ferrolho, como se faz de verdade
   if (seca > 0) { seca -= dt; const e = recarga > 0 ? 0 : Math.max(0, Math.sin(clamp(1 - seca / 1.1, 0, 1) * Math.PI)) ** .6; rx += e * .16; rz += e * .5; x -= e * .035; y += e * .03; }
   suporte.position.copy(camera.position); suporte.rotation.set(j.pitch, j.yaw, camera.rotation.z * .85);
-  const g = arma.g; const bx = baixa * (1 - corrida); g.position.set(g0.x + x - bx * .03, g0.y + y - corrida * .1 - bx * .17 - le * .2 - granadas.k * .05, g0.z + corrida * .1 + bx * .13);
-  g.rotation.set(rx + sway.y * .5 + coice * .055 * (D.salto || 1) * (1 - M * .35) + bx * .12 + parede * .9 - corrida * .75 + ruido(tempo, 9) * osc, ry + sway.x * .6 + torce + bx * .16 + corrida * .35 + ruido(tempo, 13) * osc, rz + Math.sin(P) * .02 * bal + sway.x * .5);
+  const g = arma.g; const bx = baixa * (1 - corrida); g.position.set(g0.x + x - bx * .03, g0.y + y - corrida * .1 - bx * .17 - le * .2 - granadas.k * .07, g0.z + corrida * .1 + bx * .13);
+  g.rotation.set(rx + sway.y * .5 + coice * .055 * (D.salto || 1) * (1 - M * .35) + bx * .12 + parede * .9 - corrida * .75 + ruido(tempo, 9) * osc, ry + sway.x * .6 + torce + bx * .16 + corrida * .35 + ruido(tempo, 13) * osc, rz + Math.sin(P) * .02 * bal + sway.x * .5 - granadas.k * .16 - gt * .12);
   g.updateMatrix(); const gq = g.quaternion, noSup = p => p.clone().applyMatrix4(g.matrix);
   // indicador fora do gatilho até levantar a arma; a esquerda muda a pegada conforme a tarefa
   const pega = recarga > 0 ? 1 - recarga / rSeg : -1, traz = pega >= 0 && (D.cartucho ? pega > .3 && pega < .9 : pega > .1 && pega < .92);
@@ -352,15 +355,19 @@ function desenhar(dt) {
 }
 
 // ---------- entrada ----------
-function olhar(dx, dy, s) { const k = s * (naLuneta ? .14 : 1 - j.mira * .45) * (ajuda ? 1 - ajuda.freio * noAlvo : 1); if (j.morto) return; giroT = 0; j.yaw -= dx * k; j.pitch -= dy * k; const w = arma.def.peso; sway.x = clamp(sway.x + dx * k * .3 * w, -.16, .16); sway.y = clamp(sway.y + dy * k * .3 * w, -.5, .12); }
+let sens = 1;
+function olhar(dx, dy, s) { const k = s * sens * (naLuneta ? .14 : 1 - j.mira * .45) * (ajuda ? 1 - ajuda.freio * noAlvo : 1); if (j.morto) return; giroT = 0; j.yaw -= dx * k; j.pitch -= dy * k; const w = arma.def.peso; sway.x = clamp(sway.x + dx * k * .3 * w, -.16, .16); sway.y = clamp(sway.y + dy * k * .3 * w, -.5, .12); }
 const trava = () => { if (toque) return; try { const p = $('c').requestPointerLock?.(); p?.catch?.(() => { }); } catch { /* sem trava: o mouse ainda gira a câmera */ } };
-function comecar() { if (medidor.ligado) medidor.onde(`${$('mapa').selectedOptions[0].text}${partida?.ativa ? `, ${partida.aliados.a.length + 1} contra ${inimigos.a.length}` : `, ${inimigos.a.length} inimigos`}, câmera ${$('estilo').value || 'própria'}`); som.iniciar(); jogando = true; document.body.classList.add('jogando'); $('menu').hidden = true; $('hud').hidden = false; ult = performance.now(); trava(); document.activeElement?.blur(); }
-function pausar() { verMedida(); if (!granadas.armada) granadas.recolhe(); jogando = soltando = false; gatilho.on = gatilho.novo = mirando = false; $('hud').hidden = true; document.body.classList.remove('jogando'); for (const k in teclas) teclas[k] = false; $('menu').hidden = false; $('play').textContent = 'Continuar'; if (document.pointerLockElement) document.exitPointerLock(); }
-$('play').onclick = comecar;
+function comecar() { if (medidor.ligado) medidor.onde(`${$('mapa').selectedOptions[0].text}${partida?.ativa ? `, ${partida.aliados.a.length + 1} contra ${inimigos.a.length}` : `, ${inimigos.a.length} inimigos`}, câmera ${$('estilo').value || 'própria'}`); som.iniciar(); jogando = true; document.body.classList.add('jogando'); $('menu').hidden = true; $('hud').hidden = false; emJogo = true; ult = performance.now(); trava(); document.activeElement?.blur(); }
+function pausar() { verMedida(); if (!granadas.armada) granadas.recolhe(); jogando = soltando = false; gatilho.on = gatilho.novo = mirando = false; $('hud').hidden = true; document.body.classList.remove('jogando'); for (const k in teclas) teclas[k] = false; $('menu').hidden = false; $('onde').textContent = `${$('mapa').selectedOptions[0].text}${partida?.ativa ? `, ${partida.nos} x ${partida.eles}` : ''}`; telas.tela('pausa'); if (document.pointerLockElement) document.exitPointerLock(); }
+let emJogo = false;
+// 'Iniciar' abre uma partida nova; da pausa volta-se para a mesma
+$('play').onclick = () => { if (emJogo) { emJogo = false; comecarMapa(); } comecar(); }; $('volta').onclick = comecar;
+telas.confirmar('denovo', () => { comecarMapa(); comecar(); }); telas.confirmar('sair', () => { emJogo = false; comecarMapa(); passoFixo(.001); telas.tela('inicio'); });
 // tela cheia, onde o navegador ou o aplicativo deixa
 $('cheia').hidden = !toque || !document.fullscreenEnabled; $('cheia').onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape').catch(() => { }); } } catch { $('cheia').hidden = true; } };
 document.addEventListener('fullscreenchange', () => { $('cheia').textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; });
-const baixando = p => { $('play').textContent = `Carregando ${p}%`; $('play').style.setProperty('--p', p + '%'); }, pronto_ = () => { chega(); $('play').disabled = false; $('play').textContent = 'Jogar'; };
+const baixando = p => { $('play').textContent = `Carregando ${p}%`; for (const q of ['play', 'estado']) $(q).style.setProperty('--p', p + '%'); $('estado').classList.remove('pronto'); }, pronto_ = () => { chega(); $('play').disabled = false; $('play').textContent = 'Iniciar'; $('estado').classList.add('pronto'); $('fundo').classList.add('some'); telas.atualizar(); };
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && jogando) pausar(); });
 addEventListener('blur', () => { gatilho.on = false; for (const k in teclas) teclas[k] = false; });
 addEventListener('mousemove', e => { if (jogando && !toque) olhar(e.movementX, e.movementY, .0021); });
@@ -393,7 +400,7 @@ $('tSolta').onpointerdown = () => { soltando = true; }; $('tSolta').onpointerup 
 for (const [id, v] of [['tL', -1], ['tR', 1]]) { $(id).onpointerdown = () => lean = v; $(id).onpointerup = $(id).onpointercancel = $(id).onpointerleave = () => lean = 0; }
 
 // ---------- menu ----------
-for (const k in nomes) { const l = document.createElement('label'); l.className = 's'; l.textContent = nomes[k]; const i = document.createElement('input'); Object.assign(i, { type: 'range', min: 0, max: k === 'borda' ? 1 : k === 'olho' ? 1.15 : 2, step: .05, value: cfg[k], id: 's-' + k }); i.oninput = () => { cfg[k] = +i.value; $('estilo').value = ''; }; l.append(i); $('sliders').append(l); }
+for (const k in nomes) { const l = document.createElement('label'); l.className = 's'; l.textContent = nomes[k]; const i = document.createElement('input'); Object.assign(i, { type: 'range', min: 0, max: k === 'borda' ? 1 : k === 'olho' ? 1.15 : 2, step: .05, value: cfg[k], id: 's-' + k }); i.oninput = () => { cfg[k] = +i.value; $('estilo').value = ''; telas.atualizar(); }; l.append(i); $('sliders').append(l); }
 const vestir = () => { luzGeral.intensity = mundo.clima(cfg.clima); bracos?.vestir(meuLado() === 'policia', meuLado() === 'policia' ? 0x33363c : 0x7d8188); document.body.classList.toggle('jogo', !!cfg.clima); };
 $('estilo').onchange = e => { Object.assign(cfg, estilos[e.target.value]); vestir(); for (const k in nomes) $('s-' + k).value = cfg[k]; };
 $('nivel').onchange = e => { inimigos.nivel = NIVEIS[e.target.value]; };
@@ -408,6 +415,8 @@ const medidor = new Medidor(renderer), verMedida = () => { const x = medidor.tex
 $('medir').checked = medidor.ligado = lembrar('medir') === '1'; $('medir').onchange = e => { medidor.ligado = e.target.checked; guardar('medir', e.target.checked ? 1 : 0); verMedida(); }; verMedida();
 $('mApaga').onclick = () => { medidor.apagar(); verMedida(); };
 $('mCopia').onclick = async () => { const x = $('mTexto'); try { await navigator.clipboard.writeText(x.value); $('mCopia').textContent = 'Copiado'; } catch { x.focus(); x.select(); $('mCopia').textContent = document.execCommand?.('copy') ? 'Copiado' : 'Texto selecionado: copie'; } setTimeout(() => { $('mCopia').textContent = 'Copiar registro'; }, 2500); };
+// som e mão
+{ const v = +(lembrar('volume') ?? 1), q = +(lembrar('sens') ?? 1); $('volume').value = v; $('sens').value = sens = q; som.volume(v); $('volume').oninput = e => { som.volume(+e.target.value); guardar('volume', e.target.value); }; $('sens').oninput = e => { sens = +e.target.value; guardar('sens', e.target.value); }; }
 $('mostrar').onchange = e => { mostrar = e.target.checked; };
 const listar = () => { $('gunSel').replaceChildren(...armas.map((a, i) => a && new Option(`${i + 1}. ${a.def.nome}`, i)).filter(Boolean)); $('gunSel').value = idx; };
 $('gunSel').onchange = e => { usar(+e.target.value); if (!jogando) passoFixo(.001); };
@@ -419,6 +428,7 @@ document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { propria.g
 $('len').oninput = () => propria && refazer();
 $('fEnemy').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const g = await lerArquivo(f); vis2(g.scene); inimigos.enviar(g); inimigos.nascer(j.pos); $('iniSel').value = ''; $('note').textContent = `${f.name} é o novo inimigo. Animações: ${g.animations.map(a => a.name.split('|').pop()).slice(0, 8).join(', ') || 'nenhuma'}.`; } catch (x) { $('note').textContent = `Não consegui abrir ${f.name}: ${x.message}`; } e.target.value = ''; };
 
+telas.montar();
 // ---------- mapas ----------
 const prontos = {}, dinamicos = new Set(); let doisRefens = null, pronta = false;
 // mão dos bots: luva na polícia, pele nua no tom de cada bandido
@@ -429,15 +439,15 @@ function maoDe(q) {
 let peleMao = null;
 const refletir = m => { luzDoLugar(m); dinamicos.add(m); m.envMap = mundo.env; };
 async function abrirMapa(n) {
-  prontos[n] ??= n === 'casa' ? await criarCasa(renderer) : n === 'vila' ? await criarVila(renderer) : n === 'favela' ? await criarFavela(renderer) : criarMundo(renderer);
+  prontos[n] ??= n === 'casa' ? await criarCasa(renderer) : n === 'vila' ? await criarVila(renderer) : n === 'favela' ? await criarFavela(renderer) : n === 'armazem' ? await criarArmazem(renderer) : criarMundo(renderer);
   if (n === 'casa') doisRefens ??= new Missao(cena, await Promise.all(['homem', 'mulher'].map(q => carregar(`modelos/casa/refem-${q}.glb`))));
   if (missao) cena.remove(missao.g); mundo = prontos[n]; usarMapa(cena, mundo); missao = n === 'casa' ? doisRefens : null; if (missao) cena.add(missao.g);
   for (const m of dinamicos) m.envMap = mundo.env; if (missao) for (const r of missao.a) r.g.traverse(o => { if (o.isMesh) { refletir(o.material); o.material.envMapIntensity = .35; } });
-  if (!missao) $('quantos').value = n !== 'galpao' ? (toque ? 4 : 5) : toque ? 2 : 3; $('mapa').value = n; mostrarModo(); $('sobre').textContent = n === 'casa' ? 'Resgate na casa: dois reféns estão presos em cômodos sorteados, com três ou quatro homens armados. Solte os dois e leve-os até o portão azul, por onde você entrou. Se você acertar um refém, a missão acaba.' : n === 'favela' ? 'Alto do Sol: favela no morro, em dois times. A polícia sobe pela base de baixo e os bandidos seguram o alto, 12 metros acima. Os caminhos são a ladeira pela quadra, o centro pelo bar da esquina e o escadão pela laje. Atrás do bar, a travessa da caixa alta liga os dois lados.' : n === 'vila' ? 'Uma vila inteira para limpar: a rua da feira no meio, o beco de um lado e a oficina do outro, com bar e casa abertos. Os inimigos circulam e se chamam pelo tiro; use as travessas para pegá-los de lado.' : 'Uma esquadra patrulha a casa de treino. Vá devagar, incline nas quinas e mire: a bala sai do cano, e andar atrapalha a pontaria.';
+  if (!missao) $('quantos').value = n !== 'galpao' ? (toque ? 4 : 5) : toque ? 2 : 3; $('mapa').value = n; mostrarModo(); telas.atualizar();
 }
 // dois times só nos mapas com base para cada lado
 const dois = () => !!mapa.bases && $('modo').value === 'times';
-function mostrarModo() { $('linhaM').hidden = !mapa.bases; $('linhaA').hidden = !dois(); $('linhaL').hidden = mapa.nome === 'casa'; $('linhaQ').hidden = mapa.nome === 'casa'; $('rotQ').textContent = dois() ? 'Bots no time rival' : 'Quantos inimigos'; }
+function mostrarModo() { $('linhaM').hidden = !mapa.bases; $('linhaA').hidden = !dois(); $('linhaL').hidden = mapa.nome === 'casa'; $('linhaQ').hidden = mapa.nome === 'casa'; $('rotQ').textContent = dois() ? 'Bots rivais' : 'Inimigos'; }
 $('modo').onchange = e => { guardar('modo', e.target.value); mostrarModo(); comecarMapa(); passoFixo(.001); };
 // no resgate o jogador é sempre a polícia
 const meuLado = () => mapa.nome === 'casa' ? 'policia' : $('lado').value;
@@ -447,7 +457,7 @@ $('aliados').onchange = e => { guardar('aliados', e.target.value); comecarMapa()
 $('modo').value = lembrar('modo') === 'solo' ? 'solo' : 'times'; $('aliados').value = /^[0-4]$/.test(lembrar('aliados') ?? '') ? lembrar('aliados') : toque ? 3 : 4;
 function comecarMapa() { partida.desligar(); { const l = outro(meuLado()); inimigos.farda = q => q.lado === l; } inimigos.unico = !!missao; inimigos.calma = false; inimigos.postos = null; if (!missao) { inimigos.quantos(0); quedas = baixas = 0; if (dois()) partida.ligar(+$('aliados').value, meuLado()); vestir(); inimigos.quantos(+$('quantos').value, j.pos.copy(mapa.inicio)); $('tSolta').hidden = $('solta').hidden = true; } renascer(); }
 $('mapa').onchange = async e => {
-  const n = e.target.value; $('mapa').disabled = $('play').disabled = true; $('note').textContent = ''; if (prontos[n]) $('play').textContent = 'Carregando…'; else contar([n], baixando);
+  const n = e.target.value; $('mapa').disabled = $('play').disabled = true; emJogo = false; $('fundo').classList.remove('some'); telas.atualizar(); $('note').textContent = ''; if (prontos[n]) $('play').textContent = 'Carregando…'; else contar([n], baixando);
   try { await abrirMapa(n); guardar('mapa', n); vestir(); comecarMapa(); passoFixo(.001); } catch (x) { console.error(x); $('note').textContent = `Não consegui abrir o mapa: ${x.message}`; $('mapa').value = mapa.nome; }
   $('mapa').disabled = false; pronto_();
 };
@@ -455,7 +465,7 @@ $('mapa').onchange = async e => {
 // ---------- início ----------
 try {
   await new Promise(r => setTimeout(r, 30)); cena.add(luzGeral); inimigos = new Esquadra(cena, eventos); partida = new Partida(cena, eventos, inimigos, j); inimigos.mao = partida.aliados.mao = maoDe; for (const m of [...manchas.a, ...capsulas.a]) luzDoLugar(m.material);
-  const onde = ['galpao', 'casa', 'vila'].includes(lembrar('mapa')) ? lembrar('mapa') : 'favela'; contar([onde, 'base'], baixando);
+  const onde = ['galpao', 'casa', 'vila', 'armazem'].includes(lembrar('mapa')) ? lembrar('mapa') : 'favela'; contar([onde, 'base'], baixando);
   // armas e gente do começo descem junto com o mapa
   for (const i of [0, 1, 2]) adiantar(`modelos/armas/${ARMAS[i].arq}.glb`); for (const q of ['operador', 'gorila', 'choque', 'capuz']) adiantar(`modelos/gente/${q}.glb`); adiantar('modelos/base/mao.glb'); const andar = dados('modelos/passos.json', 160); andar.catch(() => { });
   await abrirMapa(onde);
@@ -471,9 +481,9 @@ try {
   prepararPassos(await andar);
   const [mao, cor, relevo] = await Promise.all([carregar('modelos/base/mao.glb'), img('manga-c'), img('manga-n'), pegarArma(0), pegarArma(1), pegarArma(2), ...TROPA.slice(0, 4).map(pegarGente)]);
   for (const m of peleMao = prepararMaos(mao)) { refletir(m); m.envMapIntensity = .8; } prepararManga(dobras, cor, relevo); bracos = new Bracos(suporte); granadas = new Granadas(cena, suporte, mundoG, refletir); bracos.b[1].mao.g.add(granadas.naMao); caderno = new Caderno(suporte, refletir);
-  listar(); usar(0); vestir(); pronta = true; comecarMapa(); passoFixo(.001);
+  listar(); usar(0); vestir(); telas.atualizar(); pronta = true; comecarMapa(); passoFixo(.001);
   // o resto chega enquanto a pessoa já joga
-  window.tudo = (async () => { for (let i = 3; i < ARMAS.length; i++) { if (i === 3) { for (const s of TROPA.slice(4)) await pegarGente(s); for (const e of [...inimigos.a, ...partida.aliados.a]) if (!e.morto && !(jogando && visivel(j.olho, new T.Vector3(e.pos.x, e.pos.y + 1.5, e.pos.z)))) e.equipar(); } await pegarArma(i); listar(); } })().catch(x => { console.error(x); $('note').textContent = `Alguns modelos não carregaram: ${x.message}`; });
+  window.tudo = (async () => { for (let i = 3; i < ARMAS.length; i++) { if (i === 3) { for (const s of TROPA.slice(4)) await pegarGente(s); for (const e of [...inimigos.a, ...partida.aliados.a]) if (!e.morto && !(jogando && visivel(j.olho, new T.Vector3(e.pos.x, e.pos.y + 1.5, e.pos.z)))) e.equipar(); } await pegarArma(i); listar(); telas.atualizar(); } })().catch(x => { console.error(x); $('note').textContent = `Alguns modelos não carregaram: ${x.message}`; });
   pronto_(); requestAnimationFrame(quadro);
 } catch (x) { console.error(x); $('play').textContent = 'Falha ao carregar'; $('note').textContent = x.message; }
 // acesso para depuração e testes

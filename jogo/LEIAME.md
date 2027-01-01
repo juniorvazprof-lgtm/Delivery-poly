@@ -13,6 +13,8 @@ Depois abra http://localhost:8000.
 | `js/bodycam.js` | lente, exposição, ruído e cor. `estilos` guarda os dois ajustes: `jogo` e `real` |
 | `js/vila.js` | mapa grande (60 x 46 m): ronda, piso e eco de cada lugar |
 | `js/favela.js` | favela Alto do Sol, planta V5 (bases a 67 m uma da outra, 12 m de desnível): ligação do mapa, ecos e pisos; paredes em ângulo, alturas do chão e o que se vê de cada trecho vêm no JSON |
+| `js/armazem.js` | Armazém 07 (72 x 60 m): lados leste e oeste, rotas, ecos e pisos |
+| `js/porto.js` | piso molhado com reflexo, água do cais, céu em volta e telhas translúcidas |
 | `js/desgaste.js` | desgaste no material da favela: limo, umidade, tinta descascada até o tijolo, sujeira, poças e detritos; também faz a luz pronta respeitar o relevo das texturas |
 | `js/times.js` | dois times: polícia (base de baixo) e bandidos (base de cima), com o jogador em qualquer um; rodadas, abates e mortes, e câmera do colega para quem morreu |
 | `js/medidor.js` | registro de desempenho por minuto, ligado no menu e guardado só no aparelho |
@@ -32,7 +34,8 @@ Depois abra http://localhost:8000.
 | `js/corpo.js` | braços e pernas por geometria e a física que assume no fim da queda |
 | `js/som.js` | toca as gravações, o eco de cada cômodo e os sons em volta do jogador; sem o banco, usa sons sintetizados |
 | `js/sons.js`, `sons/banco.mp3` | gravações reais em um arquivo só e onde cada uma começa (gerados por `ferramentas/sons/sons.py`) |
-| `js/main.js` | jogador, câmera, tiro, controles e menu |
+| `js/main.js` | jogador, câmera, tiro, controles e ligação do menu |
+| `js/menu.js` | telas do menu (início, jogar, configurações, controles, créditos, pausa). Os `<select>` do `index.html` guardam a escolha; os botões são desenhados por cima. Capas dos mapas em `modelos/capas/` |
 
 Modelos em `modelos/` (fontes em `modelos/LICENCAS.txt`):
 
@@ -40,7 +43,7 @@ Modelos em `modelos/` (fontes em `modelos/LICENCAS.txt`):
 - Calibre 12: "Remington 870 (PBR|GR)", tris.blend, CC BY 4.0, feita por `ferramentas/calibre12.py`. Crédito obrigatório, no menu.
 - Demais armas: Mega Weapon Pack, 3DAssets.dev, CC0, com retopologia e texturas assadas.
 - Mãos: WebXR Input Profiles, MIT; mantenha o aviso em `modelos/LICENCAS.txt`.
-- Casa, vila e favela: móveis e texturas da Poly Haven, CC0; reféns do MakeHuman, CC0.
+- Casa, vila, favela e armazém: móveis e texturas da Poly Haven, CC0; reféns do MakeHuman, CC0.
 
 Som do tiro: `js/som.js` leva a gravação limpa e soma o eco do lugar; ao ar livre são reflexões separadas (fachadas, depois o morro). `ferramentas/sons/mede.py` compara o que sai do jogo com a gravação original.
 
@@ -53,11 +56,13 @@ Galpão e mangas são gerados por código. As gravações de som são CC0 (fonte
 `ferramentas/vila/` faz o mesmo para a vila, com `planta.py`, `moveis.py` e `ronda.py`.
 `ferramentas/favela/` faz a favela: `traco.py` lê o traço das vias, os lances e as áreas direto do SVG da planta em PDF (`pdftocairo -svg` da página 1, em `../ref/p5.svg`), dá altura a tudo e confere se há passagem; `planta.py` e `recheio.py` levantam as casas, fachadas, objetos, rotas e bases; `texturas.py` e `atlas2.py` desenham placas e murais; `desgaste.py` faz o tijolo velho, o cimento de beco e as camadas de sujeira; `horizonte.py` gera o Cristo e os morros. Ordem: `planta.py`, `roda.sh 80 48 64` (luz, no Blender) e `exporta.py`, que também calcula o que dá para ver de cada trecho de 2,5 m.
 
+`ferramentas/armazem/` faz o Armazém 07: `planta.py` tem o traçado inteiro (contêineres, portas, rotas), `texturas.py` as chapas, pisos e letreiros, `ceu.py` o céu com o porto, e `roda.sh` a luz. Depois, `exporta.py`. Os scripts usam `FER` com o caminho desta pasta, `glb.py` da pasta `ferramentas/casa` e as texturas da Poly Haven em `ph/`.
+
 Dano: segue o Bodycam 0.9.4 (números de callouts.io/bodycam/weapons, lidos dos arquivos do jogo). Vida 100, sem colete; cabeça e pescoço x10, peito x4, barriga x2,5, braços e pernas x1 (`ZONAS` em `js/inimigo.js`). O dano base de cada arma está em `js/arma.js`. A chance de acerto dos inimigos, em `disparar`, é ajuste nosso.
 
 Munição: a arma não mostra quantas balas restam. Vazia, ela para (`trava: true` em `ARMAS`: o ferrolho fica aberto e o gatilho morto; sem isso, um clique seco) e só recarrega quando a pessoa manda. Um toque guarda o carregador usado; dois toques, ou arma vazia, é a recarga rápida, que larga o carregador no chão e faz barulho. A bala da câmara continua nela. A reserva só acaba nas rodadas e no resgate.
 
-Granadas: toque troca o tipo, segurar tira o pino, soltar arremessa (G no computador). Quem está segurando não corre, não recarrega e não atira. `enxerga` (em `js/mundo.js`) é a visão de parede mais fumaça e vale para bots e auxílio de mira. A explosão e a flash passam por `exposto`, que mede quanto do corpo está à vista. Fogo amigo só existe nas granadas.
+Granadas: toque troca o tipo, segurar tira o pino, soltar arremessa (G no computador). O arco é calculado para ela cair onde a pessoa olha, até 23 m (`impulso`); além disso, vai no braço. Quem está segurando não corre, não recarrega e não atira. `enxerga` (em `js/mundo.js`) é a visão de parede mais fumaça e vale para bots e auxílio de mira. A explosão e a flash passam por `exposto`, que mede quanto do corpo está à vista. Fogo amigo só existe nas granadas.
 
 Tensão: correr não cansa. Tiro por perto treme pouco e passa em 3 s (`tenso`, em `js/main.js`); respiração forte só de quem está ferido.
 
