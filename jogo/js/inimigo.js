@@ -36,13 +36,13 @@ export class Inimigo {
     this.cena = cena; this.ev = eventos; this.grupo = grupo; this.n = n; this.pos = V(); this.g = new T.Group(); cena.add(this.g); this.armas = []; this.mira = this.pe = this.rec = this.baixo = 0; this.vel = V(); this.pisada = 0; this.desdePisada = 1; this.trop = new Tropeco(); this.tonto = 0;
     this.maos = [1, -1].map(L => { const m = sombra(new T.Mesh(maoFixa(L, L > 0 ? 'gatilho' : 'apoio').g, maoFixa(L, 'solta').mat)); m.userData.L = L; return m; });
   }
-  armar(k) { const [d, cena] = k; let a = this.armas.find(a => a.def === d); if (!a) { a = montar(d, cena.clone(true)); this.armas.push(a); } return a; }
+  armar(k, fita) { const [d, cena] = k; let a = this.armas.find(a => a.def === d && a.fita === fita); if (!a) { a = montar(d, cena.clone(true), null, fita); a.fita = fita; this.armas.push(a); } return a; }
   equipar() {
     const G = this.grupo; if (G.enviado || !G.gente.length || !G.arsenal.length) return;
     // cada um tem um corpo; repete só quando faltam modelos
     const uso = q => G.a.filter(e => e !== this && !e.morto && e.origem === q.gltf).length, pode = G.farda ? G.gente.filter(G.farda) : G.gente, q = G.gente.find(q => q.nome === G.escolha) || [...(pode.length ? pode : G.gente)].sort((a, b) => uso(a) - uso(b) || Math.random() - .5)[0]; this.trocar(q.gltf, true, q.jeito); this.solto = !!q.jeito?.solto; this.maos.forEach(m => { m.material = G.mao?.(q) || m.material; });
-    this.arma?.g.removeFromParent(); this.arma = this.armar(sorteia(G.arsenal)); const a = this.arma; a.g.position.set(0, 0, 0); this.g.add(a.g); this.pente = a.def.pente;
-    this.maos.forEach((m, i) => { const k = i ? a.esq : a.dir, p = k.p.clone(); if (i) p.z = Math.max(p.z, -.17); m.geometry = maoFixa(m.userData.L, i ? 'apoio' : 'gatilho').g; m.position.copy(p); m.quaternion.copy(k.q); a.g.add(m); });
+    this.arma?.g.removeFromParent(); this.arma = this.armar(sorteia(G.arsenal), q.lado === 'bandido'); const a = this.arma; a.g.position.set(0, 0, 0); this.g.add(a.g); this.pente = a.def.pente;
+    this.maos.forEach((m, i) => { const k = i ? a.esq : a.dir, p = k.p.clone(); if (i) p.z = Math.max(p.z, -.17); m.geometry = maoFixa(m.userData.L, i ? (a.def.dupla ? 'cobrir' : 'apoio') : 'gatilho').g; m.position.copy(p); m.quaternion.copy(k.q); a.g.add(m); });
   }
   trocar(gltf, pacote = false, jeito = null) {
     if (!pacote) { this.arma?.g.removeFromParent(); } this.corpo = this.queda = null;
@@ -205,9 +205,9 @@ export class Inimigo {
   disparar(dt, alvo, jogador, certeza) {
     const N = this.grupo.nivel, D = this.arma?.def, lon = V(this.pos.x, this.pos.y + 1.5, this.pos.z), dist = lon.distanceTo(alvo), dir = alvo.clone().sub(lon).normalize();
     if ((this.reacao -= dt) > 0 || (this.tiro -= dt) > 0) return; if ((this.grupo.amigo && !this.grupo.amigo.morto ? [...this.grupo.a, this.grupo.amigo] : this.grupo.a).some(e => e !== this && !e.morto && capsula(lon, dir, V(e.pos.x, e.pos.y + .3, e.pos.z), V(e.pos.x, e.pos.y + 1.7, e.pos.z), .38) !== null && e.pos.distanceTo(this.pos) < dist)) { this.tiro = .2; this.mov = 0; return; }
-    this.tiro = D ? Math.max(.075, D.cad) : .12; this.acoes.atirar?.reset().play(); this.rec = 1; this.nesta = (this.nesta || 0) + 1; if (--this.rajada <= 0) { this.nesta = 0; this.cintura = this.solto && !this.cob && dist < 9 && Math.random() < .45; this.rajada = dist < 7 ? 4 + (Math.random() * 5 | 0) : 2 + (Math.random() * 4 | 0); this.tiro = entre(.28, .75) * N.pausa; }
+    this.tiro = D ? Math.max(D.auto ? .075 : .17, D.cad) : .12; this.acoes.atirar?.reset().play(); this.rec = 1; this.nesta = (this.nesta || 0) + 1; if (--this.rajada <= 0) { this.nesta = 0; this.cintura = this.solto && !this.cob && dist < 9 && Math.random() < .45; this.rajada = dist < 7 ? 4 + (Math.random() * 5 | 0) : 2 + (Math.random() * 4 | 0); this.tiro = entre(.28, .75) * N.pausa; }
     if (this.ossos && --this.pente <= 0) { this.recarrega = 2.2; this.ev.recarregou?.(this.pos); }
-    const chance = certeza ? clamp((.165 - dist * .0045 - (jogador.vel > 1 ? .04 : 0) - (jogador.agachado ? .022 : 0) - Math.abs(jogador.inclina) * .034 - this.vel.length() * .016 - Math.min(.045, this.nesta * .008)) * N.mira, .018, .2) : 0;
+    const chance = certeza ? clamp((.165 - dist * .0045 - (jogador.vel > 1 ? .04 : 0) - (jogador.agachado ? .022 : 0) - Math.abs(jogador.inclina) * .034 - this.vel.length() * .016 - Math.min(.045, this.nesta * .008)) * N.mira / Math.sqrt(Math.max(1, D?.coice || 1)), .018, .2) : 0;
     const boca = V(this.pos.x, this.pos.y + 1.35, this.pos.z).addScaledVector(dir, .75); if (this.ossos) { this.arma.g.updateWorldMatrix(true, false); this.arma.g.localToWorld(boca.copy(this.arma.boca)); } const ok = Math.random() < chance;
     const fim = alvo.clone(); if (!ok) fim.add(V(entre(-.8, .8), entre(-.3, .7), entre(-.8, .8))).addScaledVector(dir, 8); const d = fim.clone().sub(boca).normalize(), h = raio(boca, d, 60), zona = ok ? sortearZona(visivel(lon, V(alvo.x, jogador.pos.y + .75, alvo.z))) : null; this.ev.atirou(boca, d, ok ? null : h, ok, ok ? (D?.dano || 35) * ZONAS[zona] : 0, D?.voz, jogador.quem, zona, this);
   }

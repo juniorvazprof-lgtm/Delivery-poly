@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { sombra } from './modelos.js';
 import { Mao } from './mao.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), Y = V(0, 1, 0), Z = V(0, 0, 1);
 // Medidas em metros no espaço do modelo (+Z é o cano): eixo do cano x, e [z, y] do punho, do apoio e da boca. mira: altura da visada.
@@ -23,7 +24,11 @@ export const ARMAS = [
   { nome: 'Metralhadora', voz: 'metralhadora', bala: '762', arq: 'metralhadora-uso-geral', ...longa, x: .031, len: 1.2, punho: [-.291, .085], apoio: [.03, .16], boca: [.6, .179], mira: .278, move: ['charge', 'tiro', .049], pente: 100, cad: .085, dano: 45, coice: .9, recarga: 5, peso: 1.7, vel: 820 },
   // modeladas e animadas no Blender para o jogo (ferramentas/fuzis): os movimentos vêm no próprio arquivo. janela: por onde a cápsula sai; ombro: distância da arma, solta e na mira
   { nome: 'M16', voz: 'fuzil', bala: '556', arq: 'm16', ...longa, anima: true, ombro: [-.53, -.43], len: 1.006, punho: [-.2, -.088], tomba: -.3, boca: [.502, 0], mira: .064, janela: [-.086, .01], trava: true, pente: 30, cad: .08, dano: 35, recarga: 2.9, peso: 1.05, vel: 950 },
-  { nome: 'AK-47', voz: 'metralhadora', bala: '762', arq: 'ak47', ...longa, anima: true, ombro: [-.47, -.37], len: .87, punho: [-.16, -.092], tomba: -.25, boca: [.436, 0], mira: .048, janela: [-.03, .012], pente: 30, cad: .1, dano: 45, coice: 1.3, recarga: 3, peso: 1.1, vel: 715 }
+  { nome: 'AK-47', voz: 'metralhadora', bala: '762', arq: 'ak47', ...longa, anima: true, ombro: [-.47, -.46], len: .87, punho: [-.16, -.092], tomba: -.25, boca: [.436, 0], mira: .048, janela: [-.03, .012], pente: 30, cad: .1, dano: 45, coice: 1.3, recarga: 3, peso: 1.1, vel: 715 },
+  { nome: 'M4', voz: 'carabina', bala: '556', arq: 'm4', ...longa, anima: true, ombro: [-.47, -.46], len: .69, punho: [-.2, -.088], tomba: -.3, boca: [.275, 0], mira: .064, janela: [-.086, .01], trava: true, pente: 30, cad: .075, dano: 34, coice: 1.1, recarga: 2.8, peso: .85, vel: 800 },
+  { nome: 'FAL', voz: 'metralhadora', bala: '762', arq: 'fal', ...longa, anima: true, ombro: [-.5, -.4], len: 1.015, punho: [-.212, -.082], tomba: -.5, boca: [.47, 0], mira: .042, janela: [-.045, .012], trava: true, pente: 20, cad: .09, dano: 55, coice: 1.75, recarga: 3.1, peso: 1.2, vel: 800 },
+  { nome: 'AR-10', voz: 'precisao', bala: '762', arq: 'ar10', ...longa, auto: false, anima: true, ombro: [-.47, -.42], len: .87, punho: [-.222, -.091], tomba: -.3, boca: [.4, 0], mira: .067, ponto: [-.112, .067], janela: [-.086, .01], trava: true, pente: 20, cad: .11, dano: 52, coice: 1.5, recarga: 3, peso: 1.05, vel: 790 },
+  { nome: 'Pistola 9 mm', voz: 'pistola', bala: '9', arq: 'pistola9', anima: true, len: .204, dupla: true, punho: [-.047, -.055], tomba: -.3, boca: [.094, 0], mira: .0146, janela: [-.003, .008], trava: true, pente: 17, cad: .13, dano: 30, coice: .9, recarga: 2.1, peso: .45, vel: 370, salto: 2.6 }
 ];
 
 const tecido = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), metal = new T.MeshStandardMaterial({ color: 0x1c1d20, roughness: .45 });
@@ -61,10 +66,11 @@ export class Bracos {
 
 function caixinha(cor, w, h, d) { const g = new T.Group(); g.add(new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color: cor, roughness: .5 }))); return g; }
 
-function pontoVermelho() {
-  const v = new T.Group(), q = (x, y, w, a, d = .03) => { const o = new T.Mesh(new T.BoxGeometry(w, a, d), metal); o.position.set(x, y, 0); v.add(o); }; q(0, -.002, .034, .01, .05); q(0, -.014, .018, .02, .04); q(-.0165, .024, .003, .038); q(.0165, .024, .003, .038); q(0, .043, .036, .003);
-  const vidro = new T.Mesh(new T.PlaneGeometry(.03, .035), new T.MeshBasicMaterial({ color: 0x9fc4d8, transparent: true, opacity: .08, depthWrite: false })); vidro.position.set(0, .024, 0); v.add(vidro);
-  const ponto = new T.Mesh(new T.CircleGeometry(.0009, 10), new T.MeshBasicMaterial({ color: new T.Color(9, .5, .3) })); ponto.position.set(0, .026, .001); v.add(ponto); return v;
+// so: só o vidro e o ponto, para a mira que já vem no modelo
+function pontoVermelho(so) {
+  const v = new T.Group(), q = (x, y, w, a, d = .03) => { const o = new T.Mesh(new T.BoxGeometry(w, a, d), metal); o.position.set(x, y, 0); v.add(o); }; if (!so) { q(0, -.002, .034, .01, .05); q(0, -.014, .018, .02, .04); q(-.0165, .024, .003, .038); q(.0165, .024, .003, .038); q(0, .043, .036, .003); }
+  const vidro = new T.Mesh(so ? new T.CircleGeometry(.0131, 20) : new T.PlaneGeometry(.03, .035), new T.MeshBasicMaterial({ color: 0x9fc4d8, transparent: true, opacity: .08, depthWrite: false })); vidro.position.set(0, so ? 0 : .024, 0); v.add(vidro);
+  const ponto = new T.Mesh(new T.CircleGeometry(.0009, 10), new T.MeshBasicMaterial({ color: new T.Color(9, .5, .3) })); ponto.position.set(0, so ? 0 : .026, .001); v.add(ponto); return v;
 }
 // desgaste: sujeira e brilho irregular no metal, calculados na posição da peça
 // uma vez só por material, e antes da luz do lugar: refazer depois apagava a luz e misturava programas gráficos
@@ -114,17 +120,25 @@ class Anima {
     let pose = 'apoio'; for (const [x, d] of m.dedos) if (q >= x) pose = d; return { ...a, pose };
   }
 }
+// arma animada na mão de um bot: uma malha só, sem clipes. fita: remendo de fita isolante, só dos bandidos
+const juntas = {};
+function juntar(def, cena, fita) {
+  const J = juntas[def.arq + fita] ||= (() => { const L = []; let mat; cena.updateMatrixWorld(true); const inv = cena.matrixWorld.clone().invert(); cena.traverse(o => { if (!o.isMesh || (o.name === 'fita' && !fita)) return; mat = o.material; L.push(o.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld))); }); return { g: mergeGeometries(L), mat }; })();
+  const c = new T.Group(), m = cena.getObjectByName('mao').clone(); c.add(new T.Mesh(J.g, J.mat), m); return c;
+}
 // modelo do pacote: escala real, peças com nome
-export function montar(def, cena, clipes) {
+export function montar(def, cena, clipes, fita = false) {
+  const bot = def.anima && !clipes; if (bot) cena = juntar(def, cena, fita);
   const cy = new T.Box3().setFromObject(cena).getCenter(V(0, 0, 0)).y, eixo = new T.Group(), g = new T.Group(); eixo.rotation.y = Math.PI; eixo.position.set(def.x || 0, -cy, 0); eixo.add(cena); g.add(eixo);
-  const pt = ([z, y]) => V(0, y - cy, -z), no = n => cena.getObjectByName(n), anima = def.anima && new Anima(cena, clipes, g), mag = !anima && no('magazine'); let pente = new T.Group(), centro, oculto = false;
+  const pt = ([z, y]) => V(0, y - cy, -z), no = n => cena.getObjectByName(n), anima = def.anima && clipes && new Anima(cena, clipes, g), mag = !anima && no('magazine'); let pente = new T.Group(), centro, oculto = false;
   g.updateMatrixWorld(true);
   if (mag) { const c = new T.Box3().setFromObject(mag).getCenter(V(0, 0, 0)); pente.attach(mag); centro = V(0, c.y, c.z); }
-  else if (!anima) { oculto = true; const real = no('cartucho'), c = real ? new T.Group() : def.cartucho ? caixinha(0xa32019, .019, .019, .06) : caixinha(0x1d1e21, .06, .09, .12); centro = pt([def.punho[0] + .1, def.punho[1] + .03]); if (real) { real.removeFromParent(); real.scale.setScalar(1.25); c.add(real); } c.children[0].position.copy(centro); pente.add(c); }
+  else if (!anima && !bot) { oculto = true; const real = no('cartucho'), c = real ? new T.Group() : def.cartucho ? caixinha(0xa32019, .019, .019, .06) : caixinha(0x1d1e21, .06, .09, .12); centro = pt([def.punho[0] + .1, def.punho[1] + .03]); if (real) { real.removeFromParent(); real.scale.setScalar(1.25); c.add(real); } c.children[0].position.copy(centro); pente.add(c); }
   g.add(pente);
   if (def.visor) { const v = pontoVermelho(); v.position.copy(pt(def.visor)); g.add(v); }
+  if (def.ponto && !bot) { const v = pontoVermelho(true); v.position.copy(pt(def.ponto)); g.add(v); }
   acabar(g);
-  const fixa = anima?.alvo(), esq = fixa?.p || pt(def.apoio || def.punho); if (!def.dupla && !fixa) esq.add(V(0, -.006, 0));
+  const maoB = bot && no('mao'), fixa = anima?.alvo() || (bot && { p: g.worldToLocal(maoB.getWorldPosition(V(0, 0, 0))), q: maoB.getWorldQuaternion(new T.Quaternion()) }), esq = fixa?.p || pt(def.apoio || def.punho); if (!def.dupla && !fixa) esq.add(V(0, -.006, 0));
   const peca = def.move && no(def.move[0]), z0 = peca?.position.z;
   return {
     def, g, anima, janela: def.janela && pt(def.janela).add(V(.02, 0, 0)), pente, penteC: centro, oculto, dir: { p: pt(def.punho), q: new T.Quaternion().setFromAxisAngle(V(1, 0, 0), def.tomba || 0) }, esq: { p: esq, q: fixa?.q || esquerda(def) }, boca: pt(def.boca), mira: def.mira - cy, mun: def.pente, puxa: 0, acomp: 0,

@@ -115,7 +115,8 @@ function recarregar() {
 }
 // qual dos três movimentos gravados vale agora
 const clipe = () => arma.vazia ? 'vazia' : rapida ? 'rapida' : 'recarga';
-function usar(i) { if (!armas[i]) return; idx = i; if (arma) suporte.remove(arma.g); arma = armas[i]; suporte.add(arma.g); arma.pente.position.set(0, 0, 0); arma.pente.visible = !arma.oculto; arma.anima?.repouso(); recarga = 0; rapida = false; cadencia = .45; sway.y = -.6; $('gunSel').value = i; som.manejo('pega'); som.clique(); }
+function remendar() { const f = arma?.anima && arma.g.getObjectByName('fita'); if (f) f.visible = meuLado() === 'bandido'; }
+function usar(i) { if (!armas[i]) return; idx = i; if (arma) suporte.remove(arma.g); arma = armas[i]; remendar(); suporte.add(arma.g); arma.pente.position.set(0, 0, 0); arma.pente.visible = !arma.oculto; arma.anima?.repouso(); recarga = 0; rapida = false; cadencia = .45; sway.y = -.6; $('gunSel').value = i; som.manejo('pega'); som.clique(); }
 function largarPente() {
   const P = arma.anima?.pente, o = (P || arma.pente).clone(true); o.traverse(m => { m.visible = true; }); const g = new T.Group(); cena.add(g);
   if (P) { P.updateWorldMatrix(true, false); P.getWorldPosition(g.position); P.getWorldQuaternion(g.quaternion); o.position.set(0, 0, 0); o.quaternion.identity(); } else { o.position.copy(arma.penteC).negate(); arma.g.localToWorld(g.position.copy(arma.pente.position).add(arma.penteC)); arma.g.getWorldQuaternion(g.quaternion); }
@@ -458,12 +459,14 @@ $('modo').onchange = e => { guardar('modo', e.target.value); mostrarModo(); come
 // no resgate o jogador é sempre a polícia
 const meuLado = () => mapa.nome === 'casa' ? 'policia' : $('lado').value;
 // descem primeiro: a da polícia, a do bandido e uma para os bots. Trocar de lado troca a arma, se a pessoa não escolheu outra
-const PRIMEIRAS = [ARMAS.findIndex(a => a.nome === 'M16'), ARMAS.findIndex(a => a.nome === 'AK-47'), 2];
+const PRIMEIRAS = [ARMAS.findIndex(a => a.nome === 'M16'), ARMAS.findIndex(a => a.nome === 'AK-47'), ARMAS.findIndex(a => a.nome === 'M4')];
+// armas dos bots dos dois lados, e o peso de cada uma no sorteio (o AR é o mais apreendido no Rio)
+const DOS_BOTS = { m4: 3, ar10: 2, fal: 2, pistola9: 1 };
 $('lado').onchange = e => { guardar('lado', e.target.value); const i = PRIMEIRAS.indexOf(idx); if (i === 0 || i === 1) usar(PRIMEIRAS[meuLado() === 'policia' ? 0 : 1]); comecarMapa(); passoFixo(.001); };
 $('lado').value = lembrar('lado') in LADOS ? lembrar('lado') : 'policia';
 $('aliados').onchange = e => { guardar('aliados', e.target.value); comecarMapa(); passoFixo(.001); };
 $('modo').value = lembrar('modo') === 'solo' ? 'solo' : 'times'; $('aliados').value = /^[0-4]$/.test(lembrar('aliados') ?? '') ? lembrar('aliados') : toque ? 3 : 4;
-function comecarMapa() { partida.desligar(); { const l = outro(meuLado()); inimigos.farda = q => q.lado === l; } inimigos.unico = !!missao; inimigos.calma = false; inimigos.postos = null; if (!missao) { inimigos.quantos(0); quedas = baixas = 0; if (dois()) partida.ligar(+$('aliados').value, meuLado()); vestir(); inimigos.quantos(+$('quantos').value, j.pos.copy(mapa.inicio)); $('tSolta').hidden = $('solta').hidden = true; } renascer(); }
+function comecarMapa() { remendar(); partida.desligar(); { const l = outro(meuLado()); inimigos.farda = q => q.lado === l; } inimigos.unico = !!missao; inimigos.calma = false; inimigos.postos = null; if (!missao) { inimigos.quantos(0); quedas = baixas = 0; if (dois()) partida.ligar(+$('aliados').value, meuLado()); vestir(); inimigos.quantos(+$('quantos').value, j.pos.copy(mapa.inicio)); $('tSolta').hidden = $('solta').hidden = true; } renascer(); }
 $('mapa').onchange = async e => {
   const n = e.target.value; $('mapa').disabled = $('play').disabled = true; emJogo = false; $('fundo').classList.remove('some'); telas.atualizar(); $('note').textContent = ''; if (prontos[n]) $('play').textContent = 'Carregando…'; else contar([n], baixando);
   try { await abrirMapa(n); guardar('mapa', n); vestir(); comecarMapa(); passoFixo(.001); } catch (x) { console.error(x); $('note').textContent = `Não consegui abrir o mapa: ${x.message}`; $('mapa').value = mapa.nome; }
@@ -478,7 +481,7 @@ try {
   for (const i of PRIMEIRAS) adiantar(`modelos/armas/${ARMAS[i].arq}.glb`); for (const q of ['operador', 'gorila', 'choque', 'capuz']) adiantar(`modelos/gente/${q}.glb`); adiantar('modelos/base/mao.glb'); const andar = dados('modelos/passos.json', 160); andar.catch(() => { });
   await abrirMapa(onde);
   const vis = o => o.traverse(q => { if (q.isMesh && q.material.isMeshStandardMaterial) { refletir(q.material); q.material.envMapIntensity ??= .6; } }); materiais.forEach(refletir);
-  const img = u => textura(`modelos/base/${u}.webp`, 40), pegarArma = async i => { const d = ARMAS[i], { scene, animations } = await carregar(`modelos/armas/${d.arq}.glb`), dele = scene.clone(true); armas[i] = montar(d, scene, animations); vis(armas[i].g); if (['rifle-assalto-padrao', 'carabina-pistao', 'smg-coronha-dobravel', 'rifle-bullpup', 'smg-carregador-tambor'].includes(d.arq)) inimigos.arsenal.push([d, dele]); };
+  const img = u => textura(`modelos/base/${u}.webp`, 40), pegarArma = async i => { const d = ARMAS[i], { scene, animations } = await carregar(`modelos/armas/${d.arq}.glb`), dele = scene.clone(true); armas[i] = montar(d, scene, animations); vis(armas[i].g); for (let n = DOS_BOTS[d.arq] || 0; n--;) inimigos.arsenal.push([d, dele]); };
   // jeito de andar: em ronda e em combate; 'solto' é o bandido, com arma baixa e tiro da cintura
   const tatico = { ronda: 'swat', luta: 'swat' }, pesado = { ronda: 'peso', luta: 'swat' }, ginga = { ronda: 'ginga', luta: 'bravo', solto: true }, ombro = { ronda: 'ombro', luta: 'bravo', solto: true };
   const TROPA = [
@@ -491,7 +494,7 @@ try {
   for (const m of peleMao = prepararMaos(mao)) { refletir(m); m.envMapIntensity = .8; } prepararManga(dobras, cor, relevo); bracos = new Bracos(suporte); granadas = new Granadas(cena, suporte, mundoG, refletir); bracos.b[1].mao.g.add(granadas.naMao); caderno = new Caderno(suporte, refletir);
   listar(); usar(PRIMEIRAS[meuLado() === 'policia' ? 0 : 1]); vestir(); telas.atualizar(); pronta = true; comecarMapa(); passoFixo(.001);
   // o resto chega enquanto a pessoa já joga
-  window.tudo = (async () => { { for (const s of TROPA.slice(4)) await pegarGente(s); for (const e of [...inimigos.a, ...partida.aliados.a]) if (!e.morto && !(jogando && visivel(j.olho, new T.Vector3(e.pos.x, e.pos.y + 1.5, e.pos.z)))) e.equipar(); } for (let i = 0; i < ARMAS.length; i++) if (!armas[i]) { await pegarArma(i); listar(); telas.atualizar(); } })().catch(x => { console.error(x); $('note').textContent = `Alguns modelos não carregaram: ${x.message}`; });
+  window.tudo = (async () => { { for (const s of TROPA.slice(4)) await pegarGente(s); for (const i of ARMAS.keys()) if (!armas[i] && DOS_BOTS[ARMAS[i].arq]) { await pegarArma(i); listar(); } for (const e of [...inimigos.a, ...partida.aliados.a]) if (!e.morto && !(jogando && visivel(j.olho, new T.Vector3(e.pos.x, e.pos.y + 1.5, e.pos.z)))) e.equipar(); } for (let i = 0; i < ARMAS.length; i++) if (!armas[i]) { await pegarArma(i); listar(); telas.atualizar(); } })().catch(x => { console.error(x); $('note').textContent = `Alguns modelos não carregaram: ${x.message}`; });
   pronto_(); requestAnimationFrame(quadro);
 } catch (x) { console.error(x); $('play').textContent = 'Falha ao carregar'; $('note').textContent = x.message; }
 // acesso para depuração e testes

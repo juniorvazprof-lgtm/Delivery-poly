@@ -67,11 +67,24 @@ def corta(o,caixas):                                               # caixas: ((x
         (x0,x1),(y0,y1),(z0,z1)=c[:3];bm=bmesh.new();bmesh.ops.create_cube(bm,size=1)
         for v in bm.verts:v.co=mundo(x0+(v.co.x+.5)*(x1-x0),y0+(v.co.y+.5)*(y1-y0),z0+(v.co.z+.5)*(z1-z0))
         if len(c)>3:bmesh.ops.rotate(bm,verts=bm.verts,cent=mundo(0,0,0),matrix=Matrix.Rotation(c[3],3,'Y'))
-        bmesh.ops.recalc_face_normals(bm,faces=bm.faces);me=bpy.data.meshes.new('k');bm.to_mesh(me);bm.free();k=bpy.data.objects.new('k',me);bpy.context.collection.objects.link(k)
+        bmesh.ops.recalc_face_normals(bm,faces=bm.faces);me=bpy.data.meshes.new('k');bm.to_mesh(me);bm.free();[me.materials.append(q) for q in o.data.materials[:1]];k=bpy.data.objects.new('k',me);bpy.context.collection.objects.link(k)
         m=o.modifiers.new('b','BOOLEAN');m.object=k;m.solver='EXACT';bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier='b');bpy.data.objects.remove(k)
     return o
 def cartucho(z,y,L,r,no,ponta=.42):                                 # bala no topo do carregador
     torno([(z,r*.96),(z+1,r),(z+L*(1-ponta),r*.94),(z+L*(1-ponta)+3,r*.66),(z+L*.72,r*.64)],no,'latao',y=y,seg=10);torno([(z+L*.7,r*.6),(z+L*.86,r*.45),(z+L,r*.12)],no,'cobre',y=y,seg=10)
+def vira(o,ang,y=0):                                                # gira a peça em volta do cano (ou de um eixo paralelo, na altura y)
+    R=Matrix.Translation(mundo(0,y,0))@Matrix.Rotation(ang,4,'Y')@Matrix.Translation(-mundo(0,y,0));o.data.transform(R);return o
+def trilho(z0,z1,y0,y1,w=21,ang=0,no='corpo',mat='aluminio',passo=10.,x=0):  # trilho com dentes; base em y0, topo em y1
+    n=max(1,round((z1-z0)/passo));p=(z1-z0)/n;h=(y1-y0)*.5;P=[(z0,y0)]
+    for i in range(n):a=z0+p*i;P+=[(a+p*.24,y0+h),(a+p*.24,y1),(a+p*.76,y1),(a+p*.76,y0+h)]
+    return vira(ext(P+[(z1,y0)],w,no,mat,x,.35),ang)
+def oco(z0,z1,R,r,no='corpo',mat='aluminio',x=0,y=0,seg=20):        # cano aberto nas duas pontas
+    return torno([(z0,R-.6),(z0+.6,R),(z1-.6,R),(z1,R-.6),(z1,r),(z0,r),(z0,R-.6)],no,mat,x,y,seg,False)
+def deforma(f,nos=None):                                            # muda de lugar tudo o que já foi feito: f(x,y,z) -> (x,y,z), em mm
+    for no,L in PARTES.items():
+        if nos and no not in nos:continue
+        for o in L:
+            for v in o.data.vertices:X,Y,Z=v.co*1000;v.co=mundo(*f(X,Z,-Y))
 def junta(origens):
     R={}
     for no,L in PARTES.items():

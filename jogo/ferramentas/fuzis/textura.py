@@ -1,4 +1,4 @@
-# blender -b X-malha.blend -P textura.py -- m16|ak47 pasta lado   -> UV, materiais por cálculo e mapas: cor, relevo e (oclusão, aspereza, metal)
+# blender -b X-malha.blend -P textura.py -- arma pasta lado   -> UV, materiais por cálculo e mapas: cor, relevo e (oclusão, aspereza, metal)
 import bpy,sys,math
 n,D,N=sys.argv[sys.argv.index('--')+1:][:3];N=int(N);s=bpy.context.scene;O=[o for o in bpy.data.objects if o.type=='MESH']
 bpy.ops.object.select_all(action='DESELECT')
@@ -22,11 +22,12 @@ bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bp
 # cor, cor de variação, cor do gasto, quanto gasta, aspereza, aspereza do gasto, metal, tipo de relevo
 AK=n=='ak47'
 M={'aluminio':((.046,.048,.050),(.075,.078,.080),(.30,.30,.30),.55,.50,.36,.75,'fosco'),
- 'aco':((.060,.066,.078),(.088,.093,.104),(.42,.41,.40),1.1,.40,.25,.95,'escovado') if AK else ((.026,.027,.028),(.046,.046,.046),(.30,.29,.28),.6,.50,.30,.85,'fosco'),
+ 'aco':((.060,.066,.078),(.088,.093,.104),(.42,.41,.40),1.1,.40,.25,.95,'escovado') if AK else ((.026,.027,.028),(.046,.046,.046),(.30,.29,.28) if n!='pistola9' else (.10,.10,.10),.6,.50,.30,.85,'fosco'),
  'polimero':((.0125,.0125,.013),(.022,.022,.022),(.06,.06,.06),.35,.56,.42,0,'granulado'),'borracha':((.011,.011,.011),(.02,.02,.02),(.05,.05,.05),.2,.85,.7,0,'granulado'),
  'pente':((.050,.045,.042),(.095,.066,.048),(.32,.29,.26),.95,.50,.32,.8,'escovado') if AK else ((.135,.145,.158),(.185,.195,.205),(.42,.42,.42),.6,.46,.34,.75,'fosco'),
  'cromado':((.20,.20,.205),(.30,.30,.30),(.55,.54,.52),.8,.30,.2,1,'escovado'),'rebite':((.30,.29,.28),(.16,.15,.15),(.55,.53,.5),.6,.36,.25,1,'fosco'),
- 'madeira':((.128,.044,.016),(.034,.012,.006),(.27,.14,.070),.55,.36,.56,0,'veio'),'latao':((.55,.33,.10),(.38,.22,.07),(.7,.5,.2),.2,.28,.2,1,'fosco'),'cobre':((.48,.17,.07),(.35,.12,.05),(.6,.3,.15),.2,.3,.2,1,'fosco'),'furo':((.004,.004,.004),)*3+(0,.9,.9,0,'fosco')}
+ 'madeira':((.128,.044,.016),(.034,.012,.006),(.27,.14,.070),.55,.36,.56,0,'veio'),'latao':((.55,.33,.10),(.38,.22,.07),(.7,.5,.2),.2,.28,.2,1,'fosco'),'cobre':((.48,.17,.07),(.35,.12,.05),(.6,.3,.15),.2,.3,.2,1,'fosco'),'isolante':((.16,.16,.155),(.24,.235,.22),(.34,.33,.31),.5,.52,.40,0,'fosco'),'baquelite':((.030,.027,.019),(.050,.044,.030),(.13,.115,.09),.6,.50,.38,0,'granulado'),
+ 'punho':((.0125,.0125,.013),(.021,.021,.021),(.055,.055,.055),.4,.62,.46,0,'pontos'),'branco':((.62,.62,.58),(.5,.5,.47),(.7,.7,.66),.1,.6,.6,0,'fosco'),'furo':((.004,.004,.004),)*3+(0,.9,.9,0,'fosco')}
 try:marca=bpy.data.images.load(f'{D}/marcas-{n}.png')
 except RuntimeError:marca=None
 for nome,(c0,c1,cg,qg,r0,rg,me,tipo) in M.items():
@@ -55,6 +56,8 @@ for nome,(c0,c1,cg,qg,r0,rg,me,tipo) in M.items():
     g=no('NewGeometry');P=g.outputs['Position']
     def ruido(e,det=4,esc=(1,1,1)):
         mp=no('Mapping');mp.inputs['Scale'].default_value=esc;L(P,mp.inputs['Vector']);q=no('TexNoise');L(mp.outputs[0],q.inputs['Vector']);q.inputs['Scale'].default_value=e;q.inputs['Detail'].default_value=det;return q.outputs['Fac']
+    def bolas():
+        q=no('TexVoronoi');L(P,q.inputs['Vector']);q.inputs['Scale'].default_value=420;q.inputs['Randomness'].default_value=.12;return mat('SUBTRACT',1,faixa(q.outputs['Distance'],.18,.5))
     grande,medio,fino=ruido(22,5),ruido(110,5),ruido(900,3)
     bv=no('Bevel',samples=8);bv.inputs['Radius'].default_value=.0011;dp=no('VectorMath',operation='DOT_PRODUCT');L(bv.outputs[0],dp.inputs[0]);L(g.outputs['Normal'],dp.inputs[1]);canto=faixa(mat('SUBTRACT',1,dp.outputs['Value']),.004,.10)
     ao=no('AmbientOcclusion',samples=12);ao.inputs['Distance'].default_value=.014;A=ao.outputs['AO'];aberto=faixa(A,.35,.95)
@@ -65,7 +68,7 @@ for nome,(c0,c1,cg,qg,r0,rg,me,tipo) in M.items():
     if tipo=='veio':
         w=ruido(34,8,(1,.085,1));w2=ruido(330,4,(1,.035,1));v=mat('ADD',mat('MULTIPLY',w,.7),mat('MULTIPLY',w2,.3));cor=mix(faixa(v,.60,.40),c0,c1);cor=mix(mat('MULTIPLY',faixa(grande,.45,.72),.5),cor,(.175,.066,.024));alt=mat('MULTIPLY',v,1.);forca=.16;dist=.0004
     else:
-        cor=mix(faixa(mat('ADD',mat('MULTIPLY',grande,.5),mat('MULTIPLY',medio,.5)),.36,.68),c0,c1);alt={'fosco':fino,'granulado':ruido(1500,2),'escovado':ruido(420,3,(1,.12,1))}[tipo];forca={'fosco':.10,'granulado':.30,'escovado':.07}[tipo];dist=.00025
+        cor=mix(faixa(mat('ADD',mat('MULTIPLY',grande,.5),mat('MULTIPLY',medio,.5)),.36,.68),c0,c1);alt={'fosco':fino,'granulado':ruido(1500,2),'pontos':bolas(),'escovado':ruido(420,3,(1,.12,1))}[tipo];forca={'fosco':.10,'granulado':.30,'pontos':.55,'escovado':.07}[tipo];dist=.0006 if tipo=='pontos' else .00025
     sujo=mat('MULTIPLY',mat('SUBTRACT',1,faixa(A,.25,.85)),mat('ADD',.35,mat('MULTIPLY',medio,.7)),lim=True);cor=mix(mat('MULTIPLY',sujo,.8),cor,(.016,.012,.009))
     if nome in('pente','aco') and AK:cor=mix(mat('MULTIPLY',mat('MULTIPLY',faixa(medio,.52,.72),faixa(grande,.45,.62)),.65 if nome=='pente' else .22),cor,(.085,.032,.014))
     cor=mix(gasto,cor,cg);rug=mat('ADD',r0,mat('MULTIPLY',mat('SUBTRACT',medio,.5),.28));rug=mat('ADD',mat('MULTIPLY',rug,mat('SUBTRACT',1,gasto)),mat('MULTIPLY',gasto,rg));rug=mat('ADD',rug,mat('MULTIPLY',sujo,.3),lim=True);met=mat('MULTIPLY',me,mat('SUBTRACT',1,mat('MULTIPLY',sujo,.7)),lim=True)
