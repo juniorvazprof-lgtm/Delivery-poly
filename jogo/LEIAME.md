@@ -39,7 +39,7 @@ Depois abra http://localhost:8000.
 
 Modelos em `modelos/` (fontes em `modelos/LICENCAS.txt`):
 
-- Personagens (`modelos/gente/`): quatro policiais e quatro bandidos. Microsoft Rocketbox, MIT, feitos por `ferramentas/personagem.py` (recebe a pasta com `e/*.glb` e `tx/*.png` tirados dos originais; pinta por posição no corpo e modela pano, colete, rádio e corrente); animações de "Infantry Soldier", vinish.dev, CC BY 4.0. O crédito é obrigatório e está no menu do jogo; não remova.
+- Personagens (`modelos/gente/`): quatro policiais corpulentos e quatro bandidos magros, feitos por `ferramentas/pessoas/`. Corpos do MakeHuman (CC0); roupa, equipamento, cabelo e tatuagem próprios. Fotos serviram só para porte e vestimenta: nada de rosto real, brasão, marca ou símbolo de facção. Animações de "Infantry Soldier", vinish.dev, CC BY 4.0. O crédito é obrigatório e está no menu do jogo; não remova.
 - Calibre 12: "Remington 870 (PBR|GR)", tris.blend, CC BY 4.0, feita por `ferramentas/calibre12.py`. Crédito obrigatório, no menu.
 - M16, AK-47, M4, FAL, AR-10 e pistola 9 mm: modelos próprios, feitos por `ferramentas/fuzis/`; fotos de perfil serviram só para medir.
 - Demais armas: Mega Weapon Pack, 3DAssets.dev, CC0, com retopologia e texturas assadas.
@@ -62,6 +62,16 @@ Galpão e mangas são gerados por código. As gravações de som são CC0 (fonte
 `foto.py` tira retratos da malha ou da textura.
 
 Armas dos bots: `DOS_BOTS`, em `js/main.js`, com o peso de cada uma no sorteio. Valem para os dois lados: M4, FAL, AR-10 e, mais rara, a pistola 9 mm.
+
+`ferramentas/pessoas/` faz os oito personagens (`D` é a pasta de trabalho, `A` a pasta `assets` do pacote npm `ara3d-data`, `N` o nome):
+
+    python corpo.py <pasta casa do MakeHuman> D/corpo [nomes] # gente.py: altura, peso, músculo, idade, pele, cabelo e tatuagens de cada um
+    python pele.py A D/corpo [nomes]                        # pele com tom, barba, cabelo raspado e tatuagem; sem nomes, as estampas
+    blender -b -P monta.py -- D/corpo A D/fino/N.blend N    # roupa com simulação de pano (pecas.py, roupa.py, materiais.py)
+    blender -b D/fino/N.blend -P assa.py -- N D/leve 12000  # tira o que não aparece, reduz, empacota e assa cor, relevo e sombra
+    python exporta.py D/leve <pasta jogo> [nomes]           # esqueleto de 17 ossos do jogo, animações e .glb
+
+As juntas do quadril, do peito e do tornozelo são postas em `exporta.py` nas alturas que `js/inimigo.js` e `js/passo.js` esperam; mudar ali desloca a arma e os pés.
 
 `ferramentas/casa/` gera o mapa da casa. `planta.py` tem as paredes, portas e janelas e `moveis.py` os móveis; `roda.sh` assa a luz com `monta.py` e `assa.py`, `exporta.py` limpa o ruído (OIDN) e grava `modelos/casa/`, e `nav.py` confere se há caminho até cada refém. Mudou um móvel ou uma parede: refaça os três. `gente.py`, `gente2.py` e `gente3.py` geram os reféns.
 
