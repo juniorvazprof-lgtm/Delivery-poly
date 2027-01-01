@@ -1,0 +1,35 @@
+# Relatório de testes
+
+Ambiente: contêiner Linux, 4 núcleos, **sem GPU** (SwiftShader), Chromium 159 sem janela. Nenhum teste foi feito em celular real.
+
+## Decisões
+
+- Câmera em perspectiva longa (32°), inclinada 48°, sem girar. Abre no meca e na invasão e se desloca para a ameaça.
+- Manter a ação pressionada trava o tipo de trabalho, para não plantar sem querer ao arar uma fileira.
+- Plantas pedem água ao plantar e na metade do ciclo. O silo paga 20% a mais no dia seguinte.
+- O gigante tem armadura (30% do dano). Depois da investida, o núcleo fica exposto por 4 s (220%).
+- Se o Ferrugem quebrar, o fazendeiro desce e pode consertá-lo no campo.
+- O círculo interno de `mapa.png` foi ignorado, porque o texto proíbe essa linha.
+- Os atlas de textura serviram só como referência. Os modelos usam cor e oclusão gravadas nos vértices.
+
+## Testes que passaram
+
+- Regras (12): diagonal, parada, cerca e portão, destino inválido, Bolt preso, ciclo de cultivo, meca, calor, campanha de 3 dias em 3 sementes, derrota e repetição, expansão, 120 insetos.
+- Nas campanhas, nenhum inseto entrou fora da brecha e houve um só gigante, no dia 3.
+- Chromium: 780×360, 915×412 e 1280×720; dois polegares mais impulso; pausa; derrota e repetição; três dias; melhoria; expansão; recarga com progresso mantido. Sem erros no console.
+- No teste de navegador dos três dias, as invasões são encurtadas por comando. As batalhas completas são jogadas por bots em `npm test`.
+
+## Medições (sem GPU, 780×360, modo Equilibrado)
+
+- Cultivo com 64 plantas, 12 s: mediana 33,3 ms, p95 33,5 ms, resolução 0,6, 43 chamadas de desenho, 108 mil triângulos, memória de 28 MB.
+- Invasão com 80 a 100 insetos, 15 s: mediana 49,9 ms, p95 50,1 ms, resolução reduzida a 0,6 pelo ajuste automático, 53 chamadas de desenho, 172 mil triângulos, memória de 28 para 32 MB.
+- Processador no pico: cerca de 1 ms por quadro, mais 0,2 ms por passo da simulação.
+
+Esses tempos refletem desenho por software e **não indicam o FPS de um celular**.
+
+## Pendente
+
+- Galaxy A55: 60 FPS e mínimo de 30 FPS. Em Opções, "Mostrar desempenho" exibe os números e "Copiar medições" copia mediana e p95.
+- Sessão longa (memória e aquecimento), Safari e Firefox, recorte de tela real, vibração, pinça para zoom e som ouvido por uma pessoa.
+- Balanceamento com jogadores. Os bots miram melhor que uma pessoa no toque.
+- Níveis de detalhe por distância e descarte por setor: não implementados. O modo Leve só reduz vegetação, sombras e resolução.

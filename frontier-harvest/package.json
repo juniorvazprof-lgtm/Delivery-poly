@@ -1,0 +1,16 @@
+{
+  "name": "frontier-harvest",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "models": "blender -b --factory-startup -P art/build_models.py",
+    "build": "node build.mjs",
+    "test": "node --test test/sim.test.js",
+    "test:browser": "node test/browser.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}

@@ -1,0 +1,392 @@
+// Simulação pura do jogo: sem DOM nem Three.js. Passo fixo de 1/60 s.
+import { buildGrid, flood, findPath, flowDir, clear, cellOf } from './nav.js';
+export const DT = 1 / 60;
+export const CROPS = {
+  trigo: { nome: 'Trigo', grow: 30, seed: 3, price: 8 },
+  repolho: { nome: 'Repolho', grow: 55, seed: 6, price: 17 },
+  tomate: { nome: 'Tomate', grow: 90, seed: 11, price: 33 },
+};
+export const ENEMY = {
+  operario: { hp: 22, v: 2.5, r: .5, dmg: 3 }, corredor: { hp: 14, v: 5, r: .5, dmg: 6 },
+  corrosivo: { hp: 36, v: 2, r: .65, dmg: 14 }, gigante: { hp: 1500, v: 1.5, r: 2.3, dmg: 32 },
+};
+const DAYS = [
+  { calm: 180, waves: { operario: 20, corredor: 6 }, over: 34, gap: 2.4 },
+  { calm: 165, waves: { operario: 26, corredor: 10, corrosivo: 5 }, over: 40, gap: 2.8 },
+  { calm: 180, waves: { operario: 28, corredor: 12, corrosivo: 7, gigante: 1 }, over: 42, gap: 4 },
+];
+export const UPG = {
+  agro: { nome: 'Eficiência agrícola', fx: ['Pá mais larga: +45% de alcance', 'Irrigador: a pá também rega'], cost: [140, 260] },
+  cool: { nome: 'Refrigeração', fx: ['Canhão esfria 40% mais rápido', 'Canhão esfria 80% mais rápido'], cost: [130, 240] },
+  power: { nome: 'Potência', fx: ['+30% de dano do canhão', '+60% de dano do canhão'], cost: [160, 300] },
+};
+export const EXPAND_COST = 220, BASKET = 90, CAN = 36, MECH_HP = 220, GEN_HP = 300, PULSE_R = 7.5;
+export const CELL = 1.25;
+export const PLACES = {
+  casa: { x: -10, z: -6.2, nome: 'Casa' }, celeiro: { x: 12, z: -7, nome: 'Celeiro' }, silo: { x: 6, z: -8.9, nome: 'Silo' },
+  oficina: { x: -6, z: 13, nome: 'Oficina' }, gerador: { x: 0, z: 2.4, nome: 'Gerador' }, vacas: { x: 20.5, z: -8.5, nome: 'Vacas' },
+};
+export const TREES = [[-16.5, -12], [-17, -6.5], [-4.8, -14], [-15.5, -17], [-20, -10], [0, -19], [-20, 4], [-19, 14], [14, -18], [25, -18]];
+export const COWS = [[20, -11], [23, -7.5]];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, TAU = Math.PI * 2;
+const angd = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+export const radius = exp => exp ? 43 : 38;
+
+export function layout(exp) {
+  const boxes = [], circles = [], fences = [];
+  const box = (x, z, hw, hd, tall = true) => boxes.push({ x, z, hw, hd, tall });
+  box(-10, -10.4, 3.1, 2.9); box(12, -11, 3.3, 2.5); box(-11, 9, 4.1, 3.1);
+  circles.push({ x: 6, z: -11.5, r: 1.9, tall: true }, { x: 0, z: 0, r: 1.6, tall: true });
+  for (const [x, z] of TREES) circles.push({ x, z, r: .4, tall: true });
+  for (const [x, z] of COWS) circles.push({ x, z, r: .8 });
+  // cercas: lado, com um portão de 5 m no intervalo [g0,g1]
+  const line = (x0, z0, x1, z1, g0, g1) => {
+    const h = z0 === z1, a = h ? x0 : z0, b = h ? x1 : z1;
+    const seg = (p, q) => { if (q - p < .1) return; fences.push({ h, p, q, c: h ? z0 : x0 }); h ? box((p + q) / 2, z0, (q - p) / 2, .12, false) : box(x0, (p + q) / 2, .12, (q - p) / 2, false); };
+    if (g0 === undefined) seg(a, b); else { seg(a, g0); seg(g1, b); }
+  };
+  const e = exp ? 24.5 : 17;
+  line(3, 3, e, 3, 7.5, 12.5); line(3, e > 17 ? 17 : 17, e, 17); line(3, 3, 3, 17, 7.5, 12.5); line(e, 3, e, 17, exp ? 7.5 : undefined, exp ? 12.5 : undefined);
+  line(17.5, -14, 25.5, -14); line(17.5, -4, 25.5, -4); line(25.5, -14, 25.5, -4); line(17.5, -14, 17.5, -4, -11, -6);
+  const plots = [[6.4, 6.4], [13.6, 6.4], [6.4, 13.6], [13.6, 13.6]]; if (exp) plots.push([20.9, 6.4], [20.9, 13.6]);
+  return { boxes, circles, fences, plots };
+}
+
+export class Sim {
+  constructor(o = {}) {
+    this.seed = (o.seed ?? (Math.random() * 1e9)) | 0; this.ev = []; this.quick = !!o.quick; this.assist = o.assist ?? 1; this.sig = '';
+    this.day = 1; this.money = 60; this.basket = { trigo: 0, repolho: 0, tomate: 0, leite: 0 }; this.store = { trigo: 0, repolho: 0, tomate: 0 };
+    this.can = CAN; this.up = { agro: 0, cool: 0, power: 0 }; this.exp = false; this.crop = 'trigo'; this.genHp = GEN_HP; this.mechHp = MECH_HP;
+    this.plots = []; this.tut = o.quick ? 99 : 0; this.stats = { kills: 0, colhidas: 0, ganho: 0 };
+    this.p = { x: 1.5, z: 5, vx: 0, vz: 0, dir: 0, stun: 0 };
+    this.m = { x: -11, z: 15, vx: 0, vz: 0, dir: 0, aim: 0, heat: 0, hot: false, spin: 0, cd: 0, dash: 0, dashCd: 0, pulseCd: 0, hitT: 0, coolT: 0 };
+    this.bolt = { x: 3, z: 6, dir: 0, v: 0, path: null, repath: 0, lost: 0, mode: 'seguir', bark: 0 };
+    this.in = false; this.time = 0;
+    if (o.save) this.load(o.save);
+    this.rebuild(); this.startDay(true);
+    if (this.quick) this.setupQuick();
+  }
+  rnd() { let t = this.seed = (this.seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  emit(t, d = {}) { this.ev.push({ t, ...d }); }
+  say(msg, kind = '') { this.emit('toast', { msg, kind }); }
+  rebuild() {
+    this.R = radius(this.exp); this.lay = layout(this.exp);
+    while (this.plots.length < this.lay.plots.length) this.plots.push({ cells: Array.from({ length: 16 }, () => ({ s: 0, crop: '', g: 0, w: false, hp: 1 })) });
+    this.gS = buildGrid(this.lay.boxes, this.lay.circles, .5, this.R); this.gB = buildGrid(this.lay.boxes, this.lay.circles, 1.15, this.R);
+    this.flows = {}; this.cells = [];
+    this.plots.forEach((pl, pi) => pl.cells.forEach((c, i) => { const [px, pz] = this.lay.plots[pi]; c.x = px + ((i % 4) - 1.5) * CELL; c.z = pz + ((i >> 2) - 1.5) * CELL; c.pi = pi; this.cells.push(c); }));
+  }
+  flow(key, x, z) { return this.flows[key] ||= flood(this.gS, x, z); }
+  save() {
+    const { day, money, basket, store, can, up, exp, crop, genHp, mechHp, tut, stats, seed } = this;
+    return JSON.parse(JSON.stringify({ v: 1, day, money, basket, store, can, up, exp, crop, genHp, mechHp, tut, stats, seed, cells: this.cells.map(c => [c.s, c.crop, +c.g.toFixed(3), c.w ? 1 : 0, +c.hp.toFixed(2)]) }));
+  }
+  load(s) {
+    for (const k of ['day', 'money', 'can', 'exp', 'crop', 'genHp', 'mechHp', 'tut', 'seed']) this[k] = s[k];
+    for (const k of ['basket', 'store', 'up', 'stats']) this[k] = { ...this[k], ...s[k] };
+    this.plots = []; for (let i = 0; i < s.cells.length; i += 16) this.plots.push({ cells: s.cells.slice(i, i + 16).map(a => ({ s: a[0], crop: a[1], g: a[2], w: !!a[3], hp: a[4] })) });
+  }
+  conf() { const i = Math.min(this.day, 3) - 1, d = DAYS[i], k = this.day > 3 ? 1 + (this.day - 3) * .18 : 1; return { ...d, waves: Object.fromEntries(Object.entries(d.waves).map(([t, n]) => [t, t === 'gigante' ? (this.day % 3 === 0 ? 1 : 0) : Math.round(n * k)])) }; }
+  startDay(first) {
+    this.phase = 'dia'; this.cf = this.conf(); this.t = this.cf.calm * (first ? 1 : .94 + this.rnd() * .12); this.len = this.t;
+    this.enemies = []; this.bullets = []; this.acid = []; this.queue = []; this.dig = null; this.digT = 14; this.milk = COWS.map(() => true); this.breach = null; this.hold = 0; this.route = null; this.lost = 0; this.pick = null; this.report = null; this.work = { t: 0, type: null, idle: 0 };
+    this.nid = this.nid || 1;
+    if (!first) { this.in = false; Object.assign(this.p, { x: -10, z: -5, vx: 0, vz: 0, dir: 0, stun: 0 }); this.unstick(); Object.assign(this.bolt, { x: -8.5, z: -4.5, path: null }); }
+  }
+  unstick() { Object.assign(this.m, { vx: 0, vz: 0, heat: 0, hot: false, spin: 0, dash: 0, dashCd: 0, pulseCd: 0 }); if (!this.in && Math.hypot(this.m.x + 10, this.m.z + 5) < 4) { this.m.x = -11; this.m.z = 15; } }
+  setupQuick() {
+    this.day = 3; this.cf = this.conf(); this.up = { agro: 1, cool: 1, power: 1 }; this.money = 200;
+    this.cells.forEach((c, i) => Object.assign(c, { s: 2, crop: ['trigo', 'repolho', 'tomate', 'trigo'][c.pi % 4], g: 1, w: true, hp: 1 }));
+    this.m.x = 0; this.m.z = 6; this.in = true; this.p.x = 0; this.p.z = 6; this.startAlert(8);
+  }
+  startAlert(t = 30) {
+    this.phase = 'alerta'; this.t = this.len = t; const a = this.rnd() * TAU; this.breach = { a, half: this.cf.gap, open: 0, x: Math.cos(a) * this.R, z: Math.sin(a) * this.R, seal: 0 };
+    this.snap = { ...this.save(), quick: this.quick }; this.dig = null;
+    const q = []; for (const [k, n] of Object.entries(this.cf.waves)) for (let i = 0; i < n; i++) q.push({ k, t: k === 'gigante' ? this.cf.over * .45 : (k === 'operario' ? 0 : 5) + (i / n) * (this.cf.over - 5) + this.rnd() * 2 });
+    this.queue = q.sort((a, b) => a.t - b.t); this.total = q.length; this.it = 0;
+    for (let i = 0; i < 5; i++) this.spawn('operario'); this.queue = this.queue.filter((e, i) => { if (e.k === 'operario' && this.skip < 5) { this.skip++; return false; } return true; }, this.skip = 0);
+    this.emit('alert'); this.say('Bolt farejou o enxame! Embarque no Ferrugem.', 'warn');
+  }
+  retry() { const s = this.snap, q = s.quick; this.load(s); this.genHp = Math.max(this.genHp, GEN_HP * .6); this.mechHp = Math.max(this.mechHp, MECH_HP * .6); this.rebuild(); this.startDay(true); this.cf = this.conf(); this.in = true; this.m.x = 0; this.m.z = 6; this.p.x = 0; this.p.z = 6; this.unstick(); this.quick = q; this.startAlert(10); this.emit('reset'); }
+
+  // ------------------------------------------------ economia
+  pay(n) { if (this.money < n) { this.say('Moedas insuficientes', 'bad'); this.emit('deny'); return false; } this.money -= n; return true; }
+  count() { const b = this.basket; return b.trigo + b.repolho + b.tomate + b.leite; }
+  sell() {
+    let v = 0; for (const k in CROPS) { v += this.basket[k] * CROPS[k].price; this.basket[k] = 0; } v += this.basket.leite * 12; this.basket.leite = 0;
+    if (!v) return 0; this.money += v; this.stats.ganho += v; this.emit('sell', { v }); this.say(`Venda: +${v} moedas`, 'good'); if (this.tut === 4) this.tut = 5; return v;
+  }
+  stock() { let n = 0; for (const k in CROPS) { n += this.basket[k]; this.store[k] += this.basket[k]; this.basket[k] = 0; } if (n) { this.emit('pick'); this.say(`${n} itens guardados: valem +20% amanhã`, 'good'); } return n; }
+  storeValue() { let v = 0; for (const k in CROPS) v += this.store[k] * CROPS[k].price; return Math.round(v * 1.2); }
+  refill() { this.can = CAN; this.emit('water'); }
+  buy(k) { const l = this.up[k]; if (l >= 2 || !this.pay(UPG[k].cost[l])) return false; this.up[k]++; this.emit('buy'); this.say(`${UPG[k].nome} nível ${l + 1}`, 'good'); return true; }
+  repairCost() { return Math.ceil((MECH_HP - this.mechHp) * .35); }
+  repair() { const c = this.repairCost(); if (!c) return false; const pay = Math.min(c, this.money); if (!pay) { this.pay(1); return false; } this.money -= pay; this.mechHp = pay === c ? MECH_HP : Math.min(MECH_HP, this.mechHp + pay / .35); this.emit('buy'); return true; }
+  genCost() { return Math.ceil((GEN_HP - this.genHp) * .25); }
+  repairGen() { const c = this.genCost(); if (!c) return false; const pay = Math.min(c, this.money); if (!pay) { this.pay(1); return false; } this.money -= pay; this.genHp = pay === c ? GEN_HP : Math.min(GEN_HP, this.genHp + pay * 4); this.emit('buy'); return true; }
+  expand() { if (this.exp || this.phase !== 'dia' && this.phase !== 'calma' || !this.pay(EXPAND_COST)) return false; this.exp = true; const a = this.breach; this.rebuild(); if (a) { a.x = Math.cos(a.a) * this.R; a.z = Math.sin(a.a) * this.R; } this.emit('expand'); this.say('Novo módulo de cultivo! A redoma cresceu.', 'good'); return true; }
+  sleep() {
+    if (this.phase !== 'calma') return false;
+    for (const c of this.cells) if (c.s === 2) { if (c.w) this.grow(c, 30 / CROPS[c.crop].grow); }
+    const v = this.storeValue(); for (const k in this.store) this.store[k] = 0; if (v) { this.money += v; this.stats.ganho += v; }
+    this.day++; this.startDay(false); this.can = CAN; if (this.money < 25) this.money = 25;
+    this.emit('newday', { v }); return true;
+  }
+  grow(c, d) { const half = c.g < .5; c.g += d; if (half && c.g >= .5) { c.g = .5; c.w = false; } if (c.g >= 1) { if (!c.ripe) this.emit('ripe', { x: c.x, z: c.z }); c.g = 1; c.ripe = true; } }
+
+  // ------------------------------------------------ ação contextual
+  need(c) { return c.s === 0 ? 'arar' : c.s === 1 ? 'plantar' : c.g >= 1 ? 'colher' : !c.w ? 'regar' : null; }
+  can_(t) { return this.in ? t === 'arar' || t === 'colher' || (t === 'regar' && this.up.agro > 1) : true; }
+  cellsNear(x, z, r, type) { const o = []; for (const c of this.cells) { const d = Math.hypot(c.x - x, c.z - z); if (d < r) { const n = this.need(c); if (n && this.can_(n) && (!type || n === type)) o.push([d, c, n]); } } return o.sort((a, b) => a[0] - b[0]); }
+  workPoint() { const b = this.in ? this.m : this.p, k = this.in ? 1.3 : .8; return [b.x + Math.sin(b.dir) * k, b.z + Math.cos(b.dir) * k]; }
+  context() {
+    const b = this.in ? this.m : this.p, near = (x, z, r) => Math.hypot(b.x - x, b.z - z) < r, calm = this.phase === 'dia' || this.phase === 'calma', br = this.breach;
+    if (this.phase === 'calma' && br && br.open > 0 && near(br.x, br.z, 5.5)) return { id: 'selar', label: 'Selar', hold: 2.6 };
+    if (!this.in && this.mechHp <= 0 && near(this.m.x, this.m.z, 3.4)) return { id: 'consertar', label: 'Consertar', hold: 3.2 };
+    if (this.in) { if (!calm) return null; }
+    else {
+      if (this.dig && near(this.dig.x, this.dig.z, 1.8)) return { id: 'cavar', label: 'Cavar', hold: .8 };
+      for (const k of calm ? ['casa', 'celeiro', 'silo', 'oficina', 'gerador'] : ['oficina']) if (near(PLACES[k].x, PLACES[k].z, k === 'gerador' ? 1.6 : 2.3) && (k !== 'gerador' || this.genHp < GEN_HP)) return { id: k, label: { casa: 'Entrar', celeiro: 'Vender', silo: 'Silo', oficina: 'Oficina', gerador: 'Reparar' }[k], panel: true };
+      for (let i = 0; i < COWS.length; i++) if (this.milk[i] && near(...COWS[i], 2.2)) return { id: 'ordenhar', label: 'Ordenhar', hold: 1, i };
+    }
+    const [x, z] = this.workPoint(), c = this.cellsNear(x, z, this.in ? 2.6 : 1.5, this.work.type)[0];
+    if (!c) return null;
+    return { id: c[2], label: { arar: 'Arar', plantar: 'Plantar', colher: 'Colher', regar: 'Regar' }[c[2]], cell: c[1] };
+  }
+  farm(c, type) {
+    if (type === 'arar') { c.s = 1; }
+    else if (type === 'plantar') { const k = CROPS[this.crop]; if (this.money < k.seed) { this.warn('Sem moedas para sementes'); return false; } this.money -= k.seed; Object.assign(c, { s: 2, crop: this.crop, g: 0, w: false, hp: 1, ripe: false }); }
+    else if (type === 'regar') { if (!this.in) { if (this.can <= 0) { this.warn('Regador vazio: encha no silo'); return false; } this.can--; } c.w = true; }
+    else if (type === 'colher') { if (this.count() >= BASKET) { this.warn('Cesta cheia: venda no celeiro'); return false; } this.basket[c.crop]++; this.stats.colhidas++; Object.assign(c, { s: 0, g: 0, w: false, ripe: false }); }
+    this.emit('farm', { type, x: c.x, z: c.z, crop: c.crop }); this.tutStep(type); return true;
+  }
+  warn(m) { if (this.time > (this.warnT || 0)) { this.warnT = this.time + 2.5; this.say(m, 'bad'); this.emit('deny'); } }
+  tutStep(t) { const s = ['arar', 'plantar', 'regar', 'colher'].indexOf(t); if (s === this.tut) { this.tutN = (this.tutN || 0) + 1; if (this.tutN >= (s === 3 ? 1 : 6)) { this.tut++; this.tutN = 0; } } }
+  doWork(inp) {
+    const w = this.work, cx = this.ctx = this.context();
+    if (!inp.action && !inp.actionPress) { w.type = null; w.t = Math.min(w.t, .05); this.hold = 0; this.holdId = null; return; }
+    if (!cx) { w.idle += DT; if (w.idle > .8 && Math.hypot(this.p.vx, this.p.vz) < .3 && !this.in) w.type = null; this.hold = 0; return; }
+    if (cx.hold) {
+      if (this.holdId !== cx.id) { this.holdId = cx.id; this.hold = 0; } if (this.holdDone) return; this.hold += DT / cx.hold;
+      if (this.hold >= 1) { this.hold = 0; this.holdDone = true; this.finishHold(cx); } return;
+    }
+    if (cx.panel) { if (inp.actionPress) this.emit('panel', { id: cx.id }); return; }
+    w.type ||= cx.id; w.idle = 0; w.t -= DT; if (w.t > 0) return;
+    const [x, z] = this.workPoint();
+    if (this.in) { const r = this.up.agro ? 2.9 : 2; let n = 0; for (const c of this.cellsNear(x, z, r, w.type)) if (this.farm(c[1], w.type)) n++; else break; w.t = .1; }
+    else { this.farm(cx.cell, cx.id); w.t = .2; }
+  }
+  finishHold(c) {
+    if (c.id === 'selar') { this.breach.open = 0; this.breach.sealed = true; this.emit('sealed', { x: this.breach.x, z: this.breach.z }); this.say('Brecha selada. Volte para casa para encerrar o dia.', 'good'); }
+    if (c.id === 'consertar') { this.mechHp = MECH_HP * .45; this.emit('fixed', this.m); this.say('Ferrugem voltou a funcionar!', 'good'); }
+    if (c.id === 'cavar') { const v = 15 + Math.floor(this.rnd() * 20); this.money += v; this.emit('found', { x: this.dig.x, z: this.dig.z, v }); this.say(`Bolt achou sucata: +${v}`, 'good'); this.dig = null; this.digT = 24 + this.rnd() * 14; }
+    if (c.id === 'ordenhar') { this.milk[c.i] = false; this.basket.leite += 2; this.emit('pick'); this.say('+2 leites na cesta', 'good'); }
+  }
+  toggleMech() {
+    const { p, m } = this;
+    if (this.in) {
+      for (let k = 0; k < 24; k++) { const a = m.dir + Math.PI / 2 + (k % 8) * Math.PI / 4, r = 2 + Math.floor(k / 8) * .8, x = m.x + Math.sin(a) * r, z = m.z + Math.cos(a) * r; if (!this.gS[cellOf(x, z)] && clear(this.gS, m.x, m.z, x, z) || (k > 15 && !this.gS[cellOf(x, z)])) { p.x = x; p.z = z; p.vx = p.vz = 0; p.dir = a; this.in = false; m.spin = 0; this.route = null; this.emit('exit'); return true; } }
+      this.say('Sem espaço para descer aqui', 'bad'); return false;
+    }
+    if (Math.hypot(p.x - m.x, p.z - m.z) > 3.6) return false;
+    if (this.mechHp <= 0) { this.say('Ferrugem quebrado: segure Consertar', 'bad'); return false; }
+    this.in = true; this.route = null; this.emit('enter'); if (this.tut === 5) this.tut = 6; return true;
+  }
+  goTo(x, z) {
+    const b = this.in ? this.m : this.p, R = this.R - 2, d = Math.hypot(x, z); if (d > R) { x *= R / d; z *= R / d; }
+    const path = findPath(this.in ? this.gB : this.gS, b.x, b.z, x, z); this.route = path.length ? { path, t: 0, bx: b.x, bz: b.z } : null; if (path.length) this.emit('route');
+  }
+
+  // ------------------------------------------------ passo
+  collide(b, r) {
+    let hit = false;
+    for (const c of this.lay.boxes) { const dx = b.x - c.x, dz = b.z - c.z, nx = clamp(dx, -c.hw, c.hw), nz = clamp(dz, -c.hd, c.hd), ex = dx - nx, ez = dz - nz, d = ex * ex + ez * ez; if (d >= r * r) continue; hit = true; if (d > 1e-8) { const l = Math.sqrt(d), k = (r - l) / l; b.x += ex * k; b.z += ez * k; } else { const px = c.hw - Math.abs(dx), pz = c.hd - Math.abs(dz); if (px < pz) b.x += Math.sign(dx || 1) * (px + r); else b.z += Math.sign(dz || 1) * (pz + r); } }
+    for (const c of this.lay.circles) { const dx = b.x - c.x, dz = b.z - c.z, d = Math.hypot(dx, dz), q = c.r + r; if (d < q) { hit = true; const k = (q - d) / (d || 1); b.x += (dx || .01) * k; b.z += dz * k; } }
+    return hit;
+  }
+  dome(b, r) { const d = Math.hypot(b.x, b.z), m = this.R - .5 - r; if (d > m) { b.x *= m / d; b.z *= m / d; } }
+  step(inp) {
+    this.time += DT; const { p, m } = this;
+    if (inp.mech) this.toggleMech();
+    if (inp.goto) this.goTo(inp.goto.x, inp.goto.z);
+    if (!inp.action) this.holdDone = false;
+    let mx = inp.mx || 0, mz = inp.mz || 0, l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; l = 1; }
+    if (l > .02) this.route = null;
+    const b = this.in ? m : p;
+    if (this.route) {
+      const q = this.route.path[0], dx = q.x - b.x, dz = q.z - b.z, d = Math.hypot(dx, dz);
+      if (d < (this.route.path.length > 1 ? .5 : .2)) { this.route.path.shift(); if (!this.route.path.length) this.route = null; }
+      else { const k = this.route.path.length > 1 ? 1 : clamp(d * 1.4, .25, 1); mx = dx / d * k; mz = dz / d * k; l = k; }
+      if (this.route && (this.route.t += DT) > .8) { if (Math.hypot(b.x - this.route.bx, b.z - this.route.bz) < .25) this.route = null; else { this.route.t = 0; this.route.bx = b.x; this.route.bz = b.z; } }
+    }
+    if (this.in) this.stepMech(inp, mx, mz, l);
+    else {
+      if (p.stun > 0) { p.stun -= DT; mx = mz = 0; }
+      const k = 1 - Math.exp(-(l > .02 ? 22 : 30) * DT); p.vx += (mx * 5.8 - p.vx) * k; p.vz += (mz * 5.8 - p.vz) * k;
+      if (l > .02) p.dir += angd(Math.atan2(mx, mz), p.dir) * (1 - Math.exp(-18 * DT)); else if (Math.hypot(p.vx, p.vz) < .1) p.vx = p.vz = 0;
+      p.x += p.vx * DT; p.z += p.vz * DT; this.collide(p, .38);
+      const dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz); if (d < 1.4) { p.x += dx / (d || 1) * (1.4 - d); p.z += dz / (d || 1) * (1.4 - d); this.collide(p, .38); }
+      this.dome(p, .4); m.vx = m.vz = 0; this.cool(1);
+    }
+    if (this.in) { p.x = m.x; p.z = m.z; }
+    this.stepBolt(); this.doWork(inp); this.stepPhase();
+    for (const c of this.cells) if (c.s === 2 && c.w && c.g < 1) this.grow(c, DT / CROPS[c.crop].grow);
+    this.stepEnemies(); this.stepBullets(); this.stepAcid();
+  }
+  cool(k) { const m = this.m; m.coolT -= DT; const r = .3 * [1, 1.4, 1.8][this.up.cool] * k; if (m.coolT <= 0 || m.hot) m.heat = Math.max(0, m.heat - r * DT * (m.hot ? .7 : 1)); if (m.hot && m.heat <= .22) { m.hot = false; this.emit('cooled'); } m.dashCd = Math.max(0, m.dashCd - DT); m.pulseCd = Math.max(0, m.pulseCd - DT); m.spin = Math.max(0, m.spin - DT * 2.2 * (this.firing ? 0 : 1)); }
+  stepMech(inp, mx, mz, l) {
+    const m = this.m, sp = 6.6;
+    if (inp.dash && m.dashCd <= 0) { const a = l > .05 ? Math.atan2(mx, mz) : m.dir; m.dash = .24; m.dx = Math.sin(a); m.dz = Math.cos(a); m.dashCd = 3.2; this.emit('dash', { x: m.x, z: m.z, a }); }
+    if (m.dash > 0) { m.dash -= DT; m.vx = m.dx * 23; m.vz = m.dz * 23; if (m.dash <= 0) { m.vx *= .25; m.vz *= .25; } }
+    else { const tx = mx * sp - m.vx, tz = mz * sp - m.vz, d = Math.hypot(tx, tz), a = (l > .02 ? 30 : 38) * DT; if (d <= a) { m.vx += tx; m.vz += tz; } else { m.vx += tx / d * a; m.vz += tz / d * a; } }
+    if (l > .05) m.dir += angd(Math.atan2(mx, mz), m.dir) * (1 - Math.exp(-9 * DT));
+    m.x += m.vx * DT; m.z += m.vz * DT; this.collide(m, 1.05); this.dome(m, 1.1);
+    const inv = this.enemies.length > 0; let aim = null; this.target = null;
+    if (inp.aim) { aim = Math.atan2(inp.aim.x, inp.aim.z); this.target = this.assistTarget(aim); if (this.target) { const e = this.target, d = Math.hypot(e.x - m.x, e.z - m.z), t = d / 38; aim = Math.atan2(e.x + e.vx * t - m.x, e.z + e.vz * t - m.z); } }
+    const want = aim ?? (inv && !inp.fire ? m.aim : m.dir); m.aim += angd(want, m.aim) * (1 - Math.exp(-(aim !== null ? 26 : 6) * DT));
+    this.firing = !!inp.fire && !m.hot; m.cd -= DT; m.hitT = Math.max(0, m.hitT - DT);
+    if (this.firing) {
+      m.spin = Math.min(1, m.spin + DT / .75);
+      if (m.cd <= 0) {
+        m.cd = 1 / (4.5 + 7.5 * m.spin); const s = (this.rnd() - .5) * (.03 + .07 * m.spin * m.heat), a = m.aim + s, ox = Math.cos(m.aim) * -1.15 + Math.sin(m.aim) * 1.3, oz = -Math.sin(m.aim) * -1.15 + Math.cos(m.aim) * 1.3;
+        // convergência: o cano fica no ombro, mas a mira parte do centro
+        const tx = m.x + Math.sin(a) * 14, tz = m.z + Math.cos(a) * 14, d = Math.hypot(tx - m.x - ox, tz - m.z - oz);
+        if (this.bullets.length < 90) this.bullets.push({ x: m.x + ox, z: m.z + oz, vx: (tx - m.x - ox) / d * 38, vz: (tz - m.z - oz) / d * 38, t: .62, dmg: 10 * [1, 1.3, 1.6][this.up.power] });
+        m.heat += .02 + .013 * m.spin; m.coolT = .3; m.vx -= Math.sin(a) * .35; m.vz -= Math.cos(a) * .35; this.emit('shot', { x: m.x + ox, z: m.z + oz, a, h: m.heat });
+        if (m.heat >= 1) { m.heat = 1; m.hot = true; this.emit('hot'); }
+      }
+    }
+    this.cool(1);
+    if (inp.pulse && m.pulseCd <= 0) { m.pulseCd = 8; this.emit('pulse', { x: m.x, z: m.z }); for (const e of this.enemies) { const dx = e.x - m.x, dz = e.z - m.z, d = Math.hypot(dx, dz); if (d < PULSE_R + e.r) { this.hurt(e, 16, 0, 0); if (e.k !== 'gigante') { e.kx = dx / (d || 1) * 15; e.kz = dz / (d || 1) * 15; e.stun = 1.1; } } } }
+  }
+  assistTarget(a) {
+    const lim = [0, .2, .36][this.assist]; if (!lim) return null; const m = this.m; let best = null, bs = 1e9;
+    for (const e of this.enemies) { const dx = e.x - m.x, dz = e.z - m.z, d = Math.hypot(dx, dz); if (d > 24) continue; const da = Math.abs(angd(Math.atan2(dx, dz), a)); if (da > lim + e.r / d) continue; const s = da * 10 + d * .06 - (e.id === this.pick ? 2 : 0) + (this.out(e) ? 1 : 0); if (s < bs) { bs = s; best = e; } } return best;
+  }
+  out(e) { return Math.hypot(e.x, e.z) > this.R; }
+  stepPhase() {
+    const q = this.phase;
+    if (q === 'dia') {
+      this.t -= DT; if (this.t <= 0) return this.startAlert();
+      if (!this.dig && (this.digT -= DT) <= 0) for (let k = 0; k < 20; k++) { const a = this.rnd() * TAU, r = 8 + this.rnd() * 18, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!this.gB[cellOf(x, z)] && !(x > 2 && x < 26 && z > 2 && z < 18)) { this.dig = { x, z }; this.emit('bark', this.bolt); this.say('Bolt farejou algo! Siga-o.'); break; } }
+    } else if (q === 'alerta') {
+      this.t -= DT; if (this.t <= 0) { this.phase = 'invasao'; this.breach.open = .01; this.emit('breach', { x: this.breach.x, z: this.breach.z }); this.say('A redoma rompeu!', 'bad'); this.t = 0; }
+    } else if (q === 'invasao') {
+      this.breach.open = Math.min(1, this.breach.open + DT * 2); this.it += DT; while (this.queue.length && this.queue[0].t < this.it && this.enemies.length < 70) this.spawn(this.queue.shift().k);
+      if (this.genHp <= 0) { this.genHp = 0; this.phase = 'derrota'; this.emit('defeat'); return; }
+      if (!this.queue.length && !this.enemies.length) { this.phase = 'calma'; this.acid = []; this.report = { lost: this.lost, mech: this.repairCost(), gen: this.genCost() }; this.emit('victory', this.report); if (this.day === 3 && !this.quick) this.won = true; }
+    }
+  }
+  spawn(k) { const b = this.breach, a = b.a + (this.rnd() - .5) * .34, r = this.R + (k === 'gigante' ? 9 : 7 + this.rnd() * 7), d = ENEMY[k]; const e = { id: this.nid++, k, x: Math.cos(a) * r, z: Math.sin(a) * r, vx: 0, vz: 0, kx: 0, kz: 0, dir: Math.atan2(-Math.cos(a), -Math.sin(a)), hp: d.hp, max: d.hp, r: d.r, cd: this.rnd() * 2, stun: 0, hit: 0, side: this.rnd() < .5 ? -1 : 1, ph: this.rnd() * 9, st: 'andar', stT: 3, inside: false }; this.enemies.push(e); if (k === 'gigante') { this.emit('giant', e); this.say('GIGANTE! Desvie da investida e acerte o núcleo.', 'bad'); } return e; }
+  hurt(e, d, kx, kz) {
+    if (e.hp <= 0) return; let weak = false; if (e.k === 'gigante') { weak = e.st === 'exposto'; d *= weak ? 2.2 : .3; }
+    e.hp -= d; e.hit = .1; if (e.k !== 'gigante') { e.kx += kx; e.kz += kz; } this.emit('hit', { x: e.x, z: e.z, k: e.k, weak, r: e.r });
+    if (e.hp <= 0) { this.stats.kills++; this.emit('kill', { x: e.x, z: e.z, k: e.k }); }
+  }
+  hurtMech(d, x, z) { const m = this.m; if (m.dash > 0) return; this.mechHp -= d; m.hitT = .25; this.emit('mechhit', { d, x, z }); if (this.mechHp <= 0) { this.mechHp = 0; this.emit('mechdown', { x: m.x, z: m.z }); this.say('Ferrugem parou! Segure Consertar ao lado dele.', 'bad'); if (this.in && !this.toggleMech()) { this.in = false; } } }
+  hurtGen(d) { if (this.genHp > 0) { this.genHp = Math.max(0, this.genHp - d); if (this.time > (this.genT || 0)) { this.genT = this.time + .6; this.emit('genhit'); } } }
+  kill(c) { Object.assign(c, { s: 0, g: 0, w: false, ripe: false }); this.lost++; this.emit('croplost', { x: c.x, z: c.z }); }
+  stepEnemies() {
+    const E = this.enemies; if (!E.length) return; const { m, p, R } = this, br = this.breach, tgt = this.in ? m : p;
+    if (this.in && (this.pfT = (this.pfT || 0) - DT) <= 0) { this.pfT = .5; this.pf = flood(this.gS, m.x, m.z, -1, this.pf); }
+    const ca = Math.cos(br.a), sa = Math.sin(br.a);
+    for (const e of E) {
+      const D = ENEMY[e.k]; e.hit = Math.max(0, e.hit - DT); e.cd -= DT; if (e.stun > 0) e.stun -= DT;
+      const r = Math.hypot(e.x, e.z), lat = -e.x * sa + e.z * ca, half = Math.max(.1, br.half - e.r * .8); let dx = 0, dz = 0, v = D.v;
+      if (!e.inside) {
+        if (br.open <= 0) { const gx = ca * (R + e.r + .5) - sa * clamp(lat, -3, 3), gz = sa * (R + e.r + .5) + ca * clamp(lat, -3, 3); dx = gx - e.x; dz = gz - e.z; if (Math.hypot(dx, dz) < .5) { dx = dz = 0; if (e.cd <= 0) { e.cd = .7 + this.rnd(); this.emit('domehit', { x: e.x, z: e.z }); } } }
+        else { const k = Math.abs(lat) < half && r < R + 5 ? R - 5 : R + 1.2; dx = ca * k - sa * clamp(lat, -half * .6, half * .6) - e.x; dz = sa * k + ca * clamp(lat, -half * .6, half * .6) - e.z; v *= 1.25; }
+        if (r < R - 1) { e.inside = true; this.emit('enterdome', e); }
+      } else if (e.k === 'gigante') [dx, dz, v] = this.giant(e);
+      else {
+        let gx, gz, key = null, reach = e.r + .5;
+        const plant = (e.k === 'operario' || (e.k === 'corrosivo' && !this.in)) ? this.nearCrop(e) : null;
+        if (e.k === 'corredor' && this.in) { gx = m.x; gz = m.z; key = 'm'; reach = e.r + 1.25; }
+        else if (e.k === 'corrosivo' && this.in && Math.hypot(m.x - e.x, m.z - e.z) < 16) { gx = m.x; gz = m.z; key = 'm'; reach = 9; }
+        else if (plant) { gx = plant.x; gz = plant.z; key = 'p' + plant.pi; reach = e.k === 'corrosivo' ? 8 : .35; }
+        else { gx = 0; gz = 0; key = 'g'; reach = e.k === 'corrosivo' ? 8 : 1.6 + e.r + .25; }
+        e.tg = key; const d = Math.hypot(gx - e.x, gz - e.z);
+        if (d < reach) this.attack(e, key, plant, gx, gz);
+        else if (d < 3.2 || (key === 'm' && d < 7 && clear(this.gS, e.x, e.z, gx, gz))) { dx = gx - e.x; dz = gz - e.z; if (e.k === 'corredor' && d > 2.4) { const s = e.side * .8; [dx, dz] = [dx + dz * s, dz - dx * s]; } }
+        else { const f = key === 'm' ? this.pf : key === 'g' ? this.flow('g', 0, 2) : this.flow(key, ...this.lay.plots[+key[1]]), q = f && flowDir(f, this.gS, e.x, e.z); if (q) { dx = q.x; dz = q.z; const s = e.k === 'corredor' ? e.side * .55 * Math.min(1, d / 14) : Math.sin(this.time * .7 + e.ph) * .25; [dx, dz] = [dx + dz * s, dz - dx * s]; } else { dx = gx - e.x; dz = gz - e.z; } }
+        if (!this.in && p.stun <= 0 && Math.hypot(p.x - e.x, p.z - e.z) < e.r + .4) { p.stun = .5; const q = Math.hypot(p.x - e.x, p.z - e.z) || 1; p.vx = (p.x - e.x) / q * 11; p.vz = (p.z - e.z) / q * 11; this.emit('ouch', p); }
+      }
+      if (e.stun > 0) v = 0; const l = Math.hypot(dx, dz);
+      if (l > .01) { dx /= l; dz /= l; if (v > .1) e.dir += angd(Math.atan2(dx, dz), e.dir) * (1 - Math.exp(-(e.k === 'gigante' ? 4 : 9) * DT)); } else v = 0;
+      e.vx += (dx * v - e.vx) * .18; e.vz += (dz * v - e.vz) * .18; const kd = Math.exp(-6 * DT); e.kx *= kd; e.kz *= kd;
+      e.x += (e.vx + e.kx) * DT; e.z += (e.vz + e.kz) * DT; if (e.inside) this.collide(e, e.k === 'gigante' ? .9 : e.r * .8);
+      // a parede da redoma só cede no trecho rompido
+      const r2 = Math.hypot(e.x, e.z), la = -e.x * sa + e.z * ca, gap = br.open > 0 && e.x * ca + e.z * sa > 0 && Math.abs(la) < half;
+      if (!gap) { if (e.inside) { if (r2 > R - e.r - .2) { const k = (R - e.r - .2) / r2; e.x *= k; e.z *= k; } } else if (r2 < R + e.r + .2) { const k = (R + e.r + .2) / r2; e.x *= k; e.z *= k; } } else if (e.inside && r2 > R - 1) { e.x *= (R - 1) / r2; e.z *= (R - 1) / r2; }
+    }
+    for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) { const a = E[i], b = E[j], dx = b.x - a.x, dz = b.z - a.z, q = (a.r + b.r) * .9, d2 = dx * dx + dz * dz; if (d2 < q * q && d2 > 1e-6) { const d = Math.sqrt(d2), k = (q - d) / d * .25, wa = a.r < 1 ? 1 : 0, wb = b.r < 1 ? 1 : 0; a.x -= dx * k * wa; a.z -= dz * k * wa; b.x += dx * k * wb; b.z += dz * k * wb; } }
+    if (this.in) for (const e of E) { const dx = e.x - m.x, dz = e.z - m.z, d = Math.hypot(dx, dz), q = e.r + 1; if (d < q && d > 0) { if (e.r > 1) { m.x -= dx / d * (q - d); m.z -= dz / d * (q - d); this.collide(m, 1.05); } else { e.x += dx / d * (q - d); e.z += dz / d * (q - d); if (m.dash > 0) this.hurt(e, 8, dx / d * 9, dz / d * 9); } } }
+    this.enemies = E.filter(e => e.hp > 0);
+  }
+  nearCrop(e) { if (e.crop && e.crop.s === 2 && (e.cropT -= DT) > 0) return e.crop; let b = null, bd = 1e9; for (const c of this.cells) if (c.s === 2) { const d = Math.hypot(c.x - e.x, c.z - e.z) + ((c.x * 7 + c.z * 13 + e.id * 5) % 5); if (d < bd) { bd = d; b = c; } } e.crop = b; e.cropT = 1.5; return b; }
+  attack(e, key, plant, gx, gz) {
+    e.dir += angd(Math.atan2(gx - e.x, gz - e.z), e.dir) * .2; if (e.stun > 0) return;
+    if (e.k === 'operario') { if (plant) { plant.hp -= DT / 2.6; e.chew = this.time; if (plant.hp <= 0) this.kill(plant); } else this.hurtGen(ENEMY.operario.dmg * DT); }
+    else if (e.cd <= 0) {
+      if (e.k === 'corredor') { e.cd = 1.3; if (key === 'm') this.hurtMech(ENEMY.corredor.dmg, e.x, e.z); else this.hurtGen(6); e.kx = (e.x - gx) * 3; e.kz = (e.z - gz) * 3; }
+      else if (this.acid.length < 24) { e.cd = 3.4; const t = this.in ? .35 : 0, x = gx + (key === 'm' ? this.m.vx * t : 0), z = gz + (key === 'm' ? this.m.vz * t : 0); this.acid.push({ x, z, sx: e.x, sz: e.z, t: 0, T: 1.25, r: 2, on: key }); this.emit('spit', { x: e.x, z: e.z }); }
+    }
+  }
+  stepAcid() { for (const a of this.acid) { a.t += DT; if (a.t >= a.T && !a.done) { a.done = true; this.emit('splash', { x: a.x, z: a.z }); if (this.in && Math.hypot(this.m.x - a.x, this.m.z - a.z) < a.r + .6) this.hurtMech(ENEMY.corrosivo.dmg, a.x, a.z); for (const c of this.cells) if (c.s === 2 && Math.hypot(c.x - a.x, c.z - a.z) < a.r * .7) { c.hp -= .55; if (c.hp <= 0) this.kill(c); } if (Math.hypot(a.x, a.z) < a.r + 1.2) this.hurtGen(10); if (!this.in && Math.hypot(this.p.x - a.x, this.p.z - a.z) < a.r) { this.p.stun = .7; this.emit('ouch', this.p); } } } this.acid = this.acid.filter(a => a.t < a.T + .6); }
+  giant(e) {
+    const m = this.m, on = this.in && Math.hypot(m.x - e.x, m.z - e.z) < 24, gx = on ? m.x : 0, gz = on ? m.z : 0, dx = gx - e.x, dz = gz - e.z, d = Math.hypot(dx, dz); e.stT -= DT;
+    if (e.st === 'andar') {
+      if (on && d < 15 && e.stT <= 0) { e.st = 'mirar'; e.stT = 1.25; e.ca = Math.atan2(dx, dz); this.emit('roar', e); return [0, 0, 0]; }
+      if (d < (on ? 3.6 : 4.4)) { if (e.cd <= 0) { e.cd = 1.6; if (on) this.hurtMech(14, e.x, e.z); else this.hurtGen(22); this.emit('stomp', e); } e.dir += angd(Math.atan2(dx, dz), e.dir) * .05; return [0, 0, 0]; }
+      if (!on) { const q = flowDir(this.flow('g', 0, 2), this.gS, e.x, e.z); if (q) return [q.x, q.z, 1.5]; } return [dx, dz, 1.5];
+    }
+    if (e.st === 'mirar') { e.dir += angd(e.ca, e.dir) * .15; if (e.stT <= 0) { e.st = 'investir'; e.stT = 1.05; e.struck = false; } else if (e.stT > .55 && on) e.ca += angd(Math.atan2(dx, dz), e.ca) * .06; return [0, 0, 0]; }
+    if (e.st === 'investir') {
+      e.dir = e.ca; if (on && !e.struck && d < e.r + 1.5) { e.struck = true; this.hurtMech(ENEMY.gigante.dmg, e.x, e.z); m.vx += Math.sin(e.ca) * 14; m.vz += Math.cos(e.ca) * 14; }
+      for (const c of this.cells) if (c.s === 2 && Math.hypot(c.x - e.x, c.z - e.z) < 1.6) this.kill(c);
+      if (e.stT <= 0) { e.st = 'exposto'; e.stT = 4; this.emit('exposed', e); } return [Math.sin(e.ca), Math.cos(e.ca), 15];
+    }
+    if (e.stT <= 0) { e.st = 'andar'; e.stT = 2.6; } return [0, 0, 0];
+  }
+  stepBullets() {
+    for (const b of this.bullets) {
+      b.t -= DT; b.x += b.vx * DT; b.z += b.vz * DT; const r = Math.hypot(b.x, b.z), br = this.breach;
+      for (const e of this.enemies) if (e.hp > 0 && Math.hypot(b.x - e.x, b.z - e.z) < e.r + .28) { this.hurt(e, b.dmg, b.vx * .07, b.vz * .07); b.t = 0; break; }
+      if (b.t <= 0) continue;
+      if (r > this.R - .3 && !b.out) { const open = br && br.open > 0 && b.x * Math.cos(br.a) + b.z * Math.sin(br.a) > 0 && Math.abs(-b.x * Math.sin(br.a) + b.z * Math.cos(br.a)) < br.half; if (open) b.out = true; else { b.t = 0; this.emit('domehit', { x: b.x, z: b.z, soft: true }); } }
+      for (const c of this.lay.boxes) if (c.tall && Math.abs(b.x - c.x) < c.hw && Math.abs(b.z - c.z) < c.hd) { b.t = 0; this.emit('spark', { x: b.x, z: b.z }); break; }
+    }
+    this.bullets = this.bullets.filter(b => b.t > 0);
+  }
+  stepBolt() {
+    const b = this.bolt, o = this.in ? this.m : this.p; let gx, gz, stop = .25, sp = 7.2;
+    const threat = this.phase === 'alerta';
+    if (this.dig && !threat) { b.mode = 'farejar'; const q = Math.hypot(this.dig.x - b.x, this.dig.z - b.z); gx = this.dig.x + .8; gz = this.dig.z + .2; stop = .5; sp = 6; if (q < 1.6) { b.dig = true; if ((b.bark -= DT) <= 0) { b.bark = 2.6; this.emit('bark', b); } } else b.dig = false; }
+    else { b.mode = threat ? 'alerta' : 'seguir'; b.dig = false; const k = this.in ? 3.2 : 1.7, s = this.in ? 2 : 1; gx = o.x - Math.sin(o.dir) * k + Math.cos(o.dir) * s; gz = o.z - Math.cos(o.dir) * k - Math.sin(o.dir) * s; stop = 1; if (threat && (b.bark -= DT) <= 0) { b.bark = 1.8; this.emit('bark', b); } }
+    const d = Math.hypot(gx - b.x, gz - b.z); b.repath -= DT; let tx = gx, tz = gz;
+    if (d > 2.5 && !clear(this.gS, b.x, b.z, gx, gz)) {
+      if (b.repath <= 0) { b.repath = 1; b.path = findPath(this.gS, b.x, b.z, gx, gz); }
+      if (b.path?.length) { while (b.path.length > 1 && Math.hypot(b.path[0].x - b.x, b.path[0].z - b.z) < .5) b.path.shift(); tx = b.path[0].x; tz = b.path[0].z; }
+    } else b.path = null;
+    const dx = tx - b.x, dz = tz - b.z, l = Math.hypot(dx, dz), v = this.boltStuck ? 0 : d < stop ? 0 : Math.min(sp, 1.5 + d * 2.4); b.v += (v - b.v) * .15;
+    if (l > .05 && v > 0) { b.dir += angd(Math.atan2(dx, dz), b.dir) * .2; const ox = b.x, oz = b.z; b.x += dx / l * b.v * DT; b.z += dz / l * b.v * DT; this.collide(b, .25); this.dome(b, .4); b.lost = Math.hypot(b.x - ox, b.z - oz) < b.v * DT * .25 ? b.lost + DT : Math.max(0, b.lost - DT); }
+    else if (threat && this.breach) { b.dir += angd(Math.atan2(this.breach.x - b.x, this.breach.z - b.z), b.dir) * .1; }
+    if (this.boltStuck) b.lost += DT;
+    // preso ou muito longe: reaparece perto do dono em vez de buscar sem fim
+    if (b.lost > 2.5 || (d > 26 && !this.dig)) { b.lost = 0; b.path = null; const k = this.in ? 2.6 : 1.3; for (let i = 0; i < 8; i++) { const a = o.dir + Math.PI + i * .785, x = o.x + Math.sin(a) * k, z = o.z + Math.cos(a) * k; if (!this.gS[cellOf(x, z)]) { b.x = x; b.z = z; this.emit('poof', { x, z }); break; } } if (this.dig && d > 3) this.dig = null, this.digT = 20; }
+  }
+  objective() {
+    const q = this.phase, n = this.enemies.length + this.queue.length;
+    if (q === 'alerta') return this.in ? ['Vá até a brecha marcada', this.breach] : ['Embarque no Ferrugem', this.m];
+    if (q === 'invasao') return this.in ? [this.enemies.some(e => e.k === 'gigante') ? 'Derrube o gigante' : `Defenda a lavoura: ${n}`, null] : this.mechHp <= 0 ? ['Conserte o Ferrugem', this.m] : ['Embarque no Ferrugem', this.m];
+    if (q === 'calma') return this.breach.open > 0 ? ['Sele a brecha', this.breach] : ['Volte para casa', PLACES.casa];
+    if (q === 'derrota') return ['', null];
+    const f = this.lay.plots[0], F = { x: f[0], z: f[1] };
+    switch (this.tut) { case 0: return ['Are a terra do canteiro', F]; case 1: return ['Plante as sementes', F]; case 2: return [this.can ? 'Regue os brotos' : 'Encha o regador no silo', this.can ? F : PLACES.silo];
+      case 3: { const r = this.cells.find(c => c.s === 2 && c.g >= 1), t = this.cells.find(c => c.s === 2 && !c.w && c.g < 1); return r ? ['Colha as plantas maduras', r] : t ? [this.can ? 'Regue de novo na metade' : 'Encha o regador no silo', this.can ? t : PLACES.silo] : ['Cresce sozinho: ordenhe ou ajude o Bolt', this.dig || PLACES.vacas]; }
+      case 4: return ['Venda no celeiro', PLACES.celeiro]; case 5: return ['Ferrugem ara fileiras inteiras: embarque', this.m]; }
+    if (this.can === 0 && !this.in) return ['Encha o regador no silo', PLACES.silo];
+    if (this.count() >= BASKET) return ['Cesta cheia: venda no celeiro', PLACES.celeiro];
+    return ['Cultive antes do ataque', null];
+  }
+}
