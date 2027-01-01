@@ -69,7 +69,7 @@ function sangue(x, z, r) { const m = manchas.prox(); m.visible = true; m.positio
 
 // ---------- tiro ----------
 const frenteArma = () => new T.Vector3(0, 0, -1).applyQuaternion(arma.g.getWorldQuaternion(new T.Quaternion()));
-function ejetar(d) { suporte.updateMatrixWorld(true); const g12 = d.bala === '12', c = capsulas.prox(); c.visible = true; c.userData.tipo = d.bala; c.material.color.set(g12 ? 0xa8201a : 0xc39a45); c.material.metalness = g12 ? 0 : .4; c.scale.set(g12 ? 1.6 : 1, g12 ? 2 : 1, g12 ? 1.6 : 1); c.position.copy(arma.g.localToWorld(new T.Vector3(.02, .03, 0))); c.userData.v.set(1.6 + Math.random(), 1.4 + Math.random(), .3).applyQuaternion(suporte.quaternion); c.rotation.set(Math.random() * 3, 0, 1.5); }
+function ejetar(d) { suporte.updateMatrixWorld(true); const g12 = d.bala === '12', c = capsulas.prox(); c.visible = true; c.userData.tipo = d.bala; c.material.color.set(g12 ? 0xa8201a : 0xc39a45); c.material.metalness = g12 ? 0 : .4; c.scale.set(g12 ? 1.6 : 1, g12 ? 2 : 1, g12 ? 1.6 : 1); c.position.copy(arma.g.localToWorld(arma.janela?.clone() || new T.Vector3(.02, .03, 0))); c.userData.v.set(1.6 + Math.random(), 1.4 + Math.random(), .3).applyQuaternion(suporte.quaternion); c.rotation.set(Math.random() * 3, 0, 1.5); }
 // clarão do tiro: a parede encostada no cano não pode virar um holofote; quanto mais perto ela está, menos luz
 const LADOS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => new T.Vector3(x, 0, z));
 function clarao(o, forca, min = .07) { let d = 2.6; for (const l of LADOS4) { const h = raio(o, l, d); if (h) d = h.t; } flash.position.copy(o); flash.intensity = forca * clamp((d / 2.6) ** 1.5, min, 1); }
@@ -77,7 +77,7 @@ function atirar() {
   const d = arma.def; if (cadencia > 0) return;
   if (recarga > 0) { if (d.cartucho && arma.mun > 0) recarga = 0; else return; }
   if (arma.mun <= 0) { if (gatilho.novo) { som.manejo(arma.seco || d.trava ? 'morto' : 'vazio'); if (!arma.seco || seca <= 0) seca = 1.1; arma.seco = true; } cadencia = .18; return; }
-  arma.mun--; arma.seco = false; cadencia = d.cad; if (!arma.mun && d.trava) som.manejo('travou'); arma.puxa = 1; suporte.updateMatrixWorld(true);
+  arma.mun--; arma.seco = false; cadencia = d.cad; if (!arma.mun && d.trava) som.manejo('travou'); arma.puxa = 1; if (arma.anima) { arma.anima.tiroT = 0; arma.anima.atirou = true; } suporte.updateMatrixWorld(true);
   const o = arma.g.localToWorld(arma.boca.clone()), base = arma.g.localToWorld(new T.Vector3(0, arma.mira, -15)).sub(o).normalize(); som.tiro(d.voz, d.coice); som.zumbido(d.coice); inimigos.ouvir(j.pos); missao?.barulho(j.pos); tenso(.012);
   // se o cano atravessou uma parede, o tiro parte da câmera
   const ate = o.clone().sub(camera.position), L = ate.length(), ini = raio(camera.position, ate.normalize(), L) ? camera.position.clone() : o;
@@ -109,14 +109,17 @@ const encher = a => { a.mun = a.def.pente; a.reserva = cheio(a.def); }, melhor =
 // A arma vazia não recarrega sozinha: ela para de atirar e a pessoa percebe. A bala que já está na câmara fica nela durante a troca.
 // Um toque: com calma, e o carregador usado volta para o bolso. Dois toques, ou arma vazia: rápida, e o carregador cai no chão com o que tinha.
 function recarregar() {
-  const d = arma.def; if (recarga > 0) { const q = 1 - recarga / rSeg; if (!d.cartucho && !rapida && q < .2) { rapida = true; rSeg = d.recarga * .8; recarga = rSeg * (1 - q); } return; }
+  const d = arma.def; if (recarga > 0) { const q = 1 - recarga / rSeg; if (!d.cartucho && !rapida && q < .2) { rapida = true; rSeg = arma.anima?.m.rapida.dur || d.recarga * .8; recarga = rSeg * (1 - q); } return; }
   if (arma.mun >= d.pente || j.morto || granadas.armada) return; arma.reserva ??= cheio(d); if (melhor(arma) <= (d.cartucho ? 0 : Math.max(0, arma.mun - 1))) { som.manejo('pega'); return; }
-  arma.vazia = arma.mun === 0; rapida = !d.cartucho && arma.vazia; rSeg = d.recarga * (d.cartucho ? (j.estresse > .12 ? .86 : 1.12) : rapida ? .8 : 1.12); recarga = rSeg; seca = 0; arma.sons = 0;
+  arma.vazia = arma.mun === 0; rapida = !d.cartucho && arma.vazia; rSeg = d.recarga * (d.cartucho ? (j.estresse > .12 ? .86 : 1.12) : rapida ? .8 : 1.12); recarga = rSeg; seca = 0; arma.sons = 0; if (arma.anima) recarga = rSeg = arma.anima.m[clipe()].dur;
 }
-function usar(i) { if (!armas[i]) return; idx = i; if (arma) suporte.remove(arma.g); arma = armas[i]; suporte.add(arma.g); arma.pente.position.set(0, 0, 0); arma.pente.visible = !arma.oculto; recarga = 0; rapida = false; cadencia = .45; sway.y = -.6; $('gunSel').value = i; som.manejo('pega'); som.clique(); }
+// qual dos três movimentos gravados vale agora
+const clipe = () => arma.vazia ? 'vazia' : rapida ? 'rapida' : 'recarga';
+function usar(i) { if (!armas[i]) return; idx = i; if (arma) suporte.remove(arma.g); arma = armas[i]; suporte.add(arma.g); arma.pente.position.set(0, 0, 0); arma.pente.visible = !arma.oculto; arma.anima?.repouso(); recarga = 0; rapida = false; cadencia = .45; sway.y = -.6; $('gunSel').value = i; som.manejo('pega'); som.clique(); }
 function largarPente() {
-  const o = arma.pente.clone(true); o.traverse(m => { m.visible = true; }); const g = new T.Group(); o.position.copy(arma.penteC).negate(); g.add(o); cena.add(g);
-  arma.g.localToWorld(g.position.copy(arma.pente.position).add(arma.penteC)); arma.g.getWorldQuaternion(g.quaternion); g.userData = { v: new T.Vector3(j.v.x, -.4, j.v.z), w: new T.Vector3(3 + Math.random() * 3, Math.random() * 2, 2) };
+  const P = arma.anima?.pente, o = (P || arma.pente).clone(true); o.traverse(m => { m.visible = true; }); const g = new T.Group(); cena.add(g);
+  if (P) { P.updateWorldMatrix(true, false); P.getWorldPosition(g.position); P.getWorldQuaternion(g.quaternion); o.position.set(0, 0, 0); o.quaternion.identity(); } else { o.position.copy(arma.penteC).negate(); arma.g.localToWorld(g.position.copy(arma.pente.position).add(arma.penteC)); arma.g.getWorldQuaternion(g.quaternion); }
+  g.add(o); g.userData = { v: new T.Vector3(j.v.x, -.4, j.v.z), w: new T.Vector3(3 + Math.random() * 3, Math.random() * 2, 2) };
   caidos.push(g); if (caidos.length > 8) cena.remove(caidos.shift());
 }
 
@@ -256,14 +259,14 @@ function passoFixo(dt) {
 
   // arma: peso, balanço do andar e do estresse mexem no cano de verdade
   const frente = new T.Vector3(-Math.sin(j.yaw) * Math.cos(j.pitch), Math.sin(j.pitch), -Math.cos(j.yaw) * Math.cos(j.pitch)), perto = raio(camera.position, frente, 1.4);
-  const M = j.mira, curta = D.len < .32, dz = curta ? -.56 : -(D.len * .3 + .36), alcance = -dz + D.len * .5 + .04; parede = lerp(parede, perto && perto.t < alcance ? 1 - perto.t / alcance : 0, 1 - Math.exp(-dt * 10));
+  const M = j.mira, curta = D.len < .32, dz = D.ombro ? lerp(...D.ombro, M) : curta ? -.56 : -(D.len * .3 + .36), alcance = -dz + D.len * .5 + .04; parede = lerp(parede, perto && perto.t < alcance ? 1 - perto.t / alcance : 0, 1 - Math.exp(-dt * 10));
   sway.x = lerp(sway.x, 0, 1 - Math.exp(-dt * 7 / D.peso)); sway.y = lerp(sway.y, 0, 1 - Math.exp(-dt * 6 / D.peso)); corrida = lerp(corrida, corre ? 1 : 0, 1 - Math.exp(-dt * 7 / D.peso));
   let rx = 0, ry = 0, rz = 0, y = 0, x = 0; const bal = (1 - M * .7) * Math.min(j.vel / 2.2, 1.6), osc = (.0035 + est * .007 + bal * .007) * (1 - M * .45) * (.6 + D.peso * .5) * (j.agachado ? .6 : 1);
   const g0 = new T.Vector3(lerp(curta ? .15 : .14, 0, M) + Math.sin(P) * .008 * bal, lerp(curta ? -.115 : -.19, -arma.mira - .001, M) - Math.abs(Math.cos(P)) * .009 * bal, dz + coice * .026 + parede * .32);
   if (recarga > 0) {
     recarga -= dt; const q = 1 - recarga / rSeg;
-    const e = poseRecarga(arma, clamp(q, 0, 1), g0).inclina; rx = .22 * e; rz = (curta ? .3 : .45) * e; x = -.05 * e; y = .035 * e;
-    const marcos = D.cartucho ? [[.8, () => { som.manejo('cartucho'); }]] : [[.05, () => som.manejo('pega')], [.2, () => som.manejo('tira')], [.24, () => { if (rapida) { largarPente(); arma.mun = Math.min(arma.mun, 1); } }], [.76, () => som.manejo('poe')], [.9, () => { if (arma.vazia) som.manejo(D.trava ? 'solta' : 'puxa'); }]];
+    const an = arma.anima?.m[clipe()]; if (!an) { const e = poseRecarga(arma, clamp(q, 0, 1), g0).inclina; rx = .22 * e; rz = (curta ? .3 : .45) * e; x = -.05 * e; y = .035 * e; }
+    const larga = () => { if (rapida) { largarPente(); arma.mun = Math.min(arma.mun, 1); } }, marcos = an ? [[an.some?.[0] ?? 2, larga], ...an.sons.map(([t, n]) => [t, () => som.manejo(n)])] : D.cartucho ? [[.8, () => { som.manejo('cartucho'); }]] : [[.05, () => som.manejo('pega')], [.2, () => som.manejo('tira')], [.24, larga], [.76, () => som.manejo('poe')], [.9, () => { if (arma.vazia) som.manejo(D.trava ? 'solta' : 'puxa'); }]];
     marcos.forEach(([t, fz], i) => { if (q >= t && !(arma.sons & 1 << i)) { arma.sons |= 1 << i; fz(); } });
     if (recarga <= 0) { if (D.cartucho) { arma.mun++; if (!semFim()) arma.reserva--; if (arma.mun < D.pente && melhor(arma) && !gatilho.on) { recarga = rSeg; arma.sons = 0; } } else { const c = Math.min(arma.mun, 1), R = arma.reserva; let n = D.pente; if (!semFim()) { n = R.splice(R.indexOf(melhor(arma)), 1)[0]; if (arma.mun > 1) R.push(arma.mun - 1); } arma.mun = n + c; } rapida = recarga > 0 && rapida; }
   }
@@ -272,16 +275,19 @@ function passoFixo(dt) {
   suporte.position.copy(camera.position); suporte.rotation.set(j.pitch, j.yaw, camera.rotation.z * .85);
   const g = arma.g; const bx = baixa * (1 - corrida); g.position.set(g0.x + x - bx * .03, g0.y + y - corrida * .1 - bx * .17 - le * .2 - granadas.k * .07, g0.z + corrida * .1 + bx * .13);
   g.rotation.set(rx + sway.y * .5 + coice * .055 * (D.salto || 1) * (1 - M * .35) + bx * .12 + parede * .9 - corrida * .75 + ruido(tempo, 9) * osc, ry + sway.x * .6 + torce + bx * .16 + corrida * .35 + ruido(tempo, 13) * osc, rz + Math.sin(P) * .02 * bal + sway.x * .5 - granadas.k * .16 - gt * .12);
+  const A = arma.anima, feito = A && A.quadro(dt, { puxado: gatilho.on && pronto > 0, aberto: D.trava && arma.mun === 0, clipe: recarga > 0 && clipe(), q: clamp(1 - recarga / rSeg, 0, 1) });
+  if (feito) { g.position.add(A.inclina.position); g.quaternion.multiply(A.inclina.quaternion); }
   g.updateMatrix(); const gq = g.quaternion, noSup = p => p.clone().applyMatrix4(g.matrix);
   // indicador fora do gatilho até levantar a arma; a esquerda muda a pegada conforme a tarefa
   const pega = recarga > 0 ? 1 - recarga / rSeg : -1, traz = pega >= 0 && (D.cartucho ? pega > .3 && pega < .9 : pega > .1 && pega < .92);
-  bracos.dedos(0, pronto > 0 || mirando ? 'gatilho' : 'dedo', gatilho.on || arma.puxa > .5 ? 1 : 0, dt); bracos.dedos(1, pega < 0 ? (D.dupla ? 'cobrir' : 'apoio') : traz ? 'pegar' : 'solta', 0, dt);
+  bracos.dedos(0, pronto > 0 || mirando ? 'gatilho' : 'dedo', gatilho.on || arma.puxa > .5 ? 1 : 0, dt); bracos.dedos(1, feito ? feito.pose : pega < 0 ? (D.dupla ? 'cobrir' : 'apoio') : traz ? 'pegar' : 'solta', 0, dt);
   bracos.pose(0, noSup(arma.dir.p), gq.clone().multiply(arma.dir.q));
-  if (recarga > 0) { const r = poseRecarga(arma, clamp(1 - recarga / rSeg, 0, 1), g0); arma.pente.position.copy(r.pente); arma.pente.visible = !r.some && (!arma.oculto || r.pente.lengthSq() > 1e-6); bracos.pose(1, noSup(r.p), gq.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(-.5, .1, .15)).slerp(arma.esq.q, r.giro))); }
+  if (feito) bracos.pose(1, noSup(feito.p), gq.clone().multiply(feito.q));
+  else if (recarga > 0) { const r = poseRecarga(arma, clamp(1 - recarga / rSeg, 0, 1), g0); arma.pente.position.copy(r.pente); arma.pente.visible = !r.some && (!arma.oculto || r.pente.lengthSq() > 1e-6); bracos.pose(1, noSup(r.p), gq.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(-.5, .1, .15)).slerp(arma.esq.q, r.giro))); }
   else { arma.pente.position.set(0, 0, 0); arma.pente.visible = !arma.oculto; bracos.pose(1, noSup(arma.esq.p), gq.clone().multiply(arma.esq.q)); }
   if (le > .02) { const m = caderno.mao(), e = bracos.b[1].mao.g; bracos.dedos(1, 'pegar', 0, dt); bracos.pose(1, e.position.clone().lerp(m.p, le), e.quaternion.clone().slerp(m.q, le)); }
   // peças móveis: ferrolho recua no tiro, trava atrás quando esvazia; bomba e ferrolho manual fazem o ciclo entre tiros
-  const tipo = D.move?.[1]; if (tipo) {
+  if (A) arma.puxa *= Math.exp(-dt * 26); const tipo = D.move?.[1]; if (tipo) {
     let s = 0; if (tipo === 'tiro') { arma.puxa *= Math.exp(-dt * 26); s = D.trava && arma.mun === 0 && (recarga <= 0 || recarga > rSeg * .1) ? 1 : !D.trava && recarga > 0 && arma.vazia ? Math.max(0, Math.sin(clamp((1 - recarga / rSeg - .84) / .12, 0, 1) * Math.PI)) : arma.puxa; }
     else if (tipo === 'ciclo') { const q = 1 - cadencia / D.cad; if (arma.puxa && q > .25) { s = Math.sin(clamp((q - .25) / .6, 0, 1) * Math.PI); if (arma.puxa === 1) { arma.puxa = .9; if (D.move[0] === 'pump') { som.manejo('bombaTras'); ejetar(D); } else som.manejo('puxa'); } else if (arma.puxa === .9 && q > .6) { arma.puxa = .8; D.move[0] === 'pump' ? som.manejo('bombaFrente') : som.clique(); } if (q >= .85) arma.puxa = 0; } }
     else { abre = lerp(abre, recarga > 0 ? 1 : 0, 1 - Math.exp(-dt * 10)); s = abre; }
@@ -451,7 +457,9 @@ function mostrarModo() { $('linhaM').hidden = !mapa.bases; $('linhaA').hidden = 
 $('modo').onchange = e => { guardar('modo', e.target.value); mostrarModo(); comecarMapa(); passoFixo(.001); };
 // no resgate o jogador é sempre a polícia
 const meuLado = () => mapa.nome === 'casa' ? 'policia' : $('lado').value;
-$('lado').onchange = e => { guardar('lado', e.target.value); comecarMapa(); passoFixo(.001); };
+// descem primeiro: a da polícia, a do bandido e uma para os bots. Trocar de lado troca a arma, se a pessoa não escolheu outra
+const PRIMEIRAS = [ARMAS.findIndex(a => a.nome === 'M16'), ARMAS.findIndex(a => a.nome === 'AK-47'), 2];
+$('lado').onchange = e => { guardar('lado', e.target.value); const i = PRIMEIRAS.indexOf(idx); if (i === 0 || i === 1) usar(PRIMEIRAS[meuLado() === 'policia' ? 0 : 1]); comecarMapa(); passoFixo(.001); };
 $('lado').value = lembrar('lado') in LADOS ? lembrar('lado') : 'policia';
 $('aliados').onchange = e => { guardar('aliados', e.target.value); comecarMapa(); passoFixo(.001); };
 $('modo').value = lembrar('modo') === 'solo' ? 'solo' : 'times'; $('aliados').value = /^[0-4]$/.test(lembrar('aliados') ?? '') ? lembrar('aliados') : toque ? 3 : 4;
@@ -467,10 +475,10 @@ try {
   await new Promise(r => setTimeout(r, 30)); cena.add(luzGeral); inimigos = new Esquadra(cena, eventos); partida = new Partida(cena, eventos, inimigos, j); inimigos.mao = partida.aliados.mao = maoDe; for (const m of [...manchas.a, ...capsulas.a]) luzDoLugar(m.material);
   const onde = ['galpao', 'casa', 'vila', 'armazem'].includes(lembrar('mapa')) ? lembrar('mapa') : 'favela'; contar([onde, 'base'], baixando);
   // armas e gente do começo descem junto com o mapa
-  for (const i of [0, 1, 2]) adiantar(`modelos/armas/${ARMAS[i].arq}.glb`); for (const q of ['operador', 'gorila', 'choque', 'capuz']) adiantar(`modelos/gente/${q}.glb`); adiantar('modelos/base/mao.glb'); const andar = dados('modelos/passos.json', 160); andar.catch(() => { });
+  for (const i of PRIMEIRAS) adiantar(`modelos/armas/${ARMAS[i].arq}.glb`); for (const q of ['operador', 'gorila', 'choque', 'capuz']) adiantar(`modelos/gente/${q}.glb`); adiantar('modelos/base/mao.glb'); const andar = dados('modelos/passos.json', 160); andar.catch(() => { });
   await abrirMapa(onde);
   const vis = o => o.traverse(q => { if (q.isMesh && q.material.isMeshStandardMaterial) { refletir(q.material); q.material.envMapIntensity ??= .6; } }); materiais.forEach(refletir);
-  const img = u => textura(`modelos/base/${u}.webp`, 40), pegarArma = async i => { const d = ARMAS[i], { scene } = await carregar(`modelos/armas/${d.arq}.glb`), dele = scene.clone(true); armas[i] = montar(d, scene); vis(armas[i].g); if (['rifle-assalto-padrao', 'carabina-pistao', 'smg-coronha-dobravel', 'rifle-bullpup', 'smg-carregador-tambor'].includes(d.arq)) inimigos.arsenal.push([d, dele]); };
+  const img = u => textura(`modelos/base/${u}.webp`, 40), pegarArma = async i => { const d = ARMAS[i], { scene, animations } = await carregar(`modelos/armas/${d.arq}.glb`), dele = scene.clone(true); armas[i] = montar(d, scene, animations); vis(armas[i].g); if (['rifle-assalto-padrao', 'carabina-pistao', 'smg-coronha-dobravel', 'rifle-bullpup', 'smg-carregador-tambor'].includes(d.arq)) inimigos.arsenal.push([d, dele]); };
   // jeito de andar: em ronda e em combate; 'solto' é o bandido, com arma baixa e tiro da cintura
   const tatico = { ronda: 'swat', luta: 'swat' }, pesado = { ronda: 'peso', luta: 'swat' }, ginga = { ronda: 'ginga', luta: 'bravo', solto: true }, ombro = { ronda: 'ombro', luta: 'bravo', solto: true };
   const TROPA = [
@@ -479,11 +487,11 @@ try {
   ];
   const pegarGente = async ([nome, arq, lado, jeito, pele]) => { const g = await carregar(`modelos/gente/${arq}.glb`); vis(g.scene); g.scene.traverse(o => { if (o.isMesh) o.material.map.anisotropy = 4; }); inimigos.gente.push({ nome, gltf: g, lado, jeito, pele }); $('iniSel').append(new Option(nome, nome)); };
   prepararPassos(await andar);
-  const [mao, cor, relevo] = await Promise.all([carregar('modelos/base/mao.glb'), img('manga-c'), img('manga-n'), pegarArma(0), pegarArma(1), pegarArma(2), ...TROPA.slice(0, 4).map(pegarGente)]);
+  const [mao, cor, relevo] = await Promise.all([carregar('modelos/base/mao.glb'), img('manga-c'), img('manga-n'), ...PRIMEIRAS.map(pegarArma), ...TROPA.slice(0, 4).map(pegarGente)]);
   for (const m of peleMao = prepararMaos(mao)) { refletir(m); m.envMapIntensity = .8; } prepararManga(dobras, cor, relevo); bracos = new Bracos(suporte); granadas = new Granadas(cena, suporte, mundoG, refletir); bracos.b[1].mao.g.add(granadas.naMao); caderno = new Caderno(suporte, refletir);
-  listar(); usar(0); vestir(); telas.atualizar(); pronta = true; comecarMapa(); passoFixo(.001);
+  listar(); usar(PRIMEIRAS[meuLado() === 'policia' ? 0 : 1]); vestir(); telas.atualizar(); pronta = true; comecarMapa(); passoFixo(.001);
   // o resto chega enquanto a pessoa já joga
-  window.tudo = (async () => { for (let i = 3; i < ARMAS.length; i++) { if (i === 3) { for (const s of TROPA.slice(4)) await pegarGente(s); for (const e of [...inimigos.a, ...partida.aliados.a]) if (!e.morto && !(jogando && visivel(j.olho, new T.Vector3(e.pos.x, e.pos.y + 1.5, e.pos.z)))) e.equipar(); } await pegarArma(i); listar(); telas.atualizar(); } })().catch(x => { console.error(x); $('note').textContent = `Alguns modelos não carregaram: ${x.message}`; });
+  window.tudo = (async () => { { for (const s of TROPA.slice(4)) await pegarGente(s); for (const e of [...inimigos.a, ...partida.aliados.a]) if (!e.morto && !(jogando && visivel(j.olho, new T.Vector3(e.pos.x, e.pos.y + 1.5, e.pos.z)))) e.equipar(); } for (let i = 0; i < ARMAS.length; i++) if (!armas[i]) { await pegarArma(i); listar(); telas.atualizar(); } })().catch(x => { console.error(x); $('note').textContent = `Alguns modelos não carregaram: ${x.message}`; });
   pronto_(); requestAnimationFrame(quadro);
 } catch (x) { console.error(x); $('play').textContent = 'Falha ao carregar'; $('note').textContent = x.message; }
 // acesso para depuração e testes

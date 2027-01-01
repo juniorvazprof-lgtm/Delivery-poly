@@ -24,7 +24,7 @@ Depois abra http://localhost:8000.
 | `js/casa.js` | carregador dos mapas prontos e o mapa do resgate: materiais com luz assada, pontos dos reféns, ronda e saída |
 | `js/refem.js` | reféns (preso, solto, seguindo) e regras da missão |
 | `js/mundo.js` | troca de mapa, luz de quem se mexe, galpão com luz calculada no carregamento, colisão por material e caminho do inimigo |
-| `js/arma.js` | tabela das 12 armas (medidas em metros), braços, mangas, peças móveis e etapas da recarga |
+| `js/arma.js` | tabela das 14 armas (medidas em metros), braços, mangas, peças móveis e etapas da recarga; `Anima` toca os clipes que vêm no arquivo do M16 e do AK-47 |
 | `js/mao.js` | mãos com 25 ossos e as poses dos dedos |
 | `js/inimigo.js` | esquadra: papéis (avança, flanqueia, segura), níveis de dificuldade, postura e zonas de acerto |
 | `js/granada.js` | flash, fumaça e normal: modelos, mão, voo e quique, efeitos e a nuvem que tapa a visão. Uma de cada por rodada; tempos e raios no começo do arquivo |
@@ -41,6 +41,7 @@ Modelos em `modelos/` (fontes em `modelos/LICENCAS.txt`):
 
 - Personagens (`modelos/gente/`): quatro policiais e quatro bandidos. Microsoft Rocketbox, MIT, feitos por `ferramentas/personagem.py` (recebe a pasta com `e/*.glb` e `tx/*.png` tirados dos originais; pinta por posição no corpo e modela pano, colete, rádio e corrente); animações de "Infantry Soldier", vinish.dev, CC BY 4.0. O crédito é obrigatório e está no menu do jogo; não remova.
 - Calibre 12: "Remington 870 (PBR|GR)", tris.blend, CC BY 4.0, feita por `ferramentas/calibre12.py`. Crédito obrigatório, no menu.
+- M16 e AK-47: modelos próprios, feitos por `ferramentas/fuzis/`; fotos de perfil serviram só para medir.
 - Demais armas: Mega Weapon Pack, 3DAssets.dev, CC0, com retopologia e texturas assadas.
 - Mãos: WebXR Input Profiles, MIT; mantenha o aviso em `modelos/LICENCAS.txt`.
 - Casa, vila, favela e armazém: móveis e texturas da Poly Haven, CC0; reféns do MakeHuman, CC0.
@@ -50,6 +51,15 @@ Som do tiro: `js/som.js` leva a gravação limpa e soma o eco do lugar; ao ar li
 Galpão e mangas são gerados por código. As gravações de som são CC0 (fontes em `modelos/LICENCAS.txt`).
 
 `ferramentas/` tem os scripts do Blender 4.0 que geraram os modelos. Eles usam caminhos relativos à pasta de trabalho e ao pacote original em `../pacote/`. Ordem: `mao.py` (luva e pele), `sol1.py`, `sol2.py`, `sol3.py`, `mao3.py`, `manga.py`, `arma.py <nome>`, `normais.py`.
+
+`ferramentas/fuzis/` faz o M16 e o AK-47 do zero no Blender, nesta ordem (`D` é a pasta de trabalho):
+
+1. `blender -b -P modela.py -- m16 D`: malha por código (`m16.py`, `ak47.py`; `malha.py` tem as formas), com ferrolho, gatilho, carregador, seletor e tampa separados.
+2. `python marcas.py D`: gravações no metal, com números inventados.
+3. `blender -b D/m16-malha.blend -P textura.py -- m16 D 2048`: cor, relevo e brilho calculados e gravados em imagem.
+4. `blender -b D/m16-cor.blend -P anima.py -- m16 D modelos/armas/m16.glb`: clipes `tiro`, `gatilho`, `recarga`, `rapida` e `vazia`, o caminho da mão esquerda (`mao`), o balanço da arma (`inclina`) e a hora de cada som e dedo (`marcas`). O jogo só toca o que está no arquivo.
+
+`foto.py` tira retratos da malha ou da textura.
 
 `ferramentas/casa/` gera o mapa da casa. `planta.py` tem as paredes, portas e janelas e `moveis.py` os móveis; `roda.sh` assa a luz com `monta.py` e `assa.py`, `exporta.py` limpa o ruído (OIDN) e grava `modelos/casa/`, e `nav.py` confere se há caminho até cada refém. Mudou um móvel ou uma parede: refaça os três. `gente.py`, `gente2.py` e `gente3.py` geram os reféns.
 

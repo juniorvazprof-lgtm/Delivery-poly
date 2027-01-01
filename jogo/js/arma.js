@@ -20,7 +20,10 @@ export const ARMAS = [
   { nome: 'Submetralhadora de tambor', voz: 'smg', bala: '9', arq: 'smg-carregador-tambor', ...longa, len: .712, punho: [-.097, .111], apoio: [.111, .198], boca: [.356, .198], mira: .266, move: ['charge', 'tiro', .049], pente: 50, cad: .075, dano: 32, coice: .65, recarga: 3.4, peso: 1.05, vel: 285 },
   { nome: 'Pistola compacta', voz: 'pistola', bala: '9', arq: 'pistola-compacta', len: .17, dupla: true, punho: [-.021, .046], boca: [.085, .119], mira: .149, move: ['slide', 'tiro', .048], trava: true, pente: 10, cad: .14, dano: 29, coice: 1, recarga: 2, peso: .4, vel: 330, salto: 2.8 },
   { nome: 'Cano serrado', voz: 'escopeta', bala: '762', arq: 'espingarda-cano-serrado', len: .464, punho: [-.187, .069], apoio: [-.02, .118], boca: [.232, .15], mira: .212, move: ['action', 'abre', .595], cartucho: true, pente: 2, cad: .3, dano: 20, chumbos: 10, coice: 2.9, recarga: .8, peso: .7, vel: 380 },
-  { nome: 'Metralhadora', voz: 'metralhadora', bala: '762', arq: 'metralhadora-uso-geral', ...longa, x: .031, len: 1.2, punho: [-.291, .085], apoio: [.03, .16], boca: [.6, .179], mira: .278, move: ['charge', 'tiro', .049], pente: 100, cad: .085, dano: 45, coice: .9, recarga: 5, peso: 1.7, vel: 820 }
+  { nome: 'Metralhadora', voz: 'metralhadora', bala: '762', arq: 'metralhadora-uso-geral', ...longa, x: .031, len: 1.2, punho: [-.291, .085], apoio: [.03, .16], boca: [.6, .179], mira: .278, move: ['charge', 'tiro', .049], pente: 100, cad: .085, dano: 45, coice: .9, recarga: 5, peso: 1.7, vel: 820 },
+  // modeladas e animadas no Blender para o jogo (ferramentas/fuzis): os movimentos vêm no próprio arquivo. janela: por onde a cápsula sai; ombro: distância da arma, solta e na mira
+  { nome: 'M16', voz: 'fuzil', bala: '556', arq: 'm16', ...longa, anima: true, ombro: [-.53, -.43], len: 1.006, punho: [-.2, -.088], tomba: -.3, boca: [.502, 0], mira: .064, janela: [-.086, .01], trava: true, pente: 30, cad: .08, dano: 35, recarga: 2.9, peso: 1.05, vel: 950 },
+  { nome: 'AK-47', voz: 'metralhadora', bala: '762', arq: 'ak47', ...longa, anima: true, ombro: [-.47, -.37], len: .87, punho: [-.16, -.092], tomba: -.25, boca: [.436, 0], mira: .048, janela: [-.03, .012], pente: 30, cad: .1, dano: 45, coice: 1.3, recarga: 3, peso: 1.1, vel: 715 }
 ];
 
 const tecido = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), metal = new T.MeshStandardMaterial({ color: 0x1c1d20, roughness: .45 });
@@ -90,20 +93,41 @@ function acabar(g) {
 // mão esquerda: na pistola cobre a direita; na arma longa segura por baixo, dedos para o lado de fora e polegar ao longo do cano
 const base3 = (x, z) => { const X = V(...x).normalize(), Z_ = V(...z).negate().normalize(), Y_ = V(0, 0, 0).crossVectors(Z_, X).normalize(); X.crossVectors(Y_, Z_); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y_, Z_)); };
 const esquerda = def => def.dupla ? new T.Quaternion() : base3([.2, .97, 0], [.8, 0, -.6]);
+// Movimentos gravados no arquivo: lê cada clipe no instante pedido. 'mao' é o alvo da mão esquerda e 'inclina' o quanto a arma toda mexe.
+class Anima {
+  constructor(cena, clipes, g) {
+    const no = n => cena.getObjectByName(n); this.mao = no('mao'); this.inclina = no('inclina'); this.pente = no('magazine'); this.m = JSON.parse(this.inclina.userData.marcas); this.c = {}; this.tiroT = 9; this.atirou = false; this.dedo = 0; this.passa = null;
+    for (const c of clipes) this.c[c.name] = c.tracks.map(k => { const i = k.name.lastIndexOf('.'), o = no(k.name.slice(0, i)); return { o, v: o[k.name.slice(i + 1)], f: k.createInterpolant() }; });
+    this.solto = [...new Set(Object.values(this.c).flat().map(k => k.o))].map(o => ({ o, p: o.position.clone(), q: o.quaternion.clone() }));
+    g.updateMatrixWorld(true); this.base = new T.Matrix4().copy(g.matrixWorld).invert().multiply(this.mao.parent.matrixWorld); this.giro = new T.Quaternion().setFromRotationMatrix(this.base);
+  }
+  toca(n, t) { for (const k of this.c[n]) k.v.fromArray(k.f.evaluate(t)); }
+  repouso() { for (const s of this.solto) { s.o.position.copy(s.p); s.o.quaternion.copy(s.q); } this.pente.visible = true; }
+  alvo() { return { p: this.mao.position.clone().applyMatrix4(this.base), q: this.giro.clone().multiply(this.mao.quaternion) }; }
+  // um quadro: peças do tiro, gatilho e, se houver, a recarga no ponto q (0 a 1). aberto: vazia, com o ferrolho preso atrás
+  quadro(dt, { puxado, aberto, clipe, q }) {
+    this.repouso(); this.tiroT += dt; const t = this.m.tiro; if (this.atirou) this.toca('tiro', Math.min(this.tiroT, aberto ? t.atras : t.dur) * t.lento);
+    this.dedo += ((puxado ? 1 : 0) - this.dedo) * (1 - Math.exp(-dt * 40)); this.toca('gatilho', this.dedo);
+    if (!clipe) { this.passa = null; return null; } const m = this.m[clipe]; this.toca(clipe, q * m.dur); this.pente.visible = !(m.some && q > m.some[0] && q < m.some[1]); if (clipe === 'vazia') this.atirou = true;
+    // trocou a calma pela rápida no meio: a mão passa de um caminho ao outro
+    const a = this.alvo(); if (this.clipe !== clipe || !this.passa) { this.passa = this.passa && this.ult ? { ...this.ult, k: 1 } : { k: 0 }; this.clipe = clipe; } if (this.passa.k > 0) { this.passa.k -= dt / .22; const k = Math.max(0, this.passa.k), e = k * k * (3 - 2 * k); a.p.lerp(this.passa.p, e); a.q.slerp(this.passa.q, e); } else this.ult = { p: a.p.clone(), q: a.q.clone() };
+    let pose = 'apoio'; for (const [x, d] of m.dedos) if (q >= x) pose = d; return { ...a, pose };
+  }
+}
 // modelo do pacote: escala real, peças com nome
-export function montar(def, cena) {
+export function montar(def, cena, clipes) {
   const cy = new T.Box3().setFromObject(cena).getCenter(V(0, 0, 0)).y, eixo = new T.Group(), g = new T.Group(); eixo.rotation.y = Math.PI; eixo.position.set(def.x || 0, -cy, 0); eixo.add(cena); g.add(eixo);
-  const pt = ([z, y]) => V(0, y - cy, -z), no = n => cena.getObjectByName(n), mag = no('magazine'); let pente = new T.Group(), centro, oculto = false;
+  const pt = ([z, y]) => V(0, y - cy, -z), no = n => cena.getObjectByName(n), anima = def.anima && new Anima(cena, clipes, g), mag = !anima && no('magazine'); let pente = new T.Group(), centro, oculto = false;
   g.updateMatrixWorld(true);
   if (mag) { const c = new T.Box3().setFromObject(mag).getCenter(V(0, 0, 0)); pente.attach(mag); centro = V(0, c.y, c.z); }
-  else { oculto = true; const real = no('cartucho'), c = real ? new T.Group() : def.cartucho ? caixinha(0xa32019, .019, .019, .06) : caixinha(0x1d1e21, .06, .09, .12); centro = pt([def.punho[0] + .1, def.punho[1] + .03]); if (real) { real.removeFromParent(); real.scale.setScalar(1.25); c.add(real); } c.children[0].position.copy(centro); pente.add(c); }
+  else if (!anima) { oculto = true; const real = no('cartucho'), c = real ? new T.Group() : def.cartucho ? caixinha(0xa32019, .019, .019, .06) : caixinha(0x1d1e21, .06, .09, .12); centro = pt([def.punho[0] + .1, def.punho[1] + .03]); if (real) { real.removeFromParent(); real.scale.setScalar(1.25); c.add(real); } c.children[0].position.copy(centro); pente.add(c); }
   g.add(pente);
   if (def.visor) { const v = pontoVermelho(); v.position.copy(pt(def.visor)); g.add(v); }
   acabar(g);
-  const esq = pt(def.apoio || def.punho); if (!def.dupla) esq.add(V(0, -.006, 0));
+  const fixa = anima?.alvo(), esq = fixa?.p || pt(def.apoio || def.punho); if (!def.dupla && !fixa) esq.add(V(0, -.006, 0));
   const peca = def.move && no(def.move[0]), z0 = peca?.position.z;
   return {
-    def, g, pente, penteC: centro, oculto, dir: { p: pt(def.punho), q: new T.Quaternion().setFromAxisAngle(V(1, 0, 0), def.tomba || 0) }, esq: { p: esq, q: esquerda(def) }, boca: pt(def.boca), mira: def.mira - cy, mun: def.pente, puxa: 0, acomp: 0,
+    def, g, anima, janela: def.janela && pt(def.janela).add(V(.02, 0, 0)), pente, penteC: centro, oculto, dir: { p: pt(def.punho), q: new T.Quaternion().setFromAxisAngle(V(1, 0, 0), def.tomba || 0) }, esq: { p: esq, q: fixa?.q || esquerda(def) }, boca: pt(def.boca), mira: def.mira - cy, mun: def.pente, puxa: 0, acomp: 0,
     // s: 0 fechado, 1 todo atrás (ou aberto)
     mover(s) { if (!peca) return; if (def.move[1] === 'abre') peca.rotation.x = s * def.move[2]; else peca.position.z = z0 - s * def.move[2]; this.acomp = def.move[0] === 'pump' ? s * def.move[2] : 0; }
   };

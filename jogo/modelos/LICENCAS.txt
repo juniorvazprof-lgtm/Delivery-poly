@@ -1,5 +1,7 @@
 O QUE MUDOU NESTE PROJETO
-- modelos/armas: as 12 armas passaram por retopologia e tiveram desgaste, relevo e cor assados em textura.
+- modelos/armas/m16.glb e ak47.glb: modelos, texturas e animações próprios, feitos no Blender para este jogo. Fotos de perfil foram usadas só para medir
+  (Wikimedia Commons: M16A2, CC BY-SA 4.0; AK-47 tipo II, domínio público); nenhuma foto faz parte do jogo. Sem marca de fabricante; os números gravados são inventados.
+- modelos/armas: as outras 12 armas passaram por retopologia e tiveram desgaste, relevo e cor assados em textura.
 - modelos/gente: oito personagens (quatro policiais, quatro bandidos) feitos de avatares Microsoft Rocketbox (MIT, abaixo). As animações Idle, Walk e Run vêm de
   "Infantry Soldier" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. O crédito continua obrigatório.
 - modelos/passos.json: ciclos de movimento do 100STYLE Dataset, de Ian Mason (https://www.ianxmason.com/100style/, https://zenodo.org/records/8127870),
