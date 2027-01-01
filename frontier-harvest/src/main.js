@@ -9,7 +9,7 @@ let sticks; const ST = 52;
 const app = {
   opt, touch: matchMedia('(pointer: coarse)').matches, sim: null, mode: 'menu', // menu | jogo | pausa
   crop(k) { this.sim.crop = k; },
-  start(kind) { audio.init(opt); const save = store.get('-save'); const s = new Sim({ quick: kind === 'quick', save: kind === 'cont' ? save : null, assist: opt.assist }); this.use(s); document.body.className = ''; ui.reset(); ui.close(); $('#hud').hidden = false; this.mode = 'jogo'; clearInput(); if (this.touch) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => 0)).catch(() => 0); },
+  start(kind) { audio.init(opt); const save = store.get('-save'); const s = new Sim({ quick: kind === 'quick', save: kind === 'cont' ? save : null, assist: opt.assist }); this.use(s); document.body.classList.remove('inmenu'); ui.reset(); ui.close(); $('#hud').hidden = false; this.mode = 'jogo'; clearInput(); if (this.touch) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => 0)).catch(() => 0); },
   use(s) { const grow = !this.sim || this.sim.R !== s.R || !view.world; this.sim = s; if (grow) view.build(s); view.snapCam = true; view.cellT = 0; },
   toMenu() { clearInput(); this.mode = 'menu'; $('#hud').hidden = true; const sv = store.get('-save'); this.use(new Sim({ save: sv, seed: 5 })); if (!sv) { this.sim.cells.forEach((c, i) => Object.assign(c, { s: 2, crop: ['trigo', 'repolho', 'tomate', 'trigo'][c.pi % 4], g: .99, w: true })); } audio.pause(); ui.menu(sv); },
   pause() { if (this.mode !== 'jogo') return; this.mode = 'pausa'; clearInput(); audio.pause(); ui.pause(this.sim.quick); },
@@ -25,11 +25,11 @@ function stick(k, on, x, y, dx = 0, dy = 0) { const e = sticks[k]; e.classList.t
 function clearInput() { fingers.clear(); keys.clear(); mouseDown = false; Object.assign(inp, { mx: 0, mz: 0, aim: null, fire: false, action: false, one: {} }); stick('L', false); stick('R', false); document.querySelectorAll('.btn.dn').forEach(b => b.classList.remove('dn')); }
 function tap(x, y) { const s = app.sim, g = view.ground(x, y); if (!g) return; let b = null, bd = 2.6; for (const e of s.enemies) { const d = Math.hypot(e.x - g.x, e.z - g.z) - e.r; if (d < bd) { bd = d; b = e; } } if (b && s.in) { s.pick = b.id; ui.toast('Alvo marcado'); return; } inp.one.goto = g; }
 canvas.addEventListener('pointerdown', e => {
-  if (app.mode !== 'jogo') return; e.preventDefault(); if (e.pointerType === 'mouse') { if (e.button) return; mouse = [e.clientX, e.clientY]; if (app.sim.in) mouseDown = true; else tap(e.clientX, e.clientY); return; }
-  app.touch = true; document.body.classList.add('touch'); const side = e.clientX < innerWidth * .46 ? 'L' : 'R'; try { canvas.setPointerCapture(e.pointerId); } catch { } const pinch = side === 'R' && !app.sim.in && [...fingers.values()].find(f => f.side === 'R'); fingers.set(e.pointerId, { side: [...fingers.values()].some(f => f.side === side) ? 'P' : side, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), moved: false }); if (pinch) pinch.side = 'P';
+  if (app.mode !== 'jogo') return; e.preventDefault(); if (e.pointerType === 'mouse') { if (e.button) return; mouse = XY(e); if (app.sim.in) mouseDown = true; else tap(...mouse); return; }
+  app.touch = true; document.body.classList.add('touch'); const [X, Y] = XY(e), side = X < view.w * .46 ? 'L' : 'R'; try { canvas.setPointerCapture(e.pointerId); } catch { } const pinch = side === 'R' && !app.sim.in && [...fingers.values()].find(f => f.side === 'R'); fingers.set(e.pointerId, { side: [...fingers.values()].some(f => f.side === side) ? 'P' : side, x0: X, y0: Y, x: X, y: Y, t: performance.now(), moved: false }); if (pinch) pinch.side = 'P';
 }, { passive: false });
 canvas.addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse') { mouse = [e.clientX, e.clientY]; return; } const f = fingers.get(e.pointerId); if (!f) return; const P = [...fingers.values()].filter(q => q.side === 'P'), d0 = P.length === 2 && Math.hypot(P[0].x - P[1].x, P[0].y - P[1].y); f.x = e.clientX; f.y = e.clientY; if (d0) { const d = Math.hypot(P[0].x - P[1].x, P[0].y - P[1].y); view.zoom = Math.min(1.35, Math.max(.7, view.zoom * d0 / d)); f.moved = true; return; }
+  if (e.pointerType === 'mouse') { mouse = XY(e); return; } const f = fingers.get(e.pointerId); if (!f) return; const P = [...fingers.values()].filter(q => q.side === 'P'), d0 = P.length === 2 && Math.hypot(P[0].x - P[1].x, P[0].y - P[1].y); [f.x, f.y] = XY(e); if (d0) { const d = Math.hypot(P[0].x - P[1].x, P[0].y - P[1].y); view.zoom = Math.min(1.35, Math.max(.7, view.zoom * d0 / d)); f.moved = true; return; }
   let dx = f.x - f.x0, dy = f.y - f.y0, l = Math.hypot(dx, dy); if (!f.moved && l < 9) return; f.moved = true; if (l > ST) { const k = (l - ST) / l; f.x0 += dx * k; f.y0 += dy * k; dx = f.x - f.x0; dy = f.y - f.y0; l = ST; }
   const n = l / ST, v = n < .12 ? 0 : (n - .12) / .88; if (f.side === 'L') { inp.mx = l ? dx / l * v : 0; inp.mz = l ? dy / l * v : 0; stick('L', true, f.x0, f.y0, dx, dy); } else if (f.side === 'R' && app.sim.in) { inp.aim = n > .15 ? { x: dx, z: dy } : inp.aim; inp.fire = n > .3; stick('R', true, f.x0, f.y0, dx, dy); }
 });
@@ -41,7 +41,13 @@ addEventListener('keydown', e => { if (e.code === 'F3') { e.preventDefault(); ap
 addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'KeyE') inp.action = false; });
 addEventListener('wheel', e => { if (app.mode === 'jogo') view.zoom = Math.min(1.35, Math.max(.7, view.zoom * (1 + Math.sign(e.deltaY) * .07))); }, { passive: true });
 addEventListener('blur', () => app.pause()); document.addEventListener('visibilitychange', () => { if (document.hidden) app.pause(); });
-const fit = () => view.resize(innerWidth, innerHeight); addEventListener('resize', fit);
+// celular em pé: o jogo inteiro é desenhado deitado e os toques são convertidos
+let turned = false; const XY = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+const fit = () => {
+  const W = innerWidth, H = innerHeight; if (!W || !H) return; turned = app.touch && H > W; const w = turned ? H : W, h = turned ? W : H, a = $('#app'), c = document.body.classList;
+  a.style.width = w + 'px'; a.style.height = h + 'px'; a.style.transform = turned ? `translateX(${W}px) rotate(90deg)` : 'none'; a.style.setProperty('--vw', w / 100 + 'px'); a.style.setProperty('--vh', h / 100 + 'px');
+  c.toggle('turned', turned); c.toggle('short', h <= 420); c.toggle('narrow', w <= 820); c.toggle('mid', w <= 1000); c.toggle('tiny', w < 640); clearInput(); view.resize(w, h);
+}; addEventListener('resize', fit);
 
 // ---------- laço: passo fixo com recuperação limitada
 let acc = 0, last = 0, win = [], slow = 0, fast = 0, winT = 0, dgT = 0; const fm = { dia: [], invasao: [] }, rec = [];
@@ -65,5 +71,7 @@ function frame(now) {
   if ((winT += dt) > 1 && win.length) { const a = win.reduce((x, y) => x + y, 0) / win.length; slow = a > 20 ? slow + 1 : 0; fast = a < 17.4 ? fast + 1 : 0; if (slow >= 2 && view.scale > .6) { view.scale = Math.max(.6, view.scale - .12); view.px(); slow = 0; } else if (fast >= 6 && view.scale < 1) { view.scale = Math.min(1, view.scale + .08); view.px(); fast = 0; }
     if (opt.diag) { const o = [...win].sort((x, y) => x - y), i = view.r.info.render; $('#diag').textContent = `${(1000 / a).toFixed(0)} FPS  med ${o[o.length >> 1].toFixed(1)}  p95 ${o[Math.floor(o.length * .95)].toFixed(1)} ms\n${i.calls} chamadas  ${(i.triangles / 1000).toFixed(0)}k tri\n${s.enemies.length} insetos  ${s.bullets.length} tiros  x${view.dpr.toFixed(2)}${performance.memory ? '\n' + (performance.memory.usedJSHeapSize / 1e6).toFixed(0) + ' MB' : ''}`; } win = []; winT = 0; }
 }
-fit(); view.load().then(() => { $('#load').remove(); app.toMenu(); requestAnimationFrame(t => { last = t; frame(t); }); }).catch(e => { $('#load').textContent = 'Não foi possível iniciar o 3D neste navegador. ' + e.message; console.error(e); });
+fit(); view.load().then(() => { $('#load').remove(); app.toMenu(); requestAnimationFrame(t => { last = t; frame(t); });
+  const hot = window.claude?.hot; hot?.snapshot?.(() => { const s = app.sim; return app.mode === 'menu' || s.quick ? null : { save: ['dia', 'calma'].includes(s.phase) ? s.save() : s.snap }; });
+  const back = d => { if (d?.save) { store.get('-save') || store.set('-save', d.save); app.use(new Sim({ save: d.save, assist: opt.assist })); document.body.classList.remove('inmenu'); ui.reset(); $('#hud').hidden = false; app.mode = 'jogo'; app.pause(); } }; hot?.ready ? hot.ready(back) : back(hot?.data); }).catch(e => { $('#load').textContent = 'Não foi possível iniciar o 3D neste navegador. ' + e.message; console.error(e); });
 window.__fh = { app, view, inp, ui, fm, audio, Sim };

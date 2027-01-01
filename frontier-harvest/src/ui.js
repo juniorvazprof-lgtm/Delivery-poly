@@ -12,7 +12,7 @@ const $ = s => document.querySelector(s), cache = new Map();
 const set = (el, k, v) => { const id = el.id + k; if (cache.get(id) === v) return; cache.set(id, v); if (k === 'text') el.textContent = v; else if (k === 'html') el.innerHTML = v; else if (k === 'show') el.hidden = !v; else if (k[0] === '-') el.style.setProperty(k, v); else el.setAttribute(k, v); };
 export class UI {
   constructor(app) {
-    this.app = app; document.body.insertAdjacentHTML('beforeend', `
+    this.app = app; $('#app').insertAdjacentHTML('beforeend', `
 <div id="hud" hidden>
  <div id="top"><div id="res" class="pill"><span id="ph">${IC.sun}</span><b id="day"></b><i id="clock"><u></u></i><span>${IC.coin}<b id="money"></b></span><span>${IC.drop}<b id="water"></b></span><span>${IC.basket}<b id="bask"></b></span></div>
  <div id="bars" class="pill"><label>${IC.mech}<i id="bm" aria-label="Integridade do Ferrugem"><u></u></i></label><label>${IC.gen}<i id="bg" aria-label="Integridade do gerador"><u></u></i></label><label>${IC.trigo}<b id="bc"></b></label></div></div>
@@ -23,7 +23,7 @@ export class UI {
  <button id="act" class="btn big"><span id="ai">${IC.hand}</span><b id="al"></b><s></s></button><button id="mech" class="btn"><span id="mi"></span><b id="ml"></b></button>
  <button id="dash" class="btn sk" aria-label="Impulso">${IC.dash}<b>Impulso</b><s></s></button><button id="pulse" class="btn sk" aria-label="Pulso">${IC.pulse}<b>Pulso</b><s></s></button>
  <div id="toasts" role="status"></div><div id="arrows">${'<i></i>'.repeat(7)}</div><div id="hurt"></div>
-</div><div id="stL" class="stick"><i></i></div><div id="stR" class="stick aim"><i></i></div><div id="fade"><b></b></div><div id="modal" hidden></div><pre id="diag" hidden></pre><div id="rot"><b>Vire o celular</b><span>O jogo usa a tela deitada.</span></div>`);
+</div><div id="stL" class="stick"><i></i></div><div id="stR" class="stick aim"><i></i></div><div id="fade"><b></b></div><div id="modal" hidden></div><pre id="diag" hidden></pre>`);
     this.arrows = [...document.querySelectorAll('#arrows i')]; this.map = $('#map').getContext('2d'); this.mapT = 0;
     $('#seeds').onclick = e => { const b = e.target.closest('button'); if (b) app.crop(b.dataset.crop); }; $('#pause').onclick = () => app.pause();
   }
@@ -50,7 +50,7 @@ export class UI {
 
   modal(html, on = {}) { const m = $('#modal'); m.hidden = false; m.innerHTML = `<div class="card">${html}</div>`; m.onclick = e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) on[b.dataset.a]?.(b); }; m.oninput = e => on.input?.(e.target); m.querySelector('button')?.focus({ preventScroll: true }); }
   close() { $('#modal').hidden = true; $('#modal').innerHTML = ''; }
-  menu(save) { const a = this.app; document.body.className = 'inmenu'; this.modal(`<h1>Frontier<br>Harvest</h1><p>A última fazenda da lua. Plante de dia, defenda a redoma à noite.</p>${save ? `<button class="p" data-a="cont">Continuar · dia ${save.day}</button>` : ''}<button class="${save ? '' : 'p'}" data-a="new">Nova partida</button><div class="row"><button data-a="quick">Defesa rápida</button><button data-a="opt">Opções</button></div>`, { cont: () => a.start('cont'), new: () => save ? this.confirmNew(save) : a.start('new'), quick: () => a.start('quick'), opt: () => this.options(() => this.menu(save)) }); }
+  menu(save) { const a = this.app; document.body.classList.add('inmenu'); this.modal(`<h1>Frontier<br>Harvest</h1><p>A última fazenda da lua. Plante de dia, defenda a redoma à noite.</p>${save ? `<button class="p" data-a="cont">Continuar · dia ${save.day}</button>` : ''}<button class="${save ? '' : 'p'}" data-a="new">Nova partida</button><div class="row"><button data-a="quick">Defesa rápida</button><button data-a="opt">Opções</button></div>`, { cont: () => a.start('cont'), new: () => save ? this.confirmNew(save) : a.start('new'), quick: () => a.start('quick'), opt: () => this.options(() => this.menu(save)) }); }
   confirmNew(save) { this.modal(`<h2>Começar de novo?</h2><p>A campanha salva no dia ${save.day} só será trocada quando você terminar o primeiro dia.</p><div class="row"><button class="p" data-a="y">Nova partida</button><button data-a="n">Voltar</button></div>`, { y: () => this.app.start('new'), n: () => this.menu(save) }); }
   options(back) {
     const o = this.app.opt, rg = (k, n) => `<label>${n}<input type="range" min="0" max="1" step=".05" value="${o[k]}" data-k="${k}"></label>`, sel = (k, n, v) => `<label>${n}<select data-k="${k}">${v.map(([a, b]) => `<option value="${a}"${String(o[k]) === String(a) ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`, ck = (k, n) => `<label>${n}<input type="checkbox" data-k="${k}"${o[k] ? ' checked' : ''}></label>`;
