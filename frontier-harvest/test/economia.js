@@ -19,7 +19,8 @@ export function campanha(seed, dif = 'normal', dias = 10, habil = 1) {
     const sair = () => { if (!s.canGo() || s.t < 45) return; for (const w of [...s.wrecks.filter(w => w.hp > 0 && !w.fall), ...s.nodes.filter(n => n.hp > 0).slice(0, s.cris > 4 ? 0 : 3)]) { if (s.phase !== 'dia' || s.t < 30) break; go(s, w.x, w.z + .9, 20); for (let k = 0; k < 9 && w.hp > 0; k++) { s.step({ actionPress: true }); run(s, .4); } if (s.air < 28) go(s, -s.R + 5, 0, 20); } if (s.outside(s.p)) go(s, -s.R + 5, 0, 20); };
     sair(); while (s.phase === 'dia' && s.t > 22) {
       if (s.cells.some(c => s.need(c) === 'colher')) { farm('colher', P); if (s.count()) { go(s, 21, 22.6); if (s.rocket.st === 'solo') { s.loadRocket(); s.launch(); run(s, 5); } } }
-      farm('arar', P); const free = P.filter(p => s.cells.some(c => c.pi === p && c.s === 1)), T = s.t; for (const [i, p] of free.entries()) { const L = Object.keys(CROPS).filter(k => CROPS[k].seed * 16 < s.money * .7).sort((a, b) => (s.dem === b) - (s.dem === a) || CROPS[b].price - CROPS[a].price); s.crop = L[i % Math.max(1, L.length)] || 'trigo'; if (s.money > s.crop.length) pay('semente', () => farm('plantar', [p])); }
+      farm('arar', P); const free = P.filter(p => s.cells.some(c => c.pi === p && c.s === 1)), T = s.t; for (const [i, p] of free.entries()) { const L = Object.keys(CROPS).filter(k => s.seeds[k] >= 8).sort((a, b) => (s.dem === b) - (s.dem === a) || CROPS[b].price - CROPS[a].price); s.crop = L[i % Math.max(1, L.length)] || 'trigo'; if (s.seeds[s.crop]) farm('plantar', [p]); }
+      for (const k of Object.keys(CROPS).reverse()) { const n = Math.min(16 - s.seeds[k] - (s.order?.items['sem_' + k] || 0), s.maxOrder('sem_' + k), Math.floor(s.money * .35 / CROPS[k].seed)); if (n > 3 && s.cropOk(k)) pay('semente', () => s.buyItem('sem_' + k, n)); }
       water(); if (s.fuel < 60 && s.cris) s.refuel(); if (s.order?.st === 'chegou') s.openPod(); while (s.inv.torreta) { s.p.x = [-5, -5, 5][s.turrets.length]; s.p.z = [20, -22, 21][s.turrets.length]; if (!s.placeTurret()) break; }
       if (s.dig && s.t > 30) { go(s, s.dig.x, s.dig.z, 15); for (let k = 0; k < 70 && s.dig; k++) s.step({ action: true, actionPress: k === 0 }); s.step({}); }
       sair();
@@ -30,7 +31,7 @@ export function campanha(seed, dif = 'normal', dias = 10, habil = 1) {
     const r = fight(s, habil); c.ger = r.gen; c.meca = Math.round(r.mech / s.mechMax * 100); c.perdidas = r.lost; c.seg = r.t; c.fim = r.phase; if (r.phase !== 'calma') { D.push(c); break; }
     if (s.in) s.step({ mech: true }); run(s, 3); while (s.breach.open > 0) { if (!s.cris) { if (!s.order && !pay('cristal', () => s.buyItem('cristal'))) break; while (s.cris + s.order.items.cristal < s.breach.need - s.breach.fix && pay('cristal', () => s.buyItem('cristal'))); run(s, 12); s.openPod(); } if (!s.refuel()) break; }
     while (s.cris && s.genHp < 300) s.refuel(); pay('reparo', () => s.repair()); shop();
-    c.cresc = s.cells.filter(c => c.s === 2).length; if (!s.sleep()) { c.fim = 'preso'; D.push(c); break; } c.ganho = s.stats.ganho - g0; c.depois = s.money; c.mk = s.mkN; c.suc = s.metal; c.quit = s.quit; c.tar = Object.keys(s.done).length; D.push(c);
+    c.cresc = s.cells.filter(c => c.s === 2).length; if (!s.sleep()) { c.fim = 'preso'; D.push(c); break; } c.ganho = s.stats.ganho - g0; c.depois = s.money; c.mk = s.mkN; c.suc = s.metal; c.quit = s.quit; c.tar = Object.keys(s.done).length; c.niv = Object.values(s.lv).join('/'); c.sem = Object.values(s.seeds).join('/'); D.push(c);
   }
   return D;
 }

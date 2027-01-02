@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs'; import { GUIA } from '../src/guia.js'; import { XP, MAXLV } from '../src/sim.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Sim, DT, PLACES, AIR, TASKS, WRECK, LAST, CROPS } from '../src/sim.js';
 import { run, go, farmAll, mechStart, fight } from './bot.js';
 const ship = s => { s.loadRocket(); assert(s.launch()); run(s, 4.7); assert.equal(s.rocket.st, 'fora'); };
-const seal = s => { if (s.in) { s.step({ mech: true }); assert(!s.in); } assert.equal(s.sleep(), false); assert(go(s, 0, 2.6) < 25); while (s.cris < s.breach.need) s.cris++; const f = s.fuel; while (s.breach.open > 0) { assert.equal(s.ctx.label, 'Recuperar'); s.refuel(); run(s, .05); } assert(s.fuel > f); assert(s.breach.sealed); };
+const seal = s => { if (s.in) { s.step({ mech: true }); assert(!s.in); } assert.equal(s.sleep(), false); assert(go(s, 0, 2.6) < 25); while (s.cris < s.breach.need) s.cris++; s.step({}); const f = s.fuel; while (s.breach.open > 0) { assert.equal(s.ctx.label, 'Recuperar'); s.refuel(); run(s, .05); } assert(s.fuel > f); assert(s.breach.sealed); };
 
 test('anda na diagonal normalizada, para sem deslizar e contorna a cerca', () => {
   const s = new Sim({ seed: 1 }); s.p.x = -3; s.p.z = 3; run(s, .5, { mx: 1, mz: 1 }); assert(Math.hypot(s.p.vx, s.p.vz) < 5.85);
@@ -13,7 +14,7 @@ test('anda na diagonal normalizada, para sem deslizar e contorna a cerca', () =>
 test('toque em destino inválido leva ao ponto alcançável; analógico cancela', () => { const s = new Sim({ seed: 2 }); s.step({ goto: { x: 12, z: -11 } }); assert(s.route); s.step({ mx: .5 }); assert.equal(s.route, null); });
 test('Bolt preso reencontra o jogador', () => { const s = new Sim({ seed: 3 }); s.digT = 1e9; s.boltStuck = true; go(s, -10, -4); run(s, 4); s.boltStuck = false; run(s, 3); assert(Math.hypot(s.bolt.x - s.p.x, s.bolt.z - s.p.z) < 4); });
 test('ciclo: arar, plantar, regar, colher, vender; saldo nunca negativo', () => {
-  const s = new Sim({ seed: 4 }); farmAll(s, "arar", [0]); assert.equal(s.cells.filter(c => c.s === 1).length, 16); farmAll(s, 'plantar', [0]); assert.equal(s.cells.filter(c => c.s === 2).length, 16); farmAll(s, 'regar', [0]); run(s, 16); farmAll(s, 'regar', [0]); run(s, 17); farmAll(s, 'colher', [0]); assert.equal(s.basket.trigo, 16); assert.equal(s.cells.filter(c => c.s).length, 0); console.log('   trigo completo em', s.time.toFixed(0), 's');
+  const s = new Sim({ seed: 4 }); farmAll(s, "arar", [0]); assert.equal(s.cells.filter(c => c.s === 1).length, 16); farmAll(s, 'plantar', [0]); assert.equal(s.cells.filter(c => c.s === 2).length, 16); s.can = 99; farmAll(s, 'regar', [0]); run(s, 46); farmAll(s, 'regar', [0]); run(s, 49); farmAll(s, 'colher', [0]); assert.equal(s.basket.trigo, 16); assert.equal(s.cells.filter(c => c.s).length, 0); console.log('   trigo completo em', s.time.toFixed(0), 's');
   s.dem = 'tomate'; s.task = ''; for (const k of TASKS) s.done[k.id] = 1; const before = s.money; ship(s); assert.equal(s.money, before + 192); s.money = 10; assert.equal(s.buy('power'), false); assert.equal(s.money, 10);
 });
 test('meca ara uma fileira em uma passada e embarca/desembarca em local livre', () => {
@@ -27,7 +28,7 @@ for (const seed of [11, 12, 13]) test('quatro primeiros dias, semente ' + seed, 
   const s = new Sim({ seed });
   for (let d = 1; d <= 4; d++) {
     assert.equal(s.day, d);
-    s.cris = 2; s.refuel(); farmAll(s, 'arar', [0, 1]); s.crop = 'trigo'; farmAll(s, 'plantar', [0, 1]); s.can = 99; farmAll(s, 'regar', [0, 1]); run(s, 10); s.can = 99; farmAll(s, 'regar', [0, 1]); run(s, 10); farmAll(s, 'colher', [0, 1]); ship(s); farmAll(s, 'plantar', [0, 1]);
+    s.cris = 2; s.refuel(); farmAll(s, 'arar', [0, 1]); s.crop = 'trigo'; s.t = 900; s.seeds.trigo += 64; farmAll(s, 'plantar', [0, 1]); s.can = 99; farmAll(s, 'regar', [0, 1]); run(s, 44); s.can = 99; farmAll(s, 'regar', [0, 1]); run(s, 46); farmAll(s, 'colher', [0, 1]); ship(s); farmAll(s, 'plantar', [0, 1]);
     if (d > 1 && !s.in) { s.repair(); s.cris = 2; s.refuel(); s.refuel(); s.metal += 12; s.buy('cool') || s.buy('power'); }
     if (s.phase === 'dia') { mechStart(s); s.t = .1; run(s, .2); } const r = fight(s); console.log('   dia', d, JSON.stringify(r), '$' + s.money); assert.equal(r.bad, null); assert.equal(r.phase, 'calma'); assert.equal(r.giants, d === 4 ? 1 : 0);
     seal(s); const sv = s.save(); const s2 = new Sim({ save: sv }); assert.deepEqual(s2.save().cells, sv.cells); assert(s.sleep()); assert(s.money >= 0);
@@ -59,8 +60,8 @@ test('defesa a pé com a escopeta segura o primeiro dia?', () => { const s = new
 
 test('mercado: cultivo em alta paga mais e a cota do dia derruba o excedente', () => {
   const s = new Sim({ seed: 60 }); s.dem = 'trigo'; s.sold = {}; assert.equal(s.unit('trigo'), 12 * 1.3); assert.equal(s.quota('trigo'), 36); assert.equal(s.quota('tomate'), 24);
-  assert.equal(s.worth({ tomate: 24 }), 1200); assert.equal(s.worth({ tomate: 34 }), 1500); s.sold.tomate = 24; assert.equal(s.worth({ tomate: 10 }), 300); assert.equal(s.worth({ leite: 40 }), 560);
-  for (const k in CROPS) { const c = CROPS[k]; assert(c.price > c.seed * 2 && c.price * .6 > c.seed, 'nem o excedente dá prejuízo: ' + k); } const d = s.dem; s.phase = 'calma'; s.breach = { open: 0 }; assert(s.sleep()); assert.notEqual(s.dem, d, 'a procura muda todo dia'); assert.deepEqual(s.sold, { trigo: 0, repolho: 0, tomate: 0 });
+  assert.equal(s.worth({ tomate: 24 }), 24 * 56); assert.equal(s.worth({ tomate: 34 }), 24 * 56 + 336); s.sold.tomate = 24; assert.equal(s.worth({ tomate: 10 }), 336); assert.equal(s.worth({ leite: 40 }), 560);
+  for (const k in CROPS) { const c = CROPS[k]; assert(c.price > c.seed * 2 && c.price * .6 > c.seed, 'nem o excedente dá prejuízo: ' + k); } s.lv.cultivo = 4; const d = s.dem; s.phase = 'calma'; s.breach = { open: 0 }; assert(s.sleep()); assert.notEqual(s.dem, d, 'a procura muda todo dia'); assert.deepEqual(s.sold, { trigo: 0, repolho: 0, tomate: 0 });
 });
 test('destroços: satélite de manhã, outro cai durante o dia, desmontar dá sucata e créditos', () => {
   for (let seed = 70; seed < 82; seed++) { const s = new Sim({ seed }); s.digT = 1e9; assert.equal(s.wrecks.length, 1); assert.equal(s.wrecks[0].k, 'satelite'); s.gear.traje = s.gear.perfuratriz = 1; s.fuel = 100; s.day = seed % 2 + 1; while (s.wrecks.length < 2 && s.phase === 'dia') { s.fuel = 100; s.step({}); } assert.equal(s.wrecks.length, 2); assert(s.wrecks[1].fall > 0); run(s, 3.4); assert.equal(s.wrecks[1].fall, 0);
@@ -76,3 +77,21 @@ test('dificuldade muda o ataque e fica salva; a campanha fecha no dia 10', () =>
 });
 test('a parede da redoma segura empurrões; em combate o toque nunca manda o meca para fora', () => { const s = new Sim({ seed: 64 }); s.gear.traje = s.gear.perfuratriz = 1; s.in = true; s.m.x = s.R - 4; s.m.z = 0; s.startAlert(.01); run(s, .1); s.queue = []; for (let i = 0; i < 60; i++) { s.m.vx = 60; s.step({}); } assert(!s.outside(s.m)); s.goTo(0, -s.R - 3); run(s, 8); assert(!s.outside(s.m)); });
 test('vários insetos na mesma planta conseguem comê-la: o ataque nunca fica parado', () => { const s = new Sim({ seed: 65 }); const P = s.cells[5]; Object.assign(P, { s: 2, crop: 'tomate', g: .5, w: true, hp: 1 }); s.startAlert(.01); run(s, .1); s.queue = []; s.enemies = []; for (let i = 0; i < 5; i++) Object.assign(s.spawn('operario'), { inside: true, x: P.x + Math.cos(i * 1.26) * 2, z: P.z + Math.sin(i * 1.26) * 2 }); run(s, 8); assert.notEqual(P.s, 2); });
+
+test('sementes: plantar gasta uma e nenhum crédito; colher devolve de 1 a 4; sem semente não planta', () => {
+  const s = new Sim({ seed: 80 }), c = s.cells[0], m = s.money, n = s.seeds.trigo; c.s = 1; assert(s.farm(c, 'plantar')); assert.equal(s.money, m); assert.equal(s.seeds.trigo, n - 1);
+  for (const k in CROPS) { const d = [0, 0, 0, 0, 0]; let sum = 0; for (let i = 0; i < 4000; i++) { Object.assign(c, { s: 2, crop: k, g: 1 }); s.basket[k] = 0; s.lv.cultivo = 1; const a = s.seeds[k]; s.farm(c, 'colher'); d[s.seeds[k] - a]++; sum += s.seeds[k] - a; } assert(d.slice(1).every(x => x > 40) && !d[0], k); const media = sum / 4000; console.log('   ', k, 'média', media.toFixed(2)); assert(media > 1.3 && media < 2.4); }
+  s.seeds.trigo = 0; c.s = 1; assert.equal(s.farm(c, 'plantar'), false); assert.equal(c.s, 1);
+});
+test('pedido com quantidade: cobra o total, respeita créditos e limites, entrega tudo', () => {
+  const s = new Sim({ seed: 81 }); s.money = 200; const c = s.cris, n = s.seeds.trigo; assert.equal(s.maxOrder('cristal'), 6); assert(s.buyItem('cristal', 5)); assert.equal(s.money, 50); assert.equal(s.buyItem('cristal', 2), false); assert(s.buyItem('sem_trigo', 12)); assert.equal(s.money, 2); assert.equal(s.canOrder('sem_tomate'), false, 'tomate só no nível 4'); run(s, 13); assert(s.openPod()); assert.equal(s.cris, c + 5); assert.equal(s.seeds.trigo, n + 12);
+  const q = new Sim({ seed: 82 }); q.money = 9e3; assert.equal(q.maxOrder('torreta'), 3); assert.equal(q.maxOrder('traje'), 1); assert.equal(q.buyItem('cristal', 0), false); assert.equal(q.buyItem('cristal', -3), false);
+});
+test('níveis: experiência sobe, libera cultivos e fica salva; salvo antigo ganha níveis e sementes', () => {
+  const s = new Sim({ seed: 83 }); assert(!s.cropOk('repolho')); s.gainXp('cultivo', XP(1)); assert.equal(s.lv.cultivo, 2); assert(s.cropOk('repolho')); assert.equal(s.ev.filter(e => e.t === 'level').length, 1); s.gainXp('cultivo', 1e9); assert.equal(s.lv.cultivo, MAXLV); assert.equal(s.canMax, 48); const d = s.dmg; s.gainXp('combate', XP(1)); assert(s.dmg > d);
+  const q = new Sim({ save: s.save() }); assert.deepEqual([q.lv, q.xp, q.seeds, q.novo], [s.lv, s.xp, s.seeds, s.novo]); const v = s.save(); for (const k of ['lv', 'xp', 'seeds', 'novo']) delete v[k]; v.day = 5; v.stats = { kills: 150, colhidas: 200, minerado: 4 }; const o = new Sim({ save: v }); assert(o.lv.cultivo >= 4 && o.lv.combate > 1 && o.seeds.trigo > 0 && o.cropOk('tomate')); assert.equal(o.ev.filter(e => e.t === 'level').length, 0);
+});
+test('o dia dá a volta no relógio: amanhece às 6, escurece no alerta, noite na invasão', () => {
+  const s = new Sim({ seed: 84 }); assert.equal(s.hour, 6); let h = 6; while (s.phase === 'dia') { s.step({}); assert(s.hour >= h - 1e-9 && s.hour - h < .1); h = s.hour; } assert(h > 18.4); run(s, 29); assert(s.hour > 19.8); run(s, 2); assert(s.hour >= 20); s.phase = 'calma'; assert(s.hour > 23);
+});
+test('guia: todo assunto ensinado existe, e os itens dele também', () => { const src = readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8'), ids = new Set(GUIA.map(g => g.id)); for (const [, id] of src.matchAll(/teach\('(\w+)'\)/g)) assert(ids.has(id), id); assert.equal(ids.size, GUIA.length); });

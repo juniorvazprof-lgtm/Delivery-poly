@@ -20,7 +20,7 @@ Ambiente: contêiner Linux, 4 núcleos, **sem GPU** (SwiftShader), Chromium 159 
 
 ## Testes que passaram
 
-- Regras (28): diagonal, parada, cerca e portão, destino inválido, Bolt preso, ciclo de cultivo, meca, calor, 4 primeiros dias em 3 sementes, derrota e repetição, expansão, 120 insetos.
+- Regras (33): diagonal, parada, cerca e portão, destino inválido, Bolt preso, ciclo de cultivo, meca, calor, 4 primeiros dias em 3 sementes, derrota e repetição, expansão, 120 insetos.
 - Nas campanhas, nenhum inseto entrou fora da brecha e houve um só gigante, no dia 4.
 - Chromium: 780×360, 915×412 e 1280×720; dois polegares mais impulso; pausa; derrota e repetição; três dias; melhoria; expansão; recarga com progresso mantido. Sem erros no console.
 - No teste de navegador dos três dias, as invasões são encurtadas por comando. As batalhas completas são jogadas por bots em `npm test`.
@@ -47,3 +47,13 @@ Esses tempos refletem desenho por software e **não indicam o FPS de um celular*
 - A campanha fecha na noite 10, com gigantes nas noites 4, 7 e 10.
 - Revisão com um jogador automático de mira imprecisa, que paga tudo do próprio bolso, 18 partidas de 10 dias por dificuldade: Tranquilo 18 vitórias, Normal 18, Difícil 15. Receita média no Normal: cerca de 250 no dia 1, 680 no dia 2 e de 900 a 2.100 do dia 3 em diante.
 - Defeitos achados na revisão e corrigidos: o meca podia ser mandado para fora da redoma durante o ataque, e vários insetos na mesma planta se empurravam sem nunca comê-la, o que deixava o ataque sem fim.
+
+## Sementes, níveis, guia e ciclo de dia e noite (quarta versão)
+
+- Crescimento: trigo 95 s, repolho 180 s e tomate 300 s, contra 30, 60 e 100. O dia normal dura cerca de 256 s e o sono vale 80 s. As seções anteriores descrevem números antigos.
+- Semente é estoque. Cada colheita devolve de 1 a 4: média de 2,1 no trigo, 1,75 no repolho e 1,5 no tomate. Referências: o trigo do Minecraft devolve de 1 a 4 (média 2,7) e o Seed Maker de Stardew Valley, de 1 a 3 (média 2).
+- Três áreas de nível, até 10. O Cultivo libera o repolho no nível 2 e o tomate no 4. Salvos antigos recebem sementes e os níveis do que já fizeram.
+- Avisos de texto só para perigo (ar, gerador). O resto virou ícone que sobe do lugar, e as explicações foram para a aba Guia.
+- Luz: `View.light` interpola a tabela `SKY` pela hora de `Sim.hour`. Postes pintados na máscara do chão, dois focos móveis. Invasão com 100 insetos: 59 chamadas de desenho, mediana de 33 ms sem placa de vídeo.
+- Dificuldade Difícil subiu (1,38 vez os insetos, 1,35 vez o dano), para compensar os níveis de combate. Bot impreciso: Normal 6 de 6; Tranquilo e Difícil 3 de 3 com os valores finais. Do dia 6 em diante sobram créditos.
+- Defeitos corrigidos: tela em branco por um quadro quando a resolução se ajustava sozinha, e rota a pé que parava no Ferrugem estacionado.
