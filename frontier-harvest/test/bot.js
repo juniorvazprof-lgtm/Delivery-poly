@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'; import { DT } from '../src/sim.js';
 export const run = (s, t, inp = {}) => { for (let i = 0; i < t / DT; i++) { s.step(typeof inp === 'function' ? inp(s, i) : inp); s.ev.length = 0; } };
 // bot que anda até um ponto usando as rotas do próprio jogo
 export const go = (s, x, z, max = 25) => { s.step({ goto: { x, z } }); let t = 0; while (s.route && t < max) { s.step({}); t += DT; } return t; };
+// amanhecer direto, sem ataque: para testar o que muda de um dia para o outro
+export const noite = s => { s.phase = 'calma'; s.breach = { open: 0 }; s.fuel = Math.max(s.fuel, 50); assert(s.sleep()); };
 export const press = (s, t = .1) => { s.step({ action: true, actionPress: true }); run(s, t, { action: true }); run(s, .05); };
 export function farmAll(s, type, plots) { for (const pi of plots) for (let k = 0; k < 4; k++) { const [px, pz] = s.lay.plots[pi], zz = pz + (k - 1.5) * 1.25, L = k % 2 ? 1 : -1; go(s, px + L * 3, zz); s.tool = { arar: 'enxada', plantar: 'semente', regar: 'regador', colher: 'cesto' }[type]; let n = 0; while ((s.p.x - px) * -L < 2.6 && n++ < 400) s.step({ mx: s.cells.some(c => c.pi === pi && Math.abs(c.z - zz) < .1 && s.need(c) === type && Math.abs(c.x - s.p.x) < 1.1) ? -L * .25 : -L * .8, actionPress: n % 20 === 0 }); }
   for (const pi of plots) for (const c of s.cells) if (c.pi === pi && s.need(c) === type) { go(s, c.x, c.z + .9); s.step({ use: s.cells.indexOf(c) }); run(s, .35); } }

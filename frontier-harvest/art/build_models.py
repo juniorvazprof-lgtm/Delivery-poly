@@ -571,6 +571,36 @@ l = Part('helper_arm', (0, 0, .85), 'helper'); [l.tube((x*.42, 0, .88), (x*.52, 
 finish([c, l])
 c = Part('sign'); c.cyl((0, 0, .5), .06, .05, 1.0, '#7c4a26', 6); c.box((0, -.04, 1.15), (1.15, .09, .66), '#f4ead2', .03); c.box((0, -.02, 1.15), (1.27, .06, .78), '#94632f', .03); c.cyl((0, -.1, 1.15), .2, .2, .05, '#f5b82e', 12, rot=(90, 0, 0)); c.box((0, -.13, 1.15), (.06, .03, .24), '#8a5a10', 0); finish([c])
 
+# veículo de exploração: chassi aberto de quatro rodas, gaiola, cilindros de ar atrás e faróis
+c = Part('rover'); c.box((0, .05, .62), (1.25, 2.3, .26), '#e07a2a', .08); c.box((0, -.95, .78), (1.15, .75, .3), '#f0913a', .1, top=.85); c.box((0, 1.0, .82), (1.2, .62, .34), '#b85a1c', .06); c.box((0, 0, .46), (.9, 2.5, .16), '#3a4048', .03)
+c.box((0, .3, .86), (.62, .5, .14), '#2f3a42', .04); c.box((0, .56, 1.2), (.62, .12, .62), '#2f3a42', .05); c.box((0, -.52, 1.0), (.9, .16, .24), '#26313a', .04); c.box((0, -.44, 1.04), (.5, .02, .12), '#7dffd0', 0, glow=True); c.tube((0, -.38, .98), (0, -.2, 1.14), .03, .03, '#57606a', 5); c.cyl((0, -.17, 1.16), .17, .17, .04, '#26313a', 10, rot=(60, 0, 0))
+for x in (-1, 1):
+    c.tube((x*.56, -.55, .8), (x*.5, -.3, 1.95), .045, .045, '#f4ead2', 6); c.tube((x*.5, -.3, 1.95), (x*.5, .7, 1.95), .045, .045, '#f4ead2', 6); c.tube((x*.5, .7, 1.95), (x*.56, .95, .85), .045, .045, '#f4ead2', 6)
+    c.cyl((x*.34, -1.34, .8), .13, .13, .08, '#fff2b0', 10, rot=(90, 0, 0), glow=True); c.cyl((x*.27, 1.05, 1.32), .2, .2, .86, '#3fb4d8', 12); c.sph((x*.27, 1.05, 1.76), (.2, .2, .1), '#e8ecef', 10, 5); c.cyl((x*.27, 1.05, 1.3), .21, .21, .07, '#e8ecef', 12); c.box((x*.45, 1.34, .72), (.2, .05, .1), '#ff4a35', .01, glow=True)
+    for y in (-.85, .85): c.box((x*.7, y, .6), (.3, .1, .1), '#57606a', .02); c.box((x*.86, y, .99), (.44, .86, .07), '#e07a2a', .03)
+c.tube((-.5, -.3, 1.95), (.5, -.3, 1.95), .045, .045, '#f4ead2', 6); c.tube((-.5, .7, 1.95), (.5, .7, 1.95), .045, .045, '#f4ead2', 6); [c.box((x, -.34, 2.05), (.2, .08, .12), '#fff2b0', .02, glow=True) for x in (-.3, 0, .3)]; c.tube((.5, .9, 1.9), (.56, 1.0, 2.9), .015, .01, '#57606a', 4); c.sph((.56, 1.0, 2.92), .05, '#ff5a36', 6, 4, glow=True)
+W = []
+for n, x, y in (('FL', 1, -.85), ('FR', -1, -.85), ('BL', 1, .85), ('BR', -1, .85)):
+    w = Part('rover_w'+n, (x*.88, y, .44), 'rover'); w.cyl((x*.88, y, .44), .44, .44, .36, '#2b2a2e', 14, rot=(0, 90, 0)); w.cyl((x*.88, y, .44), .25, .25, .4, '#c9cfd4', 10, rot=(0, 90, 0))
+    for k in range(10): a = k*.628; w.box((x*.88, y+math.cos(a)*.44, .44+math.sin(a)*.44), (.38, .1, .09), '#3c3a40', .01, rot=(math.degrees(a), 0, 0))
+    W.append(w)
+finish([c]+W, dist=1.0)
+# ninho: monte orgânico com bocas acesas, costelas de quitina e casulos
+c = Part('nest')
+for k, (r, z, s) in enumerate(((2.5, .25, .9), (2.05, .95, .85), (1.5, 1.7, .75), (.9, 2.4, .6))):
+    m = 11-k*2
+    for j in range(m): a = j*6.283/m+k*.5; c.ico((math.cos(a)*r*.72, math.sin(a)*r*.72, z), (s, s, s*.8), ('#6d3f52', '#5a3348', '#7c4a50')[(j+k) % 3], 1, .18)
+c.sph((0, 0, 1.0), (1.7, 1.7, 1.9), '#54304a', 12, 8)
+for j, (a, z, r) in enumerate(((-1.57, .75, 1.95), (-.3, .95, 1.85), (1.1, .8, 1.95), (2.5, .9, 1.9), (3.9, 1.1, 1.75), (-1.1, 2.0, 1.2), (1.9, 2.1, 1.15))):
+    q = (math.cos(a)*r, math.sin(a)*r, z); f = .5 if z < 1.5 else .32; c.sph(q, (f, f, f*.95), '#2a1626', 10, 7); q2 = (math.cos(a)*(r+.2), math.sin(a)*(r+.2), z); c.sph(q2, (f*.72, f*.72, f*.72), '#ff7a2a', 9, 6, glow=True)
+for j in range(7): a = j*.897+.45; c.tube((math.cos(a)*2.5, math.sin(a)*2.5, 0), (math.cos(a)*2.3, math.sin(a)*2.3, 1.5), .2, .15, '#d9b98a', 6); c.tube((math.cos(a)*2.3, math.sin(a)*2.3, 1.5), (math.cos(a)*1.2, math.sin(a)*1.2, 3.1+.3*(j % 2)), .15, .015, '#efd9ae', 6)
+for j in range(9): a = j*.698+.2; r = 3.1+.35*(j % 3); c.sph((math.cos(a)*r, math.sin(a)*r, .2), (.26, .26, .34), ('#c6e04a', '#b9d04a')[j % 2], 7, 5, glow=j % 3 == 0)
+c.cyl((0, 0, .03), 3.7, 3.3, .06, '#4a2f48', 18, smooth=False); finish([c], dist=1.3)
+# cocho das vacas: água de um lado, ração do outro
+c = Part('trough'); c.box((0, 0, .3), (3.0, .8, .12), '#8a5a30', .02); [c.box((0, y, .5), (3.0, .09, .44), '#a8713a', .02) for y in (-.37, .37)]; [c.box((x, 0, .5), (.1, .8, .44), '#94632f', .02) for x in (-1.45, 0, 1.45)]; [c.box((x, y, .14), (.14, .14, .3), '#6b4226', .01) for x in (-1.2, 1.2) for y in (-.3, .3)]
+g = Part('trough_agua', (0, 0, 0), 'trough'); g.box((.73, 0, .58), (1.34, .66, .06), '#55c4f5', .005, glow=True)
+f = Part('trough_racao', (0, 0, 0), 'trough'); [f.ico((-1.25+k*.17, (-.14, .12, -.02)[k % 3], .6), (.17, .2, .13), ('#e6b84a', '#d19a34', '#f0cc66')[k % 3], 1, .15) for k in range(7)]; finish([c, g, f], dist=.8)
+
 n = {o.name: sum(len(p.vertices)-2 for p in o.data.polygons) for o in bpy.data.objects}
 print('TRIS', n)
 args = dict(filepath=os.path.join(ROOT, 'assets', 'models.glb'), export_format='GLB', export_yup=True, export_texcoords=False, export_animations=False)

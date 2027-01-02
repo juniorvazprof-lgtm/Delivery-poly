@@ -2,25 +2,27 @@
 import { findPath } from './nav.js';
 import { ITEMS, PLACES, COWS, DT, GEN_HP } from './sim.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-// culturas. drop: chance de a colheita devolver 1, 2, 3 ou 4 sementes
+// culturas. dias: quantos amanheceres, regada, até amadurecer. Nunca no mesmo dia. drop: chance de a colheita devolver 1, 2, 3 ou 4 sementes
 export const CROPS = {
-  trigo: { nome: 'Trigo', grow: 95, seed: 4, price: 12, lv: 1, drop: [.3, .4, .2, .1] },
-  repolho: { nome: 'Repolho', grow: 180, seed: 10, price: 29, lv: 2, drop: [.5, .32, .13, .05] },
-  tomate: { nome: 'Tomate', grow: 300, seed: 20, price: 56, lv: 3, drop: [.62, .26, .09, .03] },
-  milho: { nome: 'Milho', grow: 210, seed: 15, price: 41, lv: 4, drop: [.45, .35, .15, .05] },
-  abobora: { nome: 'Abóbora', grow: 380, seed: 30, price: 78, lv: 5, drop: [.66, .24, .08, .02] },
-  lumina: { nome: 'Lumina', grow: 420, seed: 60, price: 125, lv: 7, drop: [.8, .15, .04, .01], alien: 1, bonus: 'Brilha no escuro. Uma em cada três colheitas traz um cristal' },
-  voracea: { nome: 'Vorácea', grow: 520, seed: 90, price: 170, lv: 9, drop: [.84, .12, .03, .01], alien: 1, bonus: 'Madura, morde os insetos que chegam perto. A colheita solta 3 de quitina' },
+  trigo: { nome: 'Trigo', dias: 2, seed: 6, price: 24, lv: 1, drop: [.3, .4, .2, .1] },
+  repolho: { nome: 'Repolho', dias: 3, seed: 12, price: 44, lv: 2, drop: [.5, .32, .13, .05] },
+  tomate: { nome: 'Tomate', dias: 4, seed: 24, price: 82, lv: 3, drop: [.62, .26, .09, .03] },
+  milho: { nome: 'Milho', dias: 3, seed: 16, price: 54, lv: 4, drop: [.45, .35, .15, .05] },
+  abobora: { nome: 'Abóbora', dias: 5, seed: 34, price: 120, lv: 5, drop: [.66, .24, .08, .02] },
+  lumina: { nome: 'Lumina', dias: 5, seed: 70, price: 190, lv: 7, drop: [.8, .15, .04, .01], alien: 1, bonus: 'Brilha no escuro. Uma em cada três colheitas traz um cristal' },
+  voracea: { nome: 'Vorácea', dias: 6, seed: 100, price: 270, lv: 9, drop: [.84, .12, .03, .01], alien: 1, bonus: 'Madura, morde os insetos que chegam perto. A colheita solta 3 de quitina' },
 };
 // tudo que o foguete leva
-export const PROD = { ...Object.fromEntries(Object.entries(CROPS).map(([k, c]) => [k, { nome: c.nome, price: c.price }])), leite: { nome: 'Leite', price: 14 }, ovo: { nome: 'Ovos', price: 15 } };
+export const PROD = { ...Object.fromEntries(Object.entries(CROPS).map(([k, c]) => [k, { nome: c.nome, price: c.price }])), leite: { nome: 'Leite', price: 20 }, ovo: { nome: 'Ovos', price: 18 } };
 export const zero = () => Object.fromEntries(Object.keys(PROD).map(k => [k, 0]));
-export const BARN = 260, GLUT = .6, HENS = 8, HENDAYS = 3, NIGHTLEN = 130, NIGHT = 90;
+export const BARN = 260, GLUT = .6, HENS = 8, HENDAYS = 3, NIGHTLEN = 130;
+// água: o tanque da fazenda é finito. TAXA: encomenda feita à noite custa mais. COCHO: água e ração por dia para as vacas
+export const TANK = 240, CARGA = 80, TAXA = 1.6, COCHO = { agua: 6, racao: 2 }, MILK = 3;
 // campos: o primeiro é seu. lv: nível de Cultivo que libera. O quinto aumenta a redoma
 export const LANDS = [null, { lv: 2, cost: 140 }, { lv: 3, cost: 320 }, { lv: 4, cost: 600 }, { lv: 6, cost: 1100, dome: 1 }, { lv: 8, cost: 1700 }];
 // árvore: um ponto por nível em qualquer área. max: graus. req: habilidade que precisa vir antes
 export const TREE = {
-  crescer: { a: 'cultivo', nome: 'Adubação natural', fx: 'Plantas crescem 6% mais rápido por grau', max: 3, icon: 'plantar' },
+  crescer: { a: 'cultivo', nome: 'Adubação natural', fx: 'Chance de 8% por grau de a planta adiantar um dia ao amanhecer', max: 3, icon: 'plantar' },
   regador: { a: 'cultivo', nome: 'Regador grande', fx: 'Mais 16 de água por grau', max: 2, icon: 'regador', req: 'crescer' },
   cesta: { a: 'cultivo', nome: 'Cesta funda', fx: 'Mais 30 itens na cesta por grau', max: 2, icon: 'cesto', req: 'regador' },
   semente: { a: 'cultivo', nome: 'Mão boa', fx: 'Toda colheita devolve pelo menos 2 sementes', max: 1, icon: 'sem_trigo', req: 'cesta' },
@@ -54,13 +56,33 @@ export const CONTRACTS = [
   { id: 'cu60', nome: 'Secar as glândulas', c: 'k_corrosivo', n: 60, pay: { money: 700, quit: 40 }, min: 7 },
   { id: 'li6', nome: 'Nem uma folha', c: 'limpas', n: 6, pay: { money: 900, cris: 5 }, min: 7 },
   { id: 'g3', nome: 'Três gigantes', c: 'gigantes', n: 3, pay: { money: 1200, metal: 30 }, min: 8 },
+  { id: 'n1', nome: 'O primeiro ninho', c: 'ninhos', n: 1, pay: { money: 900, metal: 25 }, min: 4, jipe: 1 },
+  { id: 'n3', nome: 'Terra queimada', c: 'ninhos', n: 3, pay: { money: 2200, cris: 8 }, min: 8, jipe: 1 },
   { id: 'c1000', nome: 'Mil insetos', c: 'kills', n: 1000, pay: { money: 2500, quit: 80 }, min: 8 },
 ];
 export const SLOTS = 3;
-const ALVO = { kills: 'insetos de qualquer tipo', k_operario: 'guerreiros', k_corredor: 'saltadores', k_corrosivo: 'cuspidores', gigantes: 'gigantes', k_pe: 'insetos a pé, com escopeta ou laser', k_torreta: 'insetos com as torretas', k_pulso: 'insetos com o pulso do Ferrugem', limpas: 'noites sem perder nenhuma planta', intactas: 'noites sem dano no gerador' };
-export const alvo = c => c.c === 'limpas' || c.c === 'intactas' ? `Passe ${c.n} ${c.n > 1 ? ALVO[c.c] : ALVO[c.c].replace('noites', 'noite')}.` : `Elimine ${c.n} ${c.n > 1 ? ALVO[c.c] : ALVO[c.c].replace(/gigantes|insetos/, w => w.slice(0, -1))}.`;
+const ALVO = { kills: 'insetos de qualquer tipo', k_operario: 'guerreiros', k_corredor: 'saltadores', k_corrosivo: 'cuspidores', gigantes: 'gigantes', k_pe: 'insetos a pé, com escopeta ou laser', k_torreta: 'insetos com as torretas', k_pulso: 'insetos com o pulso do Ferrugem', ninhos: 'ninhos de insetos nas dunas, fora da redoma', limpas: 'noites sem perder nenhuma planta', intactas: 'noites sem dano no gerador' };
+export const alvo = c => c.c === 'limpas' || c.c === 'intactas' ? `Passe ${c.n} ${c.n > 1 ? ALVO[c.c] : ALVO[c.c].replace('noites', 'noite')}.` : `Elimine ${c.n} ${c.n > 1 ? ALVO[c.c] : ALVO[c.c].replace(/gigantes|insetos|ninhos/, w => w.slice(0, -1))}.`;
 
+const GRAOS = ['trigo', 'repolho', 'milho', 'tomate', 'abobora'];
 const vida = {
+  // ------------------------------------------------ plantas: cada amanhecer regado vale um dia. Durante o dia a planta só mostra o avanço
+  stepCrops() { for (const c of this.cells) if (c.s === 2 && c.w && c.g < 1 && this.fuel > 0) { const D = CROPS[c.crop].dias; c.g = Math.max(c.g, Math.min((c.d + .85) / D, c.g + DT * .85 / D / 150)); } },
+  dawnCrops() { for (const c of this.cells) if (c.s === 2 && c.g < 1 && c.w && this.fuel > 0) { const D = CROPS[c.crop].dias; c.d += 1 + (c.f ? 1 : 0) + (this.rnd() < .08 * this.sk('crescer') ? 1 : 0); c.f = false; c.w = false; c.g = Math.min(1, c.d / D); c.ripe = c.g >= 1; } },
+
+  // ------------------------------------------------ água: tudo sai do tanque, e carga nova vem da loja
+  refill(quiet) { const q = Math.min(this.canMax - this.can, Math.floor(this.tank)); if (q <= 0) return 0; this.tank -= q; this.can += q; if (this.tank < 50) this.teach('agua'); if (!quiet) this.emit('water'); return q; },
+
+  // ------------------------------------------------ vacas: água e ração todo dia. Cuidada, rende até 3 de leite; esquecida, seca
+  cowFood() { return this.inv.racao + this.have('trigo'); },
+  cocho(k, bot) {
+    if (this.trough[k]) return false;
+    if (k === 'agua') { if (bot) { if (this.tank < COCHO.agua) return false; this.tank -= COCHO.agua; } else { if (this.can < COCHO.agua) { this.warn('regador', this.can); return false; } this.can -= COCHO.agua; } }
+    else { let q = COCHO.racao; if (this.cowFood() < q) { if (!bot) this.warn('racao', 0); return false; } for (const [o, i] of [[this.inv, 'racao'], [this.store, 'trigo'], [this.basket, 'trigo']]) { const v = Math.min(q, o[i]); o[i] -= v; q -= v; } }
+    this.trough[k] = 1; this.stats.cuidados++; this.emit('feed', PLACES.cocho); return true;
+  },
+  dawnCows() { const ok = this.trough.agua && this.trough.racao; this.cow = this.cow.map(h => clamp(h + (ok ? 1 : -1), 0, MILK)); this.trough = { agua: 0, racao: 0 }; if (!ok) this.teach('vacas'); },
+
   // ------------------------------------------------ cotação: cada produto oscila por conta própria e tende a voltar ao normal
   rollMarket() { for (const k in PROD) { const q = this.quote[k] ?? 1; this.quote[k] = Math.round(clamp(1 + (q - 1) * .45 + (this.rnd() + this.rnd() - 1) * .55, .55, 1.7) * 100) / 100; (this.hist[k] ||= []).push(this.quote[k]); if (this.hist[k].length > 7) this.hist[k].shift(); } const L = Object.keys(PROD).filter(k => this.sells(k)); this.dem = L.sort((a, b) => this.quote[b] - this.quote[a])[0]; },
   sells(k) { return k === 'leite' || (k === 'ovo' ? this.hens.length > 0 || this.have(k) > 0 : this.cropOk(k) || this.have(k) > 0); },
@@ -98,7 +120,7 @@ const vida = {
   doneN() { return Object.keys(this.ct.done).length; },
   ctLock(c) { return Math.max(0, (c.min || 0) - this.doneN()); },
   ctProg(c) { return this.ct.on[c.id] === undefined ? 0 : Math.min(c.n, this.count_(c.c) - this.ct.on[c.id]); },
-  canTake(c) { return this.calm && this.ct.on[c.id] === undefined && !this.ct.done[c.id] && !c.ok && !this.ctLock(c) && Object.keys(this.ct.on).length < SLOTS && !(c.night && this.phase !== 'dia'); },
+  canTake(c) { return this.calm && this.ct.on[c.id] === undefined && !this.ct.done[c.id] && !c.ok && !this.ctLock(c) && !(c.jipe && !this.far) && Object.keys(this.ct.on).length < SLOTS && !(c.night && this.phase !== 'dia'); },
   take(id) { const c = this.contract(id); if (!c || !this.canTake(c)) return false; this.ct.on[id] = this.count_(c.c); this.teach('contratos'); return true; },
   drop(id) { if (this.ct.on[id] === undefined || !this.calm) return false; delete this.ct.on[id]; return true; },
   stepContracts() {
@@ -114,7 +136,10 @@ const vida = {
 
   // ------------------------------------------------ galinhas
   henReady() { return this.hens.filter(a => a >= HENDAYS).length; },
-  dawnHens() { this.hens = this.hens.map(a => a + 1); const n = this.henReady(); this.eggs = Math.min(HENS * 4, this.eggs + n * 2); this.stats.galinhas = Math.max(this.stats.galinhas, n); if (n) this.teach('animais'); },
+  // comida: primeiro o milho da loja, depois as sementes comuns, da mais barata para a mais cara
+  henFood() { let n = this.inv.quirera; for (const k of GRAOS) n += this.seeds[k]; return n; },
+  feedHens() { let q = this.hens.length - this.fed, n = 0; for (const [o, k] of [[this.inv, 'quirera'], ...GRAOS.map(k => [this.seeds, k])]) { const v = Math.min(q, o[k]); o[k] -= v; q -= v; n += v; } this.fed += n; if (n) { this.emit('feed', PLACES.galinheiro); this.stats.cuidados++; } return n; },
+  dawnHens() { const ord = this.hens.map((a, i) => i).sort((a, b) => this.hens[a] - this.hens[b]).slice(0, this.fed); let b = 0; for (const i of ord) { if (++this.hens[i] >= HENDAYS) b++; } this.fed = 0; const n = this.henReady(); this.eggs = Math.min(HENS * 4, this.eggs + b * 2); this.stats.galinhas = Math.max(this.stats.galinhas, n); if (n) this.teach('animais'); },
   takeEggs(bot) { if (!this.eggs) return 0; const q = bot ? this.toStore('ovo', this.eggs) : Math.min(this.eggs, this.bagMax - this.count()); if (!q) { if (!bot) this.warn('basket'); return 0; } this.eggs -= q; if (!bot) { this.basket.ovo += q; this.gain('ovo', q); } this.stats.ovos += q; this.emit('pick'); return q; },
 
   // ------------------------------------------------ sono: a noite tem fim; quem vira a noite acorda o dia cansado
@@ -124,8 +149,8 @@ const vida = {
     this.tired = Math.min(2, this.tired + 1); this.teach('sono'); this.nextDay(false);
   },
   nextDay(slept) {
-    this.day++; this.flown = false; this.sold = {}; if (this.money < 40) this.money = 40; if (slept) { this.tired = 0; this.can = this.canMax; }
-    this.dawnHens(); this.startDay(false, slept); this.emit('newday', { slept });
+    this.day++; this.flown = false; this.sold = {}; if (this.money < 40) this.money = 40; if (slept) { this.tired = 0; this.hp = 100; this.refill(1); }
+    this.dawnCrops(); this.dawnCows(); this.dawnHens(); this.startDay(false, slept); this.emit('newday', { slept });
   },
 
   // ------------------------------------------------ robô ajudante: cuida do quadrado ou do bicho mais próximo; no ataque, recolhe-se
@@ -133,7 +158,8 @@ const vida = {
   robotCrop(c) { const ok = k => this.seeds[k] > 0; return [this.helper.crop, c.crop, this.crop, ...Object.keys(CROPS).reverse()].find(k => k && CROPS[k] && this.cropOk(k) && ok(k)); },
   robotJob() {
     const h = this.helper, D = (x, z) => Math.hypot(x - h.x, z - h.z); let best = null, bs = 1e9; const put = (x, z, type, w, o = {}) => { const s = D(x, z) + w; if (s < bs) { bs = s; best = { x, z, type, ...o }; } }, room = this.storeN() < BARN;
-    for (const c of this.cells) { const n = this.need(c); if (!n || !h.on[n] || (n === 'plantar' && !this.robotCrop(c)) || (n === 'colher' && !room)) continue; put(c.x, c.z, n, { colher: 0, regar: 2, plantar: 6, arar: 9 }[n], { c }); }
+    for (const c of this.cells) { const n = this.need(c); if (!n || !h.on[n] || (n === 'regar' && this.tank < 1) || (n === 'plantar' && !this.robotCrop(c)) || (n === 'colher' && !room)) continue; put(c.x, c.z, n, { colher: 0, regar: 2, plantar: 6, arar: 9 }[n], { c }); }
+    if (h.on.animais) { const C = PLACES.cocho; if ((!this.trough.agua && this.tank >= COCHO.agua) || (!this.trough.racao && this.cowFood() >= COCHO.racao)) put(C.x, C.z - 1, 'cocho', -25); if (this.hens.length > this.fed && this.henFood()) put(PLACES.galinheiro.x, PLACES.galinheiro.z, 'aves', -25); }
     if (h.on.animais && room) { if (this.eggs) put(PLACES.galinheiro.x, PLACES.galinheiro.z, 'ovos', -25); COWS.forEach(([x, z], i) => { if (this.milk[i]) put(x, z, 'leite', -25, { i }); }); } return best;
   },
   stepRobot() {
@@ -141,10 +167,10 @@ const vida = {
     if (!this.calm || (this.phase === 'dia' && this.t < 8)) h.job = { ...PLACES.robo, type: 'casa' };
     else if (h.job?.type === 'casa' || (h.job?.c && this.need(h.job.c) !== h.job.type)) { h.job = null; h.path = null; }
     if (!h.job) { if ((h.think -= DT) > 0) return; h.think = .4; h.job = this.robotJob(); h.path = null; if (!h.job) return; }
-    const j = h.job, d = Math.hypot(j.x - h.x, j.z - h.z), reach = { leite: 2, ovos: 2.1, casa: .5 }[j.type] || .9;
+    const j = h.job, d = Math.hypot(j.x - h.x, j.z - h.z), reach = { leite: 2, ovos: 2.1, aves: 2.1, cocho: 1.3, casa: .5 }[j.type] || .9;
     if (d < reach) {
       if (j.type === 'casa') return; h.dir = Math.atan2(j.x - h.x, j.z - h.z); h.w = .5; h.act = j.type; h.job = null; h.think = 0;
-      if (j.type === 'ovos') this.takeEggs(true); else if (j.type === 'leite') { this.milk[j.i] = false; this.toStore('leite', 2); this.emit('pick'); } else this.farm(j.c, j.type, true); return;
+      if (j.type === 'ovos') this.takeEggs(true); else if (j.type === 'aves') this.feedHens(); else if (j.type === 'cocho') { this.cocho('agua', 1); this.cocho('racao', 1); } else if (j.type === 'leite') { this.milk[j.i] = false; this.toStore('leite', this.cow[j.i]); this.emit('pick'); } else this.farm(j.c, j.type, true); return;
     }
     if (!h.path?.length) { h.path = findPath(this.gS, h.x, h.z, j.x, j.z); if (!h.path.length) { h.job = null; h.think = 2; return; } }
     const q = h.path[0], dx = q.x - h.x, dz = q.z - h.z, l = Math.hypot(dx, dz); if (l < .25) { h.path.shift(); if (!h.path.length && d >= reach) { h.job = null; h.think = 2; } return; }

@@ -33,6 +33,6 @@ npm run models         # opcional: refaz assets/models.glb com o Blender 4
 
 ## Organização
 
-- `src/sim.js`: regras do dia, da lavoura e do combate, sem DOM nem 3D. `src/vida.js`: cotação, campos, habilidades, contratos, galinhas, sono e robô. `src/guia.js`: textos do guia. `src/nav.js`: grade de navegação e rotas.
+- `src/sim.js`: regras do dia, da lavoura e do combate, sem DOM nem 3D. `src/vida.js`: cotação, campos, habilidades, contratos, galinhas, sono e robô. `src/fora.js`: vida do jogador, ar, veículo, dunas e ninho. `src/guia.js`: textos do guia. `src/nav.js`: grade de navegação e rotas.
 - `src/view.js`: render e câmera. `src/main.js`: entrada, laço e salvamento. `src/ui.js`, `src/audio.js`.
 - `art/build_models.py`: gera os modelos. `test/`: testes. `node test/economia.js normal 3` joga a campanha sozinho e mostra receita, gastos e danos por dia. `RELATORIO.md`: decisões e medições.

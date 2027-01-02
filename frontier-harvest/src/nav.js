@@ -1,5 +1,5 @@
 // Grade de navegação em cache: 1 m por célula, com raio de folga por tipo de agente.
-export const N = 104, H = N / 2;
+export const N = 192, H = N / 2;
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1], W = [1, 1, 1, 1, 1.414, 1.414, 1.414, 1.414];
 export const cellOf = (x, z) => Math.max(0, Math.min(N - 1, Math.floor(x + H))) + N * Math.max(0, Math.min(N - 1, Math.floor(z + H)));
 export const cx = i => (i % N) - H + .5, cz = i => Math.floor(i / N) - H + .5;

@@ -71,3 +71,16 @@ Esses tempos refletem desenho por software e **não indicam o FPS de um celular*
 - **Equilíbrio com mira imprecisa, 10 dias:** 4 de 4 campanhas no Normal e 4 de 4 no Difícil, com o valor final. No Normal a renda sobe de cerca de 200 no dia 1 para 2.800 no dia 10.
 - **Toque:** o toque que abre um painel não aciona mais o botão que aparece embaixo do dedo.
 - **Salvos anteriores** abrem com os campos que tinham, os pontos dos níveis já ganhos e a carga do foguete no celeiro.
+
+## Dias de cultivo, animais, água, veículo e ninho (sexta versão)
+
+- **Plantas em dias:** trigo 2, repolho e milho 3, tomate 4, abóbora e lumina 5, vorácea 6. Só avança ao amanhecer, e só a planta regada com o gerador ligado. Uma rega por dia. Adubo adianta um dia; a habilidade Crescer dá 8% de chance por grau. Preços e experiência subiram para compensar. A campanha começa com oito trigos prontos, senão o primeiro dia não teria venda. As seções anteriores descrevem tempos antigos.
+- **Redoma aberta:** sem exotraje e fora do Ferrugem, 5 de vida por segundo (100 no total). Ao desmaiar, o Bolt leva a pessoa a um lugar seguro e ela perde 10% dos créditos, no máximo 150. De dentro do Ferrugem dá para abrir a cápsula e alimentar o gerador, então quem não tem o traje não fica preso.
+- **Vacas:** 6 de água e 2 de ração por dia no cocho (trigo colhido também serve). Cada dia cuidado soma um de leite por vaca, até 3; cada dia esquecido tira um.
+- **Água:** tanque de 240, começa com 160. Carga de 80 por 28 créditos.
+- **Aves:** uma porção por ave por dia. Gasta o milho da loja primeiro e depois as sementes comuns, da mais barata para a mais cara. Sem comida, não cresce nem bota.
+- **Entrega noturna:** 60% mais cara. Sem créditos e com a redoma aberta, os cristais saem fiado e o valor é descontado da próxima venda (antes eram grátis).
+- **Veículo:** 850 créditos, exige traje e perfuratriz. 13,5 m/s lá fora e 240 s de ar, que também servem ao traje a até 10 m. Abre 50 m de dunas ao redor, com seis jazidas de três cristais, uma nave e um cargueiro por dia.
+- **Ninho:** dois contratos (1 e 3 ninhos). Acorda a 30 m, solta 32 insetos ou mais por dia e dorme quando a pessoa se afasta ou anoitece. Com bot: cerca de 50 s a pé e de 50 a 85 s no Ferrugem com poucas melhorias.
+- **Equilíbrio com mira imprecisa, 10 dias:** 4 de 4 no Normal e 4 de 4 no Difícil. A renda do dia 10 fica entre 1.500 e 2.000, contra 2.800 antes.
+- **Defeito corrigido:** fora da redoma, o raio do laser parava na saída da arma.

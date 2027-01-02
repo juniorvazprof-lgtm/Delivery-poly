@@ -87,3 +87,5 @@ i>u{display:block;height:100%;width:calc(var(--v,1)*100%);background:#7bd65a;bor
 .tiny .pda section{min-height:0}.tiny .slots{min-height:90px}.tiny .pda aside{min-height:130px;max-height:50%}
 
 #fade b{text-align:center}#fade small{display:flex;gap:8px;align-items:center;justify-content:center;font-size:17px;color:#fdf6e3;margin-top:8px}
+
+#sup i.jipe u{background:#f0913a}#sup.so label:not(#vida):not(#air){display:none}#vida i u{background:#ff6a55}.card.mapao header .troca{width:auto;flex:none;margin:0 8px 0 auto;padding:8px 14px}
