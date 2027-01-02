@@ -18,11 +18,12 @@ npm run models         # opcional: refaz assets/models.glb com o Blender 4
 |---|---|---|
 | Andar | polegar esquerdo | WASD ou setas |
 | Ir até um ponto | toque curto no chão | clique (a pé) |
-| Ação | segurar o botão amarelo | segurar E |
+| Ação (um toque, um quadrado) | botão amarelo ou toque no quadrado | E |
 | Embarcar ou descer | botão Embarcar | F |
 | Mirar e atirar | arrastar à direita | mouse e botão esquerdo |
 | Impulso / pulso | botões | Espaço / Q |
-| Semente | botões | 1, 2, 3 |
+| Ferramentas / semente | barra inferior | 1 a 4 / R |
+| Encomendar / instalar torreta | botões | O / T |
 | Zoom | pinça na metade direita (a pé) | roda |
 | Pausa / desempenho | botão / Opções | Esc / F3 |
 

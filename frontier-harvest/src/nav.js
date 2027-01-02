@@ -4,11 +4,12 @@ const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1], W = [1
 export const cellOf = (x, z) => Math.max(0, Math.min(N - 1, Math.floor(x + H))) + N * Math.max(0, Math.min(N - 1, Math.floor(z + H)));
 export const cx = i => (i % N) - H + .5, cz = i => Math.floor(i / N) - H + .5;
 
-export function buildGrid(boxes, circles, r, R) {
+export const GATE = 2.4; // meia largura da comporta oeste
+export function buildGrid(boxes, circles, r, R, out = R) {
   const g = new Uint8Array(N * N);
   for (let i = 0; i < N * N; i++) {
     const x = cx(i), z = cz(i);
-    if (Math.hypot(x, z) > R - r) { g[i] = 1; continue; }
+    const d = Math.hypot(x, z); if (d > out - r || (Math.abs(d - R) < .5 + r && !(x < 0 && Math.abs(z) < GATE - r))) { g[i] = 1; continue; }
     for (const b of boxes) {
       const dx = Math.max(0, Math.abs(x - b.x) - b.hw), dz = Math.max(0, Math.abs(z - b.z) - b.hd);
       if (dx * dx + dz * dz < r * r) { g[i] = 1; break; }

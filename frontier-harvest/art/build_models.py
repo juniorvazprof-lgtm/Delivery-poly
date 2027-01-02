@@ -386,21 +386,82 @@ def tom(name, h, fr):
 tom('tomate1', .55, 0); tom('tomate2', 1.0, 6)
 
 # ------------------------------------------------------------ insetos (design próprio). |x| grande = pernas, animadas no shader
-def legs(p, xs, z, out, k, r=.03, foot=0):
-    for s in (-1, 1):
-        for y in xs: p.tube((s*.16, y, z), (s*out*.6, y*1.25, z+.18), r, r, k, 4, smooth=False); p.tube((s*out*.6, y*1.25, z+.18), (s*out, y*1.5, foot), r, r*.4, k, 4, smooth=False)
-c = Part('operario'); c.sph((0, .15, .3), (.3, .36, .24), '#c4672a', 9, 6, smooth=False); c.box((0, .15, .52), (.03, .6, .04), '#6a2f16', 0); c.sph((0, -.25, .27), (.2, .17, .16), '#7c3a1c', 8, 5, smooth=False); [c.tube((s*.07, -.36, .24), (s*.05, -.58, .2), .04, .01, '#f1d9a0', 4) for s in (-1, 1)]; [c.sph((s*.12, -.36, .34), .045, '#ffe14d', 5, 4, glow=True) for s in (-1, 1)]; legs(c, (-.14, .08, .3), .22, .52, '#4a2413'); finish([c], dist=.4)
-c = Part('corredor'); c.sph((0, .25, .42), (.15, .42, .13), '#b02a78', 8, 6, smooth=False); c.sph((0, -.22, .5), (.12, .18, .12), '#7e1c62', 7, 5, smooth=False); c.prism([(.1, .5), (.75, .62), (.55, .5)], -.02, .02, '#ff6fc0', 'x'); [c.tube((s*.09, -.3, .5), (s*.26, -.62, .62), .035, .025, '#e0509f', 4) for s in (-1, 1)]; [c.tube((s*.26, -.62, .62), (s*.14, -.92, .3), .035, .005, '#ffd3ec', 4) for s in (-1, 1)]; [c.sph((s*.08, -.36, .58), .045, '#7dfcff', 5, 4, glow=True) for s in (-1, 1)]; legs(c, (-.05, .22), .4, .62, '#5a1548', .026); finish([c], dist=.4)
-c = Part('corrosivo'); c.sph((0, .32, .55), (.42, .46, .42), '#5b9a2c', 9, 7, smooth=False); [c.sph(p, .13, '#d7ff4a', 6, 5, glow=True) for p in ((.2, .2, .88), (-.2, .35, .86), (0, .6, .8), (.3, .5, .65), (-.32, .12, .68))]; c.sph((0, -.18, .42), (.22, .22, .19), '#2f5f2b', 8, 5, smooth=False); c.tube((0, -.3, .46), (0, -.62, .66), .09, .05, '#86c23a', 6); [c.sph((s*.13, -.32, .54), .045, '#ff7a3c', 5, 4, glow=True) for s in (-1, 1)]; legs(c, (-.15, .1, .4), .35, .72, '#23451f', .045); finish([c], dist=.5)
-c = Part('gigante'); c.sph((0, 1.5, 1.9), (1.35, 1.6, 1.25), '#4b3b7c', 12, 8, smooth=False)
-for i in range(4): c.box((0, .6+i*.62, 3.0-.1*(i-1.2)**2), (1.9-.25*abs(i-1), .5, .25), '#2f2752', .08, rot=(-8+i*8, 0, 0))
-c.sph((0, -.3, 1.8), (1.25, .95, 1.0), '#3b2f66', 10, 7, smooth=False); c.sph((0, -1.25, 1.5), (.75, .7, .6), '#2f2752', 9, 6, smooth=False)
-c.prism([(-.2, 3.0), (-2.1, 2.5), (-2.25, 1.6), (-1.7, 2.1)], -1.15, 1.15, '#7d72b0', 'x'); c.tube((0, -1.9, 2.0), (0, -2.9, 2.9), .28, .03, '#e9dfc0', 7)
-for s in (-1, 1): c.tube((s*.5, -1.7, 1.2), (s*.75, -2.5, 1.0), .2, .15, '#e9dfc0', 6); c.tube((s*.75, -2.5, 1.0), (s*.2, -3.0, .9), .15, .02, '#e9dfc0', 6); c.sph((s*.55, -1.75, 1.6), .15, '#ff5a3c', 7, 5, glow=True)
+CH='#eda13f'; CH2='#b8622a'; DKB='#4a2a1e'; BONE='#ecd9a6'
+def spear(p, s, y, ky, ty, hz, kz, out, k=CH, r=.06):
+    # perna em lança: sobe até um joelho alto e desce em ponta
+    a=(s*.18, y, hz); b=(s*out*.62, ky, kz); c=(s*out, ty, 0)
+    p.tube(a, b, r, r*.9, k, 5, smooth=False); p.sph(b, r*1.25, DKB, 5, 4, smooth=False); m=tuple(b[i]+(c[i]-b[i])*.45 for i in range(3)); p.tube(b, m, r*1.1, r*.8, CH2, 5, smooth=False); p.tube(m, c, r*.8, .004, BONE, 5, smooth=False)
+def scythe(p, s, y, z, L, r=.05, k=CH):
+    a=(s*.16, y, z); b=(s*.42, y-.28*L, z+.5*L); c=(s*.26, y-.95*L, z+.12*L); p.tube(a, b, r, r*.9, k, 5, smooth=False); p.sph(b, r*1.2, DKB, 5, 4, smooth=False); p.tube(b, c, r*1.15, .004, BONE, 5, smooth=False)
+def jaws(p, y, z, L, w, k=CH2):
+    # bico partido: duas lâminas verticais e duas presas laterais
+    p.prism([(y, z+.16*L), (y-.55*L, z+.2*L), (y-1.05*L, z-.1*L), (y-.45*L, z+.04*L), (y, z+.02*L)], -w, w, k, 'x'); p.prism([(y, z-.02*L), (y-.45*L, z-.08*L), (y-.9*L, z-.2*L), (y-.4*L, z-.24*L), (y, z-.16*L)], -w*.8, w*.8, DKB, 'x')
+    for s in (-1, 1): p.tube((s*w*1.5, y-.1*L, z), (s*w*2.6, y-.55*L, z-.02*L), w*.6, w*.45, k, 5, smooth=False); p.tube((s*w*2.6, y-.55*L, z-.02*L), (s*w*.5, y-1.1*L, z-.08*L), w*.45, .004, BONE, 5, smooth=False)
+# guerreiro: aracnídeo alto, quatro lanças e duas foices
+c = Part('operario'); c.box((0, .02, .62), (.34, .5, .26), CH, .07, rot=(-8, 0, 0), top=.7); c.sph((0, .38, .72), (.19, .3, .17), CH2, 8, 6, rot=(24, 0, 0), smooth=False)
+for i in range(3): c.box((0, .22+i*.14, .84+.03*i), (.3-.05*i, .05, .06), DKB, .01, rot=(20, 0, 0))
+c.box((0, -.02, .77), (.14, .42, .05), DKB, .01); c.sph((0, -.3, .62), (.17, .19, .15), CH, 7, 5, smooth=False); jaws(c, -.36, .6, .52, .07)
 for s in (-1, 1):
-    for y in (-.5, .6, 1.7): c.tube((s*1.0, y, 1.6), (s*2.1, y*1.25, 2.3), .22, .2, '#2f2752', 6, smooth=False); c.tube((s*2.1, y*1.25, 2.3), (s*2.6, y*1.45, 0), .2, .05, '#5b4c92', 6, smooth=False)
-g = Part('gigante_core', (0, 2.9, 1.9), 'gigante'); g.sph((0, 2.9, 1.9), (.75, .45, .7), '#ff8a2a', 10, 7, glow=True)
+    c.sph((s*.13, -.38, .7), .035, '#ffdf3a', 5, 4, glow=True); spear(c, s, -.08, -.2, -.42, .62, 1.12, .82); spear(c, s, .18, .4, .72, .62, 1.05, .8); scythe(c, s, -.24, .68, .62)
+finish([c], dist=.5)
+# saltador: esguio, com asas curtas e lâminas longas
+c = Part('corredor'); c.box((0, .05, .6), (.2, .6, .18), '#c23d32', .05, rot=(-12, 0, 0), top=.6); c.sph((0, .5, .62), (.12, .36, .11), '#7d2528', 7, 5, rot=(-14, 0, 0), smooth=False); c.sph((0, -.34, .7), (.12, .16, .11), '#dd5a45', 7, 5, smooth=False); jaws(c, -.42, .68, .42, .045, '#7d2528')
+for s in (-1, 1):
+    c.sph((s*.1, -.42, .76), .035, '#7dfcff', 5, 4, glow=True); c.prism([(-.05, .74), (.4, 1.02), (.95, .86), (.5, .74)], s*.12-.01, s*.12+.01, '#e59a5a', 'x'); spear(c, s, .0, -.1, -.25, .58, .98, .6, '#dd5a45', .042); spear(c, s, .25, .5, .8, .58, 1.1, .62, '#dd5a45', .046); scythe(c, s, -.24, .7, .8, .04, '#dd5a45')
+finish([c], dist=.5)
+# bombardeiro: abdômen erguido que cospe plasma
+c = Part('corrosivo'); c.sph((0, .02, .5), (.34, .4, .26), '#64743a', 8, 6, smooth=False); c.sph((0, .42, .88), (.42, .46, .5), '#86a03c', 9, 7, rot=(-35, 0, 0), smooth=False); c.cyl((0, .2, 1.36), .2, .12, .26, '#3d4528', 7, rot=(30, 0, 0), smooth=False); c.sph((0, .14, 1.48), .12, '#d7ff4a', 7, 5, glow=True)
+for a in range(5): c.sph((math.cos(a*.8-1.6+3.14)*.0+(.36 if a % 2 else -.36)*(1-.12*a), .3+a*.12, .8+.1*(a % 3)), .1, '#c6f53c', 6, 4, glow=True)
+c.sph((0, -.36, .48), (.18, .2, .16), '#7d9438', 7, 5, smooth=False); jaws(c, -.44, .46, .4, .06, '#3d4528')
+for s in (-1, 1):
+    c.sph((s*.13, -.44, .56), .035, '#ff7a3c', 5, 4, glow=True)
+    for y, t in ((-.2, -.5), (.06, .1), (.3, .72)): spear(c, s, y, y*1.3, t, .5, .82, .88, '#7d9438', .07)
+finish([c], dist=.6)
+# gigante: besouro-tanque
+c = Part('gigante'); SH='#5a3d34'; SH2='#8a5236'; OR='#d0662f'
+c.sph((0, 1.4, 1.9), (1.55, 1.75, 1.15), SH, 12, 8, smooth=False)
+for i in range(5): c.box((0, .2+i*.58, 3.02-.13*(i-1.6)**2), (2.5-.28*abs(i-1.4), .5, .28), OR if i % 2 else SH2, .1, rot=(-10+i*8, 0, 0), top=.72); [c.tube((s*(.85-.1*abs(i-1.4)), .25+i*.58, 3.0-.13*(i-1.6)**2), (s*(1.1-.1*abs(i-1.4)), .5+i*.58, 3.55-.13*(i-1.6)**2), .13, .01, BONE, 5, smooth=False) for s in (-1, 1)]
+c.sph((0, -.4, 1.75), (1.3, 1.0, .95), SH2, 10, 7, smooth=False); c.sph((0, -1.35, 1.5), (.8, .75, .6), SH, 9, 6, smooth=False); [c.box((0, -.55-k*.42, 2.72-k*.2), (2.3-k*.45, .46, .24), (OR, SH2, OR)[k], .09, rot=(20, 0, 0), top=.75) for k in range(3)]; [c.tube((x, -1.5, 2.3), (x*1.25, -2.0, 2.95), .11, .01, BONE, 5, smooth=False) for x in (-.5, 0, .5)]; jaws(c, -1.85, 1.35, 1.5, .24, SH2)
+for s in (-1, 1):
+    for k in range(3): c.sph((s*(.35+k*.2), -1.95+k*.12, 1.72+k*.1), .09, '#ff5a3c', 6, 4, glow=True)
+    for y, t in ((-.6, -1.5), (.6, .7), (1.8, 2.9)): c.tube((s*1.0, y, 1.6), (s*2.1, (y+t)/2, 2.9), .26, .22, SH2, 6, smooth=False); c.sph((s*2.1, (y+t)/2, 2.9), .3, SH, 6, 5, smooth=False); c.tube((s*2.1, (y+t)/2, 2.9), (s*2.55, t*.95, 1.3), .27, .2, OR, 6, smooth=False); c.tube((s*2.55, t*.95, 1.3), (s*2.85, t, 0), .2, .01, BONE, 6, smooth=False)
+g = Part('gigante_core', (0, 2.9, 1.9), 'gigante'); g.sph((0, 2.9, 1.9), (.8, .5, .72), '#ff8a2a', 10, 7, glow=True)
 finish([c, g], dist=1.6)
+
+# ------------------------------------------------------------ foguetes, comporta, cristais, torreta
+CRM='#f0e6cf'; GN='#1f6a64'
+c = Part('rocket'); c.cyl((0, 0, 3.6), 1.15, 1.15, 4.0, CRM, 14); c.cyl((0, 0, 6.5), 1.15, .55, 1.8, '#c8413a', 14); c.sph((0, 0, 7.4), (.55, .55, .55), '#c8413a', 12, 6); c.cyl((0, 0, 7.95), .05, .02, .6, '#6b747b', 5)
+for z, k in ((1.75, GN), (5.5, GN), (4.9, YL)): c.cyl((0, 0, z), 1.2, 1.2, .3, k, 14)
+c.cyl((0, 0, 1.4), .95, 1.15, .5, '#57606a', 14); c.cyl((0, 0, .95), .8, .5, .6, '#3a4048', 12)
+c.box((0, -1.1, 3.0), (1.2, .2, 1.9), GN, .05); c.box((0, -1.19, 3.0), (1.0, .08, 1.7), '#2b7d72', .03); c.box((0, -1.24, 3.0), (.05, .03, .9), '#f0c040', .01)
+for i in range(4):
+    for x in (-1, 1): c.sph((x*.14, -1.25, 2.85+i*.19), (.12, .025, .055), '#f0c040', 6, 4, rot=(0, -x*35, 0))
+for x in (-.55, .55): c.cyl((x*1.0, -1.02, 4.45), .17, .17, .1, '#6fc6dc', 8, rot=(90, 0, 0), glow=True)
+for i in range(4):
+    a = i*math.pi/2+.785; x, y = math.cos(a), math.sin(a); c.tube((x*1.05, y*1.05, 2.2), (x*2.0, y*2.0, .2), .17, .13, '#c8413a', 6); c.tube((x*1.0, y*1.0, 1.4), (x*1.9, y*1.9, .3), .07, .07, '#57606a', 5); c.cyl((x*2.0, y*2.0, .1), .32, .28, .18, '#3a4048', 8)
+finish([c], dist=1.2)
+c = Part('pad'); c.cyl((0, 0, .06), 3.1, 3.0, .12, '#6a686f', 8, smooth=False); c.cyl((0, 0, .13), 2.5, 2.5, .03, YL, 24, smooth=False); c.cyl((0, 0, .15), 2.25, 2.25, .03, '#55535b', 24, smooth=False); [c.cyl((math.cos(a*.785+.39)*2.8, math.sin(a*.785+.39)*2.8, .2), .1, .08, .16, '#ffb02e', 6, glow=True) for a in range(8)]; finish([c], dist=.5)
+# cápsula de entrega quadrada com quatro propulsores de canto
+c = Part('pod'); c.box((0, 0, 1.45), (1.9, 1.9, 1.7), '#d9dde0', .1); c.box((0, 0, 1.45), (1.96, 1.96, .34), YL, .03); c.box((0, 0, 2.36), (1.5, 1.5, .18), '#57606a', .05); c.box((0, -.97, 1.45), (1.1, .08, 1.3), GN, .04); c.box((0, -1.02, 1.45), (.07, .05, 1.1), '#f0c040', .01); c.cyl((0, 0, 2.55), .16, .1, .2, '#ff5a36', 7, glow=True)
+for x in (-1, 1):
+    for y in (-1, 1): c.box((x*1.05, y*1.05, 1.5), (.42, .42, 1.3), '#57606a', .06); c.cyl((x*1.05, y*1.05, .66), .26, .15, .4, '#33383f', 8); c.tube((x*.95, y*.95, .9), (x*1.35, y*1.35, .1), .06, .06, '#8b929c', 5); c.cyl((x*1.38, y*1.38, .05), .2, .17, .1, '#33383f', 7); c.box((x*1.05, y*1.05, 2.0), (.45, .45, .14), '#c8413a', .03)
+finish([c], dist=.9)
+c = Part('airlock')  # passagem ao longo de X
+for s in (-1, 1):
+    c.box((0, s*2.9, .5), (2.2, .95, 1.0), '#565b68', .14); c.box((0, s*2.95, 2.2), (1.0, .7, 3.6), '#757b89', .12); c.box((0, s*2.55, 2.0), (.5, .1, 2.8), '#7dffa0', .02, glow=True)
+    for x in (-.52, .52): c.box((x, s*2.95, 2.0), (.06, .5, 2.9), YL, .02); [c.box((x*1.07, s*2.95, .95+k*.6), (.03, .48, .2), '#2c2a28', 0, rot=(35, 0, 0)) for k in range(4)]
+    c.cyl((0, s*2.95, 4.15), .16, .1, .3, '#ffa21f', 7, glow=True)
+c.box((0, 0, 3.95), (.55, 6.4, .42), '#565b68', .1); c.box((0, 0, 4.17), (.2, 5.0, .06), '#7dffa0', .01, glow=True); c.box((0, 0, .03), (3.6, 4.8, .06), '#4a4e58', .01)
+for x in (-1.5, 1.5): c.box((x, 0, .07), (.18, 4.6, .03), YL, 0)
+for x in (-.9, 0, .9):
+    for s in (-1, 1): c.box((x, s*.32, .07), (.14, .8, .03), '#7dffa0', 0, rot=(0, 0, s*40), glow=True)
+finish([c], dist=1.3)
+c = Part('crystal'); c.ico((0, 0, .12), (.62, .55, .26), '#5c5d74', 2, .12)
+for x, y, h, r, tx, ty in ((0, 0, 1.25, .2, .05, 0), (.28, .08, .85, .15, .3, .1), (-.27, .05, .95, .16, -.32, .05), (.05, -.27, .7, .13, .05, -.3), (-.05, .26, .7, .13, -.1, .3)):
+    b = Vector((x, y, .1)); t = b+Vector((tx*.8, ty*.8, h*.72)); e = b+Vector((tx*1.05, ty*1.05, h)); c.tube(b, t, r, r*.9, '#35c9ff', 6, smooth=False, glow=True); c.tube(t, e, r*.9, .005, '#a8f2ff', 6, smooth=False, glow=True)
+finish([c], dist=.5)
+c = Part('turret'); c.cyl((0, 0, .1), .62, .55, .2, '#57606a', 8, smooth=False); [c.tube((math.cos(a)*.25, math.sin(a)*.25, .6), (math.cos(a)*.7, math.sin(a)*.7, .08), .07, .06, YL, 5) for a in (.5, 2.6, 4.7)]; c.cyl((0, 0, .6), .2, .17, .7, '#3a4048', 8); h = Part('turret_head', (0, 0, 1.0), 'turret'); h.box((0, .05, 1.15), (.5, .7, .42), YL, .08); h.box((0, .05, 1.38), (.3, .4, .1), '#3a4048', .03); [h.cyl((x, -.55, 1.15), .06, .06, .6, '#3a4048', 7, rot=(90, 0, 0)) for x in (-.13, .13)]; h.sph((0, -.3, 1.3), .07, '#ff5a36', 6, 4, glow=True); finish([c, h], dist=.5)
+W = Part('pick'); W.tube((0, 0, 0), (0, 0, 1.0), .024, .024, '#a8713a', 6); W.tube((0, 0, .98), (0, -.36, .84), .05, .008, '#aab4ba', 5); W.tube((0, 0, .98), (0, .32, .88), .05, .02, '#aab4ba', 5); finish([W], ground=False)
 
 n = {o.name: sum(len(p.vertices)-2 for p in o.data.polygons) for o in bpy.data.objects}
 print('TRIS', n)
