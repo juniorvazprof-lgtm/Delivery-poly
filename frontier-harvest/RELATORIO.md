@@ -57,3 +57,17 @@ Esses tempos refletem desenho por software e **não indicam o FPS de um celular*
 - Luz: `View.light` interpola a tabela `SKY` pela hora de `Sim.hour`. Postes pintados na máscara do chão, dois focos móveis. Invasão com 100 insetos: 59 chamadas de desenho, mediana de 33 ms sem placa de vídeo.
 - Dificuldade Difícil subiu (1,38 vez os insetos, 1,35 vez o dano), para compensar os níveis de combate. Bot impreciso: Normal 6 de 6; Tranquilo e Difícil 3 de 3 com os valores finais. Do dia 6 em diante sobram créditos.
 - Defeitos corrigidos: tela em branco por um quadro quando a resolução se ajustava sozinha, e rota a pé que parava no Ferrugem estacionado.
+
+## Fazenda que cresce, contratos e mercado (quinta versão)
+
+- **Campos:** começa com um (16 quadrados) e vai até seis. O nível de Cultivo libera (2, 3, 4, 6 e 8) e o preço sobe: 140, 320, 600, 1.100 e 1.700. O quinto aumenta a redoma. Cada campo soma 8 à cota diária do mercado.
+- **Contratos:** 16 fixos, de 15 a 1.000 insetos, por espécie, arma ou noites sem perdas, mais dois por noite feitos sob medida para o ataque. Até três ao mesmo tempo, e cada inseto conta para todos.
+- **Objetivos:** todas as tarefas contam juntas. "Colete 60 sementes" passou a usar o total coletado; antes, plantar fazia o número voltar.
+- **Habilidades:** 15 em três ramos, 28 graus. Um ponto por nível, 27 no máximo. Nada melhora sozinho.
+- **Cotação:** nove produtos, de 55% a 170% do preço normal, com tendência a voltar. Um lançamento por dia. O celeiro guarda 260 itens de um dia para o outro.
+- **Culturas novas:** milho, abóbora, lumina (chance de cristal) e vorácea (morde insetos).
+- **Galinhas:** três dias para crescer, dois ovos por dia, até oito. **Robô:** 2.800 créditos, Cultivo 7 e quatro campos.
+- **Sono:** depois do ataque há 130 s até amanhecer. Quem não dorme anda a 60% no dia seguinte (45% na segunda noite seguida). Redoma aberta ao amanhecer se fecha gastando energia.
+- **Equilíbrio com mira imprecisa, 10 dias:** 4 de 4 campanhas no Normal e 4 de 4 no Difícil, com o valor final. No Normal a renda sobe de cerca de 200 no dia 1 para 2.800 no dia 10.
+- **Toque:** o toque que abre um painel não aciona mais o botão que aparece embaixo do dedo.
+- **Salvos anteriores** abrem com os campos que tinham, os pontos dos níveis já ganhos e a carga do foguete no celeiro.

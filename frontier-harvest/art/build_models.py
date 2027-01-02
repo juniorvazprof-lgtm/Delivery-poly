@@ -506,6 +506,71 @@ for s, z in ((.1, .55), (-.15, .1), (-1.0, .35)): q = Vector(P0(s, z))-n2*.82; c
 c.box((1.5, -1.5, .18), (.7, .5, .07), '#e6e1d4', .02, rot=(18, 10, 40)); c.box((-.6, 1.75, .2), (.55, .45, .4), '#6b747b', .04, rot=(8, 14, 30)); c.cyl((-1.7, -1.3, .16), .2, .2, .5, '#57606a', 8, rot=(90, 0, 50))
 finish([c], dist=1.1)
 
+# plantas que liberam com o nível: milho, abóbora e as duas alienígenas
+def milho(nome, h, n, espiga):
+    c = Part(nome)
+    for i in range(n):
+        x, y = (-.2, .22)[i % 2], (.18, -.2)[i % 2]; c.tube((x, y, 0), (x*.9, y*.9, h), .045, .025, '#6fae3a', 5)
+        for k in range(4):
+            a = k*1.9+i; z = h*(.25+k*.19); q = (x+math.cos(a)*.34, y+math.sin(a)*.34, z+.1); c.tube((x, y, z), q, .05, .03, '#58a03a', 4, smooth=False); c.tube(q, (q[0]+math.cos(a)*.13, q[1]+math.sin(a)*.13, z-.06), .03, .004, '#6fb845', 4, smooth=False)
+        if espiga:
+            for s in (1, -1): c.sph((x+s*.1, y-.05, h*(.6+.12*s)), (.085, .085, .2), '#ffd23f', 7, 6, rot=(0, s*18, 0)); c.cyl((x+s*.085, y-.05, h*(.6+.12*s)-.13), .1, .05, .17, '#8ccb55', 6, rot=(0, s*18, 0))
+            c.tube((x*.9, y*.9, h), (x*.9, y*.9, h+.2), .02, .05, '#e0c070', 5)
+    finish([c])
+milho('milho1', .55, 2, 0); milho('milho2', 1.15, 2, 1)
+def abobora(nome, r, fruto):
+    c = Part(nome)
+    for k in range(5):
+        a = k*1.257; q = (math.cos(a)*r, math.sin(a)*r, .2); c.tube((0, 0, .08), q, .035, .02, '#4c8f35', 4); c.ico((q[0], q[1], .24), (.19, .19, .05), ('#58a03a', '#4a9038')[k % 2], 1, .1)
+    if fruto:
+        for k in range(8): a = k*.785; c.sph((math.cos(a)*.13, math.sin(a)*.13-.02, .28), (.19, .19, .25), ('#f08a24', '#e6761a')[k % 2], 7, 6)
+        c.tube((0, -.02, .5), (.05, -.04, .68), .05, .03, '#5d8a36', 5)
+    finish([c])
+abobora('abobora1', .36, 0); abobora('abobora2', .46, 1)
+def lumina(nome, h, aberta):
+    c = Part(nome)
+    for k in range(3):
+        a = k*2.09+.4; b = (math.cos(a)*.14, math.sin(a)*.14, 0); q = (math.cos(a)*.26, math.sin(a)*.26, h*(.72+.14*k)); c.tube(b, q, .05, .03, '#3a3f9a', 5)
+        if aberta:
+            c.ico((q[0], q[1], q[2]+.1), (.13, .13, .17), '#5ff0ff', 1, .05, glow=True)
+            for j in range(5): e = j*1.257; c.tube((q[0], q[1], q[2]), (q[0]+math.cos(e)*.2, q[1]+math.sin(e)*.2, q[2]+.06), .06, .005, '#a070ff', 4, smooth=False)
+        else: c.ico((q[0], q[1], q[2]+.04), (.08, .08, .12), '#7a66e0', 1)
+        c.tube((b[0], b[1], .1), (math.cos(a+.9)*.36, math.sin(a+.9)*.36, .2), .07, .01, '#4b55c0', 4, smooth=False)
+    finish([c])
+lumina('lumina1', .4, 0); lumina('lumina2', .85, 1)
+def voracea(nome, k, aberta):
+    c = Part(nome); c.tube((0, .05, 0), (.06, 0, .5*k), .1*k, .07*k, '#7a2f6a', 7); c.tube((.06, 0, .5*k), (0, -.1*k, .8*k), .07*k, .09*k, '#8f3a78', 7)
+    for j in range(5): a = j*1.257+.3; c.tube((0, 0, .06), (math.cos(a)*.42*k, math.sin(a)*.42*k, .22*k), .09*k, .01, ('#4f8f4a', '#3f7a52')[j % 2], 4, smooth=False)
+    ab = 32 if aberta else 8
+    c.sph((0, -.2*k, .86*k), (.25*k, .3*k, .1*k), '#c93b62', 9, 5, rot=(ab*.5, 0, 0)); c.sph((0, -.17*k, 1.0*k), (.25*k, .3*k, .12*k), '#e0557a', 9, 5, rot=(-ab, 0, 0))
+    if aberta:
+        c.sph((0, -.2*k, .93*k), (.17*k, .2*k, .06*k), '#ffb02e', 8, 5, glow=True)
+        for j in range(7): x = (j-3)*.07*k; y = -.2*k-math.sqrt(max(0, (.27*k)**2-x*x)); c.cyl((x, y, .93*k), .025, .002, .11, '#fff4d8', 4)
+    finish([c])
+voracea('voracea1', .6, 0); voracea('voracea2', 1.0, 1)
+
+# tanque de água: caixa elevada, régua de nível e torneira virada para a lavoura
+c = Part('watertank'); [c.tube((x*.85, y*.85, 0), (x*.7, y*.7, 1.25), .09, .08, '#8a5a30', 6) for x in (-1, 1) for y in (-1, 1)]
+[c.box((0, y*.8, .62), (1.7, .07, .1), '#a06a3a', .01) for y in (-1, 1)]; c.cyl((0, 0, 1.3), 1.14, 1.14, .14, '#94632f', 14, smooth=False)
+c.cyl((0, 0, 2.05), 1.04, 1.1, 1.4, '#4aa3c7', 16); [c.cyl((0, 0, z), 1.13, 1.13, .09, '#d7e2e6', 16) for z in (1.5, 2.08, 2.68)]; c.cyl((0, 0, 2.95), 1.2, .12, .5, '#e8ecee', 16, smooth=False); c.sph((0, 0, 3.22), .12, '#f0a81e', 8, 6)
+c.box((0, -1.08, 2.05), (.22, .1, 1.0), '#8ff0ff', .02, glow=True); c.tube((0, -.8, 1.24), (0, -1.25, 1.24), .08, .08, '#57606a', 7); c.tube((0, -1.25, 1.28), (0, -1.25, .98), .09, .07, '#57606a', 7); c.cyl((0, -1.0, 1.4), .14, .14, .05, '#e8402c', 8)
+c.cyl((0, -1.25, .22), .42, .5, .44, '#a9b8c2', 12); c.cyl((0, -1.25, .43), .43, .43, .04, '#5cc4ff', 12, glow=True); finish([c], dist=1.1)
+# galinheiro
+c = Part('coop'); c.box((0, 0, .95), (2.3, 1.7, 1.2), '#d98a3c', .05); [c.box((x, y, .25), (.16, .16, .5), '#7c4a26', .02) for x in (-1, 1) for y in (-.7, .7)]
+c.prism([(-1.45, 1.5), (1.45, 1.5), (0, 2.45)], -1.05, 1.05, '#c0392e'); c.box((-.75, 0, 2.02), (1.75, 2.2, .09), '#a62f26', .01, rot=(0, -33, 0)); c.box((.75, 0, 2.02), (1.75, 2.2, .09), '#a62f26', .01, rot=(0, 33, 0))
+c.box((0, -.86, .88), (.62, .06, .8), '#3a2413', .01); [c.box((x, -.87, 1.05), (.42, .05, .36), '#ffe08a', .01, glow=True) for x in (-.78, .78)]; c.box((0, -1.45, .28), (.56, 1.3, .07), '#94632f', .01, rot=(-26, 0, 0)); [c.box((0, -1.0-k*.3, .48-k*.15), (.56, .06, .06), '#6b4226', 0, rot=(-26, 0, 0)) for k in range(4)]
+c.box((1.5, .1, .5), (.72, 1.2, .42), '#b9793a', .03); c.box((1.5, .1, .73), (.6, 1.06, .06), '#f2d98a', .01); finish([c], dist=1.0)
+c = Part('hen'); c.sph((0, .03, .36), (.2, .27, .2), '#fbf3e4', 8, 6); c.tube((0, -.14, .42), (0, -.22, .62), .13, .09, '#fbf3e4', 7); c.sph((0, -.23, .66), .11, '#fbf3e4', 7, 6); c.cyl((0, -.36, .65), .05, .005, .13, '#f0a020', 5, rot=(90, 0, 0)); c.box((0, -.22, .79), (.04, .17, .1), '#e0362a', .01); c.sph((0, -.31, .56), (.03, .03, .06), '#e0362a', 5, 4)
+c.tube((0, .2, .42), (0, .42, .62), .14, .05, '#e9dcc4', 6, smooth=False); [c.sph((x*.19, .05, .38), (.05, .18, .12), '#eaddc6', 6, 5) for x in (-1, 1)]; [c.sph((x*.085, -.29, .69), .018, '#1c1410', 4, 3) for x in (-1, 1)]; [c.tube((x*.08, .02, .2), (x*.08, 0, 0), .02, .03, '#f0a020', 4) for x in (-1, 1)]; finish([c])
+c = Part('chick'); c.sph((0, .02, .15), (.12, .14, .12), '#ffd84a', 8, 6); c.sph((0, -.08, .28), .095, '#ffe06a', 7, 6); c.cyl((0, -.18, .27), .03, .004, .07, '#f08a20', 5, rot=(90, 0, 0)); [c.sph((x*.06, -.155, .31), .014, '#1c1410', 4, 3) for x in (-1, 1)]; [c.tube((x*.045, 0, .05), (x*.045, 0, 0), .012, .018, '#f08a20', 4) for x in (-1, 1)]; finish([c])
+# robô ajudante: barril sobre esteiras, olho de luz, cesto nas costas
+c = Part('helper'); [c.box((x*.36, 0, .2), (.22, .86, .36), '#33383f', .09) for x in (-1, 1)]; [c.cyl((x*.48, y, .19), .12, .12, .05, '#8b929c', 9, rot=(0, 90, 0)) for x in (-1, 1) for y in (-.25, .25)]
+c.cyl((0, 0, .72), .38, .42, .72, '#2f9e8f', 12); c.cyl((0, 0, .5), .41, .42, .1, '#f4ead2', 12); c.cyl((0, 0, 1.1), .4, .3, .08, '#57606a', 12); c.sph((0, 0, 1.26), (.33, .31, .24), '#f4ead2', 10, 7); c.sph((0, -.25, 1.28), (.16, .1, .12), '#26313a', 8, 6); c.sph((0, -.33, 1.28), .075, '#7dffd0', 8, 6, glow=True)
+c.tube((.16, .05, 1.42), (.2, .05, 1.72), .02, .02, '#57606a', 5); c.sph((.2, .05, 1.75), .055, '#ffb02e', 6, 5, glow=True); c.box((0, .5, .8), (.6, .3, .5), '#b98548', .04); c.box((0, .5, 1.06), (.66, .36, .07), '#94632f', .02)
+l = Part('helper_arm', (0, 0, .85), 'helper'); [l.tube((x*.42, 0, .88), (x*.52, -.3, .62), .07, .06, '#8b929c', 6) for x in (-1, 1)]; [l.tube((x*.52, -.3, .62), (x*.38, -.62, .56), .06, .05, '#57606a', 6) for x in (-1, 1)]; [l.box((x*.36, -.7, .55), (.14, .2, .1), '#f0a81e', .02) for x in (-1, 1)]
+finish([c, l])
+c = Part('sign'); c.cyl((0, 0, .5), .06, .05, 1.0, '#7c4a26', 6); c.box((0, -.04, 1.15), (1.15, .09, .66), '#f4ead2', .03); c.box((0, -.02, 1.15), (1.27, .06, .78), '#94632f', .03); c.cyl((0, -.1, 1.15), .2, .2, .05, '#f5b82e', 12, rot=(90, 0, 0)); c.box((0, -.13, 1.15), (.06, .03, .24), '#8a5a10', 0); finish([c])
+
 n = {o.name: sum(len(p.vertices)-2 for p in o.data.polygons) for o in bpy.data.objects}
 print('TRIS', n)
 args = dict(filepath=os.path.join(ROOT, 'assets', 'models.glb'), export_format='GLB', export_yup=True, export_texcoords=False, export_animations=False)
