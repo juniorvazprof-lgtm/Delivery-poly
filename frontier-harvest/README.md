@@ -23,7 +23,9 @@ npm run models         # opcional: refaz assets/models.glb com o Blender 4
 | Mirar e atirar | arrastar à direita | mouse e botão esquerdo |
 | Impulso / pulso | botões | Espaço / Q |
 | Ferramentas / semente | barra inferior | 1 a 4 / R |
-| Encomendar / instalar torreta | botões | O / T |
+| Menu único (mochila, construir, pedir, Ferrugem, fazenda) | Menu | M ou Tab |
+| Arma a pé: mirar / trocar | polegar direito / botões | mouse / X |
+| Instalar torreta | botão | T |
 | Zoom | pinça na metade direita (a pé) | roda |
 | Pausa / desempenho | botão / Opções | Esc / F3 |
 

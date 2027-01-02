@@ -15,18 +15,34 @@ const DAYS = [
   { calm: 200, waves: { operario: 26, corredor: 10, corrosivo: 5 }, over: 40, gap: 2.8 },
   { calm: 215, waves: { operario: 28, corredor: 12, corrosivo: 7, gigante: 1 }, over: 42, gap: 4 },
 ];
+// custo por nível: [moedas, metal, quitina]
 export const UPG = {
-  agro: { nome: 'Eficiência agrícola', fx: ['Pá mais larga: +45% de alcance', 'Irrigador: a pá também rega'], cost: [140, 260] },
-  cool: { nome: 'Refrigeração', fx: ['Canhão esfria 40% mais rápido', 'Canhão esfria 80% mais rápido'], cost: [130, 240] },
-  power: { nome: 'Potência', fx: ['+30% de dano do canhão', '+60% de dano do canhão'], cost: [160, 300] },
+  power: { nome: 'Canhão', fx: ['+30% de dano', '+60% de dano', 'Dano em dobro'], cost: [[130, 6, 12], [240, 12, 24], [380, 20, 45]] },
+  cool: { nome: 'Radiador', fx: ['Esfria 40% mais rápido', 'Esfria 80% mais rápido', 'Esfria 130% mais rápido'], cost: [[110, 6, 10], [200, 10, 20], [320, 16, 40]] },
+  blind: { nome: 'Blindagem', fx: ['+20% de integridade', '+40% de integridade', '+60% de integridade'], cost: [[120, 10, 8], [220, 18, 18], [360, 28, 36]] },
+  motor: { nome: 'Motor', fx: ['+10% de velocidade, impulso mais frequente', '+20% de velocidade, impulso mais frequente', '+30% de velocidade, impulso mais frequente'], cost: [[100, 8, 6], [190, 14, 14], [300, 20, 30]] },
+  pulso: { nome: 'Pulso', fx: ['Onda maior e mais forte', 'Onda maior, recarga mais curta', 'Onda máxima'], cost: [[110, 5, 12], [210, 10, 24], [340, 16, 45]] },
+  agro: { nome: 'Pá agrícola', fx: ['Pá mais larga: +45% de alcance', 'Irrigador: a pá também rega', 'Semeadeira: a pá também planta'], cost: [[120, 6, 0], [200, 10, 10], [320, 16, 25]] },
+  broca: { nome: 'Broca do meca', fx: ['O Ferrugem minera fora do domo', 'Cada jazida rende 2 cristais'], cost: [[160, 12, 10], [280, 20, 25]] },
 };
+export const MK = [0, 3, 7, 12, 18]; // melhorias somadas para cada modelo do Ferrugem
 export const TOOLS = { enxada: { nome: 'Enxada', faz: 'arar' }, semente: { nome: 'Semente', faz: 'plantar' }, regador: { nome: 'Regador', faz: 'regar' }, cesto: { nome: 'Cesto', faz: 'colher' } };
 const TOOL_FOR = { arar: 'a enxada', plantar: 'a semente', regar: 'o regador', colher: 'o cesto' };
+// cost: pedir pronto (moedas). build: construir [metal, quitina, cristais]. gear: equipamento único
 export const ITEMS = {
-  cristal: { nome: 'Cristal de combustível', fx: 'Enche 25% do gerador', cost: 35, n: 1 }, adubo: { nome: 'Adubo', fx: 'As próximas 16 sementes crescem 60% mais rápido', cost: 30, n: 16 },
-  kit: { nome: 'Kit de reparo', fx: 'Religa o Ferrugem na hora se ele quebrar', cost: 60, n: 1 }, torreta: { nome: 'Torreta', fx: 'Você escolhe onde instalar. Máximo de 3', cost: 150, n: 1 },
+  cristal: { nome: 'Cristal', fx: 'Alimenta o gerador: abastece e recupera o campo de força', cost: 35, n: 1 },
+  metal: { nome: 'Metal', fx: 'Dez barras para construir e melhorar o Ferrugem', cost: 40, n: 10 },
+  traje: { nome: 'Exotraje', fx: 'Ar para andar fora do domo. A comporta só abre com ele e a perfuratriz', cost: 180, n: 1, gear: 1 },
+  perfuratriz: { nome: 'Perfuratriz', fx: 'Ferramenta para tirar cristal e metal das jazidas lá fora', cost: 120, n: 1, gear: 1 },
+  pump: { nome: 'Escopeta pump', fx: 'Arma a pé. Forte de perto, empurra os insetos. 5 cartuchos', cost: 140, n: 1, gear: 1 },
+  laser: { nome: 'Arma laser', fx: 'Arma a pé. Feixe longo que atravessa vários insetos', cost: 320, build: [15, 30, 3], n: 1, gear: 1 },
+  torreta: { nome: 'Torreta', fx: 'Você escolhe onde instalar. Máximo de 3', cost: 150, build: [12, 10, 0], n: 1 },
+  kit: { nome: 'Kit de reparo', fx: 'Religa o Ferrugem na hora se ele quebrar', cost: 60, build: [5, 6, 0], n: 1 },
+  adubo: { nome: 'Adubo', fx: 'As próximas 16 sementes crescem 60% mais rápido', cost: 30, build: [0, 6, 0], n: 16 },
+  tanque: { nome: 'Tanque extra', fx: 'O exotraje passa de 45 para 80 segundos de ar', build: [8, 12, 0], n: 1, gear: 1 },
 };
-export const CRYSTAL = 25, AIR = 45, DRAIN = .2, MAX_TURRETS = 3, MINE_HITS = 4;
+export const CRYSTAL = 25, AIR = 45, DRAIN = .15, MAX_TURRETS = 3, MINE_HITS = 4, MAG = 5;
+const CHIT = { operario: 1, corredor: 1, corrosivo: 2, gigante: 15 };
 export const EXPAND_COST = 220, BASKET = 90, CAN = 36, MECH_HP = 220, GEN_HP = 300, PULSE_R = 7.5;
 export const CELL = 1.25;
 export const PLACES = {
@@ -63,8 +79,8 @@ export class Sim {
   constructor(o = {}) {
     this.seed = (o.seed ?? (Math.random() * 1e9)) | 0; this.ev = []; this.quick = !!o.quick; this.assist = o.assist ?? 1; this.sig = '';
     this.day = 1; this.money = 60; this.basket = { trigo: 0, repolho: 0, tomate: 0, leite: 0 }; this.store = { trigo: 0, repolho: 0, tomate: 0 };
-    this.can = CAN; this.up = { agro: 0, cool: 0, power: 0 }; this.exp = false; this.crop = 'trigo'; this.genHp = GEN_HP; this.mechHp = MECH_HP;
-    this.tool = 'enxada'; this.fuel = 60; this.cris = 0; this.air = AIR; this.inv = { adubo: 0, kit: 0, torreta: 0 }; this.turrets = []; this.order = null; this.rocket = { st: 'solo', t: 0, y: 0, cargo: { trigo: 0, repolho: 0, tomate: 0, leite: 0 } };
+    this.can = CAN; this.up = { power: 0, cool: 0, blind: 0, motor: 0, pulso: 0, agro: 0, broca: 0 }; this.metal = 8; this.quit = 0; this.gear = { traje: 0, perfuratriz: 0, pump: 0, laser: 0, tanque: 0 }; this.arma = ''; this.exp = false; this.crop = 'trigo'; this.genHp = GEN_HP; this.mechHp = MECH_HP;
+    this.tool = 'enxada'; this.fuel = 60; this.cris = 3; this.air = AIR; this.inv = { adubo: 0, kit: 0, torreta: 0 }; this.turrets = []; this.order = null; this.rocket = { st: 'solo', t: 0, y: 0, cargo: { trigo: 0, repolho: 0, tomate: 0, leite: 0 } };
     this.plots = []; this.tut = o.quick ? 99 : 0; this.stats = { kills: 0, colhidas: 0, ganho: 0 };
     this.p = { x: 1.5, z: 5, vx: 0, vz: 0, dir: 0, stun: 0 };
     this.m = { x: -11, z: 15, vx: 0, vz: 0, dir: 0, aim: 0, heat: 0, hot: false, spin: 0, cd: 0, dash: 0, dashCd: 0, pulseCd: 0, hitT: 0, coolT: 0 };
@@ -86,37 +102,50 @@ export class Sim {
   }
   flow(key, x, z) { return this.flows[key] ||= flood(this.gS, x, z); }
   save() {
-    const { day, money, basket, store, can, up, exp, crop, genHp, mechHp, tut, stats, seed, fuel, cris, inv, tool } = this;
-    return JSON.parse(JSON.stringify({ v: 1, day, money, basket, store, can, up, exp, crop, genHp, mechHp, tut, stats, seed, fuel, cris, inv, tool, turrets: this.turrets.map(t => ({ x: t.x, z: t.z })), order: this.order && this.order.st !== 'sobe' ? { items: this.order.items } : null, cargo: this.rocket.st === 'solo' ? this.rocket.cargo : null, cells: this.cells.map(c => [c.s, c.crop, +c.g.toFixed(3), c.w ? 1 : 0, +c.hp.toFixed(2), c.f ? 1 : 0]) }));
+    const { day, money, basket, store, can, up, exp, crop, genHp, mechHp, tut, stats, seed, fuel, cris, inv, tool, metal, quit, gear, arma } = this;
+    return JSON.parse(JSON.stringify({ v: 1, day, money, basket, store, can, up, exp, crop, genHp, mechHp, tut, stats, seed, fuel, cris, inv, tool, metal, quit, gear, arma, turrets: this.turrets.map(t => ({ x: t.x, z: t.z })), order: this.order && this.order.st !== 'sobe' ? { items: this.order.items } : null, cargo: this.rocket.st === 'solo' ? this.rocket.cargo : null, cells: this.cells.map(c => [c.s, c.crop, +c.g.toFixed(3), c.w ? 1 : 0, +c.hp.toFixed(2), c.f ? 1 : 0]) }));
   }
   load(s) {
-    for (const k of ['day', 'money', 'can', 'exp', 'crop', 'genHp', 'mechHp', 'tut', 'seed', 'fuel', 'cris', 'tool']) if (s[k] !== undefined) this[k] = s[k];
-    for (const k of ['basket', 'store', 'up', 'stats', 'inv']) this[k] = { ...this[k], ...s[k] };
+    for (const k of ['day', 'money', 'can', 'exp', 'crop', 'genHp', 'mechHp', 'tut', 'seed', 'fuel', 'cris', 'tool', 'metal', 'quit', 'arma']) if (s[k] !== undefined) this[k] = s[k];
+    for (const k of ['basket', 'store', 'up', 'stats', 'inv', 'gear']) this[k] = { ...this[k], ...s[k] };
     this.turrets = (s.turrets || []).map(t => ({ ...t, cd: 0, aim: 0 })); this.order = null; if (s.order) this.grant(s.order.items); this.rocket = { st: 'solo', t: 0, y: 0, cargo: { trigo: 0, repolho: 0, tomate: 0, leite: 0, ...s.cargo } };
     this.plots = []; for (let i = 0; i < s.cells.length; i += 16) this.plots.push({ cells: s.cells.slice(i, i + 16).map(a => ({ s: a[0], crop: a[1], g: a[2], w: !!a[3], hp: a[4], f: !!a[5], ripe: a[2] >= 1 })) });
   }
   conf() { const i = Math.min(this.day, 3) - 1, d = DAYS[i], k = this.day > 3 ? 1 + (this.day - 3) * .18 : 1; return { ...d, waves: Object.fromEntries(Object.entries(d.waves).map(([t, n]) => [t, t === 'gigante' ? (this.day % 3 === 0 ? 1 : 0) : Math.round(n * k)])) }; }
   startDay(first) {
     this.phase = 'dia'; this.cf = this.conf(); this.t = this.cf.calm * (first ? 1 : .94 + this.rnd() * .12); this.len = this.t;
-    this.enemies = []; this.bullets = []; this.acid = []; this.queue = []; this.dig = null; this.digT = 14; this.milk = COWS.map(() => true); this.breach = null; this.hold = 0; this.route = null; this.lost = 0; this.pick = null; this.report = null; this.work = { t: 0, type: null, idle: 0, cd: 0 }; this.air = AIR; this.nodes = []; for (let k = 0; this.nodes.length < 8 && k < 200; k++) { const a = Math.PI + (this.rnd() - .5) * 2.4, r = this.R + 3 + this.rnd() * (this.OUT - this.R - 5), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(z) > 2 && !this.nodes.some(n => Math.hypot(n.x - x, n.z - z) < 2.5)) this.nodes.push({ x, z, hp: MINE_HITS }); }
+    this.enemies = []; this.bullets = []; this.acid = []; this.queue = []; this.dig = null; this.digT = 14; this.milk = COWS.map(() => true); this.breach = null; this.hold = 0; this.route = null; this.lost = 0; this.pick = null; this.report = null; this.work = { t: 0, type: null, idle: 0, cd: 0 }; this.air = this.airMax; this.gun = { cd: 0, mag: MAG, rl: 0, en: 1, dead: false, aimT: 0 }; this.ray = null; this.nodes = []; for (let k = 0; this.nodes.length < 8 && k < 200; k++) { const a = Math.PI + (this.rnd() - .5) * 2.4, r = this.R + 3 + this.rnd() * (this.OUT - this.R - 5), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(z) > 2 && !this.nodes.some(n => Math.hypot(n.x - x, n.z - z) < 2.5)) this.nodes.push({ x, z, hp: MINE_HITS }); }
     this.nid = this.nid || 1;
     if (!first) { this.in = false; Object.assign(this.p, { x: -10, z: -5, vx: 0, vz: 0, dir: 0, stun: 0 }); this.unstick(); Object.assign(this.bolt, { x: -8.5, z: -4.5, path: null }); }
   }
+  // ------------------------------------------------ progressão
+  get mkN() { let n = 0; for (const k in this.up) n += this.up[k]; return n; }
+  get mk() { const n = this.mkN; let i = 0; while (i < MK.length - 1 && n >= MK[i + 1]) i++; return i; }
+  get mechMax() { return Math.round(MECH_HP * (1 + .2 * this.up.blind)) + this.mk * 15; }
+  get dmg() { return 10 * [1, 1.3, 1.6, 2][this.up.power] * (1 + this.mk * .06); }
+  get coolK() { return [1, 1.4, 1.8, 2.3][this.up.cool]; }
+  get dashMax() { return 3.2 * (1 - .15 * this.up.motor); }
+  get pulseMax() { return 8 - 1.2 * this.up.pulso; }
+  get pulseR() { return PULSE_R * (1 + .15 * this.up.pulso); }
+  get airMax() { return this.gear.tanque ? 80 : AIR; }
+  get calm() { return this.phase === 'dia' || this.phase === 'calma'; }
+  canGo() { return !!(this.gear.traje && this.gear.perfuratriz); }
+  armed() { return !this.in && !!this.arma && !!this.gear[this.arma] && (this.phase === 'alerta' || this.phase === 'invasao'); }
   unstick() { Object.assign(this.m, { vx: 0, vz: 0, heat: 0, hot: false, spin: 0, dash: 0, dashCd: 0, pulseCd: 0 }); if (!this.in && Math.hypot(this.m.x + 10, this.m.z + 5) < 4) { this.m.x = -11; this.m.z = 15; } }
   setupQuick() {
-    this.day = 3; this.cf = this.conf(); this.up = { agro: 1, cool: 1, power: 1 }; this.money = 200; this.fuel = 100;
+    this.day = 3; this.cf = this.conf(); Object.assign(this.up, { agro: 1, cool: 1, power: 1 }); Object.assign(this.gear, { pump: 1, laser: 1 }); this.arma = 'pump'; this.money = 200; this.fuel = 100;
     this.cells.forEach((c, i) => Object.assign(c, { s: 2, crop: ['trigo', 'repolho', 'tomate', 'trigo'][c.pi % 4], g: 1, w: true, hp: 1 }));
     this.m.x = 0; this.m.z = 6; this.in = true; this.p.x = 0; this.p.z = 6; this.startAlert(8);
   }
   startAlert(t = 30) {
-    this.phase = 'alerta'; this.t = this.len = t; let a = this.rnd() * TAU; if (Math.abs(angd(a, Math.PI)) < .5) a += 1.2; if (this.rocket.st === 'solo' && this.cargoN()) this.launch(); this.breach = { a, half: this.cf.gap * (this.fuel > 0 ? 1 : 1.6), open: 0, x: Math.cos(a) * this.R, z: Math.sin(a) * this.R, seal: 0 };
+    this.phase = 'alerta'; this.t = this.len = t; let a = this.rnd() * TAU; if (Math.abs(angd(a, Math.PI)) < .5) a += 1.2; if (this.rocket.st === 'solo' && this.cargoN()) this.launch(); this.breach = { a, half: this.cf.gap * (this.fuel > 0 ? 1 : 1.6), open: 0, x: Math.cos(a) * this.R, z: Math.sin(a) * this.R, fix: 0, need: this.day > 1 ? 3 : 2 }; this.q0 = this.quit;
     this.snap = { ...this.save(), quick: this.quick }; this.dig = null;
     const q = []; for (const [k, n] of Object.entries(this.cf.waves)) for (let i = 0; i < n; i++) q.push({ k, t: k === 'gigante' ? this.cf.over * .45 : (k === 'operario' ? 0 : 5) + (i / n) * (this.cf.over - 5) + this.rnd() * 2 });
     this.queue = q.sort((a, b) => a.t - b.t); this.total = q.length; this.it = 0;
     for (let i = 0; i < 5; i++) this.spawn('operario'); this.queue = this.queue.filter((e, i) => { if (e.k === 'operario' && this.skip < 5) { this.skip++; return false; } return true; }, this.skip = 0);
     this.emit('alert'); this.say('Bolt farejou o enxame! Embarque no Ferrugem.', 'warn');
   }
-  retry() { const s = this.snap, q = s.quick; this.load(s); this.genHp = Math.max(this.genHp, GEN_HP * .6); this.mechHp = Math.max(this.mechHp, MECH_HP * .6); this.rebuild(); this.startDay(true); this.cf = this.conf(); this.in = true; this.m.x = 0; this.m.z = 6; this.p.x = 0; this.p.z = 6; this.unstick(); this.quick = q; this.startAlert(10); this.emit('reset'); }
+  retry() { const s = this.snap, q = s.quick; this.load(s); this.genHp = Math.max(this.genHp, GEN_HP * .6); this.mechHp = Math.max(this.mechHp, this.mechMax * .6); this.rebuild(); this.startDay(true); this.cf = this.conf(); this.in = true; this.m.x = 0; this.m.z = 6; this.p.x = 0; this.p.z = 6; this.unstick(); this.quick = q; this.startAlert(10); this.emit('reset'); }
 
   // ------------------------------------------------ economia
   pay(n) { if (this.money < n) { this.say('Moedas insuficientes', 'bad'); this.emit('deny'); return false; } this.money -= n; return true; }
@@ -135,25 +164,39 @@ export class Sim {
     else if (o.st === 'sobe') { o.y = 4 * o.t ** 2; if (o.t > 3.6) this.order = null; }
   }
   // encomendas: tudo que for comprado antes da descida vem na mesma cápsula
-  canOrder(k) { const o = this.order, n = o ? o.items[k] || 0 : 0; return (this.phase === 'dia' || this.phase === 'calma') && (!o || o.st === 'vem') && !(k === 'torreta' && this.turrets.length + this.inv.torreta + n >= MAX_TURRETS); }
-  buyItem(k) { if (!this.canOrder(k) || !this.pay(ITEMS[k].cost)) return false; this.order ||= { st: 'vem', t: 0, y: 60, items: {} }; this.order.items[k] = (this.order.items[k] || 0) + 1; this.emit('buy'); return true; }
-  grant(items) { for (const k in items) { const n = items[k] * ITEMS[k].n; if (k === 'cristal') this.cris += n; else this.inv[k] += n; } }
+  canOrder(k) { const o = this.order, n = o ? o.items[k] || 0 : 0, i = ITEMS[k]; return !!i.cost && this.calm && (!o || o.st === 'vem') && !(k === 'torreta' && this.turrets.length + this.inv.torreta + n >= MAX_TURRETS) && !(i.gear && (this.gear[k] || n)); }
+  // sem moedas e com o campo aberto, o socorro manda cristais de graça: ninguém fica preso na noite
+  price(k) { const b = this.breach; return k === 'cristal' && this.phase === 'calma' && b?.open > 0 && this.money < ITEMS.cristal.cost && this.cris + (this.order?.items.cristal || 0) < b.need - b.fix ? 0 : ITEMS[k].cost; }
+  buyItem(k) { if (!this.canOrder(k) || !this.pay(this.price(k))) return false; this.order ||= { st: 'vem', t: 0, y: 60, items: {} }; this.order.items[k] = (this.order.items[k] || 0) + 1; this.emit('buy'); return true; }
+  grant(items) { for (const k in items) { const i = ITEMS[k], n = items[k] * i.n; if (k === 'cristal') this.cris += n; else if (k === 'metal') this.metal += n; else if (i.gear) { this.gear[k] = 1; if ((k === 'pump' || k === 'laser') && !this.arma) this.arma = k; } else this.inv[k] += n; } }
+  // construir: metal da mineração e das escavações do Bolt, quitina dos insetos
+  hasMat(m, q, c = 0) { return this.metal >= m && this.quit >= q && this.cris >= c; }
+  canCraft(k) { const i = ITEMS[k]; return !!i.build && this.calm && !(i.gear && (this.gear[k] || this.order?.items[k])) && !(k === 'torreta' && this.turrets.length + this.inv.torreta + (this.order?.items.torreta || 0) >= MAX_TURRETS) && this.hasMat(...i.build); }
+  craft(k) { if (!this.canCraft(k)) return false; const [m, q, c] = ITEMS[k].build; this.metal -= m; this.quit -= q; this.cris -= c; this.grant({ [k]: 1 }); this.emit('craft'); this.say(`${ITEMS[k].nome}: pronto`, 'good'); return true; }
+  useKit() { if (!this.inv.kit || this.mechHp >= this.mechMax) return false; this.inv.kit--; this.mechHp = Math.min(this.mechMax, this.mechHp + this.mechMax * .45); this.emit('fixed', this.m); return true; }
   openPod() { const o = this.order; if (o?.st !== 'chegou') return false; this.grant(o.items); this.say('Recebido: ' + Object.entries(o.items).map(([k, n]) => `${n}x ${ITEMS[k].nome}`).join(', '), 'good'); o.st = 'sobe'; o.t = 0; o.items = {}; this.emit('found', { ...PLACES.entrega, v: 0 }); return true; }
-  refuel() { let n = 0; while (this.cris > 0 && this.fuel <= 100 - CRYSTAL * .4) { this.cris--; n++; this.fuel = Math.min(100, this.fuel + CRYSTAL); } if (n) { this.emit('fuel'); this.say(`Gerador em ${Math.round(this.fuel)}%`, 'good'); } return n; }
+  // gerador: o cristal abastece um pouco e o resto da energia recupera o campo de força
+  needFix() { return this.genHp < GEN_HP || (this.phase === 'calma' && this.breach?.open > 0); }
+  refuel() {
+    const fix = this.needFix(), b = this.breach; if (!this.cris || (!fix && this.fuel > 100 - CRYSTAL * .4)) return 0; this.cris--; this.fuel = Math.min(100, this.fuel + (fix ? 8 : CRYSTAL)); this.emit('fuel');
+    if (!fix) { this.say(`Gerador em ${Math.round(this.fuel)}%`, 'good'); return 1; }
+    this.genHp = Math.min(GEN_HP, this.genHp + GEN_HP * .25);
+    if (this.phase === 'calma' && b?.open > 0) { b.fix++; b.open = Math.max(0, 1 - b.fix / b.need); this.emit('mend', { x: b.x, z: b.z }); if (b.fix >= b.need) { b.open = 0; b.sealed = true; this.emit('sealed', { x: b.x, z: b.z }); this.say('Campo de força fechado. Volte para casa.', 'good'); } else this.say(`Campo de força: ${b.fix} de ${b.need} cristais`, 'good'); }
+    else this.say(`Gerador recuperado: ${Math.round(this.genHp / GEN_HP * 100)}%`, 'good'); return 1;
+  }
   placeTurret() { const p = this.p, x = p.x + Math.sin(p.dir) * 1.4, z = p.z + Math.cos(p.dir) * 1.4; if (!this.inv.torreta) return false; if (this.in || this.outside(p) || this.gS[cellOf(x, z)] || this.cells.some(c => Math.hypot(c.x - x, c.z - z) < 1)) { this.say('Escolha um ponto livre dentro da redoma', 'bad'); return false; } this.inv.torreta--; this.turrets.push({ x, z, cd: 0, aim: p.dir }); this.emit('fixed', { x, z }); return true; }
   stepTurrets() { for (const t of this.turrets) { t.cd -= DT; let b = null, bd = 13; for (const e of this.enemies) { const d = Math.hypot(e.x - t.x, e.z - t.z); if (d < bd && !this.out(e)) { bd = d; b = e; } } if (!b) continue; t.aim += angd(Math.atan2(b.x - t.x, b.z - t.z), t.aim) * .2; if (t.cd <= 0 && this.bullets.length < 90) { t.cd = .34; const s = Math.sin(t.aim), c = Math.cos(t.aim); this.bullets.push({ x: t.x + s * .8, z: t.z + c * .8, vx: s * 34, vz: c * 34, t: .42, dmg: 5, low: true }); this.emit('tshot'); } } }
   outside(b) { return Math.hypot(b.x, b.z) > this.R; }
   stock() { let n = 0; for (const k in CROPS) { n += this.basket[k]; this.store[k] += this.basket[k]; this.basket[k] = 0; } if (n) { this.emit('pick'); this.say(`${n} itens guardados: o foguete da madrugada paga +20%`, 'good'); } return n; }
   storeValue() { let v = 0; for (const k in CROPS) v += this.store[k] * CROPS[k].price; return Math.round(v * 1.2); }
   refill() { this.can = CAN; this.emit('water'); }
-  buy(k) { const l = this.up[k]; if (l >= 2 || !this.pay(UPG[k].cost[l])) return false; this.up[k]++; this.emit('buy'); this.say(`${UPG[k].nome} nível ${l + 1}`, 'good'); return true; }
-  repairCost() { return Math.ceil((MECH_HP - this.mechHp) * .35); }
-  repair() { const c = this.repairCost(); if (!c) return false; const pay = Math.min(c, this.money); if (!pay) { this.pay(1); return false; } this.money -= pay; this.mechHp = pay === c ? MECH_HP : Math.min(MECH_HP, this.mechHp + pay / .35); this.emit('buy'); return true; }
-  genCost() { return Math.ceil((GEN_HP - this.genHp) * .25); }
-  repairGen() { const c = this.genCost(); if (!c) return false; const pay = Math.min(c, this.money); if (!pay) { this.pay(1); return false; } this.money -= pay; this.genHp = pay === c ? GEN_HP : Math.min(GEN_HP, this.genHp + pay * 4); this.emit('buy'); return true; }
+  canBuy(k) { const c = UPG[k].cost[this.up[k]]; return !!c && this.money >= c[0] && this.hasMat(c[1], c[2]); }
+  buy(k) { const l = this.up[k], c = UPG[k].cost[l], mk = this.mk, hp = this.mechMax; if (!c) return false; if (!this.hasMat(c[1], c[2])) { this.say('Faltam materiais', 'bad'); this.emit('deny'); return false; } if (!this.pay(c[0])) return false; this.metal -= c[1]; this.quit -= c[2]; this.up[k]++; this.mechHp += this.mechHp > 0 ? this.mechMax - hp : 0; this.emit('buy'); this.say(this.mk > mk ? `Ferrugem Mk ${this.mk + 1}!` : `${UPG[k].nome} nível ${l + 1}`, 'good'); return true; }
+  repairCost() { return Math.ceil((this.mechMax - this.mechHp) * .35); }
+  repair() { const c = this.repairCost(), M = this.mechMax; if (!c) return false; const pay = Math.min(c, this.money); if (!pay) { this.pay(1); return false; } this.money -= pay; this.mechHp = pay === c ? M : Math.min(M, this.mechHp + pay / .35); this.emit('buy'); return true; }
   expand() { if (this.exp || this.phase !== 'dia' && this.phase !== 'calma' || !this.pay(EXPAND_COST)) return false; this.exp = true; const a = this.breach; this.rebuild(); if (a) { a.x = Math.cos(a.a) * this.R; a.z = Math.sin(a.a) * this.R; } this.emit('expand'); this.say('Novo módulo de cultivo! A redoma cresceu.', 'good'); return true; }
   sleep() {
-    if (this.phase !== 'calma') return false;
+    if (this.phase !== 'calma' || this.breach?.open > 0) return false;
     for (const c of this.cells) if (c.s === 2) { if (c.w) this.grow(c, 30 / CROPS[c.crop].grow); }
     const v = this.storeValue(); for (const k in this.store) this.store[k] = 0; if (this.order) { this.grant(this.order.items); this.order = null; } if (this.rocket.st !== 'fora') this.payCargo(); Object.assign(this.rocket, { st: 'solo', t: 0, y: 0 }); if (v) { this.money += v; this.stats.ganho += v; }
     this.day++; this.startDay(false); this.can = CAN; if (this.money < 25) this.money = 25;
@@ -163,25 +206,24 @@ export class Sim {
 
   // ------------------------------------------------ ação contextual
   need(c) { return c.s === 0 ? 'arar' : c.s === 1 ? 'plantar' : c.g >= 1 ? 'colher' : !c.w ? 'regar' : null; }
-  can_(t) { return this.in ? t === 'arar' || t === 'colher' || (t === 'regar' && this.up.agro > 1) : true; }
+  can_(t) { return this.in ? t === 'arar' || t === 'colher' || (t === 'regar' && this.up.agro > 1) || (t === 'plantar' && this.up.agro > 2) : true; }
   cellsNear(x, z, r, type) { const o = []; for (const c of this.cells) { const d = Math.hypot(c.x - x, c.z - z); if (d < r) { const n = this.need(c); if (n && this.can_(n) && (!type || n === type)) o.push([d, c, n]); } } return o.sort((a, b) => a[0] - b[0]); }
   workPoint() { const b = this.in ? this.m : this.p, k = this.in ? 1.3 : .8; return [b.x + Math.sin(b.dir) * k, b.z + Math.cos(b.dir) * k]; }
   context() {
-    const b = this.in ? this.m : this.p, near = (x, z, r) => Math.hypot(b.x - x, b.z - z) < r, calm = this.phase === 'dia' || this.phase === 'calma', br = this.breach;
-    if (this.phase === 'calma' && br && br.open > 0 && near(br.x, br.z, 5.5)) return { id: 'selar', label: 'Selar', hold: 2.6 };
+    const b = this.in ? this.m : this.p, near = (x, z, r) => Math.hypot(b.x - x, b.z - z) < r, calm = this.calm;
     if (!this.in && this.mechHp <= 0 && near(this.m.x, this.m.z, 3.4)) return { id: 'consertar', label: 'Consertar', hold: 3.2 };
-    const nd = calm || this.in ? this.nodes.find(n => n.hp > 0 && near(n.x, n.z, this.in ? 3.4 : 1.9)) : null; if (nd) return { id: 'minerar', label: 'Minerar', node: nd };
+    const nd = (this.in ? this.up.broca : calm && this.gear.perfuratriz) ? this.nodes.find(n => n.hp > 0 && near(n.x, n.z, this.in ? 3.4 : 1.9)) : null; if (nd) return { id: 'minerar', label: 'Minerar', node: nd };
     if (this.in) { if (!calm) return null; }
     else {
       if (this.dig && near(this.dig.x, this.dig.z, 1.8)) return { id: 'cavar', label: 'Cavar', hold: .8 };
       if (this.order?.st === 'chegou' && near(PLACES.entrega.x, PLACES.entrega.z, 2.9)) return { id: 'abrir', label: 'Abrir', panel: true };
-      if (near(0, 0, 3.1) && this.cris && this.fuel <= 100 - CRYSTAL * .4) return { id: 'abastecer', label: 'Abastecer', panel: true };
+      if (near(0, 0, 3.1)) { const fix = this.needFix(); if (this.cris && (fix || this.fuel <= 100 - CRYSTAL * .4)) return { id: 'abastecer', label: fix ? 'Recuperar' : 'Abastecer', panel: true }; if (calm && (fix || this.fuel < 40)) return { id: 'gerador', label: 'Pedir cristal', panel: true }; }
       if (calm && near(PLACES.foguete.x, PLACES.foguete.z, 4)) { const r = this.rocket, n = this.count(); if (r.st === 'solo' && n) return { id: 'carregar', label: 'Carregar', panel: true }; if (r.st === 'solo' && this.cargoN()) return { id: 'lancar', label: 'Lançar', panel: true }; }
-      for (const k of calm ? ['casa', 'celeiro', 'silo', 'oficina', 'gerador'] : ['oficina']) if (near(PLACES[k].x, PLACES[k].z, k === 'gerador' ? 1.6 : 2.3) && (k !== 'gerador' || this.genHp < GEN_HP)) return { id: k, label: { casa: 'Entrar', celeiro: 'Guardar', silo: 'Encher', oficina: 'Oficina', gerador: 'Reparar' }[k], panel: true };
+      for (const k of calm ? ['casa', 'celeiro', 'silo', 'oficina'] : ['oficina']) if (near(PLACES[k].x, PLACES[k].z, 2.3)) return { id: k, label: { casa: 'Entrar', celeiro: 'Guardar', silo: 'Encher', oficina: 'Oficina' }[k], panel: true };
       for (let i = 0; i < COWS.length; i++) if (this.milk[i] && near(...COWS[i], 2.2)) return { id: 'ordenhar', label: 'Ordenhar', hold: 1, i };
     }
     const [x, z] = this.workPoint();
-    if (this.in) { const c = this.cellsNear(x, z, 2.6, this.work.type)[0]; return c ? { id: c[2], label: { arar: 'Arar', colher: 'Colher', regar: 'Regar' }[c[2]], cell: c[1] } : null; }
+    if (this.in) { const c = this.cellsNear(x, z, 2.6, this.work.type)[0]; return c ? { id: c[2], label: { arar: 'Arar', plantar: 'Plantar', colher: 'Colher', regar: 'Regar' }[c[2]], cell: c[1] } : null; }
     // a pé: a ferramenta escolhida age em um único quadrado, o mais próximo que a aceita
     const t = TOOLS[this.tool].faz, ok = this.cellsNear(x, z, 1.35, t)[0]; let c = ok && ok[1]; if (!c) { let bd = 1.1; for (const q of this.cells) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; c = q; } } }
     return c ? { id: t, label: { arar: 'Arar', plantar: 'Plantar', regar: 'Regar', colher: 'Colher' }[t], cell: c, off: !ok } : null;
@@ -189,7 +231,7 @@ export class Sim {
   useTool(c) { // um toque, um quadrado
     const t = TOOLS[this.tool].faz, n = this.need(c); this.work.cd = .3; if (n !== t) { this.warn(n ? `Aqui precisa usar ${TOOL_FOR[n]}` : 'Ainda está crescendo'); return false; } return this.farm(c, t);
   }
-  mine(n) { n.hp -= this.in ? 2 : 1; this.emit('mine', { x: n.x, z: n.z }); if (n.hp <= 0) { this.cris++; this.emit('crystal', { x: n.x, z: n.z }); this.say(`Cristal coletado: ${this.cris}`, 'good'); } }
+  mine(n) { n.hp -= this.in ? 2 : 1; this.emit('mine', { x: n.x, z: n.z }); if (n.hp <= 0) { const q = this.in && this.up.broca > 1 ? 2 : 1; this.cris += q; this.metal += 2; this.emit('crystal', { x: n.x, z: n.z }); this.say(`+${q} cristal, +2 metal`, 'good'); } }
   farm(c, type) {
     if (type === 'arar') { c.s = 1; }
     else if (type === 'plantar') { const k = CROPS[this.crop]; if (this.money < k.seed) { this.warn('Sem moedas para sementes'); return false; } this.money -= k.seed; Object.assign(c, { s: 2, crop: this.crop, g: 0, w: false, hp: 1, ripe: false, f: this.inv.adubo > 0 }); if (c.f) this.inv.adubo--; }
@@ -216,9 +258,8 @@ export class Sim {
     const r = this.up.agro ? 2.9 : 2; for (const c of this.cellsNear(x, z, r, w.type)) if (!this.farm(c[1], w.type)) break; w.t = .1;
   }
   finishHold(c) {
-    if (c.id === 'selar') { this.breach.open = 0; this.breach.sealed = true; this.emit('sealed', { x: this.breach.x, z: this.breach.z }); this.say('Brecha selada. Volte para casa para encerrar o dia.', 'good'); }
-    if (c.id === 'consertar') { this.mechHp = MECH_HP * .45; this.emit('fixed', this.m); this.say('Ferrugem voltou a funcionar!', 'good'); }
-    if (c.id === 'cavar') { const v = 15 + Math.floor(this.rnd() * 20); this.money += v; this.emit('found', { x: this.dig.x, z: this.dig.z, v }); this.say(`Bolt achou sucata: +${v}`, 'good'); this.dig = null; this.digT = 24 + this.rnd() * 14; }
+    if (c.id === 'consertar') { this.mechHp = this.mechMax * .45; this.emit('fixed', this.m); this.say('Ferrugem voltou a funcionar!', 'good'); }
+    if (c.id === 'cavar') { const v = 15 + Math.floor(this.rnd() * 20); this.money += v; this.emit('found', { x: this.dig.x, z: this.dig.z, v }); this.metal += 3; this.say(`Bolt achou sucata: +${v} moedas, +3 metal`, 'good'); this.dig = null; this.digT = 24 + this.rnd() * 14; }
     if (c.id === 'ordenhar') { this.milk[c.i] = false; this.basket.leite += 2; this.emit('pick'); this.say('+2 leites na cesta', 'good'); }
   }
   toggleMech() {
@@ -232,7 +273,7 @@ export class Sim {
     this.in = true; this.route = null; this.emit('enter'); if (this.tut === 5) this.tut = 6; return true;
   }
   goTo(x, z) {
-    const b = this.in ? this.m : this.p, d = Math.hypot(x, z), M = this.OUT - 1.5; if (d > M) { x *= M / d; z *= M / d; }
+    const b = this.in ? this.m : this.p, d = Math.hypot(x, z), M = this.canGo() || this.outside(b) ? this.OUT - 1.5 : this.R - 1.6; if (d > M) { x *= M / d; z *= M / d; }
     const path = findPath(this.in ? this.gB : this.gS, b.x, b.z, x, z); this.route = path.length ? { path, t: 0, bx: b.x, bz: b.z } : null; if (path.length) this.emit('route');
   }
 
@@ -246,7 +287,7 @@ export class Sim {
   dome(b, r) { // parede circular com uma única passagem, a comporta oeste
     const d = Math.hypot(b.x, b.z) || 1, R = this.R, w = .5 + r, to = k => { b.x *= k / d; b.z *= k / d; };
     if (b === this.bolt) { if (d > R - w) to(R - w); return; }
-    if (Math.abs(d - R) < w) { if (b.x < 0 && Math.abs(b.z) < GATE + .3) b.z += (clamp(b.z, r - GATE, GATE - r) - b.z) * .3; else to(d < R ? R - w : R + w); } else if (d > this.OUT - r) to(this.OUT - r);
+    if (Math.abs(d - R) < w) { const gate = b.x < 0 && Math.abs(b.z) < GATE + .3; if (gate && !this.canGo() && d < R) this.warn(`Comporta trancada: falta ${[!this.gear.traje && 'o exotraje', !this.gear.perfuratriz && 'a perfuratriz'].filter(Boolean).join(' e ')}`); if (gate && (this.canGo() || d > R)) b.z += (clamp(b.z, r - GATE, GATE - r) - b.z) * .3; else to(d < R ? R - w : R + w); } else if (d > this.OUT - r) to(this.OUT - r);
   }
   step(inp) {
     this.time += DT; const { p, m } = this;
@@ -266,23 +307,24 @@ export class Sim {
     else {
       if (p.stun > 0) { p.stun -= DT; mx = mz = 0; }
       const k = 1 - Math.exp(-(l > .02 ? 22 : 30) * DT); p.vx += (mx * 5.8 - p.vx) * k; p.vz += (mz * 5.8 - p.vz) * k;
-      if (l > .02) p.dir += angd(Math.atan2(mx, mz), p.dir) * (1 - Math.exp(-18 * DT)); else if (Math.hypot(p.vx, p.vz) < .1) p.vx = p.vz = 0;
+      const gun = this.armed(), aiming = gun && (inp.aim || inp.fire); if (gun && inp.fire) { p.vx *= .97; p.vz *= .97; }
+      if (l > .02 && !aiming) p.dir += angd(Math.atan2(mx, mz), p.dir) * (1 - Math.exp(-18 * DT)); else if (Math.hypot(p.vx, p.vz) < .1) p.vx = p.vz = 0;
       p.x += p.vx * DT; p.z += p.vz * DT; this.collide(p, .38);
       const dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz); if (d < 1.4) { p.x += dx / (d || 1) * (1.4 - d); p.z += dz / (d || 1) * (1.4 - d); this.collide(p, .38); }
-      this.dome(p, .4); m.vx = m.vz = 0; this.cool(1);
+      this.dome(p, .4); m.vx = m.vz = 0; this.cool(1); this.stepGun(inp);
     }
     if (this.in) { p.x = m.x; p.z = m.z; }
     this.stepBolt(); this.doWork(inp); this.stepPhase(); this.stepRocket(); this.stepTurrets(); if (inp.place) this.placeTurret();
     if (this.phase === 'dia' && !this.quick) { const f = this.fuel; this.fuel = Math.max(0, f - DRAIN * DT); if (f > 25 && this.fuel <= 25) this.say('Gerador quase sem combustível: consiga cristais', 'bad'); if (f > 0 && !this.fuel) { this.emit('deny'); this.say('Sem energia: as plantas pararam de crescer', 'bad'); } }
-    const was = this.air; this.air = !this.in && this.outside(p) ? this.air - DT : Math.min(AIR, this.air + 20 * DT); if (was > 12 && this.air <= 12) this.say('Pouco ar! Volte para a comporta', 'bad');
-    if (this.air <= 0) { this.air = AIR * .5; const n = this.cris; this.cris = 0; Object.assign(p, { x: 4 - this.R, z: 0, vx: 0, vz: 0, stun: 1.2 }); this.route = null; this.emit('ouch', p); this.say(n ? `Você desmaiou e perdeu ${n} cristais` : 'Você desmaiou e Bolt puxou você para dentro', 'bad'); }
+    const was = this.air; this.air = !this.in && this.outside(p) ? this.air - DT : Math.min(this.airMax, this.air + 20 * DT); if (was > 12 && this.air <= 12) this.say('Pouco ar! Volte para a comporta', 'bad');
+    if (this.air <= 0) { this.air = this.airMax * .5; const n = this.cris; this.cris = 0; Object.assign(p, { x: 4 - this.R, z: 0, vx: 0, vz: 0, stun: 1.2 }); this.route = null; this.emit('ouch', p); this.say(n ? `Você desmaiou e perdeu ${n} cristais` : 'Você desmaiou e Bolt puxou você para dentro', 'bad'); }
     for (const c of this.cells) if (c.s === 2 && c.w && c.g < 1 && this.fuel > 0) this.grow(c, DT / CROPS[c.crop].grow * (c.f ? 1.6 : 1));
     this.stepEnemies(); this.stepBullets(); this.stepAcid();
   }
-  cool(k) { const m = this.m; m.coolT -= DT; const r = .3 * [1, 1.4, 1.8][this.up.cool] * k; if (m.coolT <= 0 || m.hot) m.heat = Math.max(0, m.heat - r * DT * (m.hot ? .7 : 1)); if (m.hot && m.heat <= .22) { m.hot = false; this.emit('cooled'); } m.dashCd = Math.max(0, m.dashCd - DT); m.pulseCd = Math.max(0, m.pulseCd - DT); m.spin = Math.max(0, m.spin - DT * 2.2 * (this.firing ? 0 : 1)); }
+  cool(k) { const m = this.m; m.coolT -= DT; const r = .3 * this.coolK * k; if (m.coolT <= 0 || m.hot) m.heat = Math.max(0, m.heat - r * DT * (m.hot ? .7 : 1)); if (m.hot && m.heat <= .22) { m.hot = false; this.emit('cooled'); } m.dashCd = Math.max(0, m.dashCd - DT); m.pulseCd = Math.max(0, m.pulseCd - DT); m.spin = Math.max(0, m.spin - DT * 2.2 * (this.firing ? 0 : 1)); }
   stepMech(inp, mx, mz, l) {
-    const m = this.m, sp = 6.6;
-    if (inp.dash && m.dashCd <= 0) { const a = l > .05 ? Math.atan2(mx, mz) : m.dir; m.dash = .24; m.dx = Math.sin(a); m.dz = Math.cos(a); m.dashCd = 3.2; this.emit('dash', { x: m.x, z: m.z, a }); }
+    const m = this.m, sp = 6.6 * (1 + .1 * this.up.motor);
+    if (inp.dash && m.dashCd <= 0) { const a = l > .05 ? Math.atan2(mx, mz) : m.dir; m.dash = .24; m.dx = Math.sin(a); m.dz = Math.cos(a); m.dashCd = this.dashMax; this.emit('dash', { x: m.x, z: m.z, a }); }
     if (m.dash > 0) { m.dash -= DT; m.vx = m.dx * 23; m.vz = m.dz * 23; if (m.dash <= 0) { m.vx *= .25; m.vz *= .25; } }
     else { const tx = mx * sp - m.vx, tz = mz * sp - m.vz, d = Math.hypot(tx, tz), a = (l > .02 ? 30 : 38) * DT; if (d <= a) { m.vx += tx; m.vz += tz; } else { m.vx += tx / d * a; m.vz += tz / d * a; } }
     if (l > .05) m.dir += angd(Math.atan2(mx, mz), m.dir) * (1 - Math.exp(-9 * DT));
@@ -297,16 +339,28 @@ export class Sim {
         m.cd = 1 / (4.5 + 7.5 * m.spin); const s = (this.rnd() - .5) * (.03 + .07 * m.spin * m.heat), a = m.aim + s, ox = Math.cos(m.aim) * -1.15 + Math.sin(m.aim) * 1.3, oz = -Math.sin(m.aim) * -1.15 + Math.cos(m.aim) * 1.3;
         // convergência: o cano fica no ombro, mas a mira parte do centro
         const tx = m.x + Math.sin(a) * 14, tz = m.z + Math.cos(a) * 14, d = Math.hypot(tx - m.x - ox, tz - m.z - oz);
-        if (this.bullets.length < 90) this.bullets.push({ x: m.x + ox, z: m.z + oz, vx: (tx - m.x - ox) / d * 38, vz: (tz - m.z - oz) / d * 38, t: .62, out: this.outside(m), dmg: 10 * [1, 1.3, 1.6][this.up.power] });
+        if (this.bullets.length < 90) this.bullets.push({ x: m.x + ox, z: m.z + oz, vx: (tx - m.x - ox) / d * 38, vz: (tz - m.z - oz) / d * 38, t: .62, out: this.outside(m), dmg: this.dmg });
         m.heat += .02 + .013 * m.spin; m.coolT = .3; m.vx -= Math.sin(a) * .35; m.vz -= Math.cos(a) * .35; this.emit('shot', { x: m.x + ox, z: m.z + oz, a, h: m.heat });
         if (m.heat >= 1) { m.heat = 1; m.hot = true; this.emit('hot'); }
       }
     }
     this.cool(1);
-    if (inp.pulse && m.pulseCd <= 0) { m.pulseCd = 8; this.emit('pulse', { x: m.x, z: m.z }); for (const e of this.enemies) { const dx = e.x - m.x, dz = e.z - m.z, d = Math.hypot(dx, dz); if (d < PULSE_R + e.r) { this.hurt(e, 16, 0, 0); if (e.k !== 'gigante') { e.kx = dx / (d || 1) * 15; e.kz = dz / (d || 1) * 15; e.stun = 1.1; } } } }
+    if (inp.pulse && m.pulseCd <= 0) { m.pulseCd = this.pulseMax; const PR = this.pulseR; this.emit('pulse', { x: m.x, z: m.z }); for (const e of this.enemies) { const dx = e.x - m.x, dz = e.z - m.z, d = Math.hypot(dx, dz); if (d < PR + e.r) { this.hurt(e, 16 + 10 * this.up.pulso, 0, 0); if (e.k !== 'gigante') { e.kx = dx / (d || 1) * 15; e.kz = dz / (d || 1) * 15; e.stun = 1.1; } } } }
   }
-  assistTarget(a) {
-    const lim = [0, .2, .36][this.assist]; if (!lim) return null; const m = this.m; let best = null, bs = 1e9;
+  // armas a pé: escopeta pump e laser
+  stepGun(inp) {
+    const p = this.p, g = this.gun; g.cd -= DT; this.ray = null; this.target = null; g.aimT = Math.max(0, g.aimT - DT); const on = this.armed(), laser = this.arma === 'laser', fire = on && inp.fire;
+    if (!(fire && laser) || g.dead) { g.en = Math.min(1, g.en + DT * .3); if (g.en > .4) g.dead = false; }
+    if (g.mag < MAG && !(fire && !laser && g.mag > 0) && g.cd < -.1 && (g.rl += DT) > .42) { g.rl = 0; g.mag++; this.emit('reload'); }
+    if (!on || (!inp.aim && !fire)) return; g.aimT = .6;
+    let a = inp.aim ? Math.atan2(inp.aim.x, inp.aim.z) : p.dir; const e = this.target = this.assistTarget(a, p); if (e) a = Math.atan2(e.x - p.x, e.z - p.z); p.dir += angd(a, p.dir) * (1 - Math.exp(-26 * DT)); if (!fire || p.stun > 0) return; const s = Math.sin(p.dir), c = Math.cos(p.dir);
+    if (!laser) { if (g.cd > 0 || g.mag <= 0) return; g.cd = .62; g.mag--; g.rl = 0; for (let i = 0; i < 7 && this.bullets.length < 90; i++) { const q = p.dir + (i - 3) * .055 + (this.rnd() - .5) * .05; this.bullets.push({ x: p.x + s * .9, z: p.z + c * .9, vx: Math.sin(q) * 36, vz: Math.cos(q) * 36, t: .28, dmg: 8, kb: .16, low: true, out: this.outside(p) }); } p.vx -= s * 3; p.vz -= c * 3; this.emit('pump', { x: p.x + s, z: p.z + c }); return; }
+    if (g.dead) return; g.en -= DT * .26; if (g.en <= 0) { g.en = 0; g.dead = true; this.emit('hot'); return; }
+    let len = 1; for (; len < 17; len += .5) { const x = p.x + s * len, z = p.z + c * len, br = this.breach; if (this.lay.boxes.some(b => b.tall && Math.abs(x - b.x) < b.hw && Math.abs(z - b.z) < b.hd)) break; if (Math.hypot(x, z) > this.R - .3 && !(br?.open > 0 && x * Math.cos(br.a) + z * Math.sin(br.a) > 0 && Math.abs(-x * Math.sin(br.a) + z * Math.cos(br.a)) < br.half)) break; }
+    this.ray = { x: p.x, z: p.z, a: p.dir, len }; if (g.cd <= 0) { g.cd = .1; this.emit('laser'); for (const e of this.enemies) { const dx = e.x - p.x, dz = e.z - p.z, t = dx * s + dz * c; if (t > 0 && t < len + e.r && Math.abs(dx * c - dz * s) < e.r + .3) this.hurt(e, 4, s * .6, c * .6); } }
+  }
+  assistTarget(a, m = this.m) {
+    const lim = [0, .2, .36][this.assist]; if (!lim) return null; let best = null, bs = 1e9;
     for (const e of this.enemies) { const dx = e.x - m.x, dz = e.z - m.z, d = Math.hypot(dx, dz); if (d > 24) continue; const da = Math.abs(angd(Math.atan2(dx, dz), a)); if (da > lim + e.r / d) continue; const s = da * 10 + d * .06 - (e.id === this.pick ? 2 : 0) + (this.out(e) ? 1 : 0); if (s < bs) { bs = s; best = e; } } return best;
   }
   out(e) { return Math.hypot(e.x, e.z) > this.R; }
@@ -320,16 +374,16 @@ export class Sim {
     } else if (q === 'invasao') {
       this.breach.open = Math.min(1, this.breach.open + DT * 2); this.it += DT; while (this.queue.length && this.queue[0].t < this.it && this.enemies.length < 70) this.spawn(this.queue.shift().k);
       if (this.genHp <= 0) { this.genHp = 0; this.phase = 'derrota'; this.emit('defeat'); return; }
-      if (!this.queue.length && !this.enemies.length) { this.phase = 'calma'; this.acid = []; this.report = { lost: this.lost, mech: this.repairCost(), gen: this.genCost() }; this.emit('victory', this.report); if (this.day === 3 && !this.quick) this.won = true; }
+      if (!this.queue.length && !this.enemies.length) { this.phase = 'calma'; this.acid = []; this.report = { lost: this.lost, mech: this.repairCost(), quit: this.quit - this.q0 }; this.emit('victory', this.report); if (this.day === 3 && !this.quick) this.won = true; }
     }
   }
   spawn(k) { const b = this.breach, a = b.a + (this.rnd() - .5) * .34, r = this.R + (k === 'gigante' ? 9 : 7 + this.rnd() * 7), d = ENEMY[k]; const e = { id: this.nid++, k, x: Math.cos(a) * r, z: Math.sin(a) * r, vx: 0, vz: 0, kx: 0, kz: 0, dir: Math.atan2(-Math.cos(a), -Math.sin(a)), hp: d.hp, max: d.hp, r: d.r, cd: this.rnd() * 2, stun: 0, hit: 0, side: this.rnd() < .5 ? -1 : 1, ph: this.rnd() * 9, st: 'andar', stT: 3, inside: false }; this.enemies.push(e); if (k === 'gigante') { this.emit('giant', e); this.say('GIGANTE! Desvie da investida e acerte o núcleo.', 'bad'); } return e; }
   hurt(e, d, kx, kz) {
     if (e.hp <= 0) return; let weak = false; if (e.k === 'gigante') { weak = e.st === 'exposto'; d *= weak ? 2.2 : .3; }
     e.hp -= d; e.hit = .1; if (e.k !== 'gigante') { e.kx += kx; e.kz += kz; } this.emit('hit', { x: e.x, z: e.z, k: e.k, weak, r: e.r });
-    if (e.hp <= 0) { this.stats.kills++; this.emit('kill', { x: e.x, z: e.z, k: e.k }); }
+    if (e.hp <= 0) { this.stats.kills++; this.quit += CHIT[e.k]; if (e.k === 'gigante') this.cris += 2; this.emit('kill', { x: e.x, z: e.z, k: e.k }); }
   }
-  hurtMech(d, x, z) { const m = this.m; if (m.dash > 0) return; this.mechHp -= d; m.hitT = .25; this.emit('mechhit', { d, x, z }); if (this.mechHp <= 0 && this.inv.kit > 0) { this.inv.kit--; this.mechHp = MECH_HP * .45; this.emit('fixed', m); this.say('Kit de reparo usado!', 'good'); } if (this.mechHp <= 0) { this.mechHp = 0; this.emit('mechdown', { x: m.x, z: m.z }); this.say('Ferrugem parou! Segure Consertar ao lado dele.', 'bad'); if (this.in && !this.toggleMech()) { this.in = false; } } }
+  hurtMech(d, x, z) { const m = this.m; if (m.dash > 0) return; this.mechHp -= d; m.hitT = .25; this.emit('mechhit', { d, x, z }); if (this.mechHp <= 0 && this.inv.kit > 0) { this.inv.kit--; this.mechHp = this.mechMax * .45; this.emit('fixed', m); this.say('Kit de reparo usado!', 'good'); } if (this.mechHp <= 0) { this.mechHp = 0; this.emit('mechdown', { x: m.x, z: m.z }); this.say('Ferrugem parou! Segure Consertar ao lado dele.', 'bad'); if (this.in && !this.toggleMech()) { this.in = false; } } }
   hurtGen(d) { if (this.genHp > 0) { this.genHp = Math.max(0, this.genHp - d); if (this.time > (this.genT || 0)) { this.genT = this.time + .6; this.emit('genhit'); } } }
   kill(c) { Object.assign(c, { s: 0, g: 0, w: false, ripe: false }); this.lost++; this.emit('croplost', { x: c.x, z: c.z }); }
   stepEnemies() {
@@ -397,7 +451,7 @@ export class Sim {
   stepBullets() {
     for (const b of this.bullets) {
       b.t -= DT; b.x += b.vx * DT; b.z += b.vz * DT; const r = Math.hypot(b.x, b.z), br = this.breach;
-      for (const e of this.enemies) if (e.hp > 0 && Math.hypot(b.x - e.x, b.z - e.z) < e.r + .28) { this.hurt(e, b.dmg, b.vx * .07, b.vz * .07); b.t = 0; break; }
+      for (const e of this.enemies) if (e.hp > 0 && Math.hypot(b.x - e.x, b.z - e.z) < e.r + .28) { this.hurt(e, b.dmg, b.vx * (b.kb || .07), b.vz * (b.kb || .07)); b.t = 0; break; }
       if (b.t <= 0) continue;
       if (r > this.R - .3 && !b.out) { const open = br && br.open > 0 && b.x * Math.cos(br.a) + b.z * Math.sin(br.a) > 0 && Math.abs(-b.x * Math.sin(br.a) + b.z * Math.cos(br.a)) < br.half; if (open) b.out = true; else { b.t = 0; this.emit('domehit', { x: b.x, z: b.z, soft: true }); } }
       for (const c of this.lay.boxes) if (c.tall && Math.abs(b.x - c.x) < c.hw && Math.abs(b.z - c.z) < c.hd) { b.t = 0; this.emit('spark', { x: b.x, z: b.z }); break; }
@@ -423,16 +477,17 @@ export class Sim {
   }
   objective() {
     const q = this.phase, n = this.enemies.length + this.queue.length;
-    if (q === 'alerta') return this.in ? ['Vá até a brecha marcada', this.breach] : ['Embarque no Ferrugem', this.m];
-    if (q === 'invasao') return this.in ? [this.enemies.some(e => e.k === 'gigante') ? 'Derrube o gigante' : `Defenda a lavoura: ${n}`, null] : this.mechHp <= 0 ? ['Conserte o Ferrugem', this.m] : ['Embarque no Ferrugem', this.m];
-    if (q === 'calma') return this.breach.open > 0 ? ['Sele a brecha', this.breach] : ['Volte para casa', PLACES.casa];
+    if (q === 'alerta') return this.in ? ['Vá até a brecha marcada', this.breach] : [this.armed() ? 'Embarque ou lute a pé' : 'Embarque no Ferrugem', this.m];
+    if (q === 'invasao') return this.in ? [this.enemies.some(e => e.k === 'gigante') ? 'Derrube o gigante' : `Defenda a lavoura: ${n}`, null] : this.mechHp <= 0 ? ['Conserte o Ferrugem', this.m] : this.armed() ? [`Defenda a lavoura: ${n}`, null] : ['Embarque no Ferrugem', this.m];
+    if (q === 'calma') { const b = this.breach, k = b.need - b.fix, o = this.order; if (!(b.open > 0)) return ['Volte para casa', PLACES.casa]; return this.cris ? [`Feche o campo: ${k} ${k > 1 ? 'cristais' : 'cristal'} no gerador`, PLACES.gerador] : o?.st === 'chegou' ? ['Abra a entrega', PLACES.entrega] : o && o.st !== 'sobe' ? ['Cristais a caminho', PLACES.entrega] : ['Peça cristais no menu', null]; }
     if (q === 'derrota') return ['', null];
     const f = this.lay.plots[0], F = { x: f[0], z: f[1] }, gate = { x: -this.R, z: 0 };
     if (this.order?.st === 'chegou') return ['Abra a entrega', PLACES.entrega];
-    if (this.cris && this.fuel < 75) return ['Leve os cristais ao gerador', PLACES.gerador];
+    if (this.cris && this.fuel < (this.tut > 3 ? 45 : 25)) return ['Leve os cristais ao gerador', PLACES.gerador];
+    if (this.fuel < 25 && !this.canGo()) return this.order ? ['Cristais a caminho', PLACES.entrega] : ['Peça cristais no menu', null];
     if (this.fuel < 25) return ['Busque cristais fora da redoma', this.outside(this.in ? this.m : this.p) ? this.nodes.find(n => n.hp > 0) || gate : gate];
     switch (this.tut) { case 0: return ['Enxada: are um quadrado por toque', F]; case 1: return ['Semente: plante na terra arada', F]; case 2: return [this.can ? 'Regador: molhe os brotos' : 'Encha o regador no silo', this.can ? F : PLACES.silo];
-      case 3: { const r = this.cells.find(c => c.s === 2 && c.g >= 1), t = this.cells.find(c => c.s === 2 && !c.w && c.g < 1); return r ? ['Cesto: colha as plantas maduras', r] : t ? [this.can ? 'Regue de novo na metade' : 'Encha o regador no silo', this.can ? t : PLACES.silo] : ['Enquanto cresce: ordenhe ou busque cristais', this.dig || PLACES.vacas]; }
+      case 3: { const r = this.cells.find(c => c.s === 2 && c.g >= 1), t = this.cells.find(c => c.s === 2 && !c.w && c.g < 1); return r ? ['Cesto: colha as plantas maduras', r] : t ? [this.can ? 'Regue de novo na metade' : 'Encha o regador no silo', this.can ? t : PLACES.silo] : ['Enquanto cresce: ordenhe ou siga o Bolt', this.dig || PLACES.vacas]; }
       case 4: return [this.count() ? 'Carregue o foguete de carga' : 'Lance o foguete para receber', PLACES.foguete]; case 5: return ['Ferrugem ara fileiras inteiras: embarque', this.m]; }
     if (this.can === 0 && !this.in) return ['Encha o regador no silo', PLACES.silo];
     if (this.count() >= BASKET) return ['Cesta cheia: leve ao foguete', PLACES.foguete];

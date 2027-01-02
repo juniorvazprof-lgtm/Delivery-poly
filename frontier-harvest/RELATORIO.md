@@ -7,7 +7,11 @@ Ambiente: contêiner Linux, 4 núcleos, **sem GPU** (SwiftShader), Chromium 159 
 - Câmera em perspectiva longa (32°), inclinada 48°, sem girar. Abre no meca e na invasão e se desloca para a ameaça.
 - A pé, cada toque trabalha um quadrado com a ferramenta escolhida. Só o regador continua ao segurar. O Ferrugem ainda trabalha fileiras.
 - A colheita é vendida pelo foguete de carga. O celeiro guarda para o foguete da madrugada, que paga 20% a mais.
-- O gerador gasta combustível durante o dia. Sem ele, as plantas param e a brecha abre maior. Cristais são comprados ou minerados fora, pela comporta oeste, com 45 s de ar.
+- O gerador gasta combustível durante o dia. Sem ele, as plantas param e a brecha abre maior. Um cristal dá 25% de energia; com o campo ferido dá 8% e o resto recupera o gerador e fecha a brecha (2 ou 3 cristais). Sem moedas nem cristais à noite, o pedido de socorro é grátis.
+- A comporta só abre com exotraje e perfuratriz comprados. A pé há 45 s de ar (80 s com o tanque extra).
+- Materiais: metal (Bolt, jazidas, encomenda) e quitina (insetos). O meca tem 7 linhas e 20 melhorias, de Mk 1 a Mk 5, com peças visíveis.
+- Menu único com cinco abas, grade e detalhe, no lugar de oficina, celeiro e encomendas separados.
+- Armas a pé: escopeta pump e laser. As marcações de onde caem os ataques dos insetos foram retiradas; o rumo da brecha continua indicado.
 - Plantas pedem água ao plantar e na metade do ciclo.
 - O gigante tem armadura (30% do dano). Depois da investida, o núcleo fica exposto por 4 s (220%).
 - Se o Ferrugem quebrar, o fazendeiro desce e pode consertá-lo no campo.
@@ -16,7 +20,7 @@ Ambiente: contêiner Linux, 4 núcleos, **sem GPU** (SwiftShader), Chromium 159 
 
 ## Testes que passaram
 
-- Regras (17): diagonal, parada, cerca e portão, destino inválido, Bolt preso, ciclo de cultivo, meca, calor, campanha de 3 dias em 3 sementes, derrota e repetição, expansão, 120 insetos.
+- Regras (22): diagonal, parada, cerca e portão, destino inválido, Bolt preso, ciclo de cultivo, meca, calor, campanha de 3 dias em 3 sementes, derrota e repetição, expansão, 120 insetos.
 - Nas campanhas, nenhum inseto entrou fora da brecha e houve um só gigante, no dia 3.
 - Chromium: 780×360, 915×412 e 1280×720; dois polegares mais impulso; pausa; derrota e repetição; três dias; melhoria; expansão; recarga com progresso mantido. Sem erros no console.
 - No teste de navegador dos três dias, as invasões são encurtadas por comando. As batalhas completas são jogadas por bots em `npm test`.

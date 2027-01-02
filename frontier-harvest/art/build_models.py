@@ -211,7 +211,22 @@ for n, x in (('R', -1), ('L', 1)):
     k.box((x*.6, -.05, .28), (.72, .98, .44), Y, .08, top=.58, topy=.55); k.box((x*.6, -.05, .07), (.8, 1.08, .14), '#7a431c', .04); k.box((x*.6, -.5, .25), (.44, .08, .07), DK, .02)
     leg += [u, k]
 for p in [hip, cab, gun, sh]+leg: old(p, .3)
-finish([hip, cab, gun, bar, sh]+leg, dist=.9)
+# peças que aparecem conforme as melhorias
+NEWM='#5f6f7a'; HAZ='#f2b632'; RED='#c8413a'
+a1 = Part('mech_armor', (0, 0, 1.95), 'mech_cab')
+for x in (-1, 1): a1.box((x*1.18, .02, 3.02), (.7, 1.0, .14), NEWM, .05, rot=(0, x*16, 0)); a1.box((x*1.18, .02, 3.1), (.2, 1.02, .05), HAZ, .01, rot=(0, x*16, 0)); a1.box((x*.52, -1.24, 1.98), (.36, .12, .34), NEWM, .04, rot=(10, 0, 0))
+a1.tube((-.72, -1.34, 2.12), (.72, -1.34, 2.12), .05, .05, HAZ, 6); a1.tube((-.72, -1.34, 1.86), (.72, -1.34, 1.86), .05, .05, HAZ, 6)
+a2 = Part('mech_armor2', (0, 0, 1.95), 'mech_cab'); a2.box((0, -.74, 3.76), (1.5, .14, .2), NEWM, .03)
+for i in range(4): a2.cyl((-.54+i*.36, -.83, 3.76), .08, .08, .04, '#fff3b0', 7, rot=(90, 0, 0), glow=True)
+for x in (-1, 1): a2.prism([(-.5, 3.1), (-.95, 3.3), (-.1, 3.55), (.3, 3.14)], x*1.5-.05, x*1.5+.05, RED, 'x')
+a2.box((0, -1.3, 2.3), (.9, .08, .16), RED, .03)
+ra = Part('mech_rad', (0, 0, 1.95), 'mech_cab')
+for x in (-1, 1): ra.box((x*.42, 1.12, 2.75), (.62, .22, 1.0), NEWM, .05); [ra.box((x*.42, 1.25, 2.4+i*.17), (.5, .04, .07), '#59d8ff', 0, glow=True) for i in range(5)]
+je = Part('mech_jet', (0, 0, 1.95), 'mech_cab')
+for x in (-1, 1): je.tube((x*.4, 1.0, 2.15), (x*.46, 1.5, 1.95), .2, .15, NEWM, 8); je.sph((x*.465, 1.5, 1.95), .12, '#ffa53a', 7, 5, glow=True)
+mz = Part('mech_muz', (-1.1, 0, 2.5), 'mech_gun'); mz.cyl((-1.18, .2, 2.98), .3, .3, .5, HAZ, 10, rot=(0, 90, 0)); mz.cyl((-1.18, .2, 2.98), .14, .14, .54, RED, 8, rot=(0, 90, 0), glow=True); mz.cyl((-1.18, -1.36, 2.47), .2, .2, .2, NEWM, 8, rot=(90, 0, 0), smooth=False)
+dr = Part('mech_drill', (1.1, 0, 2.55), 'mech_shovel'); dr.box((1.9, -.5, 1.55), (.34, .5, .34), NEWM, .06); dr.tube((1.5, -.45, 1.6), (1.8, -.45, 1.55), .09, .09, DK, 6); dr.tube((1.9, -.75, 1.52), (1.9, -1.7, 1.35), .2, .015, '#c7d0d6', 8, smooth=False); dr.tube((1.9, -.95, 1.485), (1.9, -1.02, 1.47), .21, .19, HAZ, 8, smooth=False); dr.tube((1.9, -1.2, 1.44), (1.9, -1.26, 1.43), .145, .13, HAZ, 8, smooth=False)
+finish([hip, cab, gun, bar, sh, a1, a2, ra, je, mz, dr]+leg, dist=.9)
 
 # ------------------------------------------------------------ edifícios (origem no centro, no chão)
 def window(p, x, y, z, w=.6, h=.7, side='y', s=-1):
@@ -461,6 +476,11 @@ for x, y, h, r, tx, ty in ((0, 0, 1.25, .2, .05, 0), (.28, .08, .85, .15, .3, .1
     b = Vector((x, y, .1)); t = b+Vector((tx*.8, ty*.8, h*.72)); e = b+Vector((tx*1.05, ty*1.05, h)); c.tube(b, t, r, r*.9, '#35c9ff', 6, smooth=False, glow=True); c.tube(t, e, r*.9, .005, '#a8f2ff', 6, smooth=False, glow=True)
 finish([c], dist=.5)
 c = Part('turret'); c.cyl((0, 0, .1), .62, .55, .2, '#57606a', 8, smooth=False); [c.tube((math.cos(a)*.25, math.sin(a)*.25, .6), (math.cos(a)*.7, math.sin(a)*.7, .08), .07, .06, YL, 5) for a in (.5, 2.6, 4.7)]; c.cyl((0, 0, .6), .2, .17, .7, '#3a4048', 8); h = Part('turret_head', (0, 0, 1.0), 'turret'); h.box((0, .05, 1.15), (.5, .7, .42), YL, .08); h.box((0, .05, 1.38), (.3, .4, .1), '#3a4048', .03); [h.cyl((x, -.55, 1.15), .06, .06, .6, '#3a4048', 7, rot=(90, 0, 0)) for x in (-.13, .13)]; h.sph((0, -.3, 1.3), .07, '#ff5a36', 6, 4, glow=True); finish([c, h], dist=.5)
+# armas a pé e exotraje: cano para a frente (-Y)
+W = Part('shotgun'); W.box((0, .1, .0), (.055, .34, .1), '#3b4148', .015); W.cyl((0, -.35, .03), .024, .024, .62, '#57606a', 7, rot=(90, 0, 0)); W.cyl((0, -.28, -.025), .02, .02, .48, '#3b4148', 6, rot=(90, 0, 0)); W.box((0, -.3, -.03), (.07, .2, .07), '#a8632e', .02); W.box((0, .4, -.05), (.05, .32, .11), '#a8632e', .025, rot=(10, 0, 0)); W.box((0, .18, -.1), (.04, .06, .13), '#a8632e', .01, rot=(-15, 0, 0)); [W.cyl((.04, .02+i*.045, .02), .014, .014, .03, '#d8413a', 5, rot=(0, 90, 0)) for i in range(4)]; finish([W], ground=False)
+W = Part('laser'); W.box((0, .08, .0), (.09, .46, .13), '#e8ecef', .03); W.box((0, .1, .085), (.05, .3, .05), '#2b7d72', .015); W.cyl((0, -.32, .0), .05, .035, .4, '#3b4148', 8, rot=(90, 0, 0)); [W.cyl((0, -.2-i*.1, .0), .062, .062, .025, '#ff4a6a', 8, rot=(90, 0, 0), glow=True) for i in range(3)]; W.cyl((0, -.54, 0), .03, .045, .06, '#ff8aa0', 7, rot=(90, 0, 0), glow=True); W.box((0, .36, -.02), (.06, .14, .14), '#3b4148', .02); W.box((0, .14, -.12), (.045, .06, .14), '#3b4148', .01, rot=(-15, 0, 0)); finish([W], ground=False)
+W = Part('driller'); W.box((0, .1, .0), (.16, .34, .18), '#f2b632', .04); W.cyl((0, -.12, 0), .07, .09, .12, '#57606a', 8, rot=(90, 0, 0)); W.tube((0, -.18, 0), (0, -.66, 0), .075, .008, '#c7d0d6', 7, smooth=False); W.tube((0, -.3, 0), (0, -.34, 0), .075, .068, '#59d8ff', 7, glow=True); W.tube((-.14, .12, .04), (.14, .12, .04), .022, .022, '#3b4148', 5); W.box((0, .3, .0), (.1, .08, .14), '#3b4148', .02); finish([W], ground=False)
+W = Part('suit'); W.box((0, .28, 1.2), (.38, .2, .46), '#e8ecef', .06); [W.cyl((x*.1, .41, 1.2), .07, .07, .42, '#ff8a3a', 8) for x in (-1, 1)]; W.box((0, .28, 1.46), (.24, .14, .06), '#59d8ff', .01, glow=True); [W.tube((x*.17, .2, 1.4), (x*.16, -.17, 1.3), .03, .03, '#e8ecef', 5) for x in (-1, 1)]; W.box((0, -.19, 1.16), (.2, .05, .14), '#e8ecef', .02); W.box((0, -.22, 1.16), (.1, .02, .05), '#7dffa0', 0, glow=True); W.cyl((0, 0, 1.43), .2, .23, .07, '#e8ecef', 12); finish([W], ground=False)
 W = Part('pick'); W.tube((0, 0, 0), (0, 0, 1.0), .024, .024, '#a8713a', 6); W.tube((0, 0, .98), (0, -.36, .84), .05, .008, '#aab4ba', 5); W.tube((0, 0, .98), (0, .32, .88), .05, .02, '#aab4ba', 5); finish([W], ground=False)
 
 n = {o.name: sum(len(p.vertices)-2 for p in o.data.polygons) for o in bpy.data.objects}
