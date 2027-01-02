@@ -20,8 +20,8 @@ Ambiente: contêiner Linux, 4 núcleos, **sem GPU** (SwiftShader), Chromium 159 
 
 ## Testes que passaram
 
-- Regras (22): diagonal, parada, cerca e portão, destino inválido, Bolt preso, ciclo de cultivo, meca, calor, campanha de 3 dias em 3 sementes, derrota e repetição, expansão, 120 insetos.
-- Nas campanhas, nenhum inseto entrou fora da brecha e houve um só gigante, no dia 3.
+- Regras (28): diagonal, parada, cerca e portão, destino inválido, Bolt preso, ciclo de cultivo, meca, calor, 4 primeiros dias em 3 sementes, derrota e repetição, expansão, 120 insetos.
+- Nas campanhas, nenhum inseto entrou fora da brecha e houve um só gigante, no dia 4.
 - Chromium: 780×360, 915×412 e 1280×720; dois polegares mais impulso; pausa; derrota e repetição; três dias; melhoria; expansão; recarga com progresso mantido. Sem erros no console.
 - No teste de navegador dos três dias, as invasões são encurtadas por comando. As batalhas completas são jogadas por bots em `npm test`.
 
@@ -39,3 +39,11 @@ Esses tempos refletem desenho por software e **não indicam o FPS de um celular*
 - Sessão longa (memória e aquecimento), Safari e Firefox, recorte de tela real, vibração, pinça para zoom e som ouvido por uma pessoa.
 - Balanceamento com jogadores. Os bots miram melhor que uma pessoa no toque.
 - Níveis de detalhe por distância e descarte por setor: não implementados. O modo Leve só reduz vegetação, sombras e resolução.
+
+## Economia, tarefas e dificuldade (terceira versão)
+
+- Tudo é pago em créditos. A semente custa de 42% a 44% do preço de venda; o cultivo lento paga mais por quadrado. Há um cultivo em alta por dia (+30%) e uma cota diária; o excedente vale 60% e ainda cobre a semente.
+- Cada recurso tem sua fonte: cristal nas jazidas, sucata nos satélites e naves, quitina nos insetos. As melhorias custam cerca de 2,4 vezes mais a cada nível.
+- A campanha fecha na noite 10, com gigantes nas noites 4, 7 e 10.
+- Revisão com um jogador automático de mira imprecisa, que paga tudo do próprio bolso, 18 partidas de 10 dias por dificuldade: Tranquilo 18 vitórias, Normal 18, Difícil 15. Receita média no Normal: cerca de 250 no dia 1, 680 no dia 2 e de 900 a 2.100 do dia 3 em diante.
+- Defeitos achados na revisão e corrigidos: o meca podia ser mandado para fora da redoma durante o ataque, e vários insetos na mesma planta se empurravam sem nunca comê-la, o que deixava o ataque sem fim.

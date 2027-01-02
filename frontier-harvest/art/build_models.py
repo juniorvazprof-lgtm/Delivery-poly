@@ -483,6 +483,29 @@ W = Part('driller'); W.box((0, .1, .0), (.16, .34, .18), '#f2b632', .04); W.cyl(
 W = Part('suit'); W.box((0, .28, 1.2), (.38, .2, .46), '#e8ecef', .06); [W.cyl((x*.1, .41, 1.2), .07, .07, .42, '#ff8a3a', 8) for x in (-1, 1)]; W.box((0, .28, 1.46), (.24, .14, .06), '#59d8ff', .01, glow=True); [W.tube((x*.17, .2, 1.4), (x*.16, -.17, 1.3), .03, .03, '#e8ecef', 5) for x in (-1, 1)]; W.box((0, -.19, 1.16), (.2, .05, .14), '#e8ecef', .02); W.box((0, -.22, 1.16), (.1, .02, .05), '#7dffa0', 0, glow=True); W.cyl((0, 0, 1.43), .2, .23, .07, '#e8ecef', 12); finish([W], ground=False)
 W = Part('pick'); W.tube((0, 0, 0), (0, 0, 1.0), .024, .024, '#a8713a', 6); W.tube((0, 0, .98), (0, -.36, .84), .05, .008, '#aab4ba', 5); W.tube((0, 0, .98), (0, .32, .88), .05, .02, '#aab4ba', 5); finish([W], ground=False)
 
+# destroços fora da redoma: satélite e nave caídos, meio enterrados
+def cratera(c, r):
+    for i in range(9):
+        a = i*.698+.2; c.ico((math.cos(a)*r, math.sin(a)*r*.9, .05), (.34+.1*(i % 3), .28, .2+.05*(i % 2)), ('#7a7b92', '#686a82')[i % 2], 1, .16)
+    c.cyl((0, 0, .03), r*.98, r*.8, .05, '#3f4054', 12, smooth=False)
+c = Part('satelite'); cratera(c, 1.25); R1 = (12, -24, 20)
+c.box((0, 0, .72), (.95, .85, 1.15), '#e0a632', .07, rot=R1); c.box((.03, .0, .98), (1.0, .9, .1), '#8b929c', .02, rot=R1); c.box((-.2, 0, .36), (1.0, .9, .1), '#8b929c', .02, rot=R1)
+c.tube((.35, 0, .85), (.95, .15, .95), .05, .05, '#57606a', 6); c.box((1.4, .22, 1.02), (1.15, .72, .06), '#2f5fc4', .01, rot=(14, -10, 10)); [c.box((1.0+k*.27, .15+k*.05, 1.0+k*.045), (.035, .74, .08), '#c7d3e6', 0, rot=(14, -10, 10)) for k in range(4)]
+c.tube((-.4, -.1, .6), (-.8, -.35, .35), .05, .05, '#57606a', 6); c.box((-1.15, -.6, .24), (.8, .7, .06), '#2f5fc4', .01, rot=(-14, 22, 28)); c.box((-1.15, -.6, .25), (.04, .72, .08), '#c7d3e6', 0, rot=(-14, 22, 28)); c.box((-.75, -1.15, .12), (.45, .36, .05), '#274f9f', .01, rot=(8, 6, 60))
+c.tube((.25, .05, 1.3), (.42, -.06, 1.62), .04, .04, '#57606a', 5); c.cyl((.5, -.14, 1.78), .1, .46, .2, '#eef1f3', 12, rot=(24, 32, 0)); c.cyl((.56, -.2, 1.9), .02, .02, .34, '#ff5a36', 5, rot=(24, 32, 0), glow=True); c.cyl((-.05, -.46, .85), .13, .13, .08, '#59d8ff', 8, rot=(90, 0, 0), glow=True)
+finish([c], dist=.9)
+c = Part('nave'); cratera(c, 2.0); R2 = (0, 78, 24); d = Vector((math.cos(math.radians(24)), math.sin(math.radians(24)), .22)).normalized(); P0 = lambda s, z=0: tuple(Vector((0, 0, .95+z))+d*s)
+c.tube(P0(-1.5), P0(.9), .92, .98, '#e6e1d4', 12); c.tube(P0(.9), P0(2.0), .98, .42, '#d8692e', 12); c.tube(P0(2.0), P0(2.35), .42, .1, '#57606a', 10); c.tube(P0(-.55), P0(-.2), 1.01, 1.02, '#2b7d72', 12); c.tube(P0(.55), P0(.75), 1.03, 1.03, '#f2b632', 12)
+c.tube(P0(-1.5), P0(-1.95), .8, .62, '#3a4048', 12); c.tube(P0(-1.9), P0(-2.3), .42, .62, '#57606a', 10); c.tube(P0(-2.05), P0(-2.32), .3, .44, '#ff8a3a', 10, glow=True)
+c.sph(P0(1.0, .72), (.5, .36, .3), '#7fe0f5', 10, 6, rot=(0, 0, 24), glow=True); c.box(P0(.95, .6), (.95, .78, .2), '#57606a', .05, rot=(0, -12, 24))
+n2 = Vector((-d.y, d.x, 0)).normalized()
+for s, L, z in ((1, 1.5, .15), (-1, .75, -.2)):
+    b = Vector(P0(-.9)); e = b+n2*s*(.8+L)+Vector((-.35, 0, z-.35)); c.tube(b+n2*s*.7, e, .34, .12, '#d8692e', 5, smooth=False); c.tube(tuple(e-d*.45), tuple(e+d*.35), .12, .1, '#57606a', 7)
+b = Vector(P0(-1.15, .8)); c.tube(tuple(b), tuple(b+Vector((-.5, -.2, .85))), .28, .1, '#2b7d72', 5, smooth=False)
+for s, z in ((.1, .55), (-.15, .1), (-1.0, .35)): q = Vector(P0(s, z))-n2*.82; c.box(tuple(q), (.42, .12, .34), '#2c2a28', .02, rot=(0, -12, 24)); c.box(tuple(q-n2*.05), (.24, .05, .1), '#ffb02e', 0, rot=(20, -12, 24), glow=True)
+c.box((1.5, -1.5, .18), (.7, .5, .07), '#e6e1d4', .02, rot=(18, 10, 40)); c.box((-.6, 1.75, .2), (.55, .45, .4), '#6b747b', .04, rot=(8, 14, 30)); c.cyl((-1.7, -1.3, .16), .2, .2, .5, '#57606a', 8, rot=(90, 0, 50))
+finish([c], dist=1.1)
+
 n = {o.name: sum(len(p.vertices)-2 for p in o.data.polygons) for o in bpy.data.objects}
 print('TRIS', n)
 args = dict(filepath=os.path.join(ROOT, 'assets', 'models.glb'), export_format='GLB', export_yup=True, export_texcoords=False, export_animations=False)
